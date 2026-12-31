@@ -49,6 +49,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Users → Team** grid with search, sort, and status chips; filter the same list in the hub; **Alt+Shift+S** opens the hub
 - **Recent statuses** in the hub — click one to restore it
 - **Who’s editing what** — live on each card and on the Posts / Pages list, without leaking drafts you cannot read
+- **Profile** — the same presence card on profile and user-edit screens, with hours and out of office
 - **Local time** on every card, plus optional timezone and working hours
 - **Last seen** on offline cards, from the same presence stamp
 - **You** badge on your own card, pinned first in every list so the list is easy to scan
@@ -132,6 +133,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.51.0** — Presence card on profile and user-edit screens
 - **1.50.0** — Working hours on the current-week board
 - **1.49.0** — Coming up: this week’s scheduled statuses on the hub Team pane and Users → Team
 - **1.48.0** — Repeat a scheduled status every day or every week

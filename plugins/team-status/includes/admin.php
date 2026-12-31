@@ -1249,7 +1249,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.50.0';
+	$version = '1.51.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1426,6 +1426,80 @@ function render_team_page(): void {
 	<?php
 }
 
+/**
+ * Presence card on profile.php and user-edit.php. Read-only; the hub still changes status.
+ *
+ * @param \WP_User $user Profile user.
+ */
+function render_profile_status( $user ): void {
+	if ( ! current_user_can( 'edit_posts' ) || ! $user instanceof \WP_User ) {
+		return;
+	}
+
+	$user_id = (int) $user->ID;
+	$person  = null;
+	foreach ( team() as $row ) {
+		if ( $user_id === (int) $row['id'] ) {
+			$person = $row;
+			break;
+		}
+	}
+	if ( ! $person ) {
+		return;
+	}
+
+	$stored          = get_status( $user_id );
+	$person['emoji'] = $stored['emoji'];
+	$person['label'] = $stored['label'];
+	$person['note']  = $stored['note'];
+	$day             = viewer_day( $user_id );
+	?>
+	<div class="ts-profile" id="team-status-profile">
+		<h2><?php esc_html_e( 'Team Status', 'team-status' ); ?></h2>
+		<div class="ts-profile-card">
+			<?php render_person_card( $person ); ?>
+		</div>
+		<?php if ( '' !== $day['from'] && '' !== $day['to'] ) : ?>
+			<p class="ts-profile-hours">
+				<?php
+				echo esc_html(
+					sprintf(
+						/* translators: 1: start time, 2: end time, 3: timezone name */
+						__( 'Hours %1$s–%2$s · %3$s', 'team-status' ),
+						$day['from'],
+						$day['to'],
+						$day['tz']
+					)
+				);
+				?>
+			</p>
+		<?php endif; ?>
+		<?php if ( ! empty( $day['ooo']['from'] ) && ! empty( $day['ooo']['to'] ) ) : ?>
+			<p class="ts-profile-ooo">
+				<?php
+				echo esc_html(
+					sprintf(
+						/* translators: 1: first day, 2: last day */
+						__( 'Out %1$s – %2$s', 'team-status' ),
+						$day['ooo']['from'],
+						$day['ooo']['to']
+					)
+				);
+				?>
+			</p>
+		<?php endif; ?>
+		<?php if ( ! empty( $day['plan']['at'] ) ) : ?>
+			<p class="ts-profile-plan">
+				<span class="ts-plan-badge"><?php esc_html_e( 'Scheduled', 'team-status' ); ?></span>
+				<span class="team-status-emoji"><?php echo esc_html( (string) $day['plan']['emoji'] ); ?></span>
+				<span class="team-status-label"><?php echo esc_html( (string) $day['plan']['label'] ); ?></span>
+				<span class="ts-profile-when"><?php echo esc_html( wp_date( 'D H:i', (int) $day['plan']['at'] ) ); ?></span>
+			</p>
+		<?php endif; ?>
+	</div>
+	<?php
+}
+
 add_action( 'admin_bar_menu', __NAMESPACE__ . '\\add_admin_bar', 80 );
 add_action( 'admin_footer', __NAMESPACE__ . '\\render_panel' );
 add_action( 'wp_dashboard_setup', __NAMESPACE__ . '\\add_widget' );
@@ -1437,3 +1511,5 @@ add_filter( 'manage_posts_columns', __NAMESPACE__ . '\\posts_here_columns' );
 add_action( 'manage_posts_custom_column', __NAMESPACE__ . '\\posts_here_column_content', 10, 2 );
 add_filter( 'manage_pages_columns', __NAMESPACE__ . '\\posts_here_columns' );
 add_action( 'manage_pages_custom_column', __NAMESPACE__ . '\\posts_here_column_content', 10, 2 );
+add_action( 'show_user_profile', __NAMESPACE__ . '\\render_profile_status' );
+add_action( 'edit_user_profile', __NAMESPACE__ . '\\render_profile_status' );
