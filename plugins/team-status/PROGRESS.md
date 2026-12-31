@@ -275,3 +275,9 @@
 سایدبار `Team Status` در ویرایشگر تیم را نشان می‌دهد و همکار روی همین پست را مشخص می‌کند؛ `#team-status-editor` دکمهٔ `data-team-status` اضافه نکرد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `24a1bc3`
+
+## واکنش ایموجی
+
+روی کارت همکار `React` با کلیدهای `data-ts-cheer` می‌آید؛ واکنش چهار ساعت در همان `_team_status_choice` می‌ماند و `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `e2122f0`
