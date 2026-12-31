@@ -54,6 +54,7 @@ Shipped on `team-status-pro`:
 - Type-to-find status switcher in the hub, without extra locked buttons
 - Your day strip: working hours, now, today’s plan, and OOO on a 24-hour track
 - Status filter chips on the hub Team pane and Users → Team
+- Team day: a 24-hour track for each teammate, from hours, OOO, and today’s schedule
 
 Next, if they stay substantial and keep `./check 6` green:
 

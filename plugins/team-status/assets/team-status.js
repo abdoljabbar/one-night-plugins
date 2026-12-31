@@ -1563,9 +1563,101 @@
 		}
 	}
 
+	function dayPlanFor(id) {
+		var sid = String(id);
+		if (sid === String(settings.currentId || '') && lastPlan && lastPlan.at) {
+			return lastPlan;
+		}
+		var found = null;
+		(planWeek || []).forEach(function (row) {
+			if (String(row.id) === sid) {
+				found = row;
+			}
+		});
+		return found;
+	}
+
+	function paintTeamDays() {
+		var roster = lastEditorTeam && lastEditorTeam.length ? lastEditorTeam : settings.roster || [];
+		document.querySelectorAll('.ts-days').forEach(function (wrap) {
+			var list = wrap.querySelector('.ts-days-list');
+			if (!list) {
+				return;
+			}
+			while (list.firstChild) {
+				list.removeChild(list.firstChild);
+			}
+			roster.forEach(function (person) {
+				var sid = String(person.id);
+				var row = document.createElement('li');
+				row.className = 'ts-days-row';
+				row.setAttribute('data-team-user', sid);
+				if (settings.currentId && Number(person.id) === Number(settings.currentId)) {
+					row.classList.add('ts-you');
+				}
+				appendText(row, 'ts-days-who', person.name || '');
+				var track = document.createElement('span');
+				track.className = 'ts-day-track ts-days-track';
+				track.setAttribute('dir', 'ltr');
+				track.setAttribute('role', 'presentation');
+				var hours1 = document.createElement('span');
+				hours1.className = 'ts-day-hours';
+				var hours2 = document.createElement('span');
+				hours2.className = 'ts-day-hours ts-day-hours-2';
+				var oooBand = document.createElement('span');
+				oooBand.className = 'ts-day-ooo-band';
+				var planMark = document.createElement('span');
+				planMark.className = 'ts-day-plan';
+				var nowMark = document.createElement('span');
+				nowMark.className = 'ts-day-now';
+				track.appendChild(hours1);
+				track.appendChild(hours2);
+				track.appendChild(oooBand);
+				track.appendChild(planMark);
+				track.appendChild(nowMark);
+				row.appendChild(track);
+
+				var timeRow = times[sid] || {};
+				var from = parseHHMM(timeRow.from);
+				var to = parseHHMM(timeRow.to);
+				if (from < 0 || to < 0) {
+					setDayBand(hours1, 0, 0, false);
+					setDayBand(hours2, 0, 0, false);
+				} else if (from === to) {
+					setDayBand(hours1, 0, 100, true);
+					setDayBand(hours2, 0, 0, false);
+				} else if (from < to) {
+					setDayBand(hours1, minutesPercent(from), minutesPercent(to - from), true);
+					setDayBand(hours2, 0, 0, false);
+				} else {
+					setDayBand(hours1, minutesPercent(from), minutesPercent(1440 - from), true);
+					setDayBand(hours2, 0, minutesPercent(to), true);
+				}
+				oooBand.hidden = !ooo[sid];
+
+				var tz = timeRow.tz || settings.siteTz;
+				var nowParts = stampParts(Math.floor(serverNow() / 1000), tz);
+				var plan = dayPlanFor(sid);
+				var planParts = plan && plan.at ? stampParts(plan.at, tz) : null;
+				if (!plan || !planParts || planParts.day !== nowParts.day) {
+					setDayMark(planMark, 0, false);
+				} else {
+					setDayMark(planMark, minutesPercent(planParts.mins), true);
+				}
+				var clockMins = parseHHMM(liveClock(timeRow));
+				if (clockMins < 0) {
+					clockMins = nowParts.mins;
+				}
+				setDayMark(nowMark, minutesPercent(clockMins), true);
+				list.appendChild(row);
+			});
+		});
+	}
+
 	function paintDay() {
 		var wrap = document.getElementById('team-status-day');
 		if (!wrap) {
+			paintTeamDays();
 			return;
 		}
 		var mine = String(settings.currentId || '');
@@ -1635,6 +1727,7 @@
 			clockMins = nowParts.mins;
 		}
 		setDayMark(nowMark, minutesPercent(clockMins), true);
+		paintTeamDays();
 	}
 
 	function todayKey() {

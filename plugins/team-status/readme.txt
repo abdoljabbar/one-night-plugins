@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.45.0
+Stable tag: 1.46.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,6 +72,9 @@ Demo teammates: Maya in deep work with DND, working hours, a reaction, and a pos
 3. Status pills on the Users screen, including DND, last seen, and out of office.
 
 == Changelog ==
+
+= 1.46.0 =
+* A Team day board of 24-hour tracks for everyone, from hours, out of office, and today’s schedule, without extra meta.
 
 = 1.45.0 =
 * Filter chips on the hub Team pane and Users → Team, from the visible roster, without extra meta.

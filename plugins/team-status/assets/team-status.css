@@ -821,6 +821,81 @@
 	direction: ltr;
 }
 
+.ts-days {
+	margin: 0 0 0.85rem;
+	padding: 0.7rem 0.75rem 0.55rem;
+	border-radius: 14px;
+	background: rgba(8, 10, 18, 0.38);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ts-days-heading {
+	margin: 0 0 0.45rem;
+	color: var(--ts-accent-2);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ts-days-scale {
+	display: flex;
+	justify-content: space-between;
+	margin: 0 0 0.45rem;
+	margin-inline-start: 7.7rem;
+	color: var(--ts-panel-muted);
+	font-size: 10px;
+	font-variant-numeric: tabular-nums;
+	direction: ltr;
+}
+
+.ts-days-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ts-days-row {
+	display: grid;
+	grid-template-columns: minmax(4.5rem, 7.5rem) minmax(0, 1fr);
+	gap: 0.45rem;
+	align-items: center;
+}
+
+.ts-days-who {
+	overflow: hidden;
+	color: inherit;
+	font-size: 12px;
+	font-weight: 650;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ts-days-row.ts-you .ts-days-who {
+	color: var(--ts-accent-2);
+}
+
+.ts-page .ts-days {
+	background: #fff;
+	border: 1px solid #e8edf5;
+	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.ts-page .ts-days-heading {
+	color: #4338ca;
+}
+
+.ts-page .ts-days-scale {
+	color: #64748b;
+}
+
+.ts-page .ts-days-who {
+	color: #0f172a;
+}
+
 #team-status-panel button[data-ts-preset] {
 	display: flex;
 	align-items: center;
@@ -2358,6 +2433,23 @@ body.admin-color-modern .ts-user-pill {
 #team-status-panel[data-ts-theme='light'] .ts-day-now {
 	background: #0f172a;
 	box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-days {
+	background: #f8fafc;
+	border-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-days-heading {
+	color: #4338ca;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-days-scale {
+	color: #64748b;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-days-who {
+	color: #0f172a;
 }
 
 #team-status-panel[data-ts-theme='light'] .ts-command-list {

@@ -311,35 +311,14 @@ function render_day_strip(): void {
 			wp_date( 'H:i', (int) $day['plan']['at'] )
 		);
 	}
-	$hours_hidden = ( $from_mins < 0 || $to_mins < 0 );
-	$hours_style  = '';
-	$hours2_style = '';
-	$hours2_on    = false;
-	if ( ! $hours_hidden ) {
-		if ( $from_mins === $to_mins ) {
-			$hours_style = 'left:0;width:100%;';
-		} elseif ( $from_mins < $to_mins ) {
-			$hours_style = sprintf(
-				'left:%.4f%%;width:%.4f%%;',
-				minutes_percent( $from_mins ),
-				minutes_percent( $to_mins - $from_mins )
-			);
-		} else {
-			$hours_style  = sprintf(
-				'left:%.4f%%;width:%.4f%%;',
-				minutes_percent( $from_mins ),
-				minutes_percent( 1440 - $from_mins )
-			);
-			$hours2_style = sprintf(
-				'left:0;width:%.4f%%;',
-				minutes_percent( $to_mins )
-			);
-			$hours2_on    = true;
-		}
-	}
-	$now_style  = sprintf( 'left:%.4f%%;', minutes_percent( $clock_mins < 0 ? 0 : $clock_mins ) );
-	$plan_on    = false;
-	$plan_style = '';
+	$layout       = day_hours_layout( $from_mins, $to_mins );
+	$hours_hidden = $layout['hidden'];
+	$hours_style  = $layout['hours'];
+	$hours2_style = $layout['hours2'];
+	$hours2_on    = $layout['split'];
+	$now_style    = sprintf( 'left:%.4f%%;', minutes_percent( $clock_mins < 0 ? 0 : $clock_mins ) );
+	$plan_on      = false;
+	$plan_style   = '';
 	if ( $day['plan'] ) {
 		$plan_on    = true;
 		$plan_stamp = ( new \DateTimeImmutable( '@' . (int) $day['plan']['at'] ) )->setTimezone( person_timezone( get_current_user_id() ) );
@@ -387,6 +366,51 @@ function render_status_chips( string $wrap_id ): void {
 			</button>
 		<?php endforeach; ?>
 	</div>
+	<?php
+}
+
+/**
+ * One 24-hour track per teammate. Hub and Team page share the markup; JS refills with textContent.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_team_days( string $wrap_id ): void {
+	$heading_id = $wrap_id . '-label';
+	?>
+	<aside class="ts-days" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-days-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Team day', 'team-status' ); ?></h3>
+		<p class="ts-days-scale" aria-hidden="true">
+			<span>00</span><span>06</span><span>12</span><span>18</span><span>24</span>
+		</p>
+		<ul class="ts-days-list">
+			<?php foreach ( team_days() as $row ) : ?>
+				<?php
+				$id         = (int) $row['id'];
+				$layout     = day_hours_layout( parse_hhmm( $row['from'] ), parse_hhmm( $row['to'] ) );
+				$clock_mins = parse_hhmm( $row['clock'] );
+				$now_style  = sprintf( 'left:%.4f%%;', minutes_percent( $clock_mins < 0 ? 0 : $clock_mins ) );
+				$plan_on    = false;
+				$plan_style = '';
+				if ( $row['plan'] ) {
+					$plan_on    = true;
+					$plan_stamp = ( new \DateTimeImmutable( '@' . (int) $row['plan']['at'] ) )->setTimezone( person_timezone( $id ) );
+					$plan_mins  = ( (int) $plan_stamp->format( 'G' ) * 60 ) + (int) $plan_stamp->format( 'i' );
+					$plan_style = sprintf( 'left:%.4f%%;', minutes_percent( $plan_mins ) );
+				}
+				?>
+				<li class="ts-days-row<?php echo get_current_user_id() === $id ? ' ts-you' : ''; ?>" data-team-user="<?php echo esc_attr( (string) $id ); ?>">
+					<span class="ts-days-who"><?php echo esc_html( $row['name'] ); ?></span>
+					<span class="ts-day-track ts-days-track" dir="ltr" role="presentation">
+						<span class="ts-day-hours"<?php echo $layout['hidden'] ? ' hidden' : ''; ?><?php echo $layout['hours'] ? ' style="' . esc_attr( $layout['hours'] ) . '"' : ''; ?>></span>
+						<span class="ts-day-hours ts-day-hours-2"<?php echo $layout['split'] ? '' : ' hidden'; ?><?php echo $layout['hours2'] ? ' style="' . esc_attr( $layout['hours2'] ) . '"' : ''; ?>></span>
+						<span class="ts-day-ooo-band"<?php echo $row['ooo'] ? '' : ' hidden'; ?>></span>
+						<span class="ts-day-plan"<?php echo $plan_on ? '' : ' hidden'; ?><?php echo $plan_style ? ' style="' . esc_attr( $plan_style ) . '"' : ''; ?>></span>
+						<span class="ts-day-now" style="<?php echo esc_attr( $now_style ); ?>"></span>
+					</span>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+	</aside>
 	<?php
 }
 
@@ -955,6 +979,7 @@ function render_panel(): void {
 		<div id="team-status-pane-week" class="ts-pane" role="tabpanel" aria-labelledby="team-status-tab-week" hidden>
 		<section class="ts-section ts-section-week" aria-labelledby="team-status-week-label">
 			<?php render_today_briefing( 'team-status-hub-today' ); ?>
+			<?php render_team_days( 'team-status-hub-days' ); ?>
 			<h3 id="team-status-week-label"><?php esc_html_e( 'This week', 'team-status' ); ?></h3>
 			<?php render_week_board( 'team-status-hub-week' ); ?>
 		</section>
@@ -1140,7 +1165,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.45.0';
+	$version = '1.46.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1300,6 +1325,7 @@ function render_team_page(): void {
 		<p id="team-status-empty" class="ts-empty" role="status" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
 		<section class="ts-week-wrap" aria-labelledby="team-status-week-heading">
 			<?php render_today_briefing( 'team-status-page-today' ); ?>
+			<?php render_team_days( 'team-status-page-days' ); ?>
 			<h2 id="team-status-week-heading"><?php esc_html_e( 'This week', 'team-status' ); ?></h2>
 			<?php render_week_board( 'team-status-week' ); ?>
 		</section>

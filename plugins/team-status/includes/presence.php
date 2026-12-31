@@ -351,6 +351,48 @@ function minutes_percent( int $mins ): float {
 }
 
 /**
+ * CSS left/width for a 24-hour hours band. Overnight windows split in two.
+ *
+ * @param int $from_mins Start minutes past midnight, or -1.
+ * @param int $to_mins   End minutes past midnight, or -1.
+ * @return array{hidden: bool, hours: string, hours2: string, split: bool}
+ */
+function day_hours_layout( int $from_mins, int $to_mins ): array {
+	$layout = array(
+		'hidden' => ( $from_mins < 0 || $to_mins < 0 ),
+		'hours'  => '',
+		'hours2' => '',
+		'split'  => false,
+	);
+	if ( $layout['hidden'] ) {
+		return $layout;
+	}
+	if ( $from_mins === $to_mins ) {
+		$layout['hours'] = 'left:0;width:100%;';
+		return $layout;
+	}
+	if ( $from_mins < $to_mins ) {
+		$layout['hours'] = sprintf(
+			'left:%.4f%%;width:%.4f%%;',
+			minutes_percent( $from_mins ),
+			minutes_percent( $to_mins - $from_mins )
+		);
+		return $layout;
+	}
+	$layout['hours']  = sprintf(
+		'left:%.4f%%;width:%.4f%%;',
+		minutes_percent( $from_mins ),
+		minutes_percent( 1440 - $from_mins )
+	);
+	$layout['hours2'] = sprintf(
+		'left:0;width:%.4f%%;',
+		minutes_percent( $to_mins )
+	);
+	$layout['split']  = true;
+	return $layout;
+}
+
+/**
  * The viewer’s day strip: hours, clock, today’s plan, and OOO. Sibling of team().
  *
  * @param int $user_id User ID, or 0 for the current user.
@@ -388,6 +430,32 @@ function viewer_day( int $user_id = 0 ): array {
 	}
 
 	return $row;
+}
+
+/**
+ * One 24-hour strip per teammate. Sibling of team().
+ *
+ * @return array<int, array{id: int, name: string, from: string, to: string, off: bool, clock: string, tz: string, plan: array<string, mixed>, ooo: array<string, mixed>}>
+ */
+function team_days(): array {
+	$out = array();
+	foreach ( team() as $person ) {
+		$id    = (int) $person['id'];
+		$day   = viewer_day( $id );
+		$out[] = array(
+			'id'    => $id,
+			'name'  => (string) $person['name'],
+			'from'  => $day['from'],
+			'to'    => $day['to'],
+			'off'   => $day['off'],
+			'clock' => $day['clock'],
+			'tz'    => $day['tz'],
+			'plan'  => $day['plan'],
+			'ooo'   => $day['ooo'],
+		);
+	}
+
+	return $out;
 }
 
 /**
