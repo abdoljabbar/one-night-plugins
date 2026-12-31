@@ -22,5 +22,8 @@ test('a 15 minute status shows a countdown', async ({ browser }) => {
   const clock = page.locator('#wp-admin-bar-team-status .ts-hub-clock');
   await expect(clock).toBeVisible();
   await expect(clock).toHaveText(/m|h/);
+  await page.reload();
+  await page.click('#wp-admin-bar-team-status > a');
+  await expect(page.locator('#team-status-minutes')).toHaveValue('15');
   await context.close();
 });

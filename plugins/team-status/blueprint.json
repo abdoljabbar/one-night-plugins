@@ -24,7 +24,7 @@
       "pluginData": {
         "resource": "git:directory",
         "url": "https://github.com/abdoljabbar/one-night-plugins",
-        "ref": "team-status-pro",
+        "ref": "main",
         "refType": "branch",
         "path": "plugins/team-status"
       },

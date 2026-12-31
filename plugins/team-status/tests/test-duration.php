@@ -46,6 +46,11 @@ duration_ok( $today >= 15 && $today <= 1440, 'today is a sane remaining window' 
 $week = minutes_until_label( 'week' );
 duration_ok( $week >= 15 && $week <= 10080, 'week is a sane remaining window' );
 
+duration_ok( '0' === minutes_select_value( 0 ), 'no expiry maps to zero' );
+duration_ok( '15' === minutes_select_value( time() + 15 * 60 + 5 ), 'fifteen minutes maps to 15' );
+duration_ok( '60' === minutes_select_value( time() + 60 * 60 + 5 ), 'one hour maps to 60' );
+duration_ok( 'today' === minutes_select_value( time() + $today * 60 ), 'today remaining maps to today' );
+
 mark_seen( $maya );
 $clocks = team_clocks();
 duration_ok( isset( $clocks[ (string) $maya ] ) && $clocks[ (string) $maya ] === $got['expires'], 'clocks expose expiry' );

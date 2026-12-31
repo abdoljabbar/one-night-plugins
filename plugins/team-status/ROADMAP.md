@@ -10,9 +10,10 @@ Shipped on `team-status-pro`:
 - Status history in the hub (capped at eight, inside the existing choice meta)
 - Who’s editing what, for online colleagues
 - Optional timezone and working hours, with local time on each card
+- Hub polish: duration select remembers the remaining window, panel stays on top, focus moves into the first status
 
 Next, if they stay light and keep `./check 6` green:
 
-- Visual polish and any leftover UX nits
+- Any leftover UX nits that still earn their keep
 
 Not planned: front-end display, chat, notifications, a settings jungle, extra database tables.

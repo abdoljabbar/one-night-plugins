@@ -110,7 +110,7 @@
 
 #team-status-panel {
 	position: fixed;
-	z-index: 100000;
+	z-index: 1000100;
 	inset-block-start: 46px;
 	inset-inline-end: 0.6rem;
 	inset-inline-start: auto;

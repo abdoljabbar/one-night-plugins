@@ -30,6 +30,13 @@ test('the hub shows an icon, live dot and online badge', async ({ browser }) => 
   await expect(page.locator('#team-status-panel')).toBeVisible();
   await expect(page.locator('[data-team-status]')).toHaveCount(6);
   await expect(page.locator('#team-status-panel .ts-card')).not.toHaveCount(0);
+  const focused = await page.evaluate(() => {
+    const el = document.activeElement;
+    return el ? (el.getAttribute('data-team-status') || el.getAttribute('data-ts-preset')) : null;
+  });
+  expect(focused).toBeTruthy();
+  const panelZ = await page.evaluate(() => parseInt(window.getComputedStyle(document.getElementById('team-status-panel')).zIndex, 10));
+  expect(panelZ).toBeGreaterThan(100000);
 
   await page.locator('[data-team-status="shipping"]').click();
   await page.fill('#team-status-note', 'Launching the hub');

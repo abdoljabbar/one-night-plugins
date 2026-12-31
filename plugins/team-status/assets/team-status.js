@@ -369,6 +369,10 @@
 	function openPanel() {
 		panel.removeAttribute('hidden');
 		link.setAttribute('aria-expanded', 'true');
+		var current = panel.querySelector('[data-team-status][aria-pressed="true"], [data-ts-preset][aria-pressed="true"]');
+		if (current) {
+			current.focus();
+		}
 	}
 
 	function closePanel() {

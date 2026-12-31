@@ -315,14 +315,26 @@ function render_panel(): void {
 			<p class="ts-field">
 				<label for="team-status-minutes"><?php esc_html_e( 'Keep this status for', 'team-status' ); ?></label>
 				<select id="team-status-minutes">
-					<option value="0"><?php esc_html_e( 'Does not expire', 'team-status' ); ?></option>
-					<option value="15"><?php esc_html_e( '15 minutes', 'team-status' ); ?></option>
-					<option value="30"><?php esc_html_e( '30 minutes', 'team-status' ); ?></option>
-					<option value="60"><?php esc_html_e( '1 hour', 'team-status' ); ?></option>
-					<option value="120"><?php esc_html_e( '2 hours', 'team-status' ); ?></option>
-					<option value="240"><?php esc_html_e( '4 hours', 'team-status' ); ?></option>
-					<option value="today"><?php esc_html_e( 'Rest of today', 'team-status' ); ?></option>
-					<option value="week"><?php esc_html_e( 'This week', 'team-status' ); ?></option>
+					<?php
+					$duration_value = minutes_select_value( (int) $current['expires'] );
+					$durations      = array(
+						'0'     => __( 'Does not expire', 'team-status' ),
+						'15'    => __( '15 minutes', 'team-status' ),
+						'30'    => __( '30 minutes', 'team-status' ),
+						'60'    => __( '1 hour', 'team-status' ),
+						'120'   => __( '2 hours', 'team-status' ),
+						'240'   => __( '4 hours', 'team-status' ),
+						'today' => __( 'Rest of today', 'team-status' ),
+						'week'  => __( 'This week', 'team-status' ),
+					);
+					foreach ( $durations as $value => $label ) {
+						?>
+						<option value="<?php echo esc_attr( (string) $value ); ?>" <?php selected( $duration_value, (string) $value ); ?>>
+							<?php echo esc_html( $label ); ?>
+						</option>
+						<?php
+					}
+					?>
 				</select>
 			</p>
 			<?php
@@ -479,7 +491,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.8.0';
+	$version = '1.8.1';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(

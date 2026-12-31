@@ -157,6 +157,41 @@ function minutes_until_label( string $until ): int {
 }
 
 /**
+ * Which duration option matches a stored expiry, so the hub does not reset to "Does not expire".
+ *
+ * @param int $expires Unix timestamp or 0.
+ */
+function minutes_select_value( int $expires ): string {
+	if ( $expires <= time() ) {
+		return '0';
+	}
+
+	$left    = (int) max( 1, (int) round( ( $expires - time() ) / 60 ) );
+	$today   = minutes_until_label( 'today' );
+	$week    = minutes_until_label( 'week' );
+	$numeric = array( 15, 30, 60, 120, 240 );
+	foreach ( $numeric as $preset ) {
+		if ( abs( $left - $preset ) <= 2 ) {
+			return (string) $preset;
+		}
+	}
+	if ( abs( $left - $today ) <= 3 ) {
+		return 'today';
+	}
+	if ( abs( $left - $week ) <= 10 ) {
+		return 'week';
+	}
+
+	foreach ( $numeric as $preset ) {
+		if ( $left <= $preset ) {
+			return (string) $preset;
+		}
+	}
+
+	return 'week';
+}
+
+/**
  * @param string $text Raw text.
  * @param int    $max  Max characters.
  */
