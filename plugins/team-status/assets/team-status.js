@@ -42,6 +42,7 @@
 	var clocks = settings.clocks || {};
 	var flags = settings.flags || {};
 	var screens = settings.screens || {};
+	var times = settings.times || {};
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -92,6 +93,76 @@
 		node.hidden = false;
 	}
 
+	function parseHHMM(value) {
+		var match = /^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/.exec(String(value || ''));
+		if (!match) {
+			return -1;
+		}
+		return parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+	}
+
+	function liveClock(row) {
+		var tz = (row && row.tz) || settings.siteTz || 'UTC';
+		try {
+			return new Date().toLocaleTimeString('en-GB', {
+				timeZone: tz,
+				hour: '2-digit',
+				minute: '2-digit',
+				hour12: false
+			});
+		} catch (err) {
+			return (row && row.clock) || '';
+		}
+	}
+
+	function isOffHours(row) {
+		if (!row || !row.from || !row.to) {
+			return false;
+		}
+		var clock = liveClock(row);
+		var bits = clock.split(':');
+		if (bits.length < 2) {
+			return Boolean(row.off);
+		}
+		var mins = parseInt(bits[0], 10) * 60 + parseInt(bits[1], 10);
+		var from = parseHHMM(row.from);
+		var to = parseHHMM(row.to);
+		if (from < 0 || to < 0 || from === to) {
+			return false;
+		}
+		if (from < to) {
+			return mins < from || mins >= to;
+		}
+		return mins < from && mins >= to;
+	}
+
+	function fillWhen(card, row) {
+		if (!card) {
+			return;
+		}
+		var wrap = card.querySelector('.ts-card-when');
+		var clockNode = card.querySelector('.ts-card-clock');
+		var offNode = card.querySelector('.ts-off-hours');
+		if (!wrap || !clockNode) {
+			return;
+		}
+		if (row && row.tz) {
+			wrap.setAttribute('data-ts-tz', row.tz);
+		}
+		clockNode.textContent = liveClock(row);
+		if (offNode) {
+			offNode.textContent = settings.offHoursLabel || 'Off hours';
+			offNode.hidden = !isOffHours(row);
+		}
+	}
+
+	function applyTimes(map) {
+		times = map || {};
+		document.querySelectorAll('.ts-card[data-team-user]').forEach(function (card) {
+			fillWhen(card, times[card.getAttribute('data-team-user')]);
+		});
+	}
+
 	function applyScreens(map) {
 		screens = map || {};
 		document.querySelectorAll('.ts-card[data-team-user]').forEach(function (card) {
@@ -138,6 +209,17 @@
 		var body = document.createElement('span');
 		body.className = 'ts-card-body';
 		appendText(body, 'team-status-name ts-card-name', person.name);
+
+		var when = document.createElement('span');
+		when.className = 'ts-card-when';
+		var timeRow = times[String(person.id)] || {};
+		if (timeRow.tz) {
+			when.setAttribute('data-ts-tz', timeRow.tz);
+		}
+		appendText(when, 'ts-card-clock', liveClock(timeRow));
+		var off = appendText(when, 'ts-off-hours', settings.offHoursLabel || 'Off hours');
+		off.hidden = !isOffHours(timeRow);
+		body.appendChild(when);
 
 		var meta = document.createElement('span');
 		meta.className = 'ts-card-meta';
@@ -248,6 +330,7 @@
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
 				applyScreens(response.team_status.screens || {});
+				applyTimes(response.team_status.times || {});
 				if (response.team_status.history) {
 					paintHistory(response.team_status.history);
 				}
@@ -269,6 +352,9 @@
 	var customEmojiInput = document.getElementById('team-status-custom-emoji');
 	var customLabelInput = document.getElementById('team-status-custom-label');
 	var dndInput = document.getElementById('team-status-dnd');
+	var tzInput = document.getElementById('team-status-tz');
+	var workFromInput = document.getElementById('team-status-work-from');
+	var workToInput = document.getElementById('team-status-work-to');
 	var statusLabel = link.querySelector('.ts-hub-status');
 	var hub = link.querySelector('.ts-hub');
 
@@ -395,6 +481,10 @@
 
 	paintClocks();
 	setInterval(paintClocks, 15000);
+	applyTimes(times);
+	setInterval(function () {
+		applyTimes(times);
+	}, 30000);
 
 	(function armIdle() {
 		var idleMs = settings.idleAfter || 300000;
@@ -522,7 +612,10 @@
 			until: until,
 			custom_emoji: customEmojiInput ? customEmojiInput.value : '',
 			custom_label: customLabelInput ? customLabelInput.value : '',
-			dnd: Boolean(dndInput && dndInput.checked)
+			dnd: Boolean(dndInput && dndInput.checked),
+			tz: tzInput ? tzInput.value : '',
+			work_from: workFromInput ? workFromInput.value : '',
+			work_to: workToInput ? workToInput.value : ''
 		};
 
 		postStatus(body)
@@ -540,6 +633,16 @@
 				}
 				paintClocks();
 				refreshHistory();
+				if (settings.currentId) {
+					times[String(settings.currentId)] = {
+						tz: body.tz || settings.siteTz || 'UTC',
+						from: body.work_from || '',
+						to: body.work_to || '',
+						clock: '',
+						off: false
+					};
+					applyTimes(times);
+				}
 			})
 			.catch(function () {
 				message.textContent = settings.failed;
@@ -567,7 +670,9 @@
 				' ' +
 				(card.querySelector('.team-status-note') ? card.querySelector('.team-status-note').textContent : '') +
 				' ' +
-				(card.querySelector('.ts-card-editing') ? card.querySelector('.ts-card-editing').textContent : '')
+				(card.querySelector('.ts-card-editing') ? card.querySelector('.ts-card-editing').textContent : '') +
+				' ' +
+				(card.querySelector('.ts-off-hours') ? card.querySelector('.ts-off-hours').textContent : '')
 			).toLowerCase();
 		}
 

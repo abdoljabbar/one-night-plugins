@@ -294,7 +294,8 @@
 	border-color: rgba(167, 180, 255, 0.9);
 }
 
-.ts-more {
+.ts-more,
+.ts-hours {
 	margin: 0 0 0.75rem;
 	padding: 0.55rem 0.65rem;
 	border-radius: 12px;
@@ -302,7 +303,8 @@
 	background: rgba(0, 0, 0, 0.12);
 }
 
-.ts-more > summary {
+.ts-more > summary,
+.ts-hours > summary {
 	cursor: pointer;
 	font-size: 12px;
 	font-weight: 700;
@@ -536,6 +538,62 @@
 
 .ts-card-editing[hidden] {
 	display: none;
+}
+
+.ts-card-when {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	color: var(--ts-muted);
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+}
+
+#team-status-panel .ts-card-when {
+	color: var(--ts-panel-muted);
+}
+
+.ts-card-clock {
+	font-weight: 700;
+}
+
+.ts-off-hours {
+	padding: 0.05rem 0.4rem;
+	border-radius: 999px;
+	background: rgba(148, 163, 184, 0.22);
+	font-weight: 600;
+}
+
+.ts-off-hours[hidden] {
+	display: none;
+}
+
+.ts-hours-row .ts-hours-inputs {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+#team-status-tz,
+#team-status-work-from,
+#team-status-work-to {
+	display: block;
+	box-sizing: border-box;
+	padding: 0.5rem 0.65rem;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	border-radius: 10px;
+	background: rgba(8, 10, 18, 0.45);
+	color: #fff;
+}
+
+#team-status-work-from,
+#team-status-work-to {
+	inline-size: 7.5rem;
+}
+
+.ts-hours-inputs span {
+	color: var(--ts-panel-muted);
 }
 
 .ts-countdown,

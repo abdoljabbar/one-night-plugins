@@ -40,6 +40,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Users → Team** grid with search and sort; **Alt+Shift+S** opens the hub
 - **Recent statuses** in the hub — click one to restore it
 - **Who’s editing what** — live on each card, without leaking drafts you cannot read
+- **Local time** on every card, plus optional timezone and working hours
 - Dashboard widget and a Status column on the Users screen
 
 Offline people show as Offline. Their chosen status stays hidden until they come back. Only `edit_posts` takes part; subscribers see nothing.

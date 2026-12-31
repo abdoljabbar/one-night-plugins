@@ -369,6 +369,16 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 		}
 	}
 
+	if ( ! empty( $previous['tz'] ) && is_string( $previous['tz'] ) ) {
+		$record['tz'] = $previous['tz'];
+	}
+	if ( ! empty( $previous['work_from'] ) && is_string( $previous['work_from'] ) ) {
+		$record['work_from'] = $previous['work_from'];
+	}
+	if ( ! empty( $previous['work_to'] ) && is_string( $previous['work_to'] ) ) {
+		$record['work_to'] = $previous['work_to'];
+	}
+
 	update_user_meta( $user_id, META_CHOICE, $record );
 
 	return true;
@@ -498,6 +508,159 @@ function set_screen( int $user_id, int $post_id ): void {
 		$stored['screen'] = $post_id;
 	} else {
 		unset( $stored['screen'] );
+	}
+
+	update_user_meta( $user_id, META_CHOICE, $stored );
+}
+
+/**
+ * @param string $tz IANA name.
+ */
+function valid_timezone( string $tz ): bool {
+	static $known = null;
+	if ( null === $known ) {
+		$known = array_fill_keys( timezone_identifiers_list(), true );
+	}
+	return isset( $known[ $tz ] );
+}
+
+/**
+ * Compact list for the hub. Site timezone is prepended when it is a real identifier.
+ *
+ * @return array<int, string>
+ */
+function timezone_choices(): array {
+	$zones = array(
+		'UTC',
+		'America/New_York',
+		'America/Chicago',
+		'America/Denver',
+		'America/Los_Angeles',
+		'America/Sao_Paulo',
+		'Europe/London',
+		'Europe/Paris',
+		'Europe/Berlin',
+		'Europe/Istanbul',
+		'Africa/Cairo',
+		'Asia/Tehran',
+		'Asia/Dubai',
+		'Asia/Kolkata',
+		'Asia/Singapore',
+		'Asia/Tokyo',
+		'Australia/Sydney',
+		'Pacific/Auckland',
+	);
+	$site  = wp_timezone_string();
+	if ( $site && valid_timezone( $site ) && ! in_array( $site, $zones, true ) ) {
+		array_unshift( $zones, $site );
+	}
+	return $zones;
+}
+
+/**
+ * HH:MM to minutes from midnight, or -1 if invalid.
+ *
+ * @param string $value Raw time.
+ */
+function parse_hhmm( string $value ): int {
+	if ( ! preg_match( '/^([01]?\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/', $value, $match ) ) {
+		return -1;
+	}
+	return ( (int) $match[1] * 60 ) + (int) $match[2];
+}
+
+/**
+ * Empty string uses the site timezone.
+ *
+ * @param int $user_id User ID.
+ */
+function person_timezone_name( int $user_id ): string {
+	$stored = read_choice( $user_id );
+	$tz     = isset( $stored['tz'] ) ? sanitize_text_field( (string) $stored['tz'] ) : '';
+	if ( $tz && valid_timezone( $tz ) ) {
+		return $tz;
+	}
+	$site = wp_timezone_string();
+	if ( $site && valid_timezone( $site ) ) {
+		return $site;
+	}
+	return wp_timezone()->getName();
+}
+
+/**
+ * @param int $user_id User ID.
+ */
+function person_timezone( int $user_id ): \DateTimeZone {
+	try {
+		return new \DateTimeZone( person_timezone_name( $user_id ) );
+	} catch ( \Exception $e ) {
+		return wp_timezone();
+	}
+}
+
+/**
+ * Current local time as HH:MM in that person's timezone.
+ *
+ * @param int $user_id User ID.
+ */
+function person_clock( int $user_id ): string {
+	$now = new \DateTimeImmutable( 'now', person_timezone( $user_id ) );
+	return $now->format( 'H:i' );
+}
+
+/**
+ * True when working hours are set and the local clock is outside them.
+ *
+ * @param int $user_id User ID.
+ */
+function person_off_hours( int $user_id ): bool {
+	$stored = read_choice( $user_id );
+	$from   = isset( $stored['work_from'] ) ? parse_hhmm( (string) $stored['work_from'] ) : -1;
+	$to     = isset( $stored['work_to'] ) ? parse_hhmm( (string) $stored['work_to'] ) : -1;
+	if ( $from < 0 || $to < 0 || $from === $to ) {
+		return false;
+	}
+
+	$now  = new \DateTimeImmutable( 'now', person_timezone( $user_id ) );
+	$mins = ( (int) $now->format( 'G' ) * 60 ) + (int) $now->format( 'i' );
+	if ( $from < $to ) {
+		return $mins < $from || $mins >= $to;
+	}
+	return $mins < $from && $mins >= $to;
+}
+
+/**
+ * Optional timezone and working hours. Same meta key as the status.
+ *
+ * @param int    $user_id User ID.
+ * @param string $tz      IANA name or empty for the site default.
+ * @param string $from    HH:MM or empty.
+ * @param string $to      HH:MM or empty.
+ */
+function set_hours( int $user_id, string $tz, string $from, string $to ): void {
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	$tz = sanitize_text_field( $tz );
+	if ( $tz && valid_timezone( $tz ) ) {
+		$stored['tz'] = $tz;
+	} else {
+		unset( $stored['tz'] );
+	}
+
+	$from_mins = parse_hhmm( $from );
+	$to_mins   = parse_hhmm( $to );
+	if ( $from_mins >= 0 && $to_mins >= 0 ) {
+		$stored['work_from'] = sprintf( '%02d:%02d', intdiv( $from_mins, 60 ), $from_mins % 60 );
+		$stored['work_to']   = sprintf( '%02d:%02d', intdiv( $to_mins, 60 ), $to_mins % 60 );
+	} else {
+		unset( $stored['work_from'], $stored['work_to'] );
 	}
 
 	update_user_meta( $user_id, META_CHOICE, $stored );

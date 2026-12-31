@@ -83,6 +83,18 @@ function register_routes(): void {
 				'idle'         => array(
 					'type' => 'boolean',
 				),
+				'tz'           => array(
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'work_from'    => array(
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'work_to'      => array(
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
 			),
 		)
 	);
@@ -144,6 +156,18 @@ function rest_post_status( \WP_REST_Request $request ) {
 	$dnd = $request->get_param( 'dnd' );
 	if ( null !== $dnd ) {
 		set_dnd( $user_id, true === $dnd || 1 === $dnd || '1' === $dnd || 'true' === $dnd );
+	}
+
+	$tz   = $request->get_param( 'tz' );
+	$from = $request->get_param( 'work_from' );
+	$to   = $request->get_param( 'work_to' );
+	if ( null !== $tz || null !== $from || null !== $to ) {
+		set_hours(
+			$user_id,
+			null === $tz ? '' : (string) $tz,
+			null === $from ? '' : (string) $from,
+			null === $to ? '' : (string) $to
+		);
 	}
 
 	return get_status( $user_id );

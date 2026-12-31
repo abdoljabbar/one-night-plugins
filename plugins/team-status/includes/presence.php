@@ -150,6 +150,28 @@ function team_screens(): array {
 }
 
 /**
+ * Local clocks and off-hours flags. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<string, array{tz: string, clock: string, off: bool, from: string, to: string}>
+ */
+function team_times(): array {
+	$times = array();
+	foreach ( team() as $person ) {
+		$id                    = (int) $person['id'];
+		$stored                = read_choice( $id );
+		$row                   = array(
+			'tz'    => person_timezone_name( $id ),
+			'clock' => person_clock( $id ),
+			'off'   => person_off_hours( $id ),
+			'from'  => isset( $stored['work_from'] ) ? (string) $stored['work_from'] : '',
+			'to'    => isset( $stored['work_to'] ) ? (string) $stored['work_to'] : '',
+		);
+		$times[ (string) $id ] = $row;
+	}
+	return $times;
+}
+
+/**
  * @param int $user_id User ID.
  * @return array{title: string}|array{}
  */
@@ -222,6 +244,7 @@ function heartbeat_received( $response, $data ) {
 		'flags'   => team_flags(),
 		'history' => status_history( get_current_user_id() ),
 		'screens' => team_screens(),
+		'times'   => team_times(),
 	);
 	return $response;
 }

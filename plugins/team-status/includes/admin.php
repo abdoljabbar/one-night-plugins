@@ -154,6 +154,17 @@ function render_person_card( array $person ): void {
 		</span>
 		<span class="ts-card-body">
 			<span class="team-status-name ts-card-name"><?php echo esc_html( $person['name'] ); ?></span>
+			<?php
+			$when = array(
+				'tz'    => person_timezone_name( (int) $person['id'] ),
+				'clock' => person_clock( (int) $person['id'] ),
+				'off'   => person_off_hours( (int) $person['id'] ),
+			);
+			?>
+			<span class="ts-card-when" data-ts-tz="<?php echo esc_attr( $when['tz'] ); ?>">
+				<span class="ts-card-clock"><?php echo esc_html( $when['clock'] ); ?></span>
+				<span class="ts-off-hours"<?php echo $when['off'] ? '' : ' hidden'; ?>><?php esc_html_e( 'Off hours', 'team-status' ); ?></span>
+			</span>
 			<span class="ts-card-meta">
 				<span class="team-status-emoji"><?php echo esc_html( $person['emoji'] ); ?></span>
 				<span class="team-status-label"><?php echo esc_html( $person['label'] ); ?></span>
@@ -314,6 +325,32 @@ function render_panel(): void {
 					<option value="week"><?php esc_html_e( 'This week', 'team-status' ); ?></option>
 				</select>
 			</p>
+			<?php
+			$mine      = read_choice( get_current_user_id() );
+			$my_tz     = isset( $mine['tz'] ) ? (string) $mine['tz'] : '';
+			$work_from = isset( $mine['work_from'] ) ? (string) $mine['work_from'] : '';
+			$work_to   = isset( $mine['work_to'] ) ? (string) $mine['work_to'] : '';
+			?>
+			<details class="ts-hours">
+				<summary><?php esc_html_e( 'Hours and timezone', 'team-status' ); ?></summary>
+				<p class="ts-field">
+					<label for="team-status-tz"><?php esc_html_e( 'Timezone', 'team-status' ); ?></label>
+					<select id="team-status-tz">
+						<option value=""><?php esc_html_e( 'Site default', 'team-status' ); ?></option>
+						<?php foreach ( timezone_choices() as $zone ) : ?>
+							<option value="<?php echo esc_attr( $zone ); ?>" <?php selected( $my_tz, $zone ); ?>><?php echo esc_html( str_replace( '_', ' ', $zone ) ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</p>
+				<p class="ts-field ts-hours-row">
+					<label for="team-status-work-from"><?php esc_html_e( 'Working hours', 'team-status' ); ?></label>
+					<span class="ts-hours-inputs">
+						<input type="time" id="team-status-work-from" value="<?php echo esc_attr( $work_from ); ?>" />
+						<span aria-hidden="true">–</span>
+						<input type="time" id="team-status-work-to" value="<?php echo esc_attr( $work_to ); ?>" aria-label="<?php esc_attr_e( 'Until', 'team-status' ); ?>" />
+					</span>
+				</p>
+			</details>
 			<p class="ts-field ts-dnd-field">
 				<label for="team-status-dnd">
 					<input type="checkbox" id="team-status-dnd" value="1" <?php checked( is_dnd( get_current_user_id() ) ); ?> />
@@ -442,7 +479,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.7.0';
+	$version = '1.8.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -486,6 +523,9 @@ function enqueue_assets(): void {
 			'screens'         => team_screens(),
 			/* translators: %s: post title */
 			'editingTemplate' => __( 'Editing %s', 'team-status' ),
+			'times'           => team_times(),
+			'siteTz'          => wp_timezone()->getName(),
+			'offHoursLabel'   => __( 'Off hours', 'team-status' ),
 			'currentId'       => get_current_user_id(),
 			'idleAfter'       => 5 * MINUTE_IN_SECONDS * 1000,
 			'dndLabel'        => __( 'DND', 'team-status' ),
