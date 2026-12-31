@@ -329,7 +329,9 @@ function render_panel(): void {
 					maxlength="60"
 					value="<?php echo esc_attr( $current['note'] ); ?>"
 					placeholder="<?php esc_attr_e( 'What are you up to?', 'team-status' ); ?>"
+					aria-describedby="team-status-note-count"
 				/>
+				<span id="team-status-note-count" class="ts-note-count" aria-live="polite"></span>
 			</p>
 			<p class="ts-field">
 				<label for="team-status-minutes"><?php esc_html_e( 'Keep this status for', 'team-status' ); ?></label>
@@ -529,7 +531,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.17.0';
+	$version = '1.18.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -565,6 +567,8 @@ function enqueue_assets(): void {
 			'nonce'           => wp_create_nonce( 'wp_rest' ),
 			'saved'           => __( 'Status saved.', 'team-status' ),
 			'failed'          => __( 'Could not save status.', 'team-status' ),
+			/* translators: 1: current note length, 2: maximum note length */
+			'noteCount'       => __( '%1$s / %2$s', 'team-status' ),
 			'people'          => $hues,
 			'now'             => time(),
 			'clocks'          => team_clocks(),

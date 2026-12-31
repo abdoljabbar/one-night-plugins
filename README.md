@@ -123,6 +123,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.18.0** — Live character count on the 60-character note
 - **1.17.0** — Enter in the note field saves the status
 - **1.16.0** — Hub chip and Users pills follow RTL with logical padding
 - **1.15.0** — Visible keyboard focus rings in the hub; reduced-motion covers the panel

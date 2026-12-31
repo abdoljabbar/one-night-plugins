@@ -443,6 +443,20 @@
 		minutesInput.addEventListener('change', syncCustomMinutes);
 		syncCustomMinutes();
 	}
+
+	function paintNoteCount() {
+		var node = document.getElementById('team-status-note-count');
+		if (!node || !noteInput) {
+			return;
+		}
+		var max = parseInt(noteInput.getAttribute('maxlength'), 10) || 60;
+		var tpl = settings.noteCount || '%1$s / %2$s';
+		node.textContent = tpl.replace('%1$s', String(noteInput.value.length)).replace('%2$s', String(max));
+	}
+	if (noteInput) {
+		noteInput.addEventListener('input', paintNoteCount);
+		paintNoteCount();
+	}
 	var saveButton = document.getElementById('team-status-save');
 	var message = document.getElementById('team-status-message');
 	var choiceButtons = panel.querySelectorAll('[data-team-status], [data-ts-preset]');

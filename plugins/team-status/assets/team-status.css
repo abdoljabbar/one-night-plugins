@@ -404,6 +404,14 @@
 	margin-block-end: 0.65rem;
 }
 
+.ts-note-count {
+	display: block;
+	margin-block-start: 0.28rem;
+	color: var(--ts-panel-muted);
+	font-size: 11px;
+	text-align: end;
+}
+
 #team-status-panel .ts-empty {
 	color: var(--ts-panel-muted);
 	font-size: 12px;

@@ -55,6 +55,18 @@ test('the hub shows an icon, live dot and online badge', async ({ browser }) => 
   await context.close();
 });
 
+test('the note field shows a live character count', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/index.php');
+  await page.click('#wp-admin-bar-team-status > a');
+  await expect(page.locator('#team-status-note')).toHaveAttribute('maxlength', '60');
+  await page.fill('#team-status-note', 'hello');
+  await expect(page.locator('#team-status-note-count')).toContainText('5');
+  await expect(page.locator('#team-status-note-count')).toContainText('60');
+  await expect(page.locator('[data-team-status]')).toHaveCount(6);
+  await context.close();
+});
+
 test('Enter in the note field saves the status', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/index.php');

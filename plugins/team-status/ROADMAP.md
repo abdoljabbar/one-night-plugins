@@ -25,6 +25,7 @@ Shipped on `team-status-pro`:
 - Visible keyboard focus rings; reduced-motion covers the hub panel
 - Logical padding on the hub chip and Users pills for RTL
 - Enter in the note field saves the status
+- Live character count on the hub note field
 
 Next, if they stay light and keep `./check 6` green:
 
