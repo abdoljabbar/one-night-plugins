@@ -125,3 +125,9 @@
 `blueprint.json` برای مایا `deepwork`، `DND`، ساعت تهران و پست در حال ویرایش می‌گذارد؛ لئو آفلاین با آخرین بازدید است.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `b61e7f8`
+
+## اسکرین‌شات وردپرس‌ارگ
+
+`screenshot-1.png` تا `screenshot-3.png` در `.wordpress-org` با بخش Screenshots در `readme.txt` جور است.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `8ab1c16`
