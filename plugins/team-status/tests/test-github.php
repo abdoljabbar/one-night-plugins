@@ -27,6 +27,7 @@ function github_ok( bool $ok, string $msg ): void {
 $dir       = dirname( __DIR__ );
 $blueprint = $dir . '/blueprint.json';
 $readme    = $dir . '/readme.txt';
+$root_md   = dirname( $dir, 2 ) . '/README.md';
 $banner    = $dir . '/docs/banner.png';
 $gif       = $dir . '/docs/demo.gif';
 $decoded   = null;
@@ -43,9 +44,16 @@ if ( is_array( $decoded ) && isset( $decoded['steps'][0]['pluginData']['path'] )
 	$plugin_path = $decoded['steps'][0]['pluginData']['path'];
 }
 
+$root_txt = '';
+if ( is_readable( $root_md ) ) {
+	$root_txt = (string) file_get_contents( $root_md ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local README, not a remote URL.
+}
+
 github_ok( is_array( $decoded ), 'blueprint.json parses' );
 github_ok( 'plugins/team-status' === $plugin_path, 'blueprint installs this plugin folder' );
 github_ok( false !== strpos( $readme_txt, '== Screenshots ==' ), 'readme.txt has Screenshots' );
+github_ok( false !== strpos( $root_txt, '## Contributing' ), 'root README has Contributing' );
+github_ok( false !== strpos( $root_txt, '## Changelog' ), 'root README has Changelog' );
 github_ok( is_readable( $banner ) && filesize( $banner ) > 1000, 'banner.png exists' );
 github_ok( is_readable( $gif ) && filesize( $gif ) > 1000 && filesize( $gif ) < 5 * 1024 * 1024, 'demo.gif under 5 MB' );
 foreach ( array( 'hub.png', 'hub-panel.png', 'dashboard.png', 'team-page.png', 'users.png' ) as $shot ) {

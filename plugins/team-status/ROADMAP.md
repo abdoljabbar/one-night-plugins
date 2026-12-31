@@ -17,6 +17,7 @@ Shipped on `team-status-pro`:
 - Custom duration in minutes (15–10080)
 - Hub team filter, matching the team page search
 - Hub chip follows all core WordPress admin colour schemes
+- GitHub README contributing and changelog sections
 
 Next, if they stay light and keep `./check 6` green:
 

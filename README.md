@@ -106,6 +106,26 @@ Phases 4 and 5 also run the Playwright tests in `acceptance/browser.spec.js`. Ph
 
 See [`plugins/team-status/ROADMAP.md`](plugins/team-status/ROADMAP.md).
 
+## Contributing
+
+PRs that keep `./check 6` green are welcome. Stay inside `plugins/team-status/`, this README, and `.github/workflows/check.yml`. Do not change the locked contract files.
+
+```
+plugins/team-status/tests/run
+./check 6
+```
+
+PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-status`. No npm, Composer, or build step inside the plugin.
+
+## Changelog
+
+Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
+
+- **1.12.0** — Hub chip follows every core admin colour scheme
+- **1.11.0** — Filter the team list in the hub
+- **1.10.0** — Custom duration in minutes (15–10080)
+- **1.0.0** — First release
+
 ## License
 
 GPLv2 or later.
