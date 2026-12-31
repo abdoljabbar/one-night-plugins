@@ -74,6 +74,10 @@ foreach ( array( 'hub.png', 'hub-panel.png', 'dashboard.png', 'team-page.png', '
 	$full = $dir . '/docs/' . $shot;
 	github_ok( is_readable( $full ) && filesize( $full ) > 1000, $shot . ' exists' );
 }
+foreach ( array( 'screenshot-1.png', 'screenshot-2.png', 'screenshot-3.png' ) as $shot ) {
+	$full = $dir . '/.wordpress-org/' . $shot;
+	github_ok( is_readable( $full ) && filesize( $full ) > 1000, $shot . ' exists' );
+}
 
 $failed = (int) $GLOBALS['team_status_test_failures'];
 echo esc_html( $failed ? 'GITHUB PHP FAILED' : 'GITHUB PHP PASSED' ) . "\n";

@@ -44,6 +44,11 @@ async function login(page, user) {
   await page.screenshot({ path: path.join(docs, 'users.png') });
   await browser.close();
 
+  const wporg = path.join(root, 'plugins/team-status/.wordpress-org');
+  fs.copyFileSync(path.join(docs, 'hub-panel.png'), path.join(wporg, 'screenshot-1.png'));
+  fs.copyFileSync(path.join(docs, 'team-page.png'), path.join(wporg, 'screenshot-2.png'));
+  fs.copyFileSync(path.join(docs, 'users.png'), path.join(wporg, 'screenshot-3.png'));
+
   const frames = ['hub.png', 'hub-panel.png', 'team-page.png', 'users.png'].map((name) => path.join(docs, name));
   const list = path.join(docs, 'demo-frames.txt');
   fs.writeFileSync(list, frames.map((file) => `file '${file}'\nduration 1.6\n`).join('') + `file '${frames[frames.length - 1]}'\n`);
