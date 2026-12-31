@@ -28,6 +28,7 @@ Shipped on `team-status-pro`:
 - Live character count on the hub note field
 - Skip link from the hub to the team filter
 - Close button on the hub dialog
+- Sticky hub header while the panel scrolls
 
 Next, if they stay light and keep `./check 6` green:
 

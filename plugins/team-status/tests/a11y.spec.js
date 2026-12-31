@@ -49,6 +49,38 @@ test('the hub close button dismisses the panel and returns focus', async ({ brow
   await context.close();
 });
 
+test('the hub header stays in view after scrolling the team filter', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.setViewportSize({ width: 1280, height: 560 });
+  await page.goto('/wp-admin/index.php');
+  await page.click('#wp-admin-bar-team-status > a');
+  await expect(page.locator('#team-status-panel')).toBeVisible();
+  await page.evaluate(() => {
+    const panel = document.getElementById('team-status-panel');
+    if (panel) {
+      panel.scrollTop = panel.scrollHeight;
+    }
+  });
+  await expect(page.locator('#team-status-close')).toBeInViewport();
+  await expect(page.locator('#team-status-panel .ts-skip-team')).toBeInViewport();
+  const info = await page.evaluate(() => {
+    const panel = document.getElementById('team-status-panel');
+    const close = document.getElementById('team-status-close');
+    const p = panel.getBoundingClientRect();
+    const c = close.getBoundingClientRect();
+    return {
+      closeTop: c.top,
+      panelTop: p.top,
+      stuck: getComputedStyle(panel.querySelector('.ts-panel-head')).position === 'sticky',
+    };
+  });
+  expect(info.stuck).toBe(true);
+  expect(info.closeTop).toBeGreaterThanOrEqual(info.panelTop - 1);
+  expect(info.closeTop).toBeLessThan(info.panelTop + 90);
+  await expect(page.locator('[data-team-status]')).toHaveCount(6);
+  await context.close();
+});
+
 test('the hub presence dot does not pulse when motion is reduced', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.emulateMedia({ reducedMotion: 'reduce' });
