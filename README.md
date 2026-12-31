@@ -44,7 +44,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Light or dark hub** — a sun/moon toggle that stays with the same choice meta, defaulting to the glass dark panel
 - **Out of office** — a date range on your card (and the Users column) so the team can see when you are away, and who is covering, without extra tables
 - **More presets** (deep work, meeting, vacation, …) plus a custom emoji + label
-- **Durations** — 15 minutes, 1 hour, today, this week, or a custom number of minutes — with a live countdown; **schedule** a status for later, and queue more behind it, without changing the live one
+- **Durations** — 15 minutes, 1 hour, today, this week, or a custom number of minutes — with a live countdown; **schedule** a status for later, queue more behind it, and repeat daily or weekly, without changing the live one
 - **Do not disturb** on any status; **Away** after five minutes idle
 - **Users → Team** grid with search, sort, and status chips; filter the same list in the hub; **Alt+Shift+S** opens the hub
 - **Recent statuses** in the hub — click one to restore it
@@ -132,6 +132,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.48.0** — Repeat a scheduled status every day or every week
 - **1.47.0** — Queue extra scheduled statuses behind the next one
 - **1.46.0** — Team day: 24-hour tracks for everyone, from hours, OOO, and today’s schedule
 - **1.45.0** — Status filter chips on the hub Team pane and Users → Team

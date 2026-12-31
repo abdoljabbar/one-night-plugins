@@ -91,6 +91,11 @@ function register_routes(): void {
 					'dnd'          => array(
 						'type' => 'boolean',
 					),
+					'repeat'       => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_key',
+					),
 				),
 			),
 			array(
@@ -146,6 +151,11 @@ function register_routes(): void {
 					),
 					'dnd'          => array(
 						'type' => 'boolean',
+					),
+					'repeat'       => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_key',
 					),
 				),
 			),
@@ -376,7 +386,8 @@ function rest_post_plan( \WP_REST_Request $request ) {
 		$until,
 		true === $dnd || 1 === $dnd || '1' === $dnd || 'true' === $dnd,
 		(string) $request->get_param( 'custom_emoji' ),
-		(string) $request->get_param( 'custom_label' )
+		(string) $request->get_param( 'custom_label' ),
+		(string) $request->get_param( 'repeat' )
 	);
 	if ( is_wp_error( $queued ) ) {
 		return $queued;
@@ -442,7 +453,8 @@ function rest_post_queue( \WP_REST_Request $request ) {
 		$until,
 		true === $dnd || 1 === $dnd || '1' === $dnd || 'true' === $dnd,
 		(string) $request->get_param( 'custom_emoji' ),
-		(string) $request->get_param( 'custom_label' )
+		(string) $request->get_param( 'custom_label' ),
+		(string) $request->get_param( 'repeat' )
 	);
 	if ( is_wp_error( $queued ) ) {
 		return $queued;

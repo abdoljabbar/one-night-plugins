@@ -806,6 +806,7 @@ function render_panel(): void {
 			$planned       = current_plan( get_current_user_id() );
 			$queued_rows   = current_queue( get_current_user_id() );
 			$plan_timezone = wp_timezone();
+			$plan_repeat   = ( $planned && ! empty( $planned['repeat'] ) ) ? (string) $planned['repeat'] : '';
 			if ( $planned ) {
 				$plan_at_value = ( new \DateTimeImmutable( '@' . (int) $planned['at'] ) )->setTimezone( $plan_timezone )->format( 'Y-m-d\TH:i' );
 			} else {
@@ -818,6 +819,14 @@ function render_panel(): void {
 					<label for="team-status-plan-at"><?php esc_html_e( 'Starts at', 'team-status' ); ?></label>
 					<input type="datetime-local" id="team-status-plan-at" value="<?php echo esc_attr( $plan_at_value ); ?>" />
 				</p>
+				<p class="ts-field">
+					<label for="team-status-plan-repeat"><?php esc_html_e( 'Repeat', 'team-status' ); ?></label>
+					<select id="team-status-plan-repeat">
+						<option value=""><?php esc_html_e( 'Once', 'team-status' ); ?></option>
+						<option value="daily" <?php selected( $plan_repeat, 'daily' ); ?>><?php esc_html_e( 'Every day', 'team-status' ); ?></option>
+						<option value="weekly" <?php selected( $plan_repeat, 'weekly' ); ?>><?php esc_html_e( 'Every week', 'team-status' ); ?></option>
+					</select>
+				</p>
 				<p id="team-status-plan-summary" class="ts-plan-summary"<?php echo $planned ? '' : ' hidden'; ?>>
 					<?php
 					if ( $planned ) {
@@ -829,6 +838,10 @@ function render_panel(): void {
 								wp_date( 'j M H:i', (int) $planned['at'] )
 							)
 						);
+						$repeat_text = repeat_label( isset( $planned['repeat'] ) ? (string) $planned['repeat'] : '' );
+						if ( '' !== $repeat_text ) {
+							echo ' <span class="ts-repeat-badge">' . esc_html( $repeat_text ) . '</span>';
+						}
 					}
 					?>
 				</p>
@@ -844,6 +857,12 @@ function render_panel(): void {
 							<span class="team-status-emoji"><?php echo esc_html( $queued['emoji'] ); ?></span>
 							<span class="team-status-label"><?php echo esc_html( $queued['label'] ); ?></span>
 							<span class="ts-queue-when"><?php echo esc_html( wp_date( 'j M H:i', (int) $queued['at'] ) ); ?></span>
+							<?php
+							$queued_repeat = repeat_label( isset( $queued['repeat'] ) ? (string) $queued['repeat'] : '' );
+							if ( '' !== $queued_repeat ) {
+								echo '<span class="ts-repeat-badge">' . esc_html( $queued_repeat ) . '</span>';
+							}
+							?>
 							<button type="button" class="ts-queue-drop" data-ts-queue-drop="<?php echo esc_attr( (string) $queued['at'] ); ?>">
 								<?php esc_html_e( 'Remove', 'team-status' ); ?>
 							</button>
@@ -1183,7 +1202,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.47.0';
+	$version = '1.48.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1237,6 +1256,8 @@ function enqueue_assets( $hook = '' ): void {
 			'planCleared'     => __( 'Schedule cancelled.', 'team-status' ),
 			/* translators: 1: status label, 2: scheduled time */
 			'planSummary'     => __( 'Scheduled: %1$s at %2$s', 'team-status' ),
+			'repeatDaily'     => __( 'Every day', 'team-status' ),
+			'repeatWeekly'    => __( 'Every week', 'team-status' ),
 			'failed'          => __( 'Could not save status.', 'team-status' ),
 			'copied'          => __( 'Status copied.', 'team-status' ),
 			'copyFailed'      => __( 'Could not copy status.', 'team-status' ),

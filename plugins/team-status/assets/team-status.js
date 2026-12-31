@@ -342,6 +342,24 @@
 		paintWeekOoo(oooWeek);
 	}
 
+	function repeatLabel(repeat) {
+		if (repeat === 'daily') {
+			return settings.repeatDaily || 'Every day';
+		}
+		if (repeat === 'weekly') {
+			return settings.repeatWeekly || 'Every week';
+		}
+		return '';
+	}
+
+	function paintRepeatBadge(parent, repeat) {
+		var text = repeatLabel(repeat);
+		if (!parent || !text) {
+			return;
+		}
+		appendText(parent, 'ts-repeat-badge', text);
+	}
+
 	function formatPlanWhen(at) {
 		var stamp = (at || 0) * 1000;
 		if (!stamp) {
@@ -387,6 +405,7 @@
 				if (when) {
 					appendText(li, 'ts-week-plan-when', when);
 				}
+				paintRepeatBadge(li, row.repeat);
 				list.appendChild(li);
 			});
 		});
@@ -414,7 +433,8 @@
 			label: row.label || '',
 			note: row.note || '',
 			at: row.at,
-			day: weekDayKey(row.at)
+			day: weekDayKey(row.at),
+			repeat: row.repeat || ''
 		});
 	}
 
@@ -1825,6 +1845,7 @@
 					if (when) {
 						appendText(li, 'ts-week-plan-when', when);
 					}
+					paintRepeatBadge(li, row.repeat);
 					planList.appendChild(li);
 				});
 				planList.hidden = !planList.firstChild;
@@ -1861,12 +1882,16 @@
 		if (!summary) {
 			return;
 		}
+		var repeatInput = document.getElementById('team-status-plan-repeat');
 		if (!plan || !plan.at) {
 			lastPlan = {};
 			summary.textContent = '';
 			summary.hidden = true;
 			if (clearBtn) {
 				clearBtn.hidden = true;
+			}
+			if (repeatInput) {
+				repeatInput.value = '';
 			}
 			paintDay();
 			paintQueue();
@@ -1881,12 +1906,16 @@
 		var tpl = settings.planSummary || 'Scheduled: %1$s at %2$s';
 		var name = ((plan.emoji || '') + ' ' + (plan.label || '')).trim();
 		summary.textContent = tpl.replace('%1$s', name).replace('%2$s', when);
+		paintRepeatBadge(summary, plan.repeat);
 		summary.hidden = false;
 		if (clearBtn) {
 			clearBtn.hidden = false;
 		}
 		if (wrap) {
 			wrap.open = true;
+		}
+		if (repeatInput) {
+			repeatInput.value = plan.repeat === 'daily' || plan.repeat === 'weekly' ? plan.repeat : '';
 		}
 		lastPlan = plan;
 		paintDay();
@@ -1916,6 +1945,7 @@
 					when = String(row.at);
 				}
 				appendText(item, 'ts-queue-when', when);
+				paintRepeatBadge(item, row.repeat);
 				var drop = document.createElement('button');
 				drop.type = 'button';
 				drop.className = 'ts-queue-drop';
@@ -2440,6 +2470,7 @@
 		} else {
 			planMinutes = parseInt(rawPlanMinutes, 10) || 0;
 		}
+		var repeatInput = document.getElementById('team-status-plan-repeat');
 		return {
 			status: selectedKey(),
 			note: noteInput ? noteInput.value : '',
@@ -2448,7 +2479,8 @@
 			until: planUntil,
 			custom_emoji: customEmojiInput ? customEmojiInput.value : '',
 			custom_label: customLabelInput ? customLabelInput.value : '',
-			dnd: Boolean(dndInput && dndInput.checked)
+			dnd: Boolean(dndInput && dndInput.checked),
+			repeat: repeatInput ? repeatInput.value : ''
 		};
 	}
 

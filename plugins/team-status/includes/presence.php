@@ -203,7 +203,7 @@ function team_week_plans(): array {
 			if ( $day < $start || $day > $end ) {
 				continue;
 			}
-			$rows[] = array(
+			$row = array(
 				'id'    => $id,
 				'name'  => (string) $person['name'],
 				'key'   => (string) $plan['key'],
@@ -213,6 +213,10 @@ function team_week_plans(): array {
 				'at'    => (int) $plan['at'],
 				'day'   => $day,
 			);
+			if ( ! empty( $plan['repeat'] ) ) {
+				$row['repeat'] = (string) $plan['repeat'];
+			}
+			$rows[] = $row;
 		}
 	}
 

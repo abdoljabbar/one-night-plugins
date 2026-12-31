@@ -1485,7 +1485,7 @@ function plan_from_stored( $plan ): array {
 		$until = '';
 	}
 
-	return array(
+	$out    = array(
 		'key'     => $key,
 		'note'    => isset( $plan['note'] ) ? clip_text( (string) $plan['note'], 60 ) : '',
 		'at'      => $at,
@@ -1495,6 +1495,129 @@ function plan_from_stored( $plan ): array {
 		'emoji'   => $emoji,
 		'label'   => $label,
 	);
+	$repeat = repeat_key( isset( $plan['repeat'] ) ? (string) $plan['repeat'] : '' );
+	if ( '' !== $repeat ) {
+		$out['repeat'] = $repeat;
+	}
+
+	return $out;
+}
+
+/**
+ * Stored repeat: daily, weekly, or once (empty). Unknown values read as once.
+ *
+ * @param string $repeat Raw value.
+ */
+function repeat_key( string $repeat ): string {
+	$repeat = sanitize_key( $repeat );
+	if ( 'daily' === $repeat || 'weekly' === $repeat ) {
+		return $repeat;
+	}
+
+	return '';
+}
+
+/**
+ * POST/UI repeat. Empty and `once` mean a single run; anything else is 400.
+ *
+ * @param string $repeat Raw value.
+ * @return string|\WP_Error
+ */
+function parse_repeat_arg( string $repeat ) {
+	$repeat = sanitize_key( $repeat );
+	if ( '' === $repeat || 'once' === $repeat ) {
+		return '';
+	}
+	if ( 'daily' === $repeat || 'weekly' === $repeat ) {
+		return $repeat;
+	}
+
+	return new \WP_Error(
+		'team_status_bad_repeat',
+		__( 'Unknown repeat.', 'team-status' ),
+		array( 'status' => 400 )
+	);
+}
+
+/**
+ * @param string $repeat `daily`, `weekly`, or empty.
+ */
+function repeat_label( string $repeat ): string {
+	if ( 'daily' === $repeat ) {
+		return __( 'Every day', 'team-status' );
+	}
+	if ( 'weekly' === $repeat ) {
+		return __( 'Every week', 'team-status' );
+	}
+
+	return '';
+}
+
+/**
+ * Next occurrence after $at in the site timezone, always in the future.
+ *
+ * @param int    $at     Unix time of the row that just ran.
+ * @param string $repeat `daily` or `weekly`.
+ */
+function next_repeat_at( int $at, string $repeat ): int {
+	$repeat = repeat_key( $repeat );
+	if ( $at <= 0 || '' === $repeat ) {
+		return 0;
+	}
+
+	try {
+		$when = ( new \DateTimeImmutable( '@' . $at ) )->setTimezone( wp_timezone() );
+	} catch ( \Exception $e ) {
+		return 0;
+	}
+
+	$step  = 'daily' === $repeat ? '+1 day' : '+1 week';
+	$guard = 0;
+	do {
+		$when = $when->modify( $step );
+		if ( ! $when instanceof \DateTimeImmutable ) {
+			return 0;
+		}
+		++$guard;
+	} while ( $when->getTimestamp() <= time() && $guard < 400 );
+
+	$next = $when->getTimestamp();
+	return $next > time() ? $next : 0;
+}
+
+/**
+ * Put the following occurrence onto plan or the extra queue, still inside META_CHOICE.
+ *
+ * @param int                  $user_id User ID.
+ * @param array<string, mixed> $plan    Public plan that just applied.
+ */
+function enqueue_repeat( int $user_id, array $plan ): void {
+	$repeat = isset( $plan['repeat'] ) ? repeat_key( (string) $plan['repeat'] ) : '';
+	if ( '' === $repeat ) {
+		return;
+	}
+
+	$at    = next_repeat_at( (int) $plan['at'], $repeat );
+	$guard = 0;
+	while ( $at > 0 && $guard < 8 ) {
+		++$guard;
+		$key     = (string) $plan['key'];
+		$note    = isset( $plan['note'] ) ? (string) $plan['note'] : '';
+		$minutes = (int) $plan['minutes'];
+		$until   = isset( $plan['until'] ) ? (string) $plan['until'] : '';
+		$dnd     = ! empty( $plan['dnd'] );
+		$emoji   = isset( $plan['emoji'] ) ? (string) $plan['emoji'] : '';
+		$label   = isset( $plan['label'] ) ? (string) $plan['label'] : '';
+		if ( array() === current_plan( $user_id ) ) {
+			$saved = set_plan( $user_id, $key, $note, $at, $minutes, $until, $dnd, $emoji, $label, $repeat );
+		} else {
+			$saved = add_queue( $user_id, $key, $note, $at, $minutes, $until, $dnd, $emoji, $label, $repeat );
+		}
+		if ( ! is_wp_error( $saved ) ) {
+			return;
+		}
+		$at = next_repeat_at( $at, $repeat );
+	}
 }
 
 /**
@@ -1570,35 +1693,13 @@ function upcoming_plans( int $user_id ): array {
  * @param bool   $dnd           DND once it applies.
  * @param string $custom_emoji  Custom emoji.
  * @param string $custom_label  Custom label.
+ * @param string $repeat        `daily`, `weekly`, or empty for once.
  * @return true|\WP_Error
  */
-function set_plan( int $user_id, string $key, string $note, int $at, int $minutes = 0, string $until = '', bool $dnd = false, string $custom_emoji = '', string $custom_label = '' ) {
-	$catalogue = all_statuses();
-	if ( ! isset( $catalogue[ $key ] ) ) {
-		return new \WP_Error(
-			'team_status_bad_status',
-			__( 'Unknown status.', 'team-status' ),
-			array( 'status' => 400 )
-		);
-	}
-
-	if ( 'today' !== $until && 'week' !== $until ) {
-		$until = '';
-	}
-	if ( '' === $until && ! allowed_minutes( $minutes ) ) {
-		return new \WP_Error(
-			'team_status_bad_minutes',
-			__( 'Unknown duration.', 'team-status' ),
-			array( 'status' => 400 )
-		);
-	}
-
-	if ( $at <= 0 ) {
-		return new \WP_Error(
-			'team_status_bad_plan',
-			__( 'Choose a time in the future.', 'team-status' ),
-			array( 'status' => 400 )
-		);
+function set_plan( int $user_id, string $key, string $note, int $at, int $minutes = 0, string $until = '', bool $dnd = false, string $custom_emoji = '', string $custom_label = '', string $repeat = '' ) {
+	$row = plan_storage_row( $key, $note, $at, $minutes, $until, $dnd, $custom_emoji, $custom_label, $repeat );
+	if ( is_wp_error( $row ) ) {
+		return $row;
 	}
 
 	$stored = read_choice( $user_id );
@@ -1608,25 +1709,6 @@ function set_plan( int $user_id, string $key, string $note, int $at, int $minute
 			'note'    => '',
 			'expires' => 0,
 		);
-	}
-
-	$row = array(
-		'key'     => $key,
-		'note'    => clip_text( $note, 60 ),
-		'at'      => $at,
-		'minutes' => $minutes,
-	);
-	if ( '' !== $until ) {
-		$row['until'] = $until;
-	}
-	if ( $dnd ) {
-		$row['dnd'] = true;
-	}
-	if ( 'custom' === $key ) {
-		$custom_emoji = clip_text( $custom_emoji, 8 );
-		$custom_label = clip_text( $custom_label, 24 );
-		$row['emoji'] = '' !== $custom_emoji ? $custom_emoji : $catalogue['custom']['emoji'];
-		$row['label'] = '' !== $custom_label ? $custom_label : $catalogue['custom']['label'];
 	}
 
 	$stored['plan'] = $row;
@@ -1645,9 +1727,10 @@ function set_plan( int $user_id, string $key, string $note, int $at, int $minute
  * @param bool   $dnd          DND once it applies.
  * @param string $custom_emoji Custom emoji.
  * @param string $custom_label Custom label.
+ * @param string $repeat       `daily`, `weekly`, or empty for once.
  * @return array<string, mixed>|\WP_Error
  */
-function plan_storage_row( string $key, string $note, int $at, int $minutes = 0, string $until = '', bool $dnd = false, string $custom_emoji = '', string $custom_label = '' ) {
+function plan_storage_row( string $key, string $note, int $at, int $minutes = 0, string $until = '', bool $dnd = false, string $custom_emoji = '', string $custom_label = '', string $repeat = '' ) {
 	$catalogue = all_statuses();
 	if ( ! isset( $catalogue[ $key ] ) ) {
 		return new \WP_Error(
@@ -1695,6 +1778,14 @@ function plan_storage_row( string $key, string $note, int $at, int $minutes = 0,
 		$row['label'] = '' !== $custom_label ? $custom_label : $catalogue['custom']['label'];
 	}
 
+	$parsed = parse_repeat_arg( $repeat );
+	if ( is_wp_error( $parsed ) ) {
+		return $parsed;
+	}
+	if ( '' !== $parsed ) {
+		$row['repeat'] = $parsed;
+	}
+
 	return $row;
 }
 
@@ -1710,9 +1801,10 @@ function plan_storage_row( string $key, string $note, int $at, int $minutes = 0,
  * @param bool   $dnd          DND once it applies.
  * @param string $custom_emoji Custom emoji.
  * @param string $custom_label Custom label.
+ * @param string $repeat       `daily`, `weekly`, or empty for once.
  * @return true|\WP_Error
  */
-function add_queue( int $user_id, string $key, string $note, int $at, int $minutes = 0, string $until = '', bool $dnd = false, string $custom_emoji = '', string $custom_label = '' ) {
+function add_queue( int $user_id, string $key, string $note, int $at, int $minutes = 0, string $until = '', bool $dnd = false, string $custom_emoji = '', string $custom_label = '', string $repeat = '' ) {
 	if ( array() === current_plan( $user_id ) ) {
 		return new \WP_Error(
 			'team_status_bad_queue',
@@ -1742,7 +1834,7 @@ function add_queue( int $user_id, string $key, string $note, int $at, int $minut
 		);
 	}
 
-	$row = plan_storage_row( $key, $note, $at, $minutes, $until, $dnd, $custom_emoji, $custom_label );
+	$row = plan_storage_row( $key, $note, $at, $minutes, $until, $dnd, $custom_emoji, $custom_label, $repeat );
 	if ( is_wp_error( $row ) ) {
 		return $row;
 	}
@@ -1890,6 +1982,8 @@ function apply_due_plan( int $user_id ): bool {
 
 		set_dnd( $user_id, ! empty( $plan['dnd'] ) );
 		clear_plan( $user_id );
+		promote_queue( $user_id );
+		enqueue_repeat( $user_id, $plan );
 		$applied = true;
 	}
 
