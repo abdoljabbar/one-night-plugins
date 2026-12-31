@@ -215,3 +215,9 @@
 `#team-status-widget-team` از ویجت به `users.php?page=team-status` می‌رود؛ شمار `data-team-status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `cd15229`
+
+## اسکرین‌شات لینک تیم
+
+`dashboard.png` لینک `Open the Team page` را زیر کارت‌ها نشان می‌دهد؛ `demo.gif` زیر ۵ مگ ماند.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `5483a10`
