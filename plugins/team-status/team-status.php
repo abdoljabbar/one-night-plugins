@@ -1,0 +1,24 @@
+<?php
+/**
+ * Plugin Name:       Team Status
+ * Description:       See who is online in wp-admin and what they are up to.
+ * Version:           1.0.0
+ * Requires at least: 6.4
+ * Requires PHP:      7.4
+ * Author:            One Night Plugins
+ * License:           GPL-2.0-or-later
+ * Text Domain:       team-status
+ *
+ * @package OneNight\TeamStatus
+ */
+
+namespace OneNight\TeamStatus;
+
+defined( 'ABSPATH' ) || exit;
+
+const PLUGIN_FILE  = __FILE__;
+const META_CHOICE  = '_team_status_choice';
+const META_SEEN    = '_team_status_seen';
+const ONLINE_AFTER = 180;
+
+require_once __DIR__ . '/includes/status.php';
