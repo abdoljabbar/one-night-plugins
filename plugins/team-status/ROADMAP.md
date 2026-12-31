@@ -53,6 +53,7 @@ Shipped on `team-status-pro`:
 - Today briefing: online, out of office, and scheduled statuses for the current day
 - Type-to-find status switcher in the hub, without extra locked buttons
 - Your day strip: working hours, now, today’s plan, and OOO on a 24-hour track
+- Status filter chips on the hub Team pane and Users → Team
 
 Next, if they stay substantial and keep `./check 6` green:
 

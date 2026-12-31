@@ -962,6 +962,83 @@
 	margin-block-end: 0;
 }
 
+.ts-chips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	margin: 0 0 0.65rem;
+}
+
+#team-status-panel .ts-chips button,
+.ts-page .ts-chips button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.28rem;
+	margin: 0;
+	padding-block: 0.28rem;
+	padding-inline: 0.55rem;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.05);
+	color: inherit;
+	font-size: 11px;
+	font-weight: 650;
+	line-height: 1.2;
+	cursor: pointer;
+	transition: background 0.16s var(--ts-ease), border-color 0.16s var(--ts-ease);
+}
+
+#team-status-panel .ts-chips button:hover,
+#team-status-panel .ts-chips button:focus-visible,
+.ts-page .ts-chips button:hover,
+.ts-page .ts-chips button:focus-visible {
+	border-color: rgba(109, 124, 255, 0.7);
+}
+
+.ts-page .ts-chips button:focus-visible {
+	outline: 2px solid var(--ts-accent);
+	outline-offset: 2px;
+}
+
+#team-status-panel .ts-chips button[aria-pressed='true'],
+.ts-page .ts-chips button[aria-pressed='true'] {
+	background: linear-gradient(135deg, rgba(109, 124, 255, 0.35), rgba(62, 224, 197, 0.16));
+	border-color: rgba(167, 180, 255, 0.9);
+}
+
+.ts-chip-emoji {
+	font-size: 12px;
+	line-height: 1;
+}
+
+.ts-chip-count {
+	min-inline-size: 1.1rem;
+	padding-block: 0.05rem;
+	padding-inline: 0.32rem;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.08);
+	font-size: 10px;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+
+.ts-page .ts-chips button {
+	background: #fff;
+	border-color: #d8e0ea;
+	color: #334155;
+}
+
+.ts-page .ts-chips button[aria-pressed='true'] {
+	background: #eef2ff;
+	border-color: #a5b4fc;
+	color: #312e81;
+}
+
+.ts-page .ts-chip-count {
+	background: #f1f5f9;
+	color: #475569;
+}
+
 #team-status-hub-sort {
 	flex: 0 1 8.5rem;
 	inline-size: auto;
@@ -2292,6 +2369,23 @@ body.admin-color-modern .ts-user-pill {
 #team-status-panel[data-ts-theme='light'] .ts-command-option.is-active,
 #team-status-panel[data-ts-theme='light'] .ts-command-option:hover {
 	background: rgba(109, 124, 255, 0.14);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-chips button {
+	background: #fff;
+	border-color: rgba(15, 23, 42, 0.12);
+	color: #0f172a;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-chips button[aria-pressed='true'] {
+	background: #eef2ff;
+	border-color: #a5b4fc;
+	color: #312e81;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-chip-count {
+	background: #e2e8f0;
+	color: #475569;
 }
 
 #team-status-panel[data-ts-theme='light'] .ts-more,

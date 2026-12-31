@@ -365,6 +365,32 @@ function render_day_strip(): void {
 }
 
 /**
+ * Status filter chips. Hub and Team page share the markup; JS refills with textContent.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_status_chips( string $wrap_id ): void {
+	$chips = team_chips();
+	?>
+	<div class="ts-chips" id="<?php echo esc_attr( $wrap_id ); ?>" data-ts-active="all" role="toolbar" aria-label="<?php esc_attr_e( 'Filter by status', 'team-status' ); ?>">
+		<?php foreach ( $chips as $chip ) : ?>
+			<button
+				type="button"
+				data-ts-chip="<?php echo esc_attr( $chip['id'] ); ?>"
+				aria-pressed="<?php echo 'all' === $chip['id'] ? 'true' : 'false'; ?>"
+			>
+				<?php if ( '' !== $chip['emoji'] ) : ?>
+					<span class="ts-chip-emoji"><?php echo esc_html( $chip['emoji'] ); ?></span>
+				<?php endif; ?>
+				<span class="ts-chip-label"><?php echo esc_html( $chip['label'] ); ?></span>
+				<span class="ts-chip-count"><?php echo esc_html( (string) $chip['count'] ); ?></span>
+			</button>
+		<?php endforeach; ?>
+	</div>
+	<?php
+}
+
+/**
  * Today’s briefing. Hub and Team page share the markup; JS refills with textContent.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -911,6 +937,7 @@ function render_panel(): void {
 					<option value="role"><?php esc_html_e( 'Role', 'team-status' ); ?></option>
 				</select>
 			</div>
+			<?php render_status_chips( 'team-status-hub-chips' ); ?>
 			<div class="team-status-list ts-panel-list">
 				<?php foreach ( $people as $person ) : ?>
 					<?php render_person_card( $person ); ?>
@@ -1113,7 +1140,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.44.0';
+	$version = '1.45.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1193,6 +1220,8 @@ function enqueue_assets( $hook = '' ): void {
 			'idleAfter'       => 5 * MINUTE_IN_SECONDS * 1000,
 			'dndLabel'        => __( 'DND', 'team-status' ),
 			'youLabel'        => __( 'You', 'team-status' ),
+			'chipAll'         => __( 'All', 'team-status' ),
+			'chipOnline'      => __( 'Online', 'team-status' ),
 			'roster'          => team(),
 			'editorTitle'     => __( 'Team Status', 'team-status' ),
 			'editorHere'      => __( 'On this post', 'team-status' ),
@@ -1262,6 +1291,7 @@ function render_team_page(): void {
 				<option value="role"><?php esc_html_e( 'Role', 'team-status' ); ?></option>
 			</select>
 		</div>
+		<?php render_status_chips( 'team-status-page-chips' ); ?>
 		<div id="team-status-grid" class="ts-grid">
 			<?php foreach ( $people as $person ) : ?>
 				<?php render_person_card( $person ); ?>

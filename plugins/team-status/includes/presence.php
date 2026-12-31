@@ -277,6 +277,65 @@ function team_today(): array {
 }
 
 /**
+ * Filter chips for the hub and Team page. Sibling of team().
+ *
+ * @return array<int, array{id: string, emoji: string, label: string, count: int}>
+ */
+function team_chips(): array {
+	$people = team();
+	$all    = count( $people );
+	$online = 0;
+	$ooo_n  = 0;
+	$labels = array();
+	foreach ( $people as $person ) {
+		if ( $person['online'] ) {
+			++$online;
+		}
+		if ( is_ooo( (int) $person['id'] ) ) {
+			++$ooo_n;
+		}
+		$label = (string) $person['label'];
+		if ( ! isset( $labels[ $label ] ) ) {
+			$labels[ $label ] = array(
+				'id'    => 'label:' . $label,
+				'emoji' => (string) $person['emoji'],
+				'label' => $label,
+				'count' => 0,
+			);
+		}
+		++$labels[ $label ]['count'];
+	}
+
+	$chips = array(
+		array(
+			'id'    => 'all',
+			'emoji' => '',
+			'label' => __( 'All', 'team-status' ),
+			'count' => $all,
+		),
+		array(
+			'id'    => 'online',
+			'emoji' => '',
+			'label' => __( 'Online', 'team-status' ),
+			'count' => $online,
+		),
+	);
+	if ( $ooo_n > 0 ) {
+		$chips[] = array(
+			'id'    => 'ooo',
+			'emoji' => '',
+			'label' => __( 'OOO', 'team-status' ),
+			'count' => $ooo_n,
+		);
+	}
+	foreach ( $labels as $chip ) {
+		$chips[] = $chip;
+	}
+
+	return $chips;
+}
+
+/**
  * Minutes past midnight as a 0–100 track percent.
  *
  * @param int $mins Minutes.

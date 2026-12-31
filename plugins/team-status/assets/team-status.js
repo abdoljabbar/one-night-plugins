@@ -777,27 +777,211 @@
 		});
 	}
 
-	function applyListFilter(list, queryInput, empty) {
+	function chipValue(wrap) {
+		return wrap && wrap.getAttribute('data-ts-active') ? wrap.getAttribute('data-ts-active') : 'all';
+	}
+
+	function cardMatchesChip(card, chip) {
+		if (!chip || chip === 'all') {
+			return true;
+		}
+		if (chip === 'online') {
+			return card.getAttribute('data-online') === '1';
+		}
+		if (chip === 'ooo') {
+			return card.getAttribute('data-ts-ooo') === '1';
+		}
+		if (chip.indexOf('label:') === 0) {
+			var want = chip.slice(6);
+			var lab = card.querySelector('.team-status-label');
+			return Boolean(lab && lab.textContent === want);
+		}
+		return true;
+	}
+
+	function listForChips(wrap) {
+		if (!wrap) {
+			return null;
+		}
+		if (wrap.id === 'team-status-hub-chips') {
+			return document.querySelector('#team-status-panel .ts-panel-list');
+		}
+		if (wrap.id === 'team-status-page-chips') {
+			return document.getElementById('team-status-grid');
+		}
+		return null;
+	}
+
+	function appendChip(wrap, id, emoji, label, count, active) {
+		var btn = document.createElement('button');
+		btn.type = 'button';
+		btn.setAttribute('data-ts-chip', id);
+		btn.setAttribute('aria-pressed', id === active ? 'true' : 'false');
+		if (emoji) {
+			appendText(btn, 'ts-chip-emoji', emoji);
+		}
+		appendText(btn, 'ts-chip-label', label);
+		appendText(btn, 'ts-chip-count', String(count));
+		wrap.appendChild(btn);
+	}
+
+	function paintChips(wrap, list) {
+		if (!wrap || !list) {
+			return;
+		}
+		var active = chipValue(wrap);
+		var online = 0;
+		var oooN = 0;
+		var labels = {};
+		var order = [];
+		var total = 0;
+		list.querySelectorAll('.ts-card').forEach(function (card) {
+			total += 1;
+			if (card.getAttribute('data-online') === '1') {
+				online += 1;
+			}
+			if (card.getAttribute('data-ts-ooo') === '1') {
+				oooN += 1;
+			}
+			var lab = card.querySelector('.team-status-label');
+			var emojiNode = card.querySelector('.team-status-emoji');
+			var name = lab ? String(lab.textContent || '') : '';
+			if (!labels[name]) {
+				labels[name] = {
+					emoji: emojiNode ? String(emojiNode.textContent || '') : '',
+					count: 0
+				};
+				order.push(name);
+			}
+			labels[name].count += 1;
+		});
+		var still = active === 'all' || active === 'online' || (active === 'ooo' && oooN > 0);
+		if (active.indexOf('label:') === 0 && labels[active.slice(6)]) {
+			still = true;
+		}
+		if (!still) {
+			active = 'all';
+			wrap.setAttribute('data-ts-active', 'all');
+		}
+		while (wrap.firstChild) {
+			wrap.removeChild(wrap.firstChild);
+		}
+		appendChip(wrap, 'all', '', settings.chipAll || 'All', total, active);
+		appendChip(wrap, 'online', '', settings.chipOnline || 'Online', online, active);
+		if (oooN > 0) {
+			appendChip(wrap, 'ooo', '', settings.oooLabel || 'OOO', oooN, active);
+		}
+		order.sort(function (a, b) {
+			return labels[b].count - labels[a].count || a.localeCompare(b);
+		});
+		order.forEach(function (name) {
+			if (!name) {
+				return;
+			}
+			appendChip(wrap, 'label:' + name, labels[name].emoji, name, labels[name].count, active);
+		});
+	}
+
+	function applyListFilter(list, queryInput, empty, chip) {
 		if (!list) {
 			return;
 		}
+		chip = chip || 'all';
 		var query = queryInput ? queryInput.value.toLowerCase() : '';
 		var shown = 0;
 		list.querySelectorAll('.ts-card').forEach(function (card) {
-			var hide = Boolean(query) && cardHaystack(card).indexOf(query) === -1;
+			var hide = !cardMatchesChip(card, chip) || (Boolean(query) && cardHaystack(card).indexOf(query) === -1);
 			card.hidden = hide;
 			if (!hide) {
 				shown += 1;
 			}
 		});
 		if (empty) {
-			empty.hidden = shown > 0 || !query;
+			empty.hidden = shown > 0 || (!query && chip === 'all');
 		}
+	}
+
+	function refreshChipFilters() {
+		var hub = document.getElementById('team-status-hub-chips');
+		var page = document.getElementById('team-status-page-chips');
+		paintChips(hub, listForChips(hub));
+		paintChips(page, listForChips(page));
+		applyHubFilter();
+		var pageSort = document.getElementById('team-status-sort');
+		if (pageSort) {
+			pageSort.dispatchEvent(new Event('change'));
+		}
+	}
+
+	function bindChipWrap(wrap, onChange) {
+		if (!wrap) {
+			return;
+		}
+		wrap.addEventListener('click', function (event) {
+			var btn = event.target.closest('[data-ts-chip]');
+			if (!btn || !wrap.contains(btn)) {
+				return;
+			}
+			wrap.setAttribute('data-ts-active', btn.getAttribute('data-ts-chip') || 'all');
+			wrap.querySelectorAll('[data-ts-chip]').forEach(function (el) {
+				el.setAttribute('aria-pressed', el === btn ? 'true' : 'false');
+			});
+			if (onChange) {
+				onChange();
+			}
+		});
+	}
+
+	function patchOwnRoster(data) {
+		var id = String(settings.currentId || '');
+		if (!id || !data) {
+			return;
+		}
+		lastEditorTeam = (lastEditorTeam || []).map(function (row) {
+			if (String(row.id) !== id) {
+				return row;
+			}
+			return {
+				id: row.id,
+				name: row.name,
+				online: true,
+				emoji: data.emoji,
+				label: data.label,
+				note: data.note
+			};
+		});
+		document.querySelectorAll('.ts-card[data-team-user]').forEach(function (card) {
+			if (card.getAttribute('data-team-user') !== id) {
+				return;
+			}
+			var emoji = card.querySelector('.team-status-emoji');
+			var label = card.querySelector('.team-status-label');
+			var note = card.querySelector('.team-status-note');
+			if (emoji) {
+				emoji.textContent = data.emoji || '';
+			}
+			if (label) {
+				label.textContent = data.label || '';
+			}
+			if (note) {
+				note.textContent = data.note || '';
+				note.hidden = !data.note;
+			}
+		});
+		refreshChipFilters();
+		notifyEditor(lastEditorTeam);
+		paintToday();
 	}
 
 	function applyHubFilter() {
 		var list = document.querySelector('#team-status-panel .ts-panel-list');
-		applyListFilter(list, document.getElementById('team-status-filter'), document.getElementById('team-status-panel-empty'));
+		var chips = document.getElementById('team-status-hub-chips');
+		applyListFilter(
+			list,
+			document.getElementById('team-status-filter'),
+			document.getElementById('team-status-panel-empty'),
+			chipValue(chips)
+		);
 		var hubSort = document.getElementById('team-status-hub-sort');
 		sortTeamCards(list, hubSort ? hubSort.value : 'online');
 	}
@@ -817,15 +1001,8 @@
 		fillList(document.querySelector('#team_status_widget .team-status-list'), team);
 		fillList(document.querySelector('#team-status-panel .ts-panel-list'), team);
 		fillList(document.getElementById('team-status-grid'), team);
-		applyHubFilter();
+		refreshChipFilters();
 		applyWidgetFilter();
-		var sort = document.getElementById('team-status-sort');
-		var liveSearch = document.getElementById('team-status-search');
-		if (sort) {
-			sort.dispatchEvent(new Event('change'));
-		} else if (liveSearch && liveSearch.value) {
-			liveSearch.dispatchEvent(new Event('input'));
-		}
 		var count = String(onlineCount(team));
 		document.querySelectorAll('[data-ts-online-count]').forEach(function (node) {
 			node.textContent = count;
@@ -1565,6 +1742,7 @@
 		applyCovers();
 		paintToday();
 		paintDay();
+		refreshChipFilters();
 	}
 
 	function paintPlan(plan) {
@@ -2019,6 +2197,7 @@
 	if (hubSort) {
 		hubSort.addEventListener('change', applyHubFilter);
 	}
+	bindChipWrap(document.getElementById('team-status-hub-chips'), applyHubFilter);
 	var widgetFilter = document.getElementById('team-status-widget-filter');
 	if (widgetFilter) {
 		widgetFilter.addEventListener('input', applyWidgetFilter);
@@ -2343,6 +2522,7 @@
 				}
 				message.textContent = settings.saved;
 				setHubStatus(result.data.emoji, result.data.label, body.dnd);
+				patchOwnRoster(result.data);
 				setLocalDnd(body.dnd);
 				var hubClock = link.querySelector('[data-ts-countdown]');
 				if (hubClock) {
@@ -2381,10 +2561,12 @@
 		function apply() {
 			var query = search ? search.value.toLowerCase() : '';
 			var mode = sort ? sort.value : 'online';
+			var chips = document.getElementById('team-status-page-chips');
+			var chip = chipValue(chips);
 			var cards = Array.prototype.slice.call(grid.querySelectorAll('.ts-card'));
 			var shown = 0;
 			cards.forEach(function (card) {
-				var hide = Boolean(query) && cardHaystack(card).indexOf(query) === -1;
+				var hide = !cardMatchesChip(card, chip) || (Boolean(query) && cardHaystack(card).indexOf(query) === -1);
 				card.hidden = hide;
 				if (!hide) {
 					shown += 1;
@@ -2392,7 +2574,7 @@
 			});
 			var empty = document.getElementById('team-status-empty');
 			if (empty) {
-				empty.hidden = shown > 0 || !query;
+				empty.hidden = shown > 0 || (!query && chip === 'all');
 			}
 			sortTeamCards(grid, mode);
 		}
@@ -2403,6 +2585,7 @@
 		if (sort) {
 			sort.addEventListener('change', apply);
 		}
+		bindChipWrap(document.getElementById('team-status-page-chips'), apply);
 	})();
 
 	(function bindBlockEditor() {
