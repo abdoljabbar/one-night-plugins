@@ -383,3 +383,9 @@
 روی هر روز بورد هفته نوار جمع‌وجور ساعت کار با `.ts-week-hours` می‌آید؛ از همان `times` است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `f2d61e5`
+
+## حضور روی پروفایل
+
+`#team-status-profile` کارت حضور را روی `profile.php` و `user-edit.php` نشان می‌دهد؛ وضعیت ذخیره‌شده، ساعت کار و OOO از همان `_team_status_choice` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `f3eccc3`
