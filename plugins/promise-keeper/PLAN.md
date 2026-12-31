@@ -11,9 +11,9 @@ Finds forgotten “coming soon” promises in posts and pages, then jokes about 
 | Who | `edit_posts` sees the report. `manage_options` edits the phrase list. Actions need `edit_post`. |
 | Scan | Batches of 12 published posts and pages, by ID, no custom table |
 | Storage | Option `promise_keeper_phrases`, option `promise_keeper_index`, post meta `_promise_keeper_state` |
-| Actions | kept / dismiss / snooze (7 days) |
+| Actions | kept / dismiss / snooze (1, 7, or 30 days) |
 | Editor | Block editor sidebar + classic meta box |
-| Extra | Age buckets, author filter, CSV export, Posts/Pages column, rescan on `save_post` |
+| Extra | Age buckets, author filter, CSV export, Posts/Pages column, rescan on `save_post`, search, snooze 1/7/30 days, kept/dismissed archive, phrase frequency |
 | Dependencies | None |
 
 Default phrases include English and Persian: coming soon, next week, part 2 is on the way, stay tuned, به‌زودی, هفته‌ی بعد, قسمت دوم در راه است, منتظر باشید.
@@ -24,3 +24,4 @@ Default phrases include English and Persian: coming soon, next week, part 2 is o
 2. Admin report, widget, editor sidebar.
 3. readme, tests, screenshot.
 4. Age buckets, author filter, CSV, Posts/Pages column, rescan on save.
+5. Search, snooze 1/7/30 days, kept/dismissed archive, phrase frequency.

@@ -15,7 +15,7 @@ if ( is_array( $old ) ) {
 		wp_delete_post( (int) $pid, true );
 	}
 }
-foreach ( array( 'The great sequel', 'قسمت بعد', 'The sequel', 'Hot take coming soon' ) as $title ) {
+foreach ( array( 'The great sequel', 'قسمت بعد', 'The sequel', 'Hot take coming soon', 'We shipped it' ) as $title ) {
 	$found = get_posts(
 		array(
 			'post_type'   => array( 'post', 'page' ),
@@ -66,12 +66,28 @@ $now  = wp_insert_post(
 	)
 );
 
-update_option( 'promise_keeper_seed', array( (int) $en, (int) $fa, (int) $now ), false );
+$shipped = wp_insert_post(
+	array(
+		'post_title'   => 'We shipped it',
+		'post_status'  => 'publish',
+		'post_content' => 'Stay tuned — actually we shipped.',
+		'post_name'    => 'we-shipped-it',
+	)
+);
+
+update_option( 'promise_keeper_seed', array( (int) $en, (int) $fa, (int) $now, (int) $shipped ), false );
 $after = 0;
 do {
 	$batch = scan_batch( $after );
 	$after = (int) $batch['after'];
 } while ( empty( $batch['done'] ) );
 
-echo 'SEED OK ' . (int) $en . ' ' . (int) $fa . ' ' . (int) $now . "\n";
+foreach ( open_promises() as $row ) {
+	if ( (int) $row['post_id'] === (int) $shipped ) {
+		apply_action( (int) $shipped, (string) $row['hash'], 'kept' );
+		break;
+	}
+}
+
+echo 'SEED OK ' . (int) $en . ' ' . (int) $fa . ' ' . (int) $now . ' ' . (int) $shipped . "\n";
 echo 'open ' . count( open_promises() ) . "\n";

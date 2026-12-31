@@ -90,14 +90,30 @@ function index_upsert( array $row ): void {
 }
 
 /**
+ * Seconds until a snooze wakes up. Unknown lengths fall back to a week.
+ *
+ * @param int $days 1, 7, or 30.
+ */
+function snooze_seconds( int $days ): int {
+	if ( 1 === $days ) {
+		return DAY_IN_SECONDS;
+	}
+	if ( 30 === $days ) {
+		return 30 * DAY_IN_SECONDS;
+	}
+	return SNOOZE_SECONDS;
+}
+
+/**
  * Apply kept / dismiss / snooze. Returns the updated row or WP_Error.
  *
  * @param int    $post_id Post.
  * @param string $hash    Finding hash.
  * @param string $action  kept, dismiss, snooze.
+ * @param int    $days    Snooze length when the action is snooze.
  * @return array<string, mixed>|\WP_Error
  */
-function apply_action( int $post_id, string $hash, string $action ) {
+function apply_action( int $post_id, string $hash, string $action, int $days = 7 ) {
 	if ( ! current_user_can( 'edit_post', $post_id ) ) {
 		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
 	}
@@ -117,7 +133,7 @@ function apply_action( int $post_id, string $hash, string $action ) {
 		'snooze' => 0,
 	);
 	$row['status']  = $map[ $action ];
-	$row['snooze']  = ( 'snoozed' === $row['status'] ) ? ( $now + SNOOZE_SECONDS ) : 0;
+	$row['snooze']  = ( 'snoozed' === $row['status'] ) ? ( $now + snooze_seconds( $days ) ) : 0;
 	$state[ $hash ] = $row;
 	save_post_state( $post_id, $state );
 
@@ -165,6 +181,60 @@ function open_promises( int $limit = 50 ): array {
 		}
 	);
 	return array_slice( $open, 0, $limit );
+}
+
+/**
+ * Kept or dismissed findings, newest post date first.
+ *
+ * @param string $status kept or dismissed.
+ * @param int    $limit  Max rows.
+ * @return list<array<string, mixed>>
+ */
+function promises_by_status( string $status, int $limit = 50 ): array {
+	$status = sanitize_key( $status );
+	if ( ! in_array( $status, array( 'kept', 'dismissed' ), true ) ) {
+		return array();
+	}
+	$out = array();
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$item_status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
+		if ( $item_status !== $status ) {
+			continue;
+		}
+		$out[] = $row;
+	}
+	usort(
+		$out,
+		static function ( $a, $b ) {
+			return ( (int) $b['when'] ) <=> ( (int) $a['when'] );
+		}
+	);
+	return array_slice( $out, 0, $limit );
+}
+
+/**
+ * How often each phrase appears on the open list.
+ *
+ * @param list<array<string, mixed>> $rows Open rows.
+ * @return array<string, int>
+ */
+function phrase_counts( array $rows ): array {
+	$out = array();
+	foreach ( $rows as $row ) {
+		$phrase = isset( $row['phrase'] ) ? trim( (string) $row['phrase'] ) : '';
+		if ( '' === $phrase ) {
+			continue;
+		}
+		if ( ! isset( $out[ $phrase ] ) ) {
+			$out[ $phrase ] = 0;
+		}
+		++$out[ $phrase ];
+	}
+	arsort( $out, SORT_NUMERIC );
+	return $out;
 }
 
 /**

@@ -39,6 +39,10 @@ admin_ok( false !== strpos( $html, 'id="pk-scan"' ), 'scan button' );
 admin_ok( false !== strpos( $html, 'id="pk-csv"' ), 'csv export' );
 admin_ok( false !== strpos( csv_line( array( 'a', 'b,c' ) ), '"b,c"' ), 'csv quotes commas' );
 admin_ok( false !== strpos( $html, 'id="pk-ages"' ), 'age filters' );
+admin_ok( false !== strpos( $html, 'id="pk-search"' ), 'search' );
+admin_ok( false !== strpos( $html, 'id="pk-archive"' ), 'archive' );
+admin_ok( false !== strpos( $html, 'data-pk-status-filter="kept"' ), 'kept chip' );
+admin_ok( false !== strpos( $html, 'data-pk-snooze-days' ), 'snooze durations' );
 admin_ok( false !== strpos( $html, 'id="pk-phrases"' ), 'phrase list' );
 
 $columns = posts_columns( array( 'title' => 'Title' ) );

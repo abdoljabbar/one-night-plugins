@@ -102,12 +102,38 @@ foreach ( $index as $i => $row ) {
 update_option( OPTION_INDEX, $index, false );
 store_ok( count( open_promises() ) >= 1, 'expired snooze returns' );
 
+$later = wp_insert_post(
+	array(
+		'post_title'   => 'Snooze timing',
+		'post_status'  => 'publish',
+		'post_content' => 'Stay tuned for the timing test.',
+	)
+);
+store_ok( $later > 0, 'published a snooze post' );
+$mine_later = pk_mine( open_promises(), (int) $later );
+store_ok( count( $mine_later ) >= 1, 'timing post indexed' );
+$hash_later = $mine_later[0]['hash'];
+$one        = apply_action( (int) $later, $hash_later, 'snooze', 1 );
+store_ok( ! is_wp_error( $one ) && abs( (int) $one['snooze'] - ( time() + DAY_IN_SECONDS ) ) < 5, 'snooze one day' );
+$month = apply_action( (int) $later, $hash_later, 'snooze', 30 );
+store_ok( ! is_wp_error( $month ) && abs( (int) $month['snooze'] - ( time() + ( 30 * DAY_IN_SECONDS ) ) ) < 5, 'snooze one month' );
+$fallback = apply_action( (int) $later, $hash_later, 'snooze', 99 );
+store_ok( ! is_wp_error( $fallback ) && abs( (int) $fallback['snooze'] - ( time() + SNOOZE_SECONDS ) ) < 5, 'invalid days fall back to a week' );
+$kept_later = apply_action( (int) $later, $hash_later, 'kept' );
+store_ok( ! is_wp_error( $kept_later ), 'kept after snooze' );
+store_ok( count( pk_mine( promises_by_status( 'kept' ), (int) $later ) ) >= 1, 'kept archive' );
+apply_action( (int) $later, $hash_later, 'dismiss' );
+store_ok( count( pk_mine( promises_by_status( 'dismissed' ), (int) $later ) ) >= 1, 'dismissed archive' );
+store_ok( 0 === count( pk_mine( promises_by_status( 'kept' ), (int) $later ) ), 'kept leaves when dismissed' );
+store_ok( ! empty( phrase_counts( open_promises() ) ), 'phrase counts' );
+
 wp_set_current_user( 0 );
 $guest = apply_action( $post, $hash, 'dismiss' );
 store_ok( is_wp_error( $guest ), 'guest cannot act' );
 
 wp_delete_post( (int) $id, true );
 wp_delete_post( (int) $fresh_id, true );
+wp_delete_post( (int) $later, true );
 wipe();
 
 $failed = (int) $GLOBALS['promise_keeper_test_failures'];

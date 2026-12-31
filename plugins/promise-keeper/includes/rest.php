@@ -51,6 +51,11 @@ function register_routes(): void {
 					'type'              => 'string',
 					'sanitize_callback' => 'sanitize_key',
 				),
+				'days'    => array(
+					'type'              => 'integer',
+					'default'           => 7,
+					'sanitize_callback' => 'absint',
+				),
 			),
 		)
 	);
@@ -102,7 +107,8 @@ function rest_action( \WP_REST_Request $request ) {
 	$result = apply_action(
 		(int) $request->get_param( 'post_id' ),
 		(string) $request->get_param( 'hash' ),
-		(string) $request->get_param( 'do' )
+		(string) $request->get_param( 'do' ),
+		(int) $request->get_param( 'days' )
 	);
 	if ( is_wp_error( $result ) ) {
 		return $result;

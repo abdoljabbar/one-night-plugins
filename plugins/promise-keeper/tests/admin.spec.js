@@ -10,7 +10,9 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#promise-keeper-app')).toContainText(/year|month|day/i);
   await expect(page.locator('.pk-sentence mark')).not.toHaveCount(0);
   await expect(page.locator('#pk-ages')).toBeVisible();
+  await expect(page.locator('#pk-search')).toBeVisible();
   await expect(page.locator('#pk-csv')).toHaveAttribute('href', /promise_keeper_csv/);
+  await expect(page.locator('[data-pk-snooze-days]').first()).toBeVisible();
   await expect(page.locator('#pk-phrases')).toBeVisible();
   await page.locator('#promise-keeper-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
@@ -26,6 +28,27 @@ test('age chips hide promises that are not that old', async ({ browser }) => {
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' })).toHaveCount(0);
   await page.click('[data-pk-age-filter="fresh"]');
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' }).first()).toBeVisible();
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' })).toHaveCount(0);
+  await context.close();
+});
+
+test('search hides titles that do not match', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await page.fill('#pk-search', 'zzzz-no-match');
+  await expect(page.locator('.pk-row:not([hidden])')).toHaveCount(0);
+  await page.fill('#pk-search', 'sequel');
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' }).first()).toBeVisible();
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' })).toHaveCount(0);
+  await context.close();
+});
+
+test('the kept archive lists shipped promises', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await page.click('[data-pk-status-filter="kept"]');
+  await expect(page.locator('#pk-archive')).toBeVisible();
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'We shipped it' }).first()).toBeVisible();
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' })).toHaveCount(0);
   await context.close();
 });
