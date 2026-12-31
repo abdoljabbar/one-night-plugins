@@ -31,6 +31,7 @@ Shipped on `team-status-pro`:
 - Sticky hub header while the panel scrolls
 - Hub team list sort (online, name, role) without reusing the Team page control
 - Copy current status (emoji, label, note) from the hub
+- Dashboard widget team filter, without reusing hub or Team page ids
 
 Next, if they stay light and keep `./check 6` green:
 

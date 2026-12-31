@@ -495,16 +495,25 @@ function render_widget(): void {
 	}
 
 	$online = online_count();
-	echo '<div class="ts-widget-head">';
-	echo '<p class="ts-online-pill"><span class="ts-online-pill-dot" aria-hidden="true"></span>';
-	echo '<span data-ts-online-count>' . esc_html( (string) $online ) . '</span> ';
-	echo esc_html__( 'online', 'team-status' ) . '</p>';
-	echo '</div>';
-	echo '<div class="team-status-list">';
-	foreach ( team() as $person ) {
-		render_person_card( $person );
-	}
-	echo '</div>';
+	?>
+	<div class="ts-widget-head">
+		<p class="ts-online-pill">
+			<span class="ts-online-pill-dot" aria-hidden="true"></span>
+			<span data-ts-online-count><?php echo esc_html( (string) $online ); ?></span>
+			<?php esc_html_e( 'online', 'team-status' ); ?>
+		</p>
+	</div>
+	<p class="ts-widget-filter">
+		<label class="screen-reader-text" for="team-status-widget-filter"><?php esc_html_e( 'Filter the team', 'team-status' ); ?></label>
+		<input type="search" id="team-status-widget-filter" placeholder="<?php esc_attr_e( 'Filter people or statuses', 'team-status' ); ?>" />
+	</p>
+	<div class="team-status-list">
+		<?php foreach ( team() as $person ) : ?>
+			<?php render_person_card( $person ); ?>
+		<?php endforeach; ?>
+	</div>
+	<p id="team-status-widget-empty" class="ts-empty" role="status" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
+	<?php
 }
 
 /**
@@ -550,7 +559,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.23.0';
+	$version = '1.24.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(

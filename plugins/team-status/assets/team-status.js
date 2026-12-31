@@ -382,10 +382,7 @@
 		});
 	}
 
-	function applyHubFilter() {
-		var queryInput = document.getElementById('team-status-filter');
-		var list = document.querySelector('#team-status-panel .ts-panel-list');
-		var empty = document.getElementById('team-status-panel-empty');
+	function applyListFilter(list, queryInput, empty) {
 		if (!list) {
 			return;
 		}
@@ -401,8 +398,21 @@
 		if (empty) {
 			empty.hidden = shown > 0 || !query;
 		}
+	}
+
+	function applyHubFilter() {
+		var list = document.querySelector('#team-status-panel .ts-panel-list');
+		applyListFilter(list, document.getElementById('team-status-filter'), document.getElementById('team-status-panel-empty'));
 		var hubSort = document.getElementById('team-status-hub-sort');
 		sortTeamCards(list, hubSort ? hubSort.value : 'online');
+	}
+
+	function applyWidgetFilter() {
+		applyListFilter(
+			document.querySelector('#team_status_widget .team-status-list'),
+			document.getElementById('team-status-widget-filter'),
+			document.getElementById('team-status-widget-empty')
+		);
 	}
 
 	function applyTeam(team) {
@@ -410,6 +420,7 @@
 		fillList(document.querySelector('#team-status-panel .ts-panel-list'), team);
 		fillList(document.getElementById('team-status-grid'), team);
 		applyHubFilter();
+		applyWidgetFilter();
 		var sort = document.getElementById('team-status-sort');
 		var liveSearch = document.getElementById('team-status-search');
 		if (sort) {
@@ -807,6 +818,10 @@
 	var hubSort = document.getElementById('team-status-hub-sort');
 	if (hubSort) {
 		hubSort.addEventListener('change', applyHubFilter);
+	}
+	var widgetFilter = document.getElementById('team-status-widget-filter');
+	if (widgetFilter) {
+		widgetFilter.addEventListener('input', applyWidgetFilter);
 	}
 
 	if (!saveButton || !noteInput || !minutesInput || !message) {

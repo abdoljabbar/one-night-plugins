@@ -55,6 +55,22 @@ test('the hub shows an icon, live dot and online badge', async ({ browser }) => 
   await context.close();
 });
 
+test('the dashboard widget team list can be filtered', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/index.php');
+  await expect(page.locator('#team_status_widget .ts-card')).not.toHaveCount(0);
+  await page.fill('#team-status-widget-filter', 'zzzz-no-match');
+  await expect(page.locator('#team_status_widget .ts-card:not([hidden])')).toHaveCount(0);
+  await expect(page.locator('#team-status-widget-empty')).toBeVisible();
+  await expect(page.locator('#team-status-widget-empty')).toHaveAttribute('role', 'status');
+  await page.fill('#team-status-widget-filter', 'Maya');
+  await expect(page.locator('#team_status_widget .ts-card:not([hidden])')).toHaveCount(1);
+  await expect(page.locator('#team_status_widget .ts-card:not([hidden])')).toContainText('Maya');
+  await expect(page.locator('#team-status-widget-empty')).toBeHidden();
+  await expect(page.locator('[data-team-status]')).toHaveCount(6);
+  await context.close();
+});
+
 test('the note field shows a live character count', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/index.php');
