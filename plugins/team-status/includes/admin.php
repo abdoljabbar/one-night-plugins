@@ -508,10 +508,16 @@ function render_widget(): void {
 			<?php esc_html_e( 'online', 'team-status' ); ?>
 		</p>
 	</div>
-	<p class="ts-widget-filter">
+	<div class="ts-widget-toolbar">
 		<label class="screen-reader-text" for="team-status-widget-filter"><?php esc_html_e( 'Filter the team', 'team-status' ); ?></label>
 		<input type="search" id="team-status-widget-filter" placeholder="<?php esc_attr_e( 'Filter people or statuses', 'team-status' ); ?>" />
-	</p>
+		<label class="screen-reader-text" for="team-status-widget-sort"><?php esc_html_e( 'Sort', 'team-status' ); ?></label>
+		<select id="team-status-widget-sort">
+			<option value="online"><?php esc_html_e( 'Online first', 'team-status' ); ?></option>
+			<option value="name"><?php esc_html_e( 'Name', 'team-status' ); ?></option>
+			<option value="role"><?php esc_html_e( 'Role', 'team-status' ); ?></option>
+		</select>
+	</div>
 	<div class="team-status-list">
 		<?php foreach ( team() as $person ) : ?>
 			<?php render_person_card( $person ); ?>
@@ -574,7 +580,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.27.0';
+	$version = '1.28.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(

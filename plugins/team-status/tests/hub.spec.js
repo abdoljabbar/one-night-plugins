@@ -71,6 +71,30 @@ test('the dashboard widget team list can be filtered', async ({ browser }) => {
   await context.close();
 });
 
+test('the dashboard widget team list can be sorted without moving locked status buttons', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/index.php');
+  await expect(page.locator('#team-status-widget-sort')).toBeVisible();
+  await expect(page.locator('#team_status_widget .ts-card').first()).toHaveClass(/ts-you/);
+  await page.selectOption('#team-status-widget-sort', 'name');
+  await expect(page.locator('#team_status_widget .ts-card').first()).toHaveClass(/ts-you/);
+  const namesOk = await page.evaluate(() => {
+    const names = Array.from(
+      document.querySelectorAll('#team_status_widget .ts-card:not(.ts-you)'),
+      (card) => card.getAttribute('data-ts-name') || ''
+    );
+    const sorted = names.slice().sort((a, b) => a.localeCompare(b));
+    return names.join('\0') === sorted.join('\0');
+  });
+  expect(namesOk).toBe(true);
+  await page.selectOption('#team-status-widget-sort', 'role');
+  await expect(page.locator('#team_status_widget .ts-card').first()).toHaveClass(/ts-you/);
+  await expect(page.locator('[data-team-status]')).toHaveCount(6);
+  await expect(page.locator('#team-status-sort')).toHaveCount(0);
+  await expect(page.locator('#team-status-widget-sort')).toHaveCount(1);
+  await context.close();
+});
+
 test('the dashboard widget opens the Team page', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/index.php');

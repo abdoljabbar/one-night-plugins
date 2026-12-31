@@ -408,11 +408,14 @@
 	}
 
 	function applyWidgetFilter() {
+		var list = document.querySelector('#team_status_widget .team-status-list');
 		applyListFilter(
-			document.querySelector('#team_status_widget .team-status-list'),
+			list,
 			document.getElementById('team-status-widget-filter'),
 			document.getElementById('team-status-widget-empty')
 		);
+		var widgetSort = document.getElementById('team-status-widget-sort');
+		sortTeamCards(list, widgetSort ? widgetSort.value : 'online');
 	}
 
 	function applyTeam(team) {
@@ -843,6 +846,10 @@
 	var widgetFilter = document.getElementById('team-status-widget-filter');
 	if (widgetFilter) {
 		widgetFilter.addEventListener('input', applyWidgetFilter);
+	}
+	var widgetSort = document.getElementById('team-status-widget-sort');
+	if (widgetSort) {
+		widgetSort.addEventListener('change', applyWidgetFilter);
 	}
 
 	if (!saveButton || !noteInput || !minutesInput || !message) {
