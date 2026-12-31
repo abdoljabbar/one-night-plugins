@@ -245,11 +245,18 @@ function render_panel(): void {
 				<h2 id="team-status-panel-title"><?php esc_html_e( 'Who is around', 'team-status' ); ?></h2>
 				<a class="ts-skip-team" href="#team-status-filter"><?php esc_html_e( 'Skip to the team', 'team-status' ); ?></a>
 			</div>
-			<p class="ts-online-pill">
-				<span class="ts-online-pill-dot" aria-hidden="true"></span>
-				<span data-ts-online-count><?php echo esc_html( (string) $online ); ?></span>
-				<?php esc_html_e( 'online', 'team-status' ); ?>
-			</p>
+			<div class="ts-panel-head-meta">
+				<p class="ts-online-pill">
+					<span class="ts-online-pill-dot" aria-hidden="true"></span>
+					<span data-ts-online-count><?php echo esc_html( (string) $online ); ?></span>
+					<?php esc_html_e( 'online', 'team-status' ); ?>
+				</p>
+				<button type="button" id="team-status-close" class="ts-panel-close" aria-label="<?php esc_attr_e( 'Close', 'team-status' ); ?>">
+					<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
+						<path fill="currentColor" d="M14.95 6.46 11.41 10l3.54 3.54-1.41 1.41L10 11.41 6.46 14.95 5.05 13.54 8.59 10 5.05 6.46l1.41-1.41L10 8.59l3.54-3.54z" />
+					</svg>
+				</button>
+			</div>
 		</header>
 
 		<section class="ts-section" aria-labelledby="team-status-you-label">
@@ -532,7 +539,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.19.0';
+	$version = '1.20.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(

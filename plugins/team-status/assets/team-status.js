@@ -483,6 +483,14 @@
 		});
 	}
 
+	var closeBtn = document.getElementById('team-status-close');
+	if (closeBtn) {
+		closeBtn.addEventListener('click', function () {
+			closePanel();
+			link.focus();
+		});
+	}
+
 	link.setAttribute('aria-expanded', 'false');
 	link.setAttribute('aria-controls', 'team-status-panel');
 	link.setAttribute('aria-haspopup', 'dialog');
