@@ -552,12 +552,17 @@ function users_column_content( $output, $column_name, $user_id ) {
 	$user_id = (int) $user_id;
 	$status  = get_status( $user_id );
 	$online  = is_online( $user_id );
+	$dnd     = $online && is_dnd( $user_id );
 
 	return sprintf(
-		'<span class="ts-user-pill" data-online="%1$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%2$s</span> <span class="team-status-label">%3$s</span></span>',
+		'<span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span></span>',
+		esc_attr( (string) $user_id ),
 		$online ? '1' : '0',
+		$dnd ? '1' : '0',
 		esc_html( $status['emoji'] ),
-		esc_html( $status['label'] )
+		esc_html( $status['label'] ),
+		$dnd ? '' : ' hidden',
+		esc_html__( 'DND', 'team-status' )
 	);
 }
 
@@ -569,7 +574,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.26.0';
+	$version = '1.27.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(

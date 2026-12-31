@@ -45,6 +45,14 @@ dnd_ok( false === is_idle( $maya ), 'leave idle clears flag' );
 dnd_ok( 'shipping' === get_status( $maya )['key'], 'resume restores shipping' );
 dnd_ok( true === is_dnd( $maya ), 'dnd survived idle' );
 
+mark_seen( $maya );
+$jabbar = (int) get_user_by( 'login', 'jabbar' )->ID;
+wp_set_current_user( $jabbar );
+$html = users_column_content( '', 'team_status', $maya );
+dnd_ok( false !== strpos( $html, 'ts-dnd-badge' ) && false === strpos( $html, ' hidden' ), 'users column shows dnd while online' );
+dnd_ok( false === strpos( $html, 'Offline' ), 'users column keeps stored status' );
+delete_user_meta( $maya, META_SEEN );
+
 $like  = $wpdb->esc_like( '_team_status' ) . '%';
 $count = $wpdb->get_var(
 	$wpdb->prepare(

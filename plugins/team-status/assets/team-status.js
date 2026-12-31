@@ -432,6 +432,27 @@
 		document.querySelectorAll('[data-ts-online-count]').forEach(function (node) {
 			node.textContent = count;
 		});
+		applyUserPills(team);
+	}
+
+	function applyUserPills(team) {
+		document.querySelectorAll('.ts-user-pill[data-team-user]').forEach(function (pill) {
+			var id = pill.getAttribute('data-team-user');
+			var online = false;
+			(team || []).forEach(function (person) {
+				if (String(person.id) === id) {
+					online = Boolean(person.online);
+				}
+			});
+			pill.setAttribute('data-online', online ? '1' : '0');
+			var flag = flags[id] || {};
+			var dnd = Boolean(online && flag.dnd);
+			pill.setAttribute('data-ts-dnd', dnd ? '1' : '0');
+			var badge = pill.querySelector('.ts-dnd-badge');
+			if (badge) {
+				badge.hidden = !dnd;
+			}
+		});
 	}
 
 	if (window.wp && wp.hooks) {
@@ -600,10 +621,10 @@
 		}
 		flags[id] = flags[id] || { dnd: false, idle: false };
 		flags[id].dnd = on;
-		document.querySelectorAll('.ts-card[data-team-user="' + id + '"]').forEach(function (card) {
-			card.classList.toggle('ts-dnd', on);
-			card.setAttribute('data-ts-dnd', on ? '1' : '0');
-			var badge = card.querySelector('.ts-dnd-badge');
+		document.querySelectorAll('.ts-card[data-team-user="' + id + '"], .ts-user-pill[data-team-user="' + id + '"]').forEach(function (node) {
+			node.classList.toggle('ts-dnd', on);
+			node.setAttribute('data-ts-dnd', on ? '1' : '0');
+			var badge = node.querySelector('.ts-dnd-badge');
 			if (badge) {
 				badge.hidden = !on;
 			}

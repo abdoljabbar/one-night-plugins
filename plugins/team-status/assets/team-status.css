@@ -906,11 +906,21 @@
 	color: #475569;
 }
 
+.ts-user-pill .ts-dnd-badge {
+	background: #ffe4e6;
+	color: #9f1239;
+}
+
 body.admin-color-midnight #team_status_widget .ts-card,
 body.admin-color-midnight .ts-user-pill {
 	background: #1d2327;
 	border-color: #3c434a;
 	color: #f0f0f1;
+}
+
+body.admin-color-midnight .ts-user-pill .ts-dnd-badge {
+	background: rgba(244, 63, 94, 0.2);
+	color: #fecdd3;
 }
 
 body.admin-color-midnight #team_status_widget .ts-card-name,
