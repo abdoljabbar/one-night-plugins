@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.12.0
+Stable tag: 1.13.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,6 +66,9 @@ Alt+Shift+S opens and closes the hub.
 3. Status pills on the Users screen.
 
 == Changelog ==
+
+= 1.13.0 =
+* Your own card stays first in the hub, widget, and Users → Team, even after sorting.
 
 = 1.12.0 =
 * The hub chip follows every core WordPress admin colour scheme, including the presence-dot ring.

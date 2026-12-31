@@ -378,8 +378,11 @@
 		fillList(document.querySelector('#team-status-panel .ts-panel-list'), team);
 		fillList(document.getElementById('team-status-grid'), team);
 		applyHubFilter();
+		var sort = document.getElementById('team-status-sort');
 		var liveSearch = document.getElementById('team-status-search');
-		if (liveSearch && liveSearch.value) {
+		if (sort) {
+			sort.dispatchEvent(new Event('change'));
+		} else if (liveSearch && liveSearch.value) {
 			liveSearch.dispatchEvent(new Event('input'));
 		}
 		var count = String(onlineCount(team));
@@ -823,6 +826,11 @@
 				empty.hidden = shown > 0 || !query;
 			}
 			cards.sort(function (a, b) {
+				var aYou = a.classList.contains('ts-you') ? 1 : 0;
+				var bYou = b.classList.contains('ts-you') ? 1 : 0;
+				if (aYou !== bYou) {
+					return bYou - aYou;
+				}
 				if (mode === 'online') {
 					var diff = Number(b.getAttribute('data-online')) - Number(a.getAttribute('data-online'));
 					if (diff) {

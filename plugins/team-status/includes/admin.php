@@ -529,7 +529,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.12.0';
+	$version = '1.13.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(

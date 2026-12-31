@@ -32,7 +32,7 @@ function is_online( int $user_id ): bool {
 }
 
 /**
- * People with edit_posts, online first, then by name. Offline rows hide the chosen status.
+ * People with edit_posts, the viewer first, then online, then by name. Offline rows hide the chosen status.
  *
  * @return array<int, array{id: int, name: string, online: bool, emoji: string, label: string, note: string}>
  */
@@ -72,9 +72,15 @@ function team(): array {
 		);
 	}
 
+	$me = get_current_user_id();
 	usort(
 		$rows,
-		static function ( array $a, array $b ): int {
+		static function ( array $a, array $b ) use ( $me ): int {
+			$a_you = $me === (int) $a['id'];
+			$b_you = $me === (int) $b['id'];
+			if ( $a_you !== $b_you ) {
+				return $a_you ? -1 : 1;
+			}
 			if ( $a['online'] !== $b['online'] ) {
 				return $a['online'] ? -1 : 1;
 			}

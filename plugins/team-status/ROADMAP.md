@@ -18,6 +18,7 @@ Shipped on `team-status-pro`:
 - Hub team filter, matching the team page search
 - Hub chip follows all core WordPress admin colour schemes
 - GitHub README contributing and changelog sections
+- Your own card stays first in every team list
 
 Next, if they stay light and keep `./check 6` green:
 
