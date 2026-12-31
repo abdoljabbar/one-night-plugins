@@ -365,3 +365,9 @@
 بعد از برنامهٔ بعدی می‌شود تا ۳ وضعیت دیگر را در `#team-status-queue` صف کرد؛ `POST /queue` داخل همان `_team_status_choice` است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `e9b7a4c`
+
+## تکرار برنامه
+
+`#team-status-plan-repeat` وضعیت زمان‌بندی‌شده را روزانه یا هفتگی جلو می‌برد؛ روی همان ردیف `plan` داخل `_team_status_choice` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `95ca310`
