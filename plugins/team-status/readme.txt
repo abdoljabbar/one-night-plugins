@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,6 +66,9 @@ Alt+Shift+S opens and closes the hub.
 3. Status pills on the Users screen.
 
 == Changelog ==
+
+= 1.7.0 =
+* Cards show which post an online colleague is editing.
 
 = 1.6.0 =
 * Recent statuses in the hub, capped at eight, stored in the existing choice meta.

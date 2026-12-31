@@ -130,6 +130,62 @@ function team_flags(): array {
 }
 
 /**
+ * Title of the post an online teammate is editing. Sibling of team() so locked row shapes stay exact.
+ * Hidden titles become a generic phrase so drafts are not leaked.
+ *
+ * @return array<string, array{title: string}>
+ */
+function team_screens(): array {
+	$screens = array();
+	foreach ( team() as $person ) {
+		if ( ! $person['online'] ) {
+			continue;
+		}
+		$row = screen_for_viewer( (int) $person['id'] );
+		if ( $row ) {
+			$screens[ (string) $person['id'] ] = $row;
+		}
+	}
+	return $screens;
+}
+
+/**
+ * @param int $user_id User ID.
+ * @return array{title: string}|array{}
+ */
+function screen_for_viewer( int $user_id ): array {
+	$stored  = read_choice( $user_id );
+	$post_id = isset( $stored['screen'] ) ? absint( $stored['screen'] ) : 0;
+	if ( $post_id <= 0 ) {
+		return array();
+	}
+
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return array();
+	}
+	if ( in_array( $post->post_status, array( 'trash', 'auto-draft' ), true ) ) {
+		return array();
+	}
+
+	if ( ! current_user_can( 'read_post', $post_id ) ) {
+		return array(
+			'title' => __( 'a post', 'team-status' ),
+		);
+	}
+
+	$title = wp_strip_all_tags( get_the_title( $post ) );
+	$title = html_entity_decode( $title, ENT_QUOTES, 'UTF-8' );
+	if ( '' === $title ) {
+		$title = __( '(no title)', 'team-status' );
+	}
+
+	return array(
+		'title' => $title,
+	);
+}
+
+/**
  * A normal wp-admin load by a participant counts as being here.
  */
 function mark_seen_on_admin(): void {
@@ -155,11 +211,17 @@ function heartbeat_received( $response, $data ) {
 	}
 
 	mark_seen( get_current_user_id() );
+	$payload = $data['team_status'];
+	if ( is_array( $payload ) && array_key_exists( 'post', $payload ) ) {
+		set_screen( get_current_user_id(), absint( $payload['post'] ) );
+	}
+
 	$response['team_status'] = array(
 		'team'    => team(),
 		'clocks'  => team_clocks(),
 		'flags'   => team_flags(),
 		'history' => status_history( get_current_user_id() ),
+		'screens' => team_screens(),
 	);
 	return $response;
 }

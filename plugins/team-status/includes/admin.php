@@ -170,6 +170,25 @@ function render_person_card( array $person ): void {
 			<?php else : ?>
 				<span class="team-status-note ts-card-note" hidden></span>
 			<?php endif; ?>
+			<?php
+			$screen = array();
+			if ( $person['online'] ) {
+				$screen = screen_for_viewer( (int) $person['id'] );
+			}
+			if ( $screen ) {
+				echo '<span class="ts-card-editing">';
+				echo esc_html(
+					sprintf(
+						/* translators: %s: post title */
+						__( 'Editing %s', 'team-status' ),
+						$screen['title']
+					)
+				);
+				echo '</span>';
+			} else {
+				echo '<span class="ts-card-editing" hidden></span>';
+			}
+			?>
 			<span class="ts-countdown" data-ts-countdown data-ts-expires="<?php echo esc_attr( (string) $expires ); ?>" hidden></span>
 		</span>
 	</div>
@@ -423,7 +442,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.6.0';
+	$version = '1.7.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -454,19 +473,22 @@ function enqueue_assets(): void {
 		'team-status',
 		'teamStatusSettings',
 		array(
-			'statusUrl'  => rest_url( 'team-status/v1/status' ),
-			'historyUrl' => rest_url( 'team-status/v1/history' ),
-			'nonce'      => wp_create_nonce( 'wp_rest' ),
-			'saved'      => __( 'Status saved.', 'team-status' ),
-			'failed'     => __( 'Could not save status.', 'team-status' ),
-			'people'     => $hues,
-			'now'        => time(),
-			'clocks'     => team_clocks(),
-			'flags'      => team_flags(),
-			'history'    => status_history( get_current_user_id() ),
-			'currentId'  => get_current_user_id(),
-			'idleAfter'  => 5 * MINUTE_IN_SECONDS * 1000,
-			'dndLabel'   => __( 'DND', 'team-status' ),
+			'statusUrl'       => rest_url( 'team-status/v1/status' ),
+			'historyUrl'      => rest_url( 'team-status/v1/history' ),
+			'nonce'           => wp_create_nonce( 'wp_rest' ),
+			'saved'           => __( 'Status saved.', 'team-status' ),
+			'failed'          => __( 'Could not save status.', 'team-status' ),
+			'people'          => $hues,
+			'now'             => time(),
+			'clocks'          => team_clocks(),
+			'flags'           => team_flags(),
+			'history'         => status_history( get_current_user_id() ),
+			'screens'         => team_screens(),
+			/* translators: %s: post title */
+			'editingTemplate' => __( 'Editing %s', 'team-status' ),
+			'currentId'       => get_current_user_id(),
+			'idleAfter'       => 5 * MINUTE_IN_SECONDS * 1000,
+			'dndLabel'        => __( 'DND', 'team-status' ),
 		)
 	);
 }

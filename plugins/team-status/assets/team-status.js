@@ -41,6 +41,7 @@
 
 	var clocks = settings.clocks || {};
 	var flags = settings.flags || {};
+	var screens = settings.screens || {};
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -70,6 +71,31 @@
 			var text = expires ? formatRemain(expires) : '';
 			node.textContent = text;
 			node.hidden = !text;
+		});
+	}
+
+	function editingText(title) {
+		var tpl = settings.editingTemplate || 'Editing %s';
+		return tpl.replace('%s', title);
+	}
+
+	function fillEditing(node, row) {
+		if (!node) {
+			return;
+		}
+		if (!row || !row.title) {
+			node.textContent = '';
+			node.hidden = true;
+			return;
+		}
+		node.textContent = editingText(row.title);
+		node.hidden = false;
+	}
+
+	function applyScreens(map) {
+		screens = map || {};
+		document.querySelectorAll('.ts-card[data-team-user]').forEach(function (card) {
+			fillEditing(card.querySelector('.ts-card-editing'), screens[card.getAttribute('data-team-user')]);
 		});
 	}
 
@@ -125,6 +151,9 @@
 		if (!person.note) {
 			note.hidden = true;
 		}
+
+		var editing = appendText(body, 'ts-card-editing', '');
+		fillEditing(editing, screens[String(person.id)]);
 
 		var countdown = document.createElement('span');
 		countdown.className = 'ts-countdown';
@@ -199,13 +228,26 @@
 
 	if (window.wp && wp.hooks) {
 		wp.hooks.addAction('heartbeat.send', 'team-status/send', function (data) {
-			data.team_status = 1;
+			var post = 0;
+			var field = document.getElementById('post_ID');
+			if (field && field.value) {
+				post = parseInt(field.value, 10) || 0;
+			}
+			if (!post) {
+				var params = new URLSearchParams(window.location.search);
+				var path = window.location.pathname || '';
+				if (path.indexOf('post.php') !== -1 && params.get('action') === 'edit') {
+					post = parseInt(params.get('post'), 10) || 0;
+				}
+			}
+			data.team_status = { ping: 1, post: post };
 		});
 		wp.hooks.addAction('heartbeat.tick', 'team-status/tick', function (response) {
 			if (response && response.team_status && response.team_status.team) {
 				flags = response.team_status.flags || {};
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
+				applyScreens(response.team_status.screens || {});
 				if (response.team_status.history) {
 					paintHistory(response.team_status.history);
 				}
@@ -523,7 +565,9 @@
 				' ' +
 				(card.querySelector('.team-status-label') ? card.querySelector('.team-status-label').textContent : '') +
 				' ' +
-				(card.querySelector('.team-status-note') ? card.querySelector('.team-status-note').textContent : '')
+				(card.querySelector('.team-status-note') ? card.querySelector('.team-status-note').textContent : '') +
+				' ' +
+				(card.querySelector('.ts-card-editing') ? card.querySelector('.ts-card-editing').textContent : '')
 			).toLowerCase();
 		}
 

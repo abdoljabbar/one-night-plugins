@@ -362,6 +362,13 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 		$record['dnd'] = true;
 	}
 
+	if ( ! empty( $previous['screen'] ) ) {
+		$screen = absint( $previous['screen'] );
+		if ( $screen > 0 ) {
+			$record['screen'] = $screen;
+		}
+	}
+
 	update_user_meta( $user_id, META_CHOICE, $record );
 
 	return true;
@@ -462,6 +469,37 @@ function set_dnd( int $user_id, bool $on ): void {
 	} else {
 		unset( $stored['dnd'] );
 	}
+	update_user_meta( $user_id, META_CHOICE, $stored );
+}
+
+/**
+ * Remember which post this person is editing. 0 clears it. Same meta key as the status.
+ *
+ * @param int $user_id User ID.
+ * @param int $post_id Post ID or 0.
+ */
+function set_screen( int $user_id, int $post_id ): void {
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	$current = isset( $stored['screen'] ) ? absint( $stored['screen'] ) : 0;
+	$post_id = $post_id > 0 ? $post_id : 0;
+	if ( $current === $post_id ) {
+		return;
+	}
+
+	if ( $post_id > 0 ) {
+		$stored['screen'] = $post_id;
+	} else {
+		unset( $stored['screen'] );
+	}
+
 	update_user_meta( $user_id, META_CHOICE, $stored );
 }
 
