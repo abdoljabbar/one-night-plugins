@@ -17,3 +17,21 @@ test('a 15 minute status shows a countdown', async ({ browser }) => {
   await expect(page.locator('#team-status-minutes')).toHaveValue('15');
   await context.close();
 });
+
+test('a custom duration of 45 minutes saves and stays selected', async ({ browser }) => {
+  const { page, context } = await login(browser, 'maya');
+  await page.goto('/wp-admin/index.php');
+  await page.click('#wp-admin-bar-team-status > a');
+  await page.click('[data-team-status="lunch"]');
+  await page.selectOption('#team-status-minutes', 'custom');
+  await expect(page.locator('#team-status-custom-minutes-wrap')).toBeVisible();
+  await page.fill('#team-status-minutes-custom', '45');
+  await page.click('#team-status-save');
+  await expect(page.locator('#team-status-message')).not.toBeEmpty();
+  await expect(page.locator('#wp-admin-bar-team-status .ts-hub-clock')).toHaveText(/m|h/);
+  await page.reload();
+  await page.click('#wp-admin-bar-team-status > a');
+  await expect(page.locator('#team-status-minutes')).toHaveValue('custom');
+  await expect(page.locator('#team-status-minutes-custom')).toHaveValue(/4[0-9]/);
+  await context.close();
+});

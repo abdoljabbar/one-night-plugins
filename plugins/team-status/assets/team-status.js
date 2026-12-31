@@ -385,6 +385,19 @@
 
 	var noteInput = document.getElementById('team-status-note');
 	var minutesInput = document.getElementById('team-status-minutes');
+	var customMinutesInput = document.getElementById('team-status-minutes-custom');
+	var customMinutesWrap = document.getElementById('team-status-custom-minutes-wrap');
+
+	function syncCustomMinutes() {
+		if (!customMinutesWrap || !minutesInput) {
+			return;
+		}
+		customMinutesWrap.hidden = minutesInput.value !== 'custom';
+	}
+	if (minutesInput) {
+		minutesInput.addEventListener('change', syncCustomMinutes);
+		syncCustomMinutes();
+	}
 	var saveButton = document.getElementById('team-status-save');
 	var message = document.getElementById('team-status-message');
 	var choiceButtons = panel.querySelectorAll('[data-team-status], [data-ts-preset]');
@@ -680,6 +693,13 @@
 		var until = '';
 		if (rawMinutes === 'today' || rawMinutes === 'week') {
 			until = rawMinutes;
+		} else if (rawMinutes === 'custom') {
+			minutes = customMinutesInput ? parseInt(customMinutesInput.value, 10) : 0;
+			if (!minutes) {
+				message.textContent = settings.failed;
+				saveButton.disabled = false;
+				return;
+			}
 		} else {
 			minutes = parseInt(rawMinutes, 10) || 0;
 		}

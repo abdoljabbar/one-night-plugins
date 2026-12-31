@@ -337,14 +337,15 @@ function render_panel(): void {
 					<?php
 					$duration_value = minutes_select_value( (int) $current['expires'] );
 					$durations      = array(
-						'0'     => __( 'Does not expire', 'team-status' ),
-						'15'    => __( '15 minutes', 'team-status' ),
-						'30'    => __( '30 minutes', 'team-status' ),
-						'60'    => __( '1 hour', 'team-status' ),
-						'120'   => __( '2 hours', 'team-status' ),
-						'240'   => __( '4 hours', 'team-status' ),
-						'today' => __( 'Rest of today', 'team-status' ),
-						'week'  => __( 'This week', 'team-status' ),
+						'0'      => __( 'Does not expire', 'team-status' ),
+						'15'     => __( '15 minutes', 'team-status' ),
+						'30'     => __( '30 minutes', 'team-status' ),
+						'60'     => __( '1 hour', 'team-status' ),
+						'120'    => __( '2 hours', 'team-status' ),
+						'240'    => __( '4 hours', 'team-status' ),
+						'today'  => __( 'Rest of today', 'team-status' ),
+						'week'   => __( 'This week', 'team-status' ),
+						'custom' => __( 'Custom…', 'team-status' ),
 					);
 					foreach ( $durations as $value => $label ) {
 						?>
@@ -353,8 +354,23 @@ function render_panel(): void {
 						</option>
 						<?php
 					}
+					$custom_minutes = minutes_remaining( (int) $current['expires'] );
+					if ( $custom_minutes < 15 ) {
+						$custom_minutes = 45;
+					}
 					?>
 				</select>
+			</p>
+			<p class="ts-field ts-custom-minutes" id="team-status-custom-minutes-wrap" <?php echo 'custom' === $duration_value ? '' : 'hidden'; ?>>
+				<label for="team-status-minutes-custom"><?php esc_html_e( 'Minutes', 'team-status' ); ?></label>
+				<input
+					type="number"
+					id="team-status-minutes-custom"
+					min="15"
+					max="10080"
+					step="1"
+					value="<?php echo esc_attr( (string) $custom_minutes ); ?>"
+				/>
 			</p>
 			<?php
 			$mine      = read_choice( get_current_user_id() );
@@ -510,7 +526,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.9.2';
+	$version = '1.10.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(

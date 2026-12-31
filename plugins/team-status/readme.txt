@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.9.2
+Stable tag: 1.10.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,7 +27,7 @@ The six core statuses stay in this order:
 
 More presets (deep work, writing, on call, meeting, commuting, vacation, out sick, away) live under “More statuses”, and anyone can set a custom emoji plus a short label.
 
-A person can add a one-line note (up to 60 characters) and an optional duration: 15 minutes, 30 minutes, 1 hour, 2 hours, 4 hours, until the end of today, or until the end of this week. A countdown shows on the hub chip and on each card. Checking Do not disturb puts a DND badge on that person without changing their status. After five minutes idle the status becomes Away and restores on the next mouse move.
+A person can add a one-line note (up to 60 characters) and an optional duration: 15 minutes, 30 minutes, 1 hour, 2 hours, 4 hours, until the end of today, until the end of this week, or a custom number of minutes between 15 and 10080. A countdown shows on the hub chip and on each card. Checking Do not disturb puts a DND badge on that person without changing their status. After five minutes idle the status becomes Away and restores on the next mouse move.
 
 Offline people are shown as Offline; their chosen status and note stay hidden until they return. The card still shows when they were last seen.
 
@@ -66,6 +66,9 @@ Alt+Shift+S opens and closes the hub.
 3. Status pills on the Users screen.
 
 == Changelog ==
+
+= 1.10.0 =
+* Custom duration in minutes, still rejecting anything outside 15–10080 (including 7).
 
 = 1.9.2 =
 * The hub keeps keyboard focus inside the panel. An empty team search explains that no one matched.

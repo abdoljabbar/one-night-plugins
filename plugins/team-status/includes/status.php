@@ -182,13 +182,31 @@ function minutes_select_value( int $expires ): string {
 		return 'week';
 	}
 
-	foreach ( $numeric as $preset ) {
-		if ( $left <= $preset ) {
-			return (string) $preset;
-		}
+	if ( $left >= 15 && $left <= 10080 ) {
+		return 'custom';
 	}
 
-	return 'week';
+	return '0';
+}
+
+/**
+ * Minutes still on the clock, clipped to the allowed custom window.
+ *
+ * @param int $expires Unix timestamp or 0.
+ */
+function minutes_remaining( int $expires ): int {
+	if ( $expires <= time() ) {
+		return 0;
+	}
+
+	$left = (int) max( 1, (int) round( ( $expires - time() ) / 60 ) );
+	if ( $left < 15 ) {
+		return 15;
+	}
+	if ( $left > 10080 ) {
+		return 10080;
+	}
+	return $left;
 }
 
 /**
