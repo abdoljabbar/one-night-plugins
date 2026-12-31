@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.22.0
+Stable tag: 1.23.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -70,6 +70,9 @@ Demo teammates: Maya in deep work with DND, working hours, and a post she is edi
 3. Status pills on the Users screen.
 
 == Changelog ==
+
+= 1.23.0 =
+* Copy the current status (emoji, label, and note) from the hub.
 
 = 1.22.0 =
 * The hub team list can be sorted by online, name, or role, matching the Team page.

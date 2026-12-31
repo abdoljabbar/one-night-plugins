@@ -416,6 +416,9 @@ function render_panel(): void {
 			</p>
 			<p class="ts-actions">
 				<button type="button" id="team-status-save"><?php esc_html_e( 'Save', 'team-status' ); ?></button>
+				<button type="button" id="team-status-copy" aria-label="<?php esc_attr_e( 'Copy status', 'team-status' ); ?>">
+					<?php esc_html_e( 'Copy', 'team-status' ); ?>
+				</button>
 			</p>
 			<p id="team-status-message" role="status"></p>
 			<p class="ts-shortcut"><?php esc_html_e( 'Shortcut: Alt+Shift+S', 'team-status' ); ?></p>
@@ -547,7 +550,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.22.0';
+	$version = '1.23.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -583,6 +586,8 @@ function enqueue_assets(): void {
 			'nonce'           => wp_create_nonce( 'wp_rest' ),
 			'saved'           => __( 'Status saved.', 'team-status' ),
 			'failed'          => __( 'Could not save status.', 'team-status' ),
+			'copied'          => __( 'Status copied.', 'team-status' ),
+			'copyFailed'      => __( 'Could not copy status.', 'team-status' ),
 			/* translators: 1: current note length, 2: maximum note length */
 			'noteCount'       => __( '%1$s / %2$s', 'team-status' ),
 			'people'          => $hues,

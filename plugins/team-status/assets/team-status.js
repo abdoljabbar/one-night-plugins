@@ -813,6 +813,80 @@
 		return;
 	}
 
+	function currentStatusCopyText() {
+		var extra = panel.querySelector('[data-ts-preset][aria-pressed="true"]');
+		var emoji = '';
+		var label = '';
+		if (extra && extra.getAttribute('data-ts-preset') === 'custom') {
+			emoji = customEmojiInput ? customEmojiInput.value.trim() : '';
+			label = customLabelInput ? customLabelInput.value.trim() : '';
+		} else {
+			var current = panel.querySelector('[data-team-status][aria-pressed="true"], [data-ts-preset][aria-pressed="true"]');
+			if (current) {
+				var emojiNode = current.querySelector('.ts-choice-emoji');
+				var labelNode = current.querySelector('.ts-choice-label');
+				emoji = emojiNode ? emojiNode.textContent.trim() : '';
+				label = labelNode ? labelNode.textContent.trim() : '';
+			}
+		}
+		var line = (emoji + ' ' + label).trim();
+		var note = noteInput.value.trim();
+		if (note) {
+			line += ' — ' + note;
+		}
+		return line;
+	}
+
+	function copyWithFallback(text) {
+		var area = document.createElement('textarea');
+		area.value = text;
+		area.setAttribute('readonly', '');
+		area.style.position = 'fixed';
+		area.style.insetInlineStart = '-9999px';
+		document.body.appendChild(area);
+		area.select();
+		var ok = false;
+		try {
+			ok = document.execCommand('copy');
+		} catch (err) {
+			ok = false;
+		}
+		document.body.removeChild(area);
+		return ok;
+	}
+
+	var copyButton = document.getElementById('team-status-copy');
+	if (copyButton) {
+		copyButton.addEventListener('click', function () {
+			var text = currentStatusCopyText();
+			function ok() {
+				message.textContent = settings.copied || '';
+			}
+			function fail() {
+				message.textContent = settings.copyFailed || '';
+			}
+			if (!text) {
+				fail();
+				return;
+			}
+			if (navigator.clipboard && navigator.clipboard.writeText) {
+				navigator.clipboard.writeText(text).then(ok).catch(function () {
+					if (copyWithFallback(text)) {
+						ok();
+					} else {
+						fail();
+					}
+				});
+				return;
+			}
+			if (copyWithFallback(text)) {
+				ok();
+			} else {
+				fail();
+			}
+		});
+	}
+
 	noteInput.addEventListener('keydown', function (event) {
 		if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) {
 			return;

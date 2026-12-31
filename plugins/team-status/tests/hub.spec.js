@@ -80,6 +80,22 @@ test('Enter in the note field saves the status', async ({ browser }) => {
   await context.close();
 });
 
+test('copy puts the current status on the clipboard', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/wp-admin/index.php');
+  await page.click('#wp-admin-bar-team-status > a');
+  await page.click('[data-team-status="shipping"]');
+  await page.fill('#team-status-note', 'Launching the hub');
+  await page.locator('#team-status-copy').click();
+  await expect(page.locator('#team-status-message')).toContainText(/copied/i);
+  const text = await page.evaluate(() => navigator.clipboard.readText());
+  expect(text).toMatch(/Shipping/);
+  expect(text).toContain('Launching the hub');
+  await expect(page.locator('[data-team-status]')).toHaveCount(6);
+  await context.close();
+});
+
 test('the users column keeps a presence pill', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/users.php');

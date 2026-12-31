@@ -495,17 +495,20 @@
 #team-status-minutes:focus,
 #team-status-minutes-custom:focus,
 #team-status-filter:focus,
-#team-status-save:focus-visible {
+#team-status-save:focus-visible,
+#team-status-copy:focus-visible {
 	outline: 2px solid var(--ts-accent);
 	outline-offset: 2px;
 }
 
 .ts-actions {
+	display: flex;
+	gap: 0.45rem;
 	margin: 0.2rem 0 0;
 }
 
 #team-status-save {
-	inline-size: 100%;
+	flex: 1 1 auto;
 	margin: 0;
 	padding: 0.55rem 0.8rem;
 	border: 0;
@@ -515,6 +518,23 @@
 	font-weight: 700;
 	cursor: pointer;
 	box-shadow: 0 8px 20px rgba(79, 70, 229, 0.28);
+}
+
+#team-status-copy {
+	flex: 0 0 auto;
+	margin: 0;
+	padding: 0.55rem 0.75rem;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	border-radius: 12px;
+	background: rgba(255, 255, 255, 0.08);
+	color: inherit;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+#team-status-copy:hover,
+#team-status-copy:focus-visible {
+	background: rgba(255, 255, 255, 0.16);
 }
 
 #team-status-save:hover {
