@@ -170,16 +170,17 @@ function minutes_select_value( int $expires ): string {
 	$today   = minutes_until_label( 'today' );
 	$week    = minutes_until_label( 'week' );
 	$numeric = array( 15, 30, 60, 120, 240 );
-	foreach ( $numeric as $preset ) {
-		if ( abs( $left - $preset ) <= 2 ) {
-			return (string) $preset;
-		}
-	}
+	// End-of-day labels win when they collide with 4h/2h, so a "today" status stays "today".
 	if ( abs( $left - $today ) <= 3 ) {
 		return 'today';
 	}
 	if ( abs( $left - $week ) <= 10 ) {
 		return 'week';
+	}
+	foreach ( $numeric as $preset ) {
+		if ( abs( $left - $preset ) <= 2 ) {
+			return (string) $preset;
+		}
 	}
 
 	if ( $left >= 15 && $left <= 10080 ) {
@@ -365,6 +366,40 @@ function status_history( int $user_id ): array {
 }
 
 /**
+ * Unix time the current status started. Stored on the choice row.
+ *
+ * @param int $user_id User ID.
+ */
+function choice_since( int $user_id ): int {
+	$stored = read_choice( $user_id );
+	return isset( $stored['since'] ) ? absint( $stored['since'] ) : 0;
+}
+
+/**
+ * Last seven calendar days in the site timezone, oldest first, as Y-m-d.
+ *
+ * @return array<int, string>
+ */
+function week_day_keys(): array {
+	$tz    = wp_timezone();
+	$today = new \DateTimeImmutable( 'today', $tz );
+	$days  = array();
+	for ( $i = 6; $i >= 0; $i-- ) {
+		$days[] = $today->modify( '-' . $i . ' days' )->format( 'Y-m-d' );
+	}
+	return $days;
+}
+
+/**
+ * Midnight of the oldest day in week_day_keys().
+ */
+function week_start_stamp(): int {
+	$tz    = wp_timezone();
+	$today = new \DateTimeImmutable( 'today', $tz );
+	return $today->modify( '-6 days' )->getTimestamp();
+}
+
+/**
  * Save a person's status. Unknown keys and durations are rejected so callers can show a 400.
  *
  * @param int    $user_id       User ID.
@@ -436,6 +471,12 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 	}
 	if ( ! empty( $previous['plan'] ) && is_array( $previous['plan'] ) ) {
 		$record['plan'] = $previous['plan'];
+	}
+
+	if ( should_remember_choice( $previous, $record ) || empty( $previous['since'] ) ) {
+		$record['since'] = time();
+	} else {
+		$record['since'] = absint( $previous['since'] );
 	}
 
 	update_user_meta( $user_id, META_CHOICE, $record );

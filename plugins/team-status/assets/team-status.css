@@ -244,10 +244,87 @@
 	display: none !important;
 }
 
+.ts-week-days {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 0.35rem;
+	overflow-x: auto;
+	direction: ltr;
+	padding-block-end: 0.15rem;
+}
+
+.ts-week-day {
+	min-inline-size: 0;
+	padding: 0.4rem 0.3rem 0.45rem;
+	border-radius: 10px;
+	background: rgba(255, 255, 255, 0.04);
+	border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ts-week-day.is-today {
+	border-color: color-mix(in srgb, var(--ts-accent) 55%, transparent);
+	background: color-mix(in srgb, var(--ts-accent) 16%, transparent);
+}
+
+.ts-week-label {
+	margin: 0 0 0.35rem;
+	color: var(--ts-panel-muted);
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.ts-week-day.is-today .ts-week-label {
+	color: var(--ts-accent-2);
+}
+
+.ts-week-events {
+	display: flex;
+	flex-direction: column;
+	gap: 0.28rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	min-block-size: 2.4rem;
+}
+
+.ts-week-event {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.15rem 0.28rem;
+	min-inline-size: 0;
+	padding: 0.22rem 0.28rem;
+	border-radius: 8px;
+	background: rgba(8, 10, 18, 0.35);
+	border-inline-start: 3px solid hsl(var(--ts-hue, 220) 70% 58%);
+	color: inherit;
+	font-size: 11px;
+	line-height: 1.25;
+}
+
+.ts-week-who {
+	flex: 1 1 100%;
+	overflow: hidden;
+	color: var(--ts-panel-muted);
+	font-weight: 700;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ts-week-event .team-status-label {
+	font-weight: 600;
+}
+
 @media (min-width: 40rem) {
 	.ts-panel-body {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 		align-items: start;
+	}
+
+	#team-status-pane-week.is-active {
+		grid-column: 1 / -1;
 	}
 }
 
@@ -1281,6 +1358,38 @@ body.admin-color-modern #team-status-widget-sort {
 
 .ts-empty[hidden] {
 	display: none;
+}
+
+.ts-week-wrap {
+	margin-block-start: 2rem;
+}
+
+.ts-week-wrap h2 {
+	margin: 0 0 0.75rem;
+	font-size: 1.15rem;
+}
+
+.ts-page .ts-week-day {
+	background: #f8fafc;
+	border-color: #e2e8f0;
+}
+
+.ts-page .ts-week-label {
+	color: #64748b;
+}
+
+.ts-page .ts-week-day.is-today {
+	background: color-mix(in srgb, var(--ts-accent) 10%, #fff);
+	border-color: color-mix(in srgb, var(--ts-accent) 35%, #e2e8f0);
+}
+
+.ts-page .ts-week-event {
+	background: #fff;
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.ts-page .ts-week-who {
+	color: #64748b;
 }
 
 body.admin-color-fresh {

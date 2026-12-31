@@ -226,6 +226,56 @@ function render_person_card( array $person ): void {
 }
 
 /**
+ * Seven-day activity board. Hub and Team page share the markup; JS refills with textContent.
+ *
+ * @param string $board_id Element id, unique per surface.
+ */
+function render_week_board( string $board_id ): void {
+	$days   = week_day_keys();
+	$tz     = wp_timezone();
+	$today  = ( new \DateTimeImmutable( 'today', $tz ) )->format( 'Y-m-d' );
+	$by_day = array();
+	foreach ( $days as $day ) {
+		$by_day[ $day ] = array();
+	}
+	foreach ( team_week() as $event ) {
+		$day = wp_date( 'Y-m-d', (int) $event['at'] );
+		if ( ! isset( $by_day[ $day ] ) ) {
+			continue;
+		}
+		$by_day[ $day ][] = $event;
+	}
+	?>
+	<div class="ts-week" id="<?php echo esc_attr( $board_id ); ?>">
+		<div class="ts-week-days">
+			<?php foreach ( $days as $day ) : ?>
+				<?php
+				$stamp    = ( new \DateTimeImmutable( $day . ' 12:00:00', $tz ) )->getTimestamp();
+				$is_today = $day === $today;
+				?>
+				<div class="ts-week-day<?php echo $is_today ? ' is-today' : ''; ?>" data-ts-day="<?php echo esc_attr( $day ); ?>">
+					<p class="ts-week-label"><?php echo esc_html( wp_date( 'D j', $stamp ) ); ?></p>
+					<ol class="ts-week-events">
+						<?php foreach ( $by_day[ $day ] as $event ) : ?>
+							<li
+								class="ts-week-event"
+								data-team-user="<?php echo esc_attr( (string) $event['id'] ); ?>"
+								style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $event['id'] ) ); ?>"
+							>
+								<span class="ts-week-who"><?php echo esc_html( $event['name'] ); ?></span>
+								<span class="team-status-emoji"><?php echo esc_html( $event['emoji'] ); ?></span>
+								<span class="team-status-label"><?php echo esc_html( $event['label'] ); ?></span>
+							</li>
+						<?php endforeach; ?>
+					</ol>
+				</div>
+			<?php endforeach; ?>
+		</div>
+	</div>
+	<?php
+}
+
+/**
  * Panel lives in the footer so #wpadminbar overflow rules cannot clip it.
  */
 function render_panel(): void {
@@ -263,6 +313,9 @@ function render_panel(): void {
 				</button>
 				<button type="button" role="tab" id="team-status-tab-team" aria-controls="team-status-pane-team" aria-selected="false">
 					<?php esc_html_e( 'Team', 'team-status' ); ?>
+				</button>
+				<button type="button" role="tab" id="team-status-tab-week" aria-controls="team-status-pane-week" aria-selected="false">
+					<?php esc_html_e( 'Week', 'team-status' ); ?>
 				</button>
 			</nav>
 		</header>
@@ -521,6 +574,13 @@ function render_panel(): void {
 			</p>
 		</section>
 		</div>
+
+		<div id="team-status-pane-week" class="ts-pane" role="tabpanel" aria-labelledby="team-status-tab-week" hidden>
+		<section class="ts-section ts-section-week" aria-labelledby="team-status-week-label">
+			<h3 id="team-status-week-label"><?php esc_html_e( 'This week', 'team-status' ); ?></h3>
+			<?php render_week_board( 'team-status-hub-week' ); ?>
+		</section>
+		</div>
 		</div>
 	</div>
 	<?php
@@ -633,7 +693,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.31.0';
+	$version = '1.32.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -684,6 +744,8 @@ function enqueue_assets(): void {
 			'flags'           => team_flags(),
 			'history'         => status_history( get_current_user_id() ),
 			'plan'            => current_plan( get_current_user_id() ),
+			'week'            => team_week(),
+			'weekDays'        => week_day_keys(),
 			'screens'         => team_screens(),
 			/* translators: %s: post title */
 			'editingTemplate' => __( 'Editing %s', 'team-status' ),
@@ -746,6 +808,10 @@ function render_team_page(): void {
 			<?php endforeach; ?>
 		</div>
 		<p id="team-status-empty" class="ts-empty" role="status" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
+		<section class="ts-week-wrap" aria-labelledby="team-status-week-heading">
+			<h2 id="team-status-week-heading"><?php esc_html_e( 'This week', 'team-status' ); ?></h2>
+			<?php render_week_board( 'team-status-week' ); ?>
+		</section>
 	</div>
 	<?php
 }

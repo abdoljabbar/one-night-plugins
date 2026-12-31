@@ -92,6 +92,56 @@ function team(): array {
 }
 
 /**
+ * Status changes in the last seven site-timezone days. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<int, array{id: int, name: string, key: string, emoji: string, label: string, note: string, at: int}>
+ */
+function team_week(): array {
+	$start  = week_start_stamp();
+	$events = array();
+	foreach ( team() as $person ) {
+		$id   = (int) $person['id'];
+		$name = (string) $person['name'];
+		foreach ( status_history( $id ) as $item ) {
+			if ( (int) $item['at'] < $start ) {
+				continue;
+			}
+			$events[] = array(
+				'id'    => $id,
+				'name'  => $name,
+				'key'   => $item['key'],
+				'emoji' => $item['emoji'],
+				'label' => $item['label'],
+				'note'  => $item['note'],
+				'at'    => (int) $item['at'],
+			);
+		}
+		$since = choice_since( $id );
+		if ( $since >= $start && ! is_idle( $id ) ) {
+			$live     = get_status( $id );
+			$events[] = array(
+				'id'    => $id,
+				'name'  => $name,
+				'key'   => $live['key'],
+				'emoji' => $live['emoji'],
+				'label' => $live['label'],
+				'note'  => $live['note'],
+				'at'    => $since,
+			);
+		}
+	}
+
+	usort(
+		$events,
+		static function ( array $a, array $b ): int {
+			return $b['at'] <=> $a['at'];
+		}
+	);
+
+	return $events;
+}
+
+/**
  * Expiry timestamps for online teammates. Kept off team() so locked row shapes stay exact.
  *
  * @return array<string, int>
@@ -304,6 +354,7 @@ function heartbeat_received( $response, $data ) {
 		'times'   => team_times(),
 		'seen'    => team_seen(),
 		'plan'    => current_plan( get_current_user_id() ),
+		'week'    => team_week(),
 	);
 	return $response;
 }

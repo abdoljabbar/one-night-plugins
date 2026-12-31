@@ -44,6 +44,7 @@
 	var screens = settings.screens || {};
 	var times = settings.times || {};
 	var seen = settings.seen || {};
+	var weekEvents = Array.isArray(settings.week) ? settings.week.slice() : [];
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -200,6 +201,70 @@
 		});
 		document.querySelectorAll('.ts-user-pill[data-team-user]').forEach(function (pill) {
 			fillUserSeen(pill);
+		});
+	}
+
+	function weekDayKey(at) {
+		var date = new Date((at || 0) * 1000);
+		try {
+			return date.toLocaleDateString('en-CA', { timeZone: settings.siteTz || undefined });
+		} catch (err) {
+			var month = String(date.getMonth() + 1);
+			var day = String(date.getDate());
+			if (month.length < 2) {
+				month = '0' + month;
+			}
+			if (day.length < 2) {
+				day = '0' + day;
+			}
+			return date.getFullYear() + '-' + month + '-' + day;
+		}
+	}
+
+	function viewerName() {
+		var card = document.querySelector('.ts-card.ts-you');
+		return card ? (card.getAttribute('data-ts-name') || '') : '';
+	}
+
+	function rememberWeekEvent(data) {
+		if (!data || !settings.currentId) {
+			return;
+		}
+		weekEvents.unshift({
+			id: settings.currentId,
+			name: viewerName(),
+			key: data.key || '',
+			emoji: data.emoji || '',
+			label: data.label || '',
+			note: data.note || '',
+			at: Math.floor(Date.now() / 1000)
+		});
+		paintWeek(weekEvents);
+	}
+
+	function paintWeek(events) {
+		document.querySelectorAll('.ts-week').forEach(function (board) {
+			board.querySelectorAll('.ts-week-events').forEach(function (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+			});
+			(events || []).forEach(function (event) {
+				var col = board.querySelector('.ts-week-day[data-ts-day="' + weekDayKey(event.at) + '"]');
+				var list = col ? col.querySelector('.ts-week-events') : null;
+				if (!list) {
+					return;
+				}
+				var li = document.createElement('li');
+				li.className = 'ts-week-event';
+				li.setAttribute('data-team-user', String(event.id || ''));
+				var chrome = personChrome({ id: event.id, name: event.name });
+				li.style.setProperty('--ts-hue', String(chrome.hue));
+				appendText(li, 'ts-week-who', event.name || '');
+				appendText(li, 'team-status-emoji', event.emoji || '');
+				appendText(li, 'team-status-label', event.label || '');
+				list.appendChild(li);
+			});
 		});
 	}
 
@@ -502,6 +567,8 @@
 				applyTimes(response.team_status.times || {});
 				applySeen(response.team_status.seen || {});
 				paintPlan(response.team_status.plan || {});
+				weekEvents = response.team_status.week || [];
+				paintWeek(weekEvents);
 				if (response.team_status.history) {
 					paintHistory(response.team_status.history);
 				}
@@ -558,9 +625,12 @@
 
 	var tabYou = document.getElementById('team-status-tab-you');
 	var tabTeam = document.getElementById('team-status-tab-team');
+	var tabWeek = document.getElementById('team-status-tab-week');
 	var paneYou = document.getElementById('team-status-pane-you');
 	var paneTeam = document.getElementById('team-status-pane-team');
+	var paneWeek = document.getElementById('team-status-pane-week');
 	var hubTab = 'you';
+	var hubTabOrder = ['you', 'team', 'week'];
 	var wideHub = window.matchMedia('(min-width: 40rem)');
 
 	function paintHubTabs() {
@@ -571,18 +641,25 @@
 		if (tabTeam) {
 			tabTeam.setAttribute('aria-selected', hubTab === 'team' ? 'true' : 'false');
 		}
+		if (tabWeek) {
+			tabWeek.setAttribute('aria-selected', hubTab === 'week' ? 'true' : 'false');
+		}
 		if (paneYou) {
-			paneYou.hidden = wide ? false : hubTab !== 'you';
-			paneYou.classList.toggle('is-active', wide || hubTab === 'you');
+			paneYou.hidden = wide ? hubTab === 'week' : hubTab !== 'you';
+			paneYou.classList.toggle('is-active', wide ? hubTab !== 'week' : hubTab === 'you');
 		}
 		if (paneTeam) {
-			paneTeam.hidden = wide ? false : hubTab !== 'team';
-			paneTeam.classList.toggle('is-active', wide || hubTab === 'team');
+			paneTeam.hidden = wide ? hubTab === 'week' : hubTab !== 'team';
+			paneTeam.classList.toggle('is-active', wide ? hubTab !== 'week' : hubTab === 'team');
+		}
+		if (paneWeek) {
+			paneWeek.hidden = hubTab !== 'week';
+			paneWeek.classList.toggle('is-active', hubTab === 'week');
 		}
 	}
 
 	function showHubTab(name) {
-		hubTab = name === 'team' ? 'team' : 'you';
+		hubTab = hubTabOrder.indexOf(name) === -1 ? 'you' : name;
 		paintHubTabs();
 	}
 
@@ -608,6 +685,11 @@
 			focusHubFilter();
 		});
 	}
+	if (tabWeek) {
+		tabWeek.addEventListener('click', function () {
+			showHubTab('week');
+		});
+	}
 	var tabsRoot = document.getElementById('team-status-tabs');
 	if (tabsRoot) {
 		tabsRoot.addEventListener('keydown', function (event) {
@@ -615,11 +697,19 @@
 				return;
 			}
 			event.preventDefault();
-			showHubTab(hubTab === 'you' ? 'team' : 'you');
-			if (hubTab === 'team' && tabTeam) {
-				tabTeam.focus();
-			} else if (tabYou) {
-				tabYou.focus();
+			var i = hubTabOrder.indexOf(hubTab);
+			if (i < 0) {
+				i = 0;
+			}
+			if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+				i = (i + 1) % hubTabOrder.length;
+			} else {
+				i = (i + hubTabOrder.length - 1) % hubTabOrder.length;
+			}
+			showHubTab(hubTabOrder[i]);
+			var focusTab = hubTab === 'week' ? tabWeek : hubTab === 'team' ? tabTeam : tabYou;
+			if (focusTab) {
+				focusTab.focus();
 			}
 		});
 	}
@@ -850,6 +940,7 @@
 	applyTimes(times);
 	applySeen(seen);
 	paintPlan(settings.plan || {});
+	paintWeek(weekEvents);
 	setInterval(function () {
 		applyTimes(times);
 	}, 30000);
@@ -1194,6 +1285,7 @@
 					hubClock.setAttribute('data-ts-expires', String(result.data.expires || 0));
 				}
 				paintClocks();
+				rememberWeekEvent(result.data);
 				refreshHistory();
 				if (settings.currentId) {
 					times[String(settings.currentId)] = {
