@@ -43,16 +43,28 @@ $post_id = wp_insert_post(
 );
 store_ok( $post_id > 0, 'published a post' );
 
+$glance = bump_depth( empty_depth(), 0.2 );
+store_ok( 0 === $glance[25] && 0 === $glance[100], 'below a glance does not count' );
+$almost = bump_depth( empty_depth(), 0.97 );
+store_ok( 1 === $almost[75] && 0 === $almost[100], '97 percent is not the ending' );
+$ending = bump_depth( empty_depth(), 0.98 );
+store_ok( 1 === $ending[100], '98 percent counts as the ending' );
+
 $row = record( 1000, (int) $post_id, 0.4 );
 store_ok( 1000 === $row['total_px'], 'recorded pixels' );
 store_ok( 1 === $row['hits'], 'one hit' );
 $today = wp_date( 'Y-m-d' );
 store_ok( isset( $row['daily'][ $today ] ) && 1000 === $row['daily'][ $today ], 'today bucket' );
 store_ok( 1000 === (int) get_post_meta( $post_id, META_PX, true ), 'post meta pixels' );
+store_ok( 1 === $row['depth'][25] && 0 === $row['depth'][50], 'site depth glance only' );
+store_ok( 1 === post_depth( (int) $post_id )[25] && 0 === post_depth( (int) $post_id )[100], 'post depth glance only' );
+store_ok( 100 === depth_rate( $row['depth'], 1, 25 ), 'glance rate is 100 on one ping' );
 
 record( 2500, (int) $post_id, 1.0 );
 $after = state();
 store_ok( 3500 === $after['total_px'], 'a second ping adds' );
+store_ok( 2 === $after['depth'][25] && 1 === $after['depth'][100], 'a full read bumps every checkpoint' );
+store_ok( 50 === depth_rate( $after['depth'], (int) $after['hits'], 100 ), 'half the pings reached the ending' );
 
 $draft = wp_insert_post(
 	array(

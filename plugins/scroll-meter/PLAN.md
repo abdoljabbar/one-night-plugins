@@ -10,9 +10,9 @@ Playfully measures how far visitors scroll, in real physical units, and jokes th
 | Namespace / text domain | `OneNight\ScrollMeter` / `scroll-meter` |
 | Who is tracked | Front-end visitors. Administrators (`manage_options`) are never tracked. Do Not Track and Global Privacy Control skip tracking. |
 | Who sees the dashboard | Users with `edit_posts`. Settings (toast) require `manage_options`. |
-| Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Optional toast, off by default. |
+| Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Posts/Pages column. Editor metabox. Optional toast, off by default. |
 | Units | CSS reference pixel = 1/96 inch; 1 inch = 2.54 cm. No device probing. |
-| Storage | Option `scroll_meter_state` (totals, daily buckets, interest running average). Option `scroll_meter_settings`. Post meta `_scroll_meter_px` and `_scroll_meter_hits`. No custom table, no cookies, no personal data. |
+| Storage | Option `scroll_meter_state` (totals, daily buckets, interest running average, depth checkpoints). Option `scroll_meter_settings`. Post meta `_scroll_meter_px`, `_scroll_meter_hits`, `_scroll_meter_depth`. No custom table, no cookies, no personal data. |
 | Beacon | `POST /scroll-meter/v1/beacon` with a plugin nonce. Rate-limited. Caps pixels per request. |
 | Toast | Off by default. Session distance only, drawn with `textContent`. |
 | Dependencies | None |
@@ -45,5 +45,6 @@ plugins/scroll-meter/
 4. Front-end tracker and optional toast.
 5. Admin page, widget, chart, leaderboard, badges.
 6. readme.txt, tests, screenshots.
+7. Depth histogram (25/50/75/100, ending at 98%), Posts/Pages column, editor metabox.
 
 Done when `plugins/scroll-meter/tests/run` passes and `./check 6` still reports Team Status green aside from the locked contract allowlist.

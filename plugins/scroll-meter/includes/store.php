@@ -36,7 +36,117 @@ function save_settings( array $next ): void {
 }
 
 /**
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int}
+ * Depth checkpoints. The last one is 98% of the document so a sticky footer does not steal “the ending”.
+ *
+ * @return list<int>
+ */
+function depth_steps(): array {
+	return array( 25, 50, 75, 100 );
+}
+
+/**
+ * @return array<int, int>
+ */
+function empty_depth(): array {
+	return array(
+		25  => 0,
+		50  => 0,
+		75  => 0,
+		100 => 0,
+	);
+}
+
+/**
+ * @param mixed $saved Raw option or meta.
+ * @return array<int, int>
+ */
+function sanitize_depth_buckets( $saved ): array {
+	$base = empty_depth();
+	if ( ! is_array( $saved ) ) {
+		return $base;
+	}
+	foreach ( array_keys( $base ) as $step ) {
+		if ( isset( $saved[ $step ] ) ) {
+			$base[ $step ] = max( 0, (int) $saved[ $step ] );
+		} elseif ( isset( $saved[ (string) $step ] ) ) {
+			$base[ $step ] = max( 0, (int) $saved[ (string) $step ] );
+		}
+	}
+	return $base;
+}
+
+/**
+ * Count a ping against every checkpoint it actually reached.
+ *
+ * @param array<int, int> $buckets Counts.
+ * @param float           $depth   0–1.
+ * @return array<int, int>
+ */
+function bump_depth( array $buckets, float $depth ): array {
+	$buckets = sanitize_depth_buckets( $buckets );
+	if ( $depth >= 0.25 ) {
+		++$buckets[25];
+	}
+	if ( $depth >= 0.5 ) {
+		++$buckets[50];
+	}
+	if ( $depth >= 0.75 ) {
+		++$buckets[75];
+	}
+	if ( $depth >= 0.98 ) {
+		++$buckets[100];
+	}
+	return $buckets;
+}
+
+/**
+ * @param array<int, int> $buckets Counts.
+ * @param int             $hits    Ping count.
+ * @param int             $step    25, 50, 75 or 100.
+ */
+function depth_rate( array $buckets, int $hits, int $step ): int {
+	if ( $hits <= 0 ) {
+		return 0;
+	}
+	$n   = isset( $buckets[ $step ] ) ? (int) $buckets[ $step ] : 0;
+	$pct = (int) round( ( $n / $hits ) * 100 );
+	if ( $pct < 0 ) {
+		return 0;
+	}
+	if ( $pct > 100 ) {
+		return 100;
+	}
+	return $pct;
+}
+
+/**
+ * Short labels for the four checkpoints.
+ *
+ * @param int $step 25, 50, 75 or 100.
+ */
+function depth_label( int $step ): string {
+	if ( 100 === $step ) {
+		return __( 'The ending', 'scroll-meter' );
+	}
+	if ( 75 === $step ) {
+		return __( 'Nearly there', 'scroll-meter' );
+	}
+	if ( 50 === $step ) {
+		return __( 'Halfway', 'scroll-meter' );
+	}
+	return __( 'A glance', 'scroll-meter' );
+}
+
+/**
+ * @param int $post_id Post.
+ * @return array<int, int>
+ */
+function post_depth( int $post_id ): array {
+	return sanitize_depth_buckets( get_post_meta( $post_id, META_DEPTH, true ) );
+}
+
+/**
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>}
  */
 function empty_state(): array {
 	return array(
@@ -46,11 +156,12 @@ function empty_state(): array {
 		'daily'        => array(),
 		'interest_sum' => 0,
 		'interest_n'   => 0,
+		'depth'        => empty_depth(),
 	);
 }
 
 /**
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int}
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>}
  */
 function state(): array {
 	$saved = get_option( OPTION_STATE, array() );
@@ -70,6 +181,11 @@ function state(): array {
 	if ( $since <= 0 ) {
 		$since = time();
 	}
+	$depth = empty_depth();
+	if ( isset( $saved['depth'] ) ) {
+		$depth = sanitize_depth_buckets( $saved['depth'] );
+	}
+
 	return array(
 		'total_px'     => isset( $saved['total_px'] ) ? max( 0, (int) $saved['total_px'] ) : 0,
 		'hits'         => isset( $saved['hits'] ) ? max( 0, (int) $saved['hits'] ) : 0,
@@ -77,6 +193,7 @@ function state(): array {
 		'daily'        => $daily,
 		'interest_sum' => isset( $saved['interest_sum'] ) ? max( 0, (int) $saved['interest_sum'] ) : 0,
 		'interest_n'   => isset( $saved['interest_n'] ) ? max( 0, (int) $saved['interest_n'] ) : 0,
+		'depth'        => $depth,
 	);
 }
 
@@ -160,7 +277,7 @@ function clear_rate(): void {
  * @param int   $px    CSS pixels (already non-negative).
  * @param int   $post_id Post ID or 0.
  * @param float $depth Max depth 0–1.
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int}
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>}
  */
 function record( int $px, int $post_id, float $depth ): array {
 	$px              = max( 0, $px );
@@ -178,6 +295,7 @@ function record( int $px, int $post_id, float $depth ): array {
 	$row['daily']        = $daily;
 	$row['interest_sum'] = $row['interest_sum'] + $index;
 	$row['interest_n']   = $row['interest_n'] + 1;
+	$row['depth']        = bump_depth( $row['depth'], $depth );
 	update_option( OPTION_STATE, $row, false );
 
 	if ( $post_id > 0 && post_is_public( $post_id ) ) {
@@ -185,6 +303,7 @@ function record( int $px, int $post_id, float $depth ): array {
 		update_post_meta( $post_id, META_PX, $prev + $px );
 		$hits = (int) get_post_meta( $post_id, META_HITS, true );
 		update_post_meta( $post_id, META_HITS, $hits + 1 );
+		update_post_meta( $post_id, META_DEPTH, bump_depth( post_depth( $post_id ), $depth ) );
 	}
 
 	return $row;
@@ -222,7 +341,7 @@ function post_is_public( int $post_id ): bool {
 }
 
 /**
- * @return list<array{id: int, title: string, px: int, hits: int, url: string}>
+ * @return list<array{id: int, title: string, px: int, hits: int, depth: array<int, int>, url: string}>
  */
 function leaderboard( int $limit = BOARD_SIZE ): array {
 	$query = new \WP_Query(
@@ -246,11 +365,13 @@ function leaderboard( int $limit = BOARD_SIZE ): array {
 		if ( $px <= 0 ) {
 			continue;
 		}
+		$hits   = (int) get_post_meta( $post->ID, META_HITS, true );
 		$rows[] = array(
 			'id'    => (int) $post->ID,
 			'title' => get_the_title( $post ),
 			'px'    => $px,
-			'hits'  => (int) get_post_meta( $post->ID, META_HITS, true ),
+			'hits'  => $hits,
+			'depth' => post_depth( (int) $post->ID ),
 			'url'   => (string) get_permalink( $post ),
 		);
 	}
@@ -265,5 +386,6 @@ function wipe(): void {
 	delete_option( OPTION_SETTINGS );
 	delete_metadata( 'post', 0, META_PX, '', true );
 	delete_metadata( 'post', 0, META_HITS, '', true );
+	delete_metadata( 'post', 0, META_DEPTH, '', true );
 	clear_rate();
 }

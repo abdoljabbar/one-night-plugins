@@ -34,6 +34,7 @@ $post_id = wp_insert_post(
 	)
 );
 record( 1500000, (int) $post_id, 0.9 );
+record( 1200, (int) $post_id, 1.0 );
 
 $jabbar = get_user_by( 'login', 'jabbar' );
 $maya   = get_user_by( 'login', 'maya' );
@@ -47,6 +48,8 @@ admin_ok( false !== strpos( $html, 'id="scroll-meter-total"' ), 'total' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-index"' ), 'index' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-chart"' ), 'chart' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-board"' ), 'board' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-depth"' ), 'depth histogram' );
+admin_ok( false !== strpos( $html, 'data-sm-depth="100"' ), 'ending checkpoint' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-toast"' ), 'toast setting for admin' );
 admin_ok( false !== strpos( $html, 'Eiffel' ), 'Eiffel comparison' );
 admin_ok( false !== strpos( $html, 'Milad' ), 'Milad comparison' );
@@ -57,6 +60,22 @@ ob_start();
 render_widget();
 $widget = ob_get_clean();
 admin_ok( false !== strpos( $widget, 'id="scroll-meter-widget"' ), 'dashboard widget' );
+admin_ok( false !== strpos( $widget, 'data-sm-widget-depth' ), 'widget ending rate' );
+
+$columns = posts_columns( array( 'title' => 'Title' ) );
+admin_ok( isset( $columns['scroll_meter'] ), 'posts column registered' );
+ob_start();
+posts_column( 'scroll_meter', (int) $post_id );
+$col = ob_get_clean();
+admin_ok( false !== strpos( $col, 'data-sm-col' ), 'column markup' );
+admin_ok( false !== strpos( $col, 'finished' ), 'column finish rate' );
+
+$post = get_post( $post_id );
+ob_start();
+render_metabox( $post );
+$box = ob_get_clean();
+admin_ok( false !== strpos( $box, 'id="scroll-meter-metabox-body"' ), 'metabox body' );
+admin_ok( false !== strpos( $box, 'The ending' ), 'metabox ending label' );
 
 wp_set_current_user( (int) $maya->ID );
 ob_start();
@@ -70,6 +89,7 @@ admin_ok( is_readable( $uninstall ), 'uninstall.php exists' );
 $uninstall_src = (string) file_get_contents( $uninstall ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local plugin file.
 admin_ok( false !== strpos( $uninstall_src, 'scroll_meter_state' ), 'uninstall deletes state' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_px' ), 'uninstall deletes post meta' );
+admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_depth' ), 'uninstall deletes depth meta' );
 
 wp_delete_post( (int) $post_id, true );
 wipe();

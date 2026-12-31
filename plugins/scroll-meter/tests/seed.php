@@ -38,6 +38,11 @@ wipe();
 update_option( 'scroll_meter_seed_id', (int) $post_id, false );
 
 record( 1500000, (int) $post_id, 0.92 );
+record( 80000, (int) $post_id, 0.2 );
+record( 80000, (int) $post_id, 0.3 );
+record( 80000, (int) $post_id, 0.6 );
+record( 80000, (int) $post_id, 0.8 );
+record( 80000, (int) $post_id, 1.0 );
 
 $row = state();
 for ( $i = 1; $i <= 10; $i++ ) {

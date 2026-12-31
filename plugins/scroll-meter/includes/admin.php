@@ -74,7 +74,9 @@ function handle_settings(): void {
 function enqueue_admin( string $hook ): void {
 	$on_page = ( 'toplevel_page_scroll-meter' === $hook );
 	$on_dash = ( 'index.php' === $hook );
-	if ( ! $on_page && ! $on_dash ) {
+	$on_list = ( 'edit.php' === $hook );
+	$on_post = ( 'post.php' === $hook || 'post-new.php' === $hook );
+	if ( ! $on_page && ! $on_dash && ! $on_list && ! $on_post ) {
 		return;
 	}
 	if ( ! can_view() ) {
@@ -86,6 +88,9 @@ function enqueue_admin( string $hook ): void {
 		array(),
 		VERSION
 	);
+	if ( ! $on_page && ! $on_dash ) {
+		return;
+	}
 	wp_enqueue_script(
 		'scroll-meter-admin',
 		plugins_url( 'assets/admin.js', PLUGIN_FILE ),
@@ -134,6 +139,17 @@ function render_widget(): void {
 					/* translators: %s: number of beacons */
 					_n( '%s ping from the front end', '%s pings from the front end', $row['hits'], 'scroll-meter' ),
 					number_format_i18n( $row['hits'] )
+				)
+			);
+			?>
+		</p>
+		<p class="sm-widget-depth" data-sm-widget-depth>
+			<?php
+			echo esc_html(
+				sprintf(
+					/* translators: %s: percent of pings that reached the end of the page */
+					__( '%s%% reached the ending', 'scroll-meter' ),
+					number_format_i18n( depth_rate( $row['depth'], (int) $row['hits'], 100 ) )
 				)
 			);
 			?>
@@ -215,6 +231,8 @@ function render_page(): void {
 				</ul>
 			</section>
 
+			<?php render_depth_card( $row['depth'], (int) $row['hits'], 'scroll-meter-depth' ); ?>
+
 			<div class="sm-grid">
 				<section id="scroll-meter-chart" class="sm-card" aria-labelledby="scroll-meter-chart-title">
 					<h2 id="scroll-meter-chart-title"><?php esc_html_e( 'Last two weeks', 'scroll-meter' ); ?></h2>
@@ -250,7 +268,19 @@ function render_page(): void {
 						<?php foreach ( $board as $item ) : ?>
 							<li class="sm-row" data-sm-post="<?php echo esc_attr( (string) $item['id'] ); ?>">
 								<a href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['title'] ); ?></a>
-								<span><?php echo esc_html( format_px( (float) $item['px'] ) ); ?></span>
+								<span>
+									<?php
+									echo esc_html( format_px( (float) $item['px'] ) );
+									echo ' · ';
+									echo esc_html(
+										sprintf(
+											/* translators: %s: percent of pings that reached the end of this post */
+											__( '%s%% finished', 'scroll-meter' ),
+											number_format_i18n( depth_rate( $item['depth'], (int) $item['hits'], 100 ) )
+										)
+									);
+									?>
+								</span>
 							</li>
 						<?php endforeach; ?>
 					</ol>
@@ -357,4 +387,162 @@ function daily_chart_svg( array $daily ): string {
 		$x      += $slot;
 	}
 	return '<svg class="sm-chart" id="scroll-meter-chart-svg" viewBox="0 0 640 160" width="100%" height="160" role="img"><title>' . esc_html__( 'Daily scroll distance', 'scroll-meter' ) . '</title><line x1="0" y1="132" x2="640" y2="132" stroke="rgba(255,255,255,0.12)" /><line x1="0" y1="72" x2="640" y2="72" stroke="rgba(255,255,255,0.06)" />' . implode( '', $parts ) . '</svg>';
+}
+
+/**
+ * Four depth checkpoints as stacked rates.
+ *
+ * @param array<int, int> $buckets Counts per checkpoint.
+ * @param int             $hits    Ping count.
+ * @param string          $id      Section id.
+ */
+function render_depth_card( array $buckets, int $hits, string $id ): void {
+	?>
+	<section id="<?php echo esc_attr( $id ); ?>" class="sm-card sm-depth" aria-labelledby="<?php echo esc_attr( $id ); ?>-title">
+		<h2 id="<?php echo esc_attr( $id ); ?>-title"><?php esc_html_e( 'How far they actually read', 'scroll-meter' ); ?></h2>
+		<p class="sm-sub"><?php esc_html_e( 'Each ping counts toward every checkpoint it reached. “The ending” is 98% of the page, so a sticky footer does not steal the last metre.', 'scroll-meter' ); ?></p>
+		<ul class="sm-depth-list">
+			<?php foreach ( depth_steps() as $step ) : ?>
+				<?php $rate = depth_rate( $buckets, $hits, $step ); ?>
+				<li class="sm-depth-row" data-sm-depth="<?php echo esc_attr( (string) $step ); ?>">
+					<div class="sm-depth-top">
+						<strong><?php echo esc_html( depth_label( $step ) ); ?></strong>
+						<span>
+							<?php
+							echo esc_html(
+								sprintf(
+									/* translators: %s: percent of pings that reached this checkpoint */
+									__( '%s%% of pings', 'scroll-meter' ),
+									number_format_i18n( $rate )
+								)
+							);
+							?>
+						</span>
+					</div>
+					<?php echo landmark_track( (float) $rate, 100.0 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only. ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+	</section>
+	<?php
+}
+
+/**
+ * @param array<string, string> $columns List table columns.
+ * @return array<string, string>
+ */
+function posts_columns( array $columns ): array {
+	$columns['scroll_meter'] = __( 'Scroll', 'scroll-meter' );
+	return $columns;
+}
+
+/**
+ * Distance and finish rate on Posts and Pages.
+ *
+ * @param string $column  Column key.
+ * @param int    $post_id Row.
+ */
+function posts_column( string $column, int $post_id ): void {
+	if ( 'scroll_meter' !== $column ) {
+		return;
+	}
+	if ( ! can_view() ) {
+		return;
+	}
+	$px   = (int) get_post_meta( $post_id, META_PX, true );
+	$hits = (int) get_post_meta( $post_id, META_HITS, true );
+	if ( $px <= 0 ) {
+		echo '<span class="sm-col-empty">' . esc_html__( 'No pings yet', 'scroll-meter' ) . '</span>';
+		return;
+	}
+	echo '<span class="sm-col" data-sm-col="' . esc_attr( (string) $post_id ) . '">';
+	echo '<strong>' . esc_html( format_px( (float) $px ) ) . '</strong>';
+	echo '<span>' . esc_html(
+		sprintf(
+			/* translators: %s: percent of pings that reached the end of this post */
+			__( '%s%% finished', 'scroll-meter' ),
+			number_format_i18n( depth_rate( post_depth( $post_id ), $hits, 100 ) )
+		)
+	) . '</span>';
+	echo '</span>';
+}
+
+/**
+ * @param array<string, string> $columns Sortable columns.
+ * @return array<string, string>
+ */
+function posts_sortable( array $columns ): array {
+	$columns['scroll_meter'] = 'scroll_meter';
+	return $columns;
+}
+
+/**
+ * Sort the list table by stored pixels when the Scroll heading is clicked.
+ *
+ * @param \WP_Query $query Main admin query.
+ */
+function posts_orderby( \WP_Query $query ): void {
+	if ( ! is_admin() || ! $query->is_main_query() ) {
+		return;
+	}
+	if ( 'scroll_meter' !== $query->get( 'orderby' ) ) {
+		return;
+	}
+	$query->set( 'meta_key', META_PX ); // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- list-table sort is a one-off admin query.
+	$query->set( 'orderby', 'meta_value_num' );
+}
+
+/**
+ * Side panel on posts and pages so editors see depth without leaving the editor.
+ */
+function register_metabox(): void {
+	if ( ! can_view() ) {
+		return;
+	}
+	foreach ( array( 'post', 'page' ) as $type ) {
+		add_meta_box(
+			'scroll-meter-metabox',
+			__( 'Scroll Meter', 'scroll-meter' ),
+			__NAMESPACE__ . '\\render_metabox',
+			$type,
+			'side',
+			'default'
+		);
+	}
+}
+
+/**
+ * @param \WP_Post $post Current post.
+ */
+function render_metabox( \WP_Post $post ): void {
+	if ( ! can_view() ) {
+		return;
+	}
+	$px    = (int) get_post_meta( $post->ID, META_PX, true );
+	$hits  = (int) get_post_meta( $post->ID, META_HITS, true );
+	$depth = post_depth( (int) $post->ID );
+	?>
+	<div id="scroll-meter-metabox-body" class="sm-box">
+		<p class="sm-box-total"><?php echo esc_html( format_meters( px_to_meters( (float) $px ) ) ); ?></p>
+		<p class="sm-box-hits">
+			<?php
+			echo esc_html(
+				sprintf(
+					/* translators: %s: number of beacons */
+					_n( '%s ping', '%s pings', $hits, 'scroll-meter' ),
+					number_format_i18n( $hits )
+				)
+			);
+			?>
+		</p>
+		<ul class="sm-box-depth">
+			<?php foreach ( depth_steps() as $step ) : ?>
+				<li data-sm-depth="<?php echo esc_attr( (string) $step ); ?>">
+					<span><?php echo esc_html( depth_label( $step ) ); ?></span>
+					<strong><?php echo esc_html( number_format_i18n( depth_rate( $depth, $hits, $step ) ) ); ?>%</strong>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+	</div>
+	<?php
 }

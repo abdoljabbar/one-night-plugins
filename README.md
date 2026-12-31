@@ -72,6 +72,7 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 - REST beacon with a nonce, a rate limit, and no cookies or personal data
 - Administrators, Do Not Track, and Global Privacy Control are skipped
 - Per-post leaderboard, daily chart, badges, optional “you scrolled 4.2 m” toast (off by default)
+- Depth histogram (glance → ending), a Scroll column on Posts and Pages, and an editor metabox
 
 ```
 ./sandbox wp plugin activate scroll-meter

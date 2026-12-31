@@ -11,6 +11,9 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-landmarks')).toContainText('Eiffel');
   await expect(page.locator('#scroll-meter-landmarks')).toContainText('Milad');
   await expect(page.locator('#scroll-meter-chart-svg')).toBeVisible();
+  await expect(page.locator('#scroll-meter-depth')).toBeVisible();
+  await expect(page.locator('#scroll-meter-depth [data-sm-depth="25"]')).toContainText('A glance');
+  await expect(page.locator('#scroll-meter-depth [data-sm-depth="100"]')).toContainText('The ending');
   await expect(page.locator('#scroll-meter-board')).toContainText('Scroll Meter Tall Tale');
   await expect(page.locator('[data-sm-badge="eiffel"]')).toHaveAttribute('data-sm-on', '1');
   await expect(page.locator('#scroll-meter-toast')).toBeVisible();
@@ -42,6 +45,27 @@ test('a subscriber cannot open the meter', async ({ browser }) => {
   await page.goto('/wp-admin/admin.php?page=scroll-meter');
   await expect(page.locator('#scroll-meter-app')).toHaveCount(0);
   await expect(page.locator('body')).toContainText(/not allowed|forbidden|Sorry/i);
+  await context.close();
+});
+
+test('the posts list shows a Scroll column', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/edit.php');
+  await expect(page.locator('thead th#scroll_meter')).toBeVisible();
+  await expect(page.locator('[data-sm-col]').first()).toBeVisible();
+  await context.close();
+});
+
+test('the editor metabox shows depth for the seeded post', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/edit.php?s=Scroll+Meter+Tall+Tale');
+  const href = await page.locator('a.row-title', { hasText: 'Scroll Meter Tall Tale' }).first().getAttribute('href');
+  expect(href).toBeTruthy();
+  await page.goto(href);
+  const box = page.locator('#scroll-meter-metabox-body');
+  await box.waitFor({ state: 'attached', timeout: 20000 });
+  await box.scrollIntoViewIfNeeded();
+  await expect(box).toContainText('The ending');
   await context.close();
 });
 
