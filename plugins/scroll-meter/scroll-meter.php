@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Scroll Meter
  * Description:       Measures how far visitors scroll, in real meters, and jokes about how interested they must be.
- * Version:           1.1.0
+ * Version:           1.2.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\ScrollMeter;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE     = __FILE__;
-const VERSION         = '1.1.0';
+const VERSION         = '1.2.0';
 const OPTION_STATE    = 'scroll_meter_state';
 const OPTION_SETTINGS = 'scroll_meter_settings';
 const META_PX         = '_scroll_meter_px';
@@ -49,7 +49,11 @@ add_action( 'rest_api_init', __NAMESPACE__ . '\\register_routes' );
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_front' );
 add_action( 'admin_menu', __NAMESPACE__ . '\\register_menu' );
 add_action( 'admin_init', __NAMESPACE__ . '\\handle_settings' );
+add_action( 'admin_init', __NAMESPACE__ . '\\handle_csv' );
 add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_admin' );
+add_action( 'admin_bar_menu', __NAMESPACE__ . '\\admin_bar', 80 );
+add_action( 'admin_head', __NAMESPACE__ . '\\admin_bar_css' );
+add_action( 'wp_head', __NAMESPACE__ . '\\admin_bar_css' );
 add_action( 'wp_dashboard_setup', __NAMESPACE__ . '\\register_widget' );
 add_filter( 'manage_post_posts_columns', __NAMESPACE__ . '\\posts_columns' );
 add_action( 'manage_post_posts_custom_column', __NAMESPACE__ . '\\posts_column', 10, 2 );

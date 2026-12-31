@@ -32,6 +32,18 @@
 	margin-block-end: 1.25rem;
 }
 
+.sm-csv {
+	margin-inline-start: auto;
+	align-self: center;
+	padding: 0.45rem 0.9rem;
+	border-radius: 999px;
+	border: 1px solid var(--sm-line);
+	color: var(--sm-accent);
+	font-weight: 700;
+	text-decoration: none;
+	white-space: nowrap;
+}
+
 .sm-head h1 {
 	margin: 0.1rem 0 0.35rem;
 	color: #fff;
@@ -193,6 +205,32 @@
 	fill: url(#smGrad);
 	fill: #2ee6c8;
 	opacity: 0.85;
+}
+
+.sm-bar-peak {
+	fill: #ffb020;
+	opacity: 1;
+}
+
+.sm-week {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 1rem;
+}
+
+.sm-week-total {
+	margin: 0.2rem 0 0;
+	font-size: 1.6rem;
+	font-weight: 750;
+	letter-spacing: -0.03em;
+	color: #fff;
+}
+
+.sm-week-delta {
+	grid-column: 1 / -1;
+	margin: 0;
+	color: var(--sm-accent);
+	font-weight: 700;
 }
 
 .sm-badges {
@@ -445,8 +483,13 @@
 @media (max-width: 782px) {
 	.sm-hero,
 	.sm-grid,
-	.sm-badges {
+	.sm-badges,
+	.sm-week {
 		grid-template-columns: 1fr;
+	}
+
+	.sm-csv {
+		margin-inline-start: 0;
 	}
 
 	.sm-app {

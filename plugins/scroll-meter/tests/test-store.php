@@ -55,6 +55,19 @@ store_ok( 1000 === $row['total_px'], 'recorded pixels' );
 store_ok( 1 === $row['hits'], 'one hit' );
 $today = wp_date( 'Y-m-d' );
 store_ok( isset( $row['daily'][ $today ] ) && 1000 === $row['daily'][ $today ], 'today bucket' );
+store_ok( 1 === $row['hours'][ current_hour() ], 'hour bucket ticked' );
+$hours = empty_hours();
+$hours[21] = 9;
+$hours[8]  = 3;
+store_ok( 21 === peak_hour( $hours ), 'peak hour is the busiest' );
+$daily = array(
+	wp_date( 'Y-m-d' )                           => 100,
+	wp_date( 'Y-m-d', time() - ( 8 * DAY_IN_SECONDS ) ) => 50,
+);
+$week = week_compare( $daily );
+store_ok( 100 === $week['this'] && 50 === $week['last'], 'week windows split' );
+store_ok( 100 === $week['delta'], 'week delta is plus one hundred' );
+store_ok( false !== strpos( csv_line( array( 'a', 'b,c' ) ), '"b,c"' ), 'csv quotes commas' );
 store_ok( 1000 === (int) get_post_meta( $post_id, META_PX, true ), 'post meta pixels' );
 store_ok( 1 === $row['depth'][25] && 0 === $row['depth'][50], 'site depth glance only' );
 store_ok( 1 === post_depth( (int) $post_id )[25] && 0 === post_depth( (int) $post_id )[100], 'post depth glance only' );

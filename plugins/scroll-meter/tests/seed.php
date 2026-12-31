@@ -45,11 +45,16 @@ record( 80000, (int) $post_id, 0.8 );
 record( 80000, (int) $post_id, 1.0 );
 
 $row = state();
-for ( $i = 1; $i <= 10; $i++ ) {
-	$day                   = wp_date( 'Y-m-d', time() - ( $i * DAY_IN_SECONDS ) );
+for ( $i = 1; $i <= 14; $i++ ) {
+	$day                  = wp_date( 'Y-m-d', time() - ( $i * DAY_IN_SECONDS ) );
 	$row['daily'][ $day ] = 180000 * ( ( $i % 6 ) + 2 );
 }
 ksort( $row['daily'] );
+$row['hours'] = empty_hours();
+for ( $h = 0; $h < 24; $h++ ) {
+	$row['hours'][ $h ] = 2 + ( ( $h * 5 ) % 9 );
+}
+$row['hours'][21] = 28;
 update_option( OPTION_STATE, $row, false );
 
 echo 'SEED OK ' . (int) $post_id . "\n";

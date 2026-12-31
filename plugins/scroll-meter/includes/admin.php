@@ -67,6 +67,112 @@ function handle_settings(): void {
 }
 
 /**
+ * One RFC-style CSV row.
+ *
+ * @param list<string> $cells Cells.
+ */
+function csv_line( array $cells ): string {
+	$out = array();
+	foreach ( $cells as $cell ) {
+		$cell = (string) $cell;
+		if ( 1 === preg_match( '/[",\r\n]/', $cell ) ) {
+			$cell = '"' . str_replace( '"', '""', $cell ) . '"';
+		}
+		$out[] = $cell;
+	}
+	return implode( ',', $out ) . "\n";
+}
+
+/**
+ * Daily totals and the leaderboard as CSV.
+ */
+function handle_csv(): void {
+	if ( ! isset( $_GET['scroll_meter_csv'] ) ) {
+		return;
+	}
+	if ( ! can_view() ) {
+		wp_die( esc_html__( 'You are not allowed to export Scroll Meter.', 'scroll-meter' ) );
+	}
+	check_admin_referer( 'scroll_meter_csv' );
+	nocache_headers();
+	header( 'Content-Type: text/csv; charset=utf-8' );
+	header( 'Content-Disposition: attachment; filename="scroll-meter.csv"' );
+	echo csv_line( array( 'section', 'key', 'pixels', 'meters', 'hits' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
+	$row = state();
+	foreach ( $row['daily'] as $day => $px ) {
+		echo csv_line( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
+			array(
+				'daily',
+				(string) $day,
+				(string) (int) $px,
+				(string) px_to_meters( (float) $px ),
+				'',
+			)
+		);
+	}
+	foreach ( leaderboard( BOARD_SIZE ) as $item ) {
+		echo csv_line( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
+			array(
+				'post',
+				(string) $item['title'],
+				(string) (int) $item['px'],
+				(string) px_to_meters( (float) $item['px'] ),
+				(string) (int) $item['hits'],
+			)
+		);
+	}
+	exit;
+}
+
+/**
+ * CSV download URL with a nonce.
+ */
+function csv_url(): string {
+	return wp_nonce_url(
+		add_query_arg(
+			array(
+				'page'             => 'scroll-meter',
+				'scroll_meter_csv' => '1',
+			),
+			admin_url( 'admin.php' )
+		),
+		'scroll_meter_csv'
+	);
+}
+
+/**
+ * Compact total in the admin bar so editors do not have to open the page.
+ *
+ * @param \WP_Admin_Bar $bar Toolbar.
+ */
+function admin_bar( \WP_Admin_Bar $bar ): void {
+	if ( ! can_view() || ! is_admin_bar_showing() ) {
+		return;
+	}
+	$meters = format_meters( px_to_meters( (float) state()['total_px'] ) );
+	$bar->add_node(
+		array(
+			'id'    => 'scroll-meter',
+			'title' => esc_html( $meters ),
+			'href'  => admin_url( 'admin.php?page=scroll-meter' ),
+			'meta'  => array(
+				'title' => __( 'Scroll Meter', 'scroll-meter' ),
+			),
+		)
+	);
+}
+
+/**
+ * Colour the admin-bar total without a second stylesheet on the front.
+ */
+function admin_bar_css(): void {
+	if ( ! can_view() || ! is_admin_bar_showing() ) {
+		return;
+	}
+	echo '<style id="scroll-meter-ab-css">#wp-admin-bar-scroll-meter .ab-item{font-variant-numeric:tabular-nums;font-weight:700}#wp-admin-bar-scroll-meter .ab-item,#wp-admin-bar-scroll-meter .ab-item:hover,#wp-admin-bar-scroll-meter .ab-item:focus{color:#2ee6c8}</style>';
+}
+
+/**
  * Assets only on our page and the dashboard widget.
  *
  * @param string $hook Current admin page.
@@ -76,10 +182,10 @@ function enqueue_admin( string $hook ): void {
 	$on_dash = ( 'index.php' === $hook );
 	$on_list = ( 'edit.php' === $hook );
 	$on_post = ( 'post.php' === $hook || 'post-new.php' === $hook );
-	if ( ! $on_page && ! $on_dash && ! $on_list && ! $on_post ) {
+	if ( ! can_view() ) {
 		return;
 	}
-	if ( ! can_view() ) {
+	if ( ! $on_page && ! $on_dash && ! $on_list && ! $on_post ) {
 		return;
 	}
 	wp_enqueue_style(
@@ -171,6 +277,8 @@ function render_page(): void {
 	$meters   = px_to_meters( (float) $row['total_px'] );
 	$index    = site_interest( $row );
 	$board    = leaderboard();
+	$week     = week_compare( $row['daily'] );
+	$peak     = peak_hour( $row['hours'] );
 	$settings = settings();
 	$saved    = isset( $_GET['scroll_meter_saved'] ) && '1' === $_GET['scroll_meter_saved']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only flag after a verified POST redirect.
 	?>
@@ -183,6 +291,7 @@ function render_page(): void {
 					<h1><?php esc_html_e( 'Scroll Meter', 'scroll-meter' ); ?></h1>
 					<p class="sm-lede"><?php esc_html_e( 'How far people actually travelled down the page, in honest CSS pixels converted to meters. The more they scroll, the more “interested” they obviously are.', 'scroll-meter' ); ?></p>
 				</div>
+				<a class="sm-csv" id="scroll-meter-csv" href="<?php echo esc_url( csv_url() ); ?>"><?php esc_html_e( 'Download CSV', 'scroll-meter' ); ?></a>
 			</header>
 
 			<?php if ( $saved ) : ?>
@@ -232,6 +341,47 @@ function render_page(): void {
 			</section>
 
 			<?php render_depth_card( $row['depth'], (int) $row['hits'], 'scroll-meter-depth' ); ?>
+
+			<section id="scroll-meter-week" class="sm-card" data-sm-delta="<?php echo esc_attr( (string) $week['delta'] ); ?>" aria-labelledby="scroll-meter-week-title">
+				<h2 id="scroll-meter-week-title"><?php esc_html_e( 'This week versus last week', 'scroll-meter' ); ?></h2>
+				<div class="sm-week">
+					<div>
+						<p class="sm-label"><?php esc_html_e( 'Last 7 days', 'scroll-meter' ); ?></p>
+						<p class="sm-week-total" data-sm-week-this><?php echo esc_html( format_meters( px_to_meters( (float) $week['this'] ) ) ); ?></p>
+					</div>
+					<div>
+						<p class="sm-label"><?php esc_html_e( 'The 7 days before', 'scroll-meter' ); ?></p>
+						<p class="sm-week-total" data-sm-week-last><?php echo esc_html( format_meters( px_to_meters( (float) $week['last'] ) ) ); ?></p>
+					</div>
+					<p class="sm-week-delta" data-sm-week-delta>
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: %s: signed percent change */
+								__( '%s%% versus last week', 'scroll-meter' ),
+								( $week['delta'] > 0 ? '+' : '' ) . number_format_i18n( $week['delta'] )
+							)
+						);
+						?>
+					</p>
+				</div>
+			</section>
+
+			<section id="scroll-meter-hours" class="sm-card" data-sm-peak="<?php echo esc_attr( (string) $peak ); ?>" aria-labelledby="scroll-meter-hours-title">
+				<h2 id="scroll-meter-hours-title"><?php esc_html_e( 'When they scroll', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: %s: hour 0-23 in the site timezone */
+							__( 'Peak hour (site timezone): %s:00. Counts pings, not people.', 'scroll-meter' ),
+							number_format_i18n( $peak )
+						)
+					);
+					?>
+				</p>
+				<?php echo hours_chart_svg( $row['hours'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG from integers. ?>
+			</section>
 
 			<div class="sm-grid">
 				<section id="scroll-meter-chart" class="sm-card" aria-labelledby="scroll-meter-chart-title">
@@ -387,6 +537,44 @@ function daily_chart_svg( array $daily ): string {
 		$x      += $slot;
 	}
 	return '<svg class="sm-chart" id="scroll-meter-chart-svg" viewBox="0 0 640 160" width="100%" height="160" role="img"><title>' . esc_html__( 'Daily scroll distance', 'scroll-meter' ) . '</title><line x1="0" y1="132" x2="640" y2="132" stroke="rgba(255,255,255,0.12)" /><line x1="0" y1="72" x2="640" y2="72" stroke="rgba(255,255,255,0.06)" />' . implode( '', $parts ) . '</svg>';
+}
+
+/**
+ * Twenty-four bars for hour-of-day ping counts.
+ *
+ * @param array<int, int> $hours Hour => pings.
+ */
+function hours_chart_svg( array $hours ): string {
+	$hours = sanitize_hours( $hours );
+	$max   = 1;
+	foreach ( $hours as $n ) {
+		if ( $n > $max ) {
+			$max = $n;
+		}
+	}
+	$peak  = peak_hour( $hours );
+	$width = 640;
+	$count = 24;
+	$slot  = $width / $count;
+	$bar   = $slot * 0.62;
+	$x     = ( $slot - $bar ) / 2;
+	$parts = array();
+	foreach ( $hours as $hour => $n ) {
+		$h       = ( $n / $max ) * 120;
+		$y       = 132 - $h;
+		$class   = ( (int) $hour === $peak && $n > 0 ) ? 'sm-bar sm-bar-peak' : 'sm-bar';
+		$parts[] = sprintf(
+			'<g><title>%s</title><rect class="%s" x="%s" y="%s" width="%s" height="%s" rx="3"/></g>',
+			esc_attr( sprintf( '%02d:00 · %s', (int) $hour, number_format_i18n( (int) $n ) ) ),
+			esc_attr( $class ),
+			esc_attr( number_format( $x, 2, '.', '' ) ),
+			esc_attr( number_format( $y, 2, '.', '' ) ),
+			esc_attr( number_format( $bar, 2, '.', '' ) ),
+			esc_attr( number_format( max( $h, $n > 0 ? 4 : 0 ), 2, '.', '' ) )
+		);
+		$x      += $slot;
+	}
+	return '<svg class="sm-chart" id="scroll-meter-hours-svg" viewBox="0 0 640 160" width="100%" height="160" role="img"><title>' . esc_html__( 'Pings by hour of day', 'scroll-meter' ) . '</title><line x1="0" y1="132" x2="640" y2="132" stroke="rgba(255,255,255,0.12)" />' . implode( '', $parts ) . '</svg>';
 }
 
 /**

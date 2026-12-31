@@ -11,6 +11,9 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-landmarks')).toContainText('Eiffel');
   await expect(page.locator('#scroll-meter-landmarks')).toContainText('Milad');
   await expect(page.locator('#scroll-meter-chart-svg')).toBeVisible();
+  await expect(page.locator('#scroll-meter-week')).toBeVisible();
+  await expect(page.locator('#scroll-meter-hours-svg')).toBeVisible();
+  await expect(page.locator('#scroll-meter-csv')).toHaveAttribute('href', /scroll_meter_csv/);
   await expect(page.locator('#scroll-meter-depth')).toBeVisible();
   await expect(page.locator('#scroll-meter-depth [data-sm-depth="25"]')).toContainText('A glance');
   await expect(page.locator('#scroll-meter-depth [data-sm-depth="100"]')).toContainText('The ending');
@@ -21,6 +24,14 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await page.locator('#scroll-meter-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
   });
+  await context.close();
+});
+
+test('the admin bar shows the meter total', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/index.php');
+  await expect(page.locator('#wp-admin-bar-scroll-meter')).toBeVisible();
+  await expect(page.locator('#wp-admin-bar-scroll-meter a')).toHaveAttribute('href', /page=scroll-meter/);
   await context.close();
 });
 

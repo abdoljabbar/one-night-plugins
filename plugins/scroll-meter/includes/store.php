@@ -146,7 +146,110 @@ function post_depth( int $post_id ): array {
 }
 
 /**
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>}
+ * Twenty-four hour-of-day ping counts. Site timezone, no visitor identity.
+ *
+ * @return array<int, int>
+ */
+function empty_hours(): array {
+	$hours = array();
+	for ( $i = 0; $i < 24; $i++ ) {
+		$hours[ $i ] = 0;
+	}
+	return $hours;
+}
+
+/**
+ * @param mixed $saved Raw option.
+ * @return array<int, int>
+ */
+function sanitize_hours( $saved ): array {
+	$base = empty_hours();
+	if ( ! is_array( $saved ) ) {
+		return $base;
+	}
+	foreach ( array_keys( $base ) as $hour ) {
+		if ( isset( $saved[ $hour ] ) ) {
+			$base[ $hour ] = max( 0, (int) $saved[ $hour ] );
+		} elseif ( isset( $saved[ (string) $hour ] ) ) {
+			$base[ $hour ] = max( 0, (int) $saved[ (string) $hour ] );
+		}
+	}
+	return $base;
+}
+
+/**
+ * Site-local hour 0–23.
+ */
+function current_hour(): int {
+	$hour = (int) wp_date( 'G' );
+	if ( $hour < 0 ) {
+		return 0;
+	}
+	if ( $hour > 23 ) {
+		return 23;
+	}
+	return $hour;
+}
+
+/**
+ * Hour with the most pings. Ties go to the earlier hour.
+ *
+ * @param array<int, int> $hours Counts.
+ */
+function peak_hour( array $hours ): int {
+	$hours = sanitize_hours( $hours );
+	$peak  = 0;
+	$max   = -1;
+	foreach ( $hours as $hour => $n ) {
+		if ( (int) $n > $max ) {
+			$max  = (int) $n;
+			$peak = (int) $hour;
+		}
+	}
+	return $peak;
+}
+
+/**
+ * Pixel total between two offsets from today, inclusive.
+ *
+ * @param array<string, int> $daily     Day => pixels.
+ * @param int                $start_ago Older offset (7 = a week ago).
+ * @param int                $end_ago   Newer offset (0 = today).
+ */
+function range_px( array $daily, int $start_ago, int $end_ago ): int {
+	$sum = 0;
+	$now = time();
+	for ( $i = $start_ago; $i >= $end_ago; $i-- ) {
+		$key  = wp_date( 'Y-m-d', $now - ( $i * DAY_IN_SECONDS ) );
+		$sum += isset( $daily[ $key ] ) ? (int) $daily[ $key ] : 0;
+	}
+	return $sum;
+}
+
+/**
+ * Last seven site-local days versus the seven before that.
+ *
+ * @param array<string, int> $daily Day => pixels.
+ * @return array{this: int, last: int, delta: int}
+ */
+function week_compare( array $daily ): array {
+	$this_week = range_px( $daily, 6, 0 );
+	$last_week = range_px( $daily, 13, 7 );
+	$delta     = 0;
+	if ( $last_week > 0 ) {
+		$delta = (int) round( ( ( $this_week - $last_week ) / $last_week ) * 100 );
+	} elseif ( $this_week > 0 ) {
+		$delta = 100;
+	}
+	return array(
+		'this'  => $this_week,
+		'last'  => $last_week,
+		'delta' => $delta,
+	);
+}
+
+/**
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>}
  */
 function empty_state(): array {
 	return array(
@@ -157,11 +260,12 @@ function empty_state(): array {
 		'interest_sum' => 0,
 		'interest_n'   => 0,
 		'depth'        => empty_depth(),
+		'hours'        => empty_hours(),
 	);
 }
 
 /**
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>}
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>}
  */
 function state(): array {
 	$saved = get_option( OPTION_STATE, array() );
@@ -185,6 +289,10 @@ function state(): array {
 	if ( isset( $saved['depth'] ) ) {
 		$depth = sanitize_depth_buckets( $saved['depth'] );
 	}
+	$hours = empty_hours();
+	if ( isset( $saved['hours'] ) ) {
+		$hours = sanitize_hours( $saved['hours'] );
+	}
 
 	return array(
 		'total_px'     => isset( $saved['total_px'] ) ? max( 0, (int) $saved['total_px'] ) : 0,
@@ -194,6 +302,7 @@ function state(): array {
 		'interest_sum' => isset( $saved['interest_sum'] ) ? max( 0, (int) $saved['interest_sum'] ) : 0,
 		'interest_n'   => isset( $saved['interest_n'] ) ? max( 0, (int) $saved['interest_n'] ) : 0,
 		'depth'        => $depth,
+		'hours'        => $hours,
 	);
 }
 
@@ -277,7 +386,7 @@ function clear_rate(): void {
  * @param int   $px    CSS pixels (already non-negative).
  * @param int   $post_id Post ID or 0.
  * @param float $depth Max depth 0–1.
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>}
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>}
  */
 function record( int $px, int $post_id, float $depth ): array {
 	$px              = max( 0, $px );
@@ -288,7 +397,10 @@ function record( int $px, int $post_id, float $depth ): array {
 	$daily[ $today ] = $current + $px;
 	$daily           = prune_daily( $daily );
 
-	$index = interest_index( px_to_meters( (float) $px ), $depth );
+	$index          = interest_index( px_to_meters( (float) $px ), $depth );
+	$hour           = current_hour();
+	$hours          = $row['hours'];
+	$hours[ $hour ] = ( isset( $hours[ $hour ] ) ? (int) $hours[ $hour ] : 0 ) + 1;
 
 	$row['total_px']     = $row['total_px'] + $px;
 	$row['hits']         = $row['hits'] + 1;
@@ -296,6 +408,7 @@ function record( int $px, int $post_id, float $depth ): array {
 	$row['interest_sum'] = $row['interest_sum'] + $index;
 	$row['interest_n']   = $row['interest_n'] + 1;
 	$row['depth']        = bump_depth( $row['depth'], $depth );
+	$row['hours']        = sanitize_hours( $hours );
 	update_option( OPTION_STATE, $row, false );
 
 	if ( $post_id > 0 && post_is_public( $post_id ) ) {

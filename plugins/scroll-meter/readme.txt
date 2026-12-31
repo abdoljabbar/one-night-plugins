@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,7 +18,7 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 
 What it stores:
 
-* A site-wide pixel total, a ping count, daily buckets, and depth checkpoints (25/50/75/100)
+* A site-wide pixel total, a ping count, daily buckets, hour-of-day ping counts, and depth checkpoints (25/50/75/100)
 * Per-post pixel totals, ping counts, and depth buckets for the leaderboard, list table, and editor
 * One settings flag for an optional front-end toast (off by default)
 
@@ -55,6 +55,11 @@ Only if an administrator turns it on. It is off by default.
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 1.2.0 =
+* This week versus last week, and a 24-hour chart of when people scroll.
+* CSV export of daily totals and the leaderboard.
+* Admin-bar shortcut with the site-wide distance.
 
 = 1.1.0 =
 * Depth histogram: how many pings reached 25%, 50%, 75%, and the ending (98%).
