@@ -513,6 +513,11 @@ function render_widget(): void {
 		<?php endforeach; ?>
 	</div>
 	<p id="team-status-widget-empty" class="ts-empty" role="status" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
+	<p class="ts-widget-more">
+		<a id="team-status-widget-team" href="<?php echo esc_url( admin_url( 'users.php?page=team-status' ) ); ?>">
+			<?php esc_html_e( 'Open the Team page', 'team-status' ); ?>
+		</a>
+	</p>
 	<?php
 }
 
@@ -559,7 +564,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.24.0';
+	$version = '1.25.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(

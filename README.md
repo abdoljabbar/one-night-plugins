@@ -43,7 +43,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Local time** on every card, plus optional timezone and working hours
 - **Last seen** on offline cards, from the same presence stamp
 - **You** badge on your own card, pinned first in every list so the list is easy to scan
-- Dashboard widget and a Status column on the Users screen
+- Dashboard widget with search and a link to the Team page, plus a Status column on the Users screen
 
 Offline people show as Offline, with when they were last seen. Their chosen status stays hidden until they come back. Only `edit_posts` takes part; subscribers see nothing.
 
@@ -123,6 +123,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.25.0** — Dashboard widget links to the Team page
 - **1.24.0** — Filter the dashboard widget team list
 - **1.23.0** — Copy the current status from the hub
 - **1.22.0** — Sort the hub team list by online, name, or role

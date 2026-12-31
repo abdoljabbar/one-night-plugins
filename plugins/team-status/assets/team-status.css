@@ -821,13 +821,35 @@
 
 #team_status_widget .ts-empty {
 	margin: 0;
-	padding: 0.35rem 0.7rem 0.8rem;
+	padding: 0.35rem 0.7rem 0.35rem;
 	color: var(--ts-muted);
 	font-size: 12px;
 }
 
 #team_status_widget .team-status-list {
-	padding: 0.45rem 0.7rem 0.8rem;
+	padding: 0.45rem 0.7rem 0.45rem;
+}
+
+#team_status_widget .ts-widget-more {
+	margin: 0;
+	padding: 0 0.7rem 0.75rem;
+}
+
+#team-status-widget-team {
+	color: var(--ts-accent);
+	font-size: 12px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+#team-status-widget-team:hover,
+#team-status-widget-team:focus-visible {
+	text-decoration: underline;
+}
+
+#team-status-widget-team:focus-visible {
+	outline: 2px solid var(--ts-accent);
+	outline-offset: 2px;
 }
 
 #team_status_widget .ts-card {
