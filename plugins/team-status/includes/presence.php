@@ -183,6 +183,45 @@ function team_week_ooo(): array {
 }
 
 /**
+ * Scheduled statuses that fall on the current week board. Sibling of team().
+ *
+ * @return array<int, array{id: int, name: string, key: string, emoji: string, label: string, note: string, at: int, day: string}>
+ */
+function team_week_plans(): array {
+	$days = week_day_keys();
+	if ( array() === $days ) {
+		return array();
+	}
+
+	$start = $days[0];
+	$end   = $days[ count( $days ) - 1 ];
+	$rows  = array();
+	foreach ( team() as $person ) {
+		$id   = (int) $person['id'];
+		$plan = current_plan( $id );
+		if ( array() === $plan ) {
+			continue;
+		}
+		$day = wp_date( 'Y-m-d', (int) $plan['at'] );
+		if ( $day < $start || $day > $end ) {
+			continue;
+		}
+		$rows[] = array(
+			'id'    => $id,
+			'name'  => (string) $person['name'],
+			'key'   => (string) $plan['key'],
+			'emoji' => (string) $plan['emoji'],
+			'label' => (string) $plan['label'],
+			'note'  => (string) $plan['note'],
+			'at'    => (int) $plan['at'],
+			'day'   => $day,
+		);
+	}
+
+	return $rows;
+}
+
+/**
  * Reactions received in the last four hours, keyed by target user id. Sibling of team().
  *
  * @return array<string, array<int, array{id: int, name: string, emoji: string, key: string}>>
@@ -417,18 +456,19 @@ function heartbeat_received( $response, $data ) {
 	}
 
 	$response['team_status'] = array(
-		'team'    => team(),
-		'clocks'  => team_clocks(),
-		'flags'   => team_flags(),
-		'history' => status_history( get_current_user_id() ),
-		'screens' => team_screens(),
-		'times'   => team_times(),
-		'seen'    => team_seen(),
-		'plan'    => current_plan( get_current_user_id() ),
-		'week'    => team_week(),
-		'cheers'  => team_cheers(),
-		'ooo'     => (object) team_ooo(),
-		'oooWeek' => team_week_ooo(),
+		'team'     => team(),
+		'clocks'   => team_clocks(),
+		'flags'    => team_flags(),
+		'history'  => status_history( get_current_user_id() ),
+		'screens'  => team_screens(),
+		'times'    => team_times(),
+		'seen'     => team_seen(),
+		'plan'     => current_plan( get_current_user_id() ),
+		'week'     => team_week(),
+		'cheers'   => team_cheers(),
+		'ooo'      => (object) team_ooo(),
+		'oooWeek'  => team_week_ooo(),
+		'planWeek' => team_week_plans(),
 	);
 	return $response;
 }

@@ -291,11 +291,12 @@ function render_cheer_controls( array $person, bool $is_you ): void {
  * @param string $board_id Element id, unique per surface.
  */
 function render_week_board( string $board_id ): void {
-	$days     = week_day_keys();
-	$tz       = wp_timezone();
-	$today    = ( new \DateTimeImmutable( 'today', $tz ) )->format( 'Y-m-d' );
-	$by_day   = array();
-	$ooo_rows = team_week_ooo();
+	$days      = week_day_keys();
+	$tz        = wp_timezone();
+	$today     = ( new \DateTimeImmutable( 'today', $tz ) )->format( 'Y-m-d' );
+	$by_day    = array();
+	$ooo_rows  = team_week_ooo();
+	$plan_rows = team_week_plans();
 	foreach ( $days as $day ) {
 		$by_day[ $day ] = array();
 	}
@@ -357,6 +358,22 @@ function render_week_board( string $board_id ): void {
 											?>
 										</span>
 									<?php endif; ?>
+								</li>
+							<?php endif; ?>
+						<?php endforeach; ?>
+					</ol>
+					<ol class="ts-week-plan-list" aria-label="<?php echo esc_attr__( 'Scheduled', 'team-status' ); ?>">
+						<?php foreach ( $plan_rows as $plan_row ) : ?>
+							<?php if ( isset( $plan_row['day'] ) && $day === $plan_row['day'] ) : ?>
+								<li
+									class="ts-week-plan"
+									data-team-user="<?php echo esc_attr( (string) $plan_row['id'] ); ?>"
+								>
+									<span class="ts-week-who"><?php echo esc_html( $plan_row['name'] ); ?></span>
+									<span class="ts-plan-badge"><?php echo esc_html__( 'Scheduled', 'team-status' ); ?></span>
+									<span class="team-status-emoji"><?php echo esc_html( $plan_row['emoji'] ); ?></span>
+									<span class="team-status-label"><?php echo esc_html( $plan_row['label'] ); ?></span>
+									<span class="ts-week-plan-when"><?php echo esc_html( wp_date( 'H:i', (int) $plan_row['at'] ) ); ?></span>
 								</li>
 							<?php endif; ?>
 						<?php endforeach; ?>
@@ -879,7 +896,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.39.0';
+	$version = '1.40.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -941,6 +958,8 @@ function enqueue_assets( $hook = '' ): void {
 			'week'            => team_week(),
 			'weekDays'        => week_day_keys(),
 			'oooWeek'         => team_week_ooo(),
+			'planWeek'        => team_week_plans(),
+			'planWeekLabel'   => __( 'Scheduled', 'team-status' ),
 			'screens'         => team_screens(),
 			/* translators: %s: post title */
 			'editingTemplate' => __( 'Editing %s', 'team-status' ),

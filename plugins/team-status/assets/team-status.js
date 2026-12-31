@@ -46,6 +46,8 @@
 	var seen = settings.seen || {};
 	var weekEvents = Array.isArray(settings.week) ? settings.week.slice() : [];
 	var oooWeek = Array.isArray(settings.oooWeek) ? settings.oooWeek.slice() : [];
+	var planWeek = Array.isArray(settings.planWeek) ? settings.planWeek.slice() : [];
+	var planHoldUntil = 0;
 	var lastEditorTeam = Array.isArray(settings.roster) ? settings.roster.slice() : [];
 	var cheers = settings.cheers || {};
 	var cheersHoldUntil = 0;
@@ -285,6 +287,7 @@
 				list.appendChild(li);
 			});
 			paintWeekOoo(oooWeek, board);
+			paintWeekPlans(planWeek, board);
 		});
 	}
 
@@ -332,6 +335,84 @@
 		}
 		oooWeek = Array.isArray(rows) ? rows.slice() : [];
 		paintWeekOoo(oooWeek);
+	}
+
+	function formatPlanWhen(at) {
+		var stamp = (at || 0) * 1000;
+		if (!stamp) {
+			return '';
+		}
+		try {
+			return new Date(stamp).toLocaleTimeString([], {
+				hour: '2-digit',
+				minute: '2-digit',
+				timeZone: settings.siteTz || undefined
+			});
+		} catch (err) {
+			return '';
+		}
+	}
+
+	function paintWeekPlans(rows, board) {
+		var boards = board ? [board] : Array.prototype.slice.call(document.querySelectorAll('.ts-week'));
+		boards.forEach(function (node) {
+			node.querySelectorAll('.ts-week-plan-list').forEach(function (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+			});
+			(rows || []).forEach(function (row) {
+				if (!row || !row.at) {
+					return;
+				}
+				var day = row.day || weekDayKey(row.at);
+				var col = node.querySelector('.ts-week-day[data-ts-day="' + day + '"]');
+				var list = col ? col.querySelector('.ts-week-plan-list') : null;
+				if (!list) {
+					return;
+				}
+				var li = document.createElement('li');
+				li.className = 'ts-week-plan';
+				li.setAttribute('data-team-user', String(row.id || ''));
+				appendText(li, 'ts-week-who', row.name || '');
+				appendText(li, 'ts-plan-badge', settings.planWeekLabel || 'Scheduled');
+				appendText(li, 'team-status-emoji', row.emoji || '');
+				appendText(li, 'team-status-label', row.label || '');
+				var when = formatPlanWhen(row.at);
+				if (when) {
+					appendText(li, 'ts-week-plan-when', when);
+				}
+				list.appendChild(li);
+			});
+		});
+	}
+
+	function applyWeekPlans(rows, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < planHoldUntil) {
+			return;
+		}
+		planWeek = Array.isArray(rows) ? rows.slice() : [];
+		paintWeekPlans(planWeek);
+	}
+
+	function rememberWeekPlan(plan) {
+		var mine = String(settings.currentId || '');
+		planWeek = (planWeek || []).filter(function (row) {
+			return String(row.id) !== mine;
+		});
+		if (plan && plan.at) {
+			planWeek.push({
+				id: settings.currentId,
+				name: viewerName(),
+				key: plan.key || '',
+				emoji: plan.emoji || '',
+				label: plan.label || '',
+				note: plan.note || '',
+				at: plan.at,
+				day: weekDayKey(plan.at)
+			});
+		}
+		paintWeekPlans(planWeek);
 	}
 
 	function rememberWeekOoo(range) {
@@ -783,6 +864,9 @@
 				paintWeek(weekEvents);
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'oooWeek')) {
 					applyWeekOoo(response.team_status.oooWeek, true);
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'planWeek')) {
+					applyWeekPlans(response.team_status.planWeek, true);
 				}
 				applyCheers(response.team_status.cheers || {}, true);
 				if (response.team_status.history) {
@@ -1616,6 +1700,8 @@
 					}
 					message.textContent = settings.planned || '';
 					paintPlan(result.data || {});
+					planHoldUntil = Date.now() + 8000;
+					rememberWeekPlan(result.data || {});
 				})
 				.catch(function () {
 					message.textContent = settings.failed;
@@ -1732,6 +1818,8 @@
 					}
 					message.textContent = settings.planCleared || '';
 					paintPlan({});
+					planHoldUntil = Date.now() + 8000;
+					rememberWeekPlan({});
 				})
 				.catch(function () {
 					message.textContent = settings.failed;

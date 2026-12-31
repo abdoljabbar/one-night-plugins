@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.39.0
+Stable tag: 1.40.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,7 +33,7 @@ Offline people are shown as Offline; their chosen status and note stay hidden un
 
 Someone is online when they were last seen at most 180 seconds ago. Heartbeat in a background tab slows down, so a shorter window would flicker. Logging out makes the person offline immediately.
 
-A current-week activity board in the hub Week tab and on Users → Team shows recent status changes and out-of-office ranges for the team, without extra database tables. The block editor has a Team Status sidebar so presence stays visible while writing. Teammates can send a short emoji reaction that lasts four hours. The hub itself can switch between the original dark glass panel and a light appearance. An out-of-office date range shows an OOO badge on cards and the Users column until the last day passes, and can name a teammate who is covering.
+A current-week activity board in the hub Week tab and on Users → Team shows recent status changes, scheduled statuses, and out-of-office ranges for the team, without extra database tables. The block editor has a Team Status sidebar so presence stays visible while writing. Teammates can send a short emoji reaction that lasts four hours. The hub itself can switch between the original dark glass panel and a light appearance. An out-of-office date range shows an OOO badge on cards and the Users column until the last day passes, and can name a teammate who is covering.
 
 This version does not include a front-end display, chat, notifications, or a network-wide multisite view.
 
@@ -72,6 +72,9 @@ Demo teammates: Maya in deep work with DND, working hours, a reaction, and a pos
 3. Status pills on the Users screen, including DND, last seen, and out of office.
 
 == Changelog ==
+
+= 1.40.0 =
+* Scheduled statuses land on the current-week board as a distinct chip, stored in the existing choice meta.
 
 = 1.39.0 =
 * Out of office can name a teammate covering, stored in the existing choice meta, shown on cards and the Users column.

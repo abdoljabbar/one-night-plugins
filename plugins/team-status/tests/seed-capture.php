@@ -32,6 +32,11 @@ update_user_meta(
 
 set_status( $jabbar, 'around', 'warming up', 0 );
 set_status( $jabbar, 'shipping', 'v1 tonight', 60 );
+$plan_at = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->setTime( 18, 0 )->getTimestamp();
+if ( $plan_at <= time() ) {
+	$plan_at = time() + ( 4 * HOUR_IN_SECONDS );
+}
+set_plan( $jabbar, 'lunch', 'Demo lunch', $plan_at, 30 );
 mark_seen( $jabbar );
 
 set_status( $maya, 'deepwork', 'Deep work on the editor', 0 );

@@ -38,7 +38,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 </p>
 
 - **Admin-bar hub** with a live presence dot, online count, and a wider two-column glass panel (Status / Team / Week tabs) that follows the WordPress admin colour scheme
-- **This week** — a seven-day activity board of status changes, in the hub and on Users → Team
+- **This week** — a seven-day activity board of status changes, scheduled statuses, and out of office, in the hub and on Users → Team
 - **Block editor** — a Team Status sidebar so you can see who is around (and who is on the same post) while writing
 - **Reactions** — a short emoji cheer on a teammate’s card, without turning the hub into chat
 - **Light or dark hub** — a sun/moon toggle that stays with the same choice meta, defaulting to the glass dark panel
@@ -132,6 +132,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.40.0** — Scheduled statuses appear on the current-week board
 - **1.39.0** — Choose a teammate to cover while you are out of office
 - **1.38.0** — Spacious week board, one theme icon, and a seeded demo week
 - **1.37.0** — Out of office on the current-week board
