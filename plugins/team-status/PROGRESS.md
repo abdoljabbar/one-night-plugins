@@ -197,3 +197,9 @@
 `hub-panel.png` دکمهٔ `Copy` کنار `Save` را نشان می‌دهد؛ `demo.gif` زیر ۵ مگ ماند.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `c1bc127`
+
+## فیلتر ویجت داشبورد
+
+`#team-status-widget-filter` فهرست ویجت را مثل هاب فیلتر می‌کند؛ `#team-status-filter` و `#team-status-search` تکرار نشدند.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `4604f3e`
