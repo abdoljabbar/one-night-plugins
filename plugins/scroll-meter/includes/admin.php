@@ -1,0 +1,360 @@
+<?php
+/**
+ * Dashboard page, widget, and the toast setting.
+ *
+ * @package OneNight\ScrollMeter
+ */
+
+namespace OneNight\ScrollMeter;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Editors may look. Administrators may change the toast.
+ */
+function can_view(): bool {
+	return current_user_can( 'edit_posts' );
+}
+
+/**
+ * Toast and anything that writes plugin options.
+ */
+function can_manage(): bool {
+	return current_user_can( 'manage_options' );
+}
+
+/**
+ * Top-level menu so the page is not buried under Tools.
+ */
+function register_menu(): void {
+	add_menu_page(
+		__( 'Scroll Meter', 'scroll-meter' ),
+		__( 'Scroll Meter', 'scroll-meter' ),
+		'edit_posts',
+		'scroll-meter',
+		__NAMESPACE__ . '\\render_page',
+		'dashicons-chart-area',
+		58
+	);
+}
+
+/**
+ * Save the toast flag. Capability is checked again, not only the menu.
+ */
+function handle_settings(): void {
+	if ( ! isset( $_POST['scroll_meter_save'] ) ) {
+		return;
+	}
+	if ( ! can_manage() ) {
+		wp_die( esc_html__( 'You are not allowed to change Scroll Meter settings.', 'scroll-meter' ) );
+	}
+	check_admin_referer( 'scroll_meter_settings' );
+	save_settings(
+		array(
+			'toast' => ! empty( $_POST['scroll_meter_toast'] ),
+		)
+	);
+	wp_safe_redirect(
+		add_query_arg(
+			array(
+				'page'               => 'scroll-meter',
+				'scroll_meter_saved' => '1',
+			),
+			admin_url( 'admin.php' )
+		)
+	);
+	exit;
+}
+
+/**
+ * Assets only on our page and the dashboard widget.
+ *
+ * @param string $hook Current admin page.
+ */
+function enqueue_admin( string $hook ): void {
+	$on_page = ( 'toplevel_page_scroll-meter' === $hook );
+	$on_dash = ( 'index.php' === $hook );
+	if ( ! $on_page && ! $on_dash ) {
+		return;
+	}
+	if ( ! can_view() ) {
+		return;
+	}
+	wp_enqueue_style(
+		'scroll-meter-admin',
+		plugins_url( 'assets/admin.css', PLUGIN_FILE ),
+		array(),
+		VERSION
+	);
+	wp_enqueue_script(
+		'scroll-meter-admin',
+		plugins_url( 'assets/admin.js', PLUGIN_FILE ),
+		array(),
+		VERSION,
+		true
+	);
+}
+
+/**
+ * Compact totals on the main dashboard.
+ */
+function register_widget(): void {
+	if ( ! can_view() ) {
+		return;
+	}
+	wp_add_dashboard_widget(
+		'scroll_meter_widget',
+		__( 'Scroll Meter', 'scroll-meter' ),
+		__NAMESPACE__ . '\\render_widget'
+	);
+}
+
+/**
+ * Widget markup. Numbers come from the same store as the full page.
+ */
+function render_widget(): void {
+	if ( ! can_view() ) {
+		return;
+	}
+	$row    = state();
+	$meters = px_to_meters( (float) $row['total_px'] );
+	$index  = site_interest( $row );
+	$page   = admin_url( 'admin.php?page=scroll-meter' );
+	?>
+	<div id="scroll-meter-widget" class="sm-widget">
+		<p class="sm-widget-total" data-sm-total><?php echo esc_html( format_meters( $meters ) ); ?></p>
+		<p class="sm-widget-index">
+			<span data-sm-index><?php echo esc_html( (string) $index ); ?></span>
+			<span><?php echo esc_html( interest_label( $index ) ); ?></span>
+		</p>
+		<p class="sm-widget-hits">
+			<?php
+			echo esc_html(
+				sprintf(
+					/* translators: %s: number of beacons */
+					_n( '%s ping from the front end', '%s pings from the front end', $row['hits'], 'scroll-meter' ),
+					number_format_i18n( $row['hits'] )
+				)
+			);
+			?>
+		</p>
+		<p><a class="sm-widget-link" href="<?php echo esc_url( $page ); ?>"><?php esc_html_e( 'Open the meter', 'scroll-meter' ); ?></a></p>
+	</div>
+	<?php
+}
+
+/**
+ * Full admin page.
+ */
+function render_page(): void {
+	if ( ! can_view() ) {
+		wp_die( esc_html__( 'You are not allowed to view Scroll Meter.', 'scroll-meter' ) );
+	}
+
+	$row      = state();
+	$meters   = px_to_meters( (float) $row['total_px'] );
+	$index    = site_interest( $row );
+	$board    = leaderboard();
+	$settings = settings();
+	$saved    = isset( $_GET['scroll_meter_saved'] ) && '1' === $_GET['scroll_meter_saved']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only flag after a verified POST redirect.
+	?>
+	<div class="wrap" id="scroll-meter-page">
+		<div id="scroll-meter-app" class="sm-app">
+			<header class="sm-head">
+				<div class="sm-mark" aria-hidden="true"><?php echo mark_svg(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?></div>
+				<div>
+					<p class="sm-kicker"><?php esc_html_e( 'One Night Plugins', 'scroll-meter' ); ?></p>
+					<h1><?php esc_html_e( 'Scroll Meter', 'scroll-meter' ); ?></h1>
+					<p class="sm-lede"><?php esc_html_e( 'How far people actually travelled down the page, in honest CSS pixels converted to meters. The more they scroll, the more “interested” they obviously are.', 'scroll-meter' ); ?></p>
+				</div>
+			</header>
+
+			<?php if ( $saved ) : ?>
+				<p class="sm-flash" role="status"><?php esc_html_e( 'Settings saved. The toast will follow on the next front-end visit.', 'scroll-meter' ); ?></p>
+			<?php endif; ?>
+
+			<section class="sm-hero" aria-label="<?php esc_attr_e( 'Site-wide distance', 'scroll-meter' ); ?>">
+				<div class="sm-hero-main">
+					<p class="sm-label"><?php esc_html_e( 'Distance scrolled', 'scroll-meter' ); ?></p>
+					<p id="scroll-meter-total" class="sm-total"><?php echo esc_html( format_meters( $meters ) ); ?></p>
+					<p class="sm-sub">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: beacon count, 2: date */
+								_n( '%1$s ping since %2$s', '%1$s pings since %2$s', $row['hits'], 'scroll-meter' ),
+								number_format_i18n( $row['hits'] ),
+								wp_date( get_option( 'date_format' ), (int) $row['since'] )
+							)
+						);
+						?>
+					</p>
+				</div>
+				<div id="scroll-meter-index" class="sm-index" data-sm-index="<?php echo esc_attr( (string) $index ); ?>">
+					<?php echo interest_ring_svg( $index ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numbers formatted into static SVG. ?>
+					<div>
+						<p class="sm-label"><?php esc_html_e( 'Scroll Interest Index', 'scroll-meter' ); ?></p>
+						<p class="sm-index-score"><?php echo esc_html( (string) $index ); ?></p>
+						<p class="sm-sub"><?php echo esc_html( interest_label( $index ) ); ?></p>
+					</div>
+				</div>
+			</section>
+
+			<section id="scroll-meter-landmarks" class="sm-card" aria-labelledby="scroll-meter-landmarks-title">
+				<h2 id="scroll-meter-landmarks-title"><?php esc_html_e( 'In human units', 'scroll-meter' ); ?></h2>
+				<ul class="sm-landmarks">
+					<?php foreach ( landmarks() as $key => $landmark ) : ?>
+						<li class="sm-landmark" data-sm-landmark="<?php echo esc_attr( $key ); ?>">
+							<div class="sm-landmark-top">
+								<strong><?php echo esc_html( $landmark['label'] ); ?></strong>
+								<span><?php echo esc_html( comparison_line( $meters, $landmark ) ); ?></span>
+							</div>
+							<?php echo landmark_track( $meters, (float) $landmark['meters'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only. ?>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			</section>
+
+			<div class="sm-grid">
+				<section id="scroll-meter-chart" class="sm-card" aria-labelledby="scroll-meter-chart-title">
+					<h2 id="scroll-meter-chart-title"><?php esc_html_e( 'Last two weeks', 'scroll-meter' ); ?></h2>
+					<?php echo daily_chart_svg( $row['daily'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG from integers. ?>
+				</section>
+
+				<section id="scroll-meter-badges" class="sm-card" aria-labelledby="scroll-meter-badges-title">
+					<h2 id="scroll-meter-badges-title"><?php esc_html_e( 'Milestones', 'scroll-meter' ); ?></h2>
+					<ul class="sm-badges">
+						<?php foreach ( badges() as $key => $badge ) : ?>
+							<?php $earned = $meters >= (float) $badge['meters']; ?>
+							<li class="sm-badge<?php echo $earned ? ' is-on' : ''; ?>" data-sm-badge="<?php echo esc_attr( $key ); ?>" data-sm-on="<?php echo $earned ? '1' : '0'; ?>">
+								<strong><?php echo esc_html( $badge['label'] ); ?></strong>
+								<span><?php echo esc_html( $badge['hint'] ); ?></span>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				</section>
+			</div>
+
+			<section id="scroll-meter-board" class="sm-card" aria-labelledby="scroll-meter-board-title">
+				<div class="sm-card-head">
+					<h2 id="scroll-meter-board-title"><?php esc_html_e( 'Posts people actually finished scrolling', 'scroll-meter' ); ?></h2>
+					<label class="sm-filter">
+						<span class="screen-reader-text"><?php esc_html_e( 'Filter posts', 'scroll-meter' ); ?></span>
+						<input id="scroll-meter-filter" type="search" autocomplete="off" placeholder="<?php esc_attr_e( 'Filter posts', 'scroll-meter' ); ?>">
+					</label>
+				</div>
+				<?php if ( ! $board ) : ?>
+					<p id="scroll-meter-empty" class="sm-empty" role="status"><?php esc_html_e( 'Nobody has scrolled a post yet. Publish something long and wait.', 'scroll-meter' ); ?></p>
+				<?php else : ?>
+					<ol class="sm-board">
+						<?php foreach ( $board as $item ) : ?>
+							<li class="sm-row" data-sm-post="<?php echo esc_attr( (string) $item['id'] ); ?>">
+								<a href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['title'] ); ?></a>
+								<span><?php echo esc_html( format_px( (float) $item['px'] ) ); ?></span>
+							</li>
+						<?php endforeach; ?>
+					</ol>
+					<p id="scroll-meter-board-empty" class="sm-empty" hidden role="status"><?php esc_html_e( 'No posts match that filter.', 'scroll-meter' ); ?></p>
+				<?php endif; ?>
+			</section>
+
+			<?php if ( can_manage() ) : ?>
+				<section id="scroll-meter-settings" class="sm-card" aria-labelledby="scroll-meter-settings-title">
+					<h2 id="scroll-meter-settings-title"><?php esc_html_e( 'Front-end toast', 'scroll-meter' ); ?></h2>
+					<p class="sm-sub"><?php esc_html_e( 'A tiny “you scrolled 4.2 m” note. Off by default — it is a joke, not a guilt trip.', 'scroll-meter' ); ?></p>
+					<form method="post" action="">
+						<?php wp_nonce_field( 'scroll_meter_settings' ); ?>
+						<label class="sm-switch" for="scroll-meter-toast">
+							<input id="scroll-meter-toast" name="scroll_meter_toast" type="checkbox" value="1" <?php checked( $settings['toast'] ); ?>>
+							<span><?php esc_html_e( 'Show visitors how far they scrolled', 'scroll-meter' ); ?></span>
+						</label>
+						<button id="scroll-meter-save" class="sm-save" type="submit" name="scroll_meter_save" value="1"><?php esc_html_e( 'Save', 'scroll-meter' ); ?></button>
+					</form>
+				</section>
+			<?php endif; ?>
+		</div>
+	</div>
+	<?php
+}
+
+/**
+ * Static mark for the header. Not user content.
+ */
+function mark_svg(): string {
+	return '<svg class="sm-logo" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false"><defs><linearGradient id="smGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ee6c8"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs><rect width="48" height="48" rx="16" fill="#10182a"/><path d="M10 34c6-12 10-18 14-18s8 10 14 18" fill="none" stroke="url(#smGrad)" stroke-width="3" stroke-linecap="round"/><circle cx="24" cy="14" r="3.2" fill="#2ee6c8"/></svg>';
+}
+
+/**
+ * Ring around the interest score. Stroke length is computed from the integer.
+ *
+ * @param int $index 0–100.
+ */
+function interest_ring_svg( int $index ): string {
+	$index = max( 0, min( 100, $index ) );
+	$c     = 2 * M_PI * 18;
+	$dash  = $c * ( $index / 100 );
+	$gap   = $c - $dash;
+	return sprintf(
+		'<svg class="sm-ring" viewBox="0 0 44 44" width="88" height="88" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4"/><circle cx="22" cy="22" r="18" fill="none" stroke="#2ee6c8" stroke-width="4" stroke-linecap="round" stroke-dasharray="%s %s" transform="rotate(-90 22 22)"/></svg>',
+		esc_attr( number_format( $dash, 2, '.', '' ) ),
+		esc_attr( number_format( $gap, 2, '.', '' ) )
+	);
+}
+
+/**
+ * Progress track for one landmark. Width is a percentage of the landmark height.
+ *
+ * @param float $meters Total meters.
+ * @param float $goal   Landmark meters.
+ */
+function landmark_track( float $meters, float $goal ): string {
+	$pct = 0.0;
+	if ( $goal > 0.0 ) {
+		$pct = min( 100.0, ( $meters / $goal ) * 100.0 );
+	}
+	return sprintf(
+		'<span class="sm-track" role="presentation"><span class="sm-track-fill" style="width:%s%%"></span></span>',
+		esc_attr( number_format( $pct, 2, '.', '' ) )
+	);
+}
+
+/**
+ * SVG bar chart for the last 14 site-local days.
+ *
+ * @param array<string, int> $daily Day => pixels.
+ */
+function daily_chart_svg( array $daily ): string {
+	$days = array();
+	$now  = time();
+	for ( $i = 13; $i >= 0; $i-- ) {
+		$key          = wp_date( 'Y-m-d', $now - ( $i * DAY_IN_SECONDS ) );
+		$days[ $key ] = isset( $daily[ $key ] ) ? (int) $daily[ $key ] : 0;
+	}
+	$max = 1;
+	foreach ( $days as $px ) {
+		if ( $px > $max ) {
+			$max = $px;
+		}
+	}
+	$width  = 640;
+	$height = 160;
+	$count  = count( $days );
+	$slot   = $width / $count;
+	$bar    = $slot * 0.62;
+	$x      = ( $slot - $bar ) / 2;
+	$parts  = array();
+	foreach ( $days as $day => $px ) {
+		$h       = ( $px / $max ) * 120;
+		$y       = 132 - $h;
+		$parts[] = sprintf(
+			'<g><title>%s</title><rect class="sm-bar" x="%s" y="%s" width="%s" height="%s" rx="5"/></g>',
+			esc_attr( $day . ' · ' . format_px( (float) $px ) ),
+			esc_attr( number_format( $x, 2, '.', '' ) ),
+			esc_attr( number_format( $y, 2, '.', '' ) ),
+			esc_attr( number_format( $bar, 2, '.', '' ) ),
+			esc_attr( number_format( max( $h, $px > 0 ? 4 : 0 ), 2, '.', '' ) )
+		);
+		$x      += $slot;
+	}
+	return '<svg class="sm-chart" id="scroll-meter-chart-svg" viewBox="0 0 640 160" width="100%" height="160" role="img"><title>' . esc_html__( 'Daily scroll distance', 'scroll-meter' ) . '</title><line x1="0" y1="132" x2="640" y2="132" stroke="rgba(255,255,255,0.12)" /><line x1="0" y1="72" x2="640" y2="72" stroke="rgba(255,255,255,0.06)" />' . implode( '', $parts ) . '</svg>';
+}

@@ -1,0 +1,52 @@
+<?php
+/**
+ * Plugin Name:       Scroll Meter
+ * Description:       Measures how far visitors scroll, in real meters, and jokes about how interested they must be.
+ * Version:           1.0.0
+ * Requires at least: 6.4
+ * Requires PHP:      7.4
+ * Author:            One Night Plugins
+ * License:           GPL-2.0-or-later
+ * Text Domain:       scroll-meter
+ *
+ * @package OneNight\ScrollMeter
+ */
+
+namespace OneNight\ScrollMeter;
+
+defined( 'ABSPATH' ) || exit;
+
+const PLUGIN_FILE     = __FILE__;
+const VERSION         = '1.0.0';
+const OPTION_STATE    = 'scroll_meter_state';
+const OPTION_SETTINGS = 'scroll_meter_settings';
+const META_PX         = '_scroll_meter_px';
+const META_HITS       = '_scroll_meter_hits';
+const REST_NAMESPACE  = 'scroll-meter/v1';
+const NONCE_ACTION    = 'scroll_meter_beacon';
+const PX_PER_REQUEST  = 50000;
+const DAILY_PX_CAP    = 2000000;
+const RATE_GAP        = 2;
+const DAILY_KEEP      = 30;
+const BOARD_SIZE      = 10;
+
+require_once __DIR__ . '/includes/units.php';
+require_once __DIR__ . '/includes/store.php';
+require_once __DIR__ . '/includes/rest.php';
+require_once __DIR__ . '/includes/front.php';
+require_once __DIR__ . '/includes/admin.php';
+
+/**
+ * Translations next to the plugin, when someone ships a .mo file.
+ */
+function load_textdomain(): void {
+	load_plugin_textdomain( 'scroll-meter', false, dirname( plugin_basename( PLUGIN_FILE ) ) . '/languages' );
+}
+
+add_action( 'init', __NAMESPACE__ . '\\load_textdomain' );
+add_action( 'rest_api_init', __NAMESPACE__ . '\\register_routes' );
+add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_front' );
+add_action( 'admin_menu', __NAMESPACE__ . '\\register_menu' );
+add_action( 'admin_init', __NAMESPACE__ . '\\handle_settings' );
+add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_admin' );
+add_action( 'wp_dashboard_setup', __NAMESPACE__ . '\\register_widget' );

@@ -1,0 +1,84 @@
+<?php
+/**
+ * Beacon nonce, caps, and rate limit.
+ *
+ * @package OneNight\ScrollMeter
+ */
+
+namespace OneNight\ScrollMeter;
+
+defined( 'ABSPATH' ) || exit;
+
+$GLOBALS['scroll_meter_test_failures'] = 0;
+
+/**
+ * @param bool   $ok  Condition.
+ * @param string $msg Label.
+ */
+function rest_ok( bool $ok, string $msg ): void {
+	if ( $ok ) {
+		echo esc_html( 'ok    ' . $msg ) . "\n";
+		return;
+	}
+	++$GLOBALS['scroll_meter_test_failures'];
+	echo esc_html( 'FAIL  ' . $msg ) . "\n";
+}
+
+/**
+ * @param array<string, mixed>  $params  Body.
+ * @param array<string, string> $headers Headers.
+ * @return array{0: int, 1: mixed}
+ */
+function sm_beacon( array $params, array $headers = array() ): array {
+	$request = new \WP_REST_Request( 'POST', '/scroll-meter/v1/beacon' );
+	foreach ( $params as $key => $value ) {
+		$request->set_param( $key, $value );
+	}
+	foreach ( $headers as $key => $value ) {
+		$request->set_header( $key, $value );
+	}
+	$response = rest_do_request( $request );
+	return array( $response->get_status(), $response->get_data() );
+}
+
+wipe();
+wp_set_current_user( 0 );
+unset( $_SERVER['HTTP_DNT'], $_SERVER['HTTP_SEC_GPC'] );
+
+$denied = sm_beacon( array( 'px' => 1200 ) );
+rest_ok( 401 === $denied[0] || 403 === $denied[0], 'missing nonce is rejected' );
+
+$bad = sm_beacon( array( 'px' => 1200, 'nonce' => 'nope' ) );
+rest_ok( 401 === $bad[0] || 403 === $bad[0], 'bad nonce is rejected' );
+
+$nonce  = wp_create_nonce( NONCE_ACTION );
+$ok     = sm_beacon( array( 'px' => 1200, 'post_id' => 0, 'depth' => 0.3, 'nonce' => $nonce ) );
+rest_ok( 200 === $ok[0], 'valid nonce records' );
+rest_ok( is_array( $ok[1] ) && ! empty( $ok[1]['ok'] ) && empty( $ok[1]['skipped'] ), 'recorded payload' );
+rest_ok( 1200 === state()['total_px'], 'pixels landed' );
+
+$again = sm_beacon( array( 'px' => 800, 'nonce' => $nonce ) );
+rest_ok( 429 === $again[0], 'second ping is rate-limited' );
+rest_ok( 1200 === state()['total_px'], 'rate limit records nothing' );
+
+clear_rate();
+$capped = sm_beacon( array( 'px' => PX_PER_REQUEST + 900, 'nonce' => $nonce ) );
+rest_ok( 200 === $capped[0], 'oversize ping is accepted' );
+rest_ok( ( 1200 + PX_PER_REQUEST ) === state()['total_px'], 'REST caps pixels per request' );
+
+clear_rate();
+$header = sm_beacon(
+	array(
+		'px'      => 400,
+		'nonce'   => $nonce,
+	),
+	array( 'X-WP-Nonce' => $nonce )
+);
+rest_ok( 200 === $header[0], 'header nonce also works' );
+rest_ok( ( 1200 + PX_PER_REQUEST + 400 ) === state()['total_px'], 'header nonce added pixels' );
+
+wipe();
+
+$failed = (int) $GLOBALS['scroll_meter_test_failures'];
+echo esc_html( $failed ? 'REST PHP FAILED' : 'REST PHP PASSED' ) . "\n";
+exit( $failed ? 1 : 0 );

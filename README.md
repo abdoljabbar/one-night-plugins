@@ -26,6 +26,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 ## Plugins
 
 - **Team Status** (`plugins/team-status`): people with `edit_posts` can see who is online in wp-admin and pick an emoji status.
+- **Scroll Meter** (`plugins/scroll-meter`): measures how far visitors scroll, in real meters, and jokes about a Scroll Interest Index.
 
 ## Features
 
@@ -55,6 +56,27 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - Dashboard widget with search, sort, and a link to the Team page, plus a Status column on the Users screen that shows DND and last seen
 
 Offline people show as Offline, with when they were last seen. Their chosen status stays hidden until they come back. Only `edit_posts` takes part; subscribers see nothing.
+
+## Scroll Meter
+
+<p align="center">
+  <img src="plugins/scroll-meter/docs/dashboard.png" alt="Scroll Meter dashboard with distance, landmarks, daily chart, and badges" width="720">
+</p>
+
+How far did people actually travel down the page? Scroll Meter converts CSS pixels to centimetres using the CSS reference pixel, adds that up site-wide, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon.
+
+The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they obviously are.
+
+- REST beacon with a nonce, a rate limit, and no cookies or personal data
+- Administrators, Do Not Track, and Global Privacy Control are skipped
+- Per-post leaderboard, daily chart, badges, optional “you scrolled 4.2 m” toast (off by default)
+
+```
+./sandbox wp plugin activate scroll-meter
+plugins/scroll-meter/tests/run
+```
+
+PHP 7.4, WordPress 6.4+, namespace `OneNight\ScrollMeter`, text domain `scroll-meter`.
 
 ## Installation
 
@@ -99,7 +121,7 @@ Ready at `http://127.0.0.1:8947/wp-admin/`
 ./check 6
 ```
 
-Plugin extras: `plugins/team-status/tests/run`
+Plugin extras: `plugins/team-status/tests/run`, `plugins/scroll-meter/tests/run`
 
 Phases 4 and 5 also run the Playwright tests in `acceptance/browser.spec.js`. Phase 6 checks that this README, the GitHub workflow, and the plugin readme exist.
 
@@ -119,7 +141,7 @@ See [`plugins/team-status/ROADMAP.md`](plugins/team-status/ROADMAP.md).
 
 ## Contributing
 
-PRs that keep `./check 6` green are welcome. Stay inside `plugins/team-status/`, this README, and `.github/workflows/check.yml`. Do not change the locked contract files.
+PRs that keep `./check 6` green are welcome. Stay inside `plugins/team-status/`, `plugins/scroll-meter/`, `plugins/pocket-tools/`, `plugins/promise-keeper/`, this README, and `.github/workflows/`. Do not change the locked contract files.
 
 ```
 plugins/team-status/tests/run

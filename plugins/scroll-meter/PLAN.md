@@ -1,0 +1,49 @@
+# Scroll Meter: plan
+
+Playfully measures how far visitors scroll, in real physical units, and jokes that more scrolling means more “interest”.
+
+## Fixed decisions
+
+| Topic | Decision |
+| --- | --- |
+| Folder and main file | `plugins/scroll-meter/scroll-meter.php` |
+| Namespace / text domain | `OneNight\ScrollMeter` / `scroll-meter` |
+| Who is tracked | Front-end visitors. Administrators (`manage_options`) are never tracked. Do Not Track and Global Privacy Control skip tracking. |
+| Who sees the dashboard | Users with `edit_posts`. Settings (toast) require `manage_options`. |
+| Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Optional toast, off by default. |
+| Units | CSS reference pixel = 1/96 inch; 1 inch = 2.54 cm. No device probing. |
+| Storage | Option `scroll_meter_state` (totals, daily buckets, interest running average). Option `scroll_meter_settings`. Post meta `_scroll_meter_px` and `_scroll_meter_hits`. No custom table, no cookies, no personal data. |
+| Beacon | `POST /scroll-meter/v1/beacon` with a plugin nonce. Rate-limited. Caps pixels per request. |
+| Toast | Off by default. Session distance only, drawn with `textContent`. |
+| Dependencies | None |
+
+Not in this version: heatmaps, session replay, user identity, geolocation, external analytics, WooCommerce funnels.
+
+## Files
+
+```
+plugins/scroll-meter/
+  scroll-meter.php
+  includes/units.php
+  includes/store.php
+  includes/rest.php
+  includes/front.php
+  includes/admin.php
+  assets/scroll-meter.js
+  assets/scroll-meter.css
+  assets/admin.js
+  assets/admin.css
+  uninstall.php
+  readme.txt
+```
+
+## Phases
+
+1. Units, landmarks, Scroll Interest Index.
+2. Store: record pixels, daily buckets, per-post totals, settings.
+3. REST beacon, nonce, rate limit, DNT, admin skip.
+4. Front-end tracker and optional toast.
+5. Admin page, widget, chart, leaderboard, badges.
+6. readme.txt, tests, screenshots.
+
+Done when `plugins/scroll-meter/tests/run` passes and `./check 6` still reports Team Status green aside from the locked contract allowlist.

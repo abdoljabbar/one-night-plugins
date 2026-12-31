@@ -20,7 +20,7 @@ jobs:
           php-version: ${{ matrix.php }}
           coverage: none
       - name: PHP syntax
-        run: find plugins/team-status -name '*.php' -print0 | xargs -0 -n1 php -l
+        run: find plugins -name '*.php' -print0 | xargs -0 -n1 php -l
 
   standard:
     name: Coding standard
@@ -35,7 +35,9 @@ jobs:
         working-directory: tools
         run: composer install --no-interaction --no-progress
       - name: Coding standard
-        run: php tools/vendor/bin/phpcs --standard=tools/phpcs.xml plugins/team-status
+        run: |
+          php tools/vendor/bin/phpcs --standard=tools/phpcs.xml plugins/team-status
+          php tools/vendor/bin/phpcs --standard=plugins/scroll-meter/phpcs.xml plugins/scroll-meter
 
   zip:
     name: Team Status zip
@@ -55,3 +57,23 @@ jobs:
         with:
           name: team-status
           path: dist/team-status.zip
+
+  zip-scroll-meter:
+    name: Scroll Meter zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build plugin zip
+        run: |
+          mkdir -p dist
+          cd plugins/scroll-meter
+          zip -r ../../dist/scroll-meter.zip . \
+            -x 'tests/*' \
+            -x 'docs/*' \
+            -x 'PROGRESS.md' \
+            -x 'PLAN.md' \
+            -x 'phpcs.xml'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scroll-meter
+          path: dist/scroll-meter.zip

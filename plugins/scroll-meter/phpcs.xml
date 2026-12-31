@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<ruleset name="Scroll Meter">
+	<description>Collection rules with this plugin's text domain.</description>
+	<exclude-pattern>*/tests/*</exclude-pattern>
+	<rule ref="../../tools/phpcs.xml">
+		<exclude name="WordPress.WP.I18n"/>
+	</rule>
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="scroll-meter"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

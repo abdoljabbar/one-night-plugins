@@ -1,0 +1,60 @@
+=== Scroll Meter ===
+Contributors: abdoljabbar
+Tags: analytics, scroll, dashboard, privacy, fun
+Requires at least: 6.4
+Tested up to: 6.9
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Measures how far visitors scroll, in real meters, and jokes that more scrolling means more interest.
+
+== Description ==
+
+Scroll Meter converts CSS pixels into centimetres using the CSS reference pixel (96 CSS pixels = 1 inch). It adds that distance up across the site, ranks the posts people actually travel through, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon.
+
+The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they are. It is a joke with a dashboard, not a surveillance product.
+
+What it stores:
+
+* A site-wide pixel total, a ping count, and daily buckets
+* Per-post pixel totals for the leaderboard
+* One settings flag for an optional front-end toast (off by default)
+
+What it does not store: names, IPs (only a short HMAC for rate limits), cookies, fingerprints, or form fields.
+
+Administrators are never tracked. Requests that send Do Not Track or Global Privacy Control are ignored. The REST beacon is nonce-protected and rate-limited.
+
+== Installation ==
+
+1. Copy the `scroll-meter` folder into `wp-content/plugins`.
+2. Activate Scroll Meter.
+3. Open **Scroll Meter** in wp-admin.
+
+== Frequently Asked Questions ==
+
+= Does this need cookies? =
+
+No. The beacon uses a WordPress nonce printed on the page. There is no visitor identifier.
+
+= Why are the meters “real”? =
+
+They use the CSS reference pixel, which is defined as 1/96 of an inch. Real devices vary. The joke still works.
+
+= Who is excluded? =
+
+Anyone with `manage_options`, and anyone whose browser sends Do Not Track or Global Privacy Control.
+
+= Can visitors see the toast? =
+
+Only if an administrator turns it on. It is off by default.
+
+== Screenshots ==
+
+1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
+
+== Changelog ==
+
+= 1.0.0 =
+* First release: beacon, dashboard, landmarks, badges, optional toast.

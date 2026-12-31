@@ -1,0 +1,57 @@
+const path = require('path');
+const { test, expect } = require('../../../tools/node_modules/@playwright/test');
+const { login } = require('./login');
+
+test('the dashboard shows distance, landmarks, chart and badges', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await expect(page.locator('#scroll-meter-app')).toBeVisible();
+  await expect(page.locator('#scroll-meter-total')).not.toHaveText('');
+  await expect(page.locator('#scroll-meter-index')).toBeVisible();
+  await expect(page.locator('#scroll-meter-landmarks')).toContainText('Eiffel');
+  await expect(page.locator('#scroll-meter-landmarks')).toContainText('Milad');
+  await expect(page.locator('#scroll-meter-chart-svg')).toBeVisible();
+  await expect(page.locator('#scroll-meter-board')).toContainText('Scroll Meter Tall Tale');
+  await expect(page.locator('[data-sm-badge="eiffel"]')).toHaveAttribute('data-sm-on', '1');
+  await expect(page.locator('#scroll-meter-toast')).toBeVisible();
+  await expect(page.locator('#scroll-meter-toast')).not.toBeChecked();
+  await page.locator('#scroll-meter-app').screenshot({
+    path: path.join(__dirname, '../docs/dashboard.png'),
+  });
+  await context.close();
+});
+
+test('the dashboard widget on the home screen links to the meter', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/index.php');
+  await expect(page.locator('#scroll-meter-widget')).toBeVisible();
+  await expect(page.locator('#scroll-meter-widget .sm-widget-link')).toHaveAttribute('href', /page=scroll-meter/);
+  await context.close();
+});
+
+test('an editor can view the meter but not the toast setting', async ({ browser }) => {
+  const { page, context } = await login(browser, 'maya');
+  await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await expect(page.locator('#scroll-meter-app')).toBeVisible();
+  await expect(page.locator('#scroll-meter-toast')).toHaveCount(0);
+  await context.close();
+});
+
+test('a subscriber cannot open the meter', async ({ browser }) => {
+  const { page, context } = await login(browser, 'sam');
+  await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await expect(page.locator('#scroll-meter-app')).toHaveCount(0);
+  await expect(page.locator('body')).toContainText(/not allowed|forbidden|Sorry/i);
+  await context.close();
+});
+
+test('the leaderboard filter hides unmatched posts', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await page.fill('#scroll-meter-filter', 'zzzz-no-match');
+  await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])')).toHaveCount(0);
+  await expect(page.locator('#scroll-meter-board-empty')).toBeVisible();
+  await page.fill('#scroll-meter-filter', 'Tall Tale');
+  await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])')).toHaveCount(1);
+  await context.close();
+});
