@@ -29,9 +29,13 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 
 ## Features
 
-| Hub | Team page |
+| Hub | This week |
 | --- | --- |
-| <img src="plugins/team-status/docs/hub-panel.png" alt="Glass hub with statuses, duration, recent history, team filter, and a You badge" width="360"> | <img src="plugins/team-status/docs/team-page.png" alt="Users → Team grid with local time, DND, last seen, and You" width="360"> |
+| <img src="plugins/team-status/docs/hub-panel.png" alt="Two-column glass hub with Status, Team, reactions, and a light/dark toggle" width="360"> | <img src="plugins/team-status/docs/hub-week.png" alt="Hub Week tab with a seven-day team activity board" width="360"> |
+
+<p align="center">
+  <img src="plugins/team-status/docs/team-page.png" alt="Users → Team grid with local time, DND, last seen, You, and the week board" width="720">
+</p>
 
 - **Admin-bar hub** with a live presence dot, online count, and a wider two-column glass panel (Status / Team / Week tabs) that follows the WordPress admin colour scheme
 - **This week** — a seven-day activity board of status changes, in the hub and on Users → Team
@@ -107,7 +111,7 @@ Phases 4 and 5 also run the Playwright tests in `acceptance/browser.spec.js`. Ph
 
 **Does it call home?** No. No telemetry, no Gravatar, no front end.
 
-**What is in the live demo?** Maya is in deep work with DND, a Tehran clock, and a post she is editing. Leo is on lunch but already offline, so last seen shows.
+**What is in the live demo?** Maya is in deep work with DND, a Tehran clock, a reaction, and a post she is editing. Leo is on lunch, already offline, out of office, so last seen and OOO both show.
 
 ## Roadmap
 

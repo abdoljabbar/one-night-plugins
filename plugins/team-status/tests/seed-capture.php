@@ -13,7 +13,22 @@ $jabbar = (int) get_user_by( 'login', 'jabbar' )->ID;
 $maya   = (int) get_user_by( 'login', 'maya' )->ID;
 $leo    = (int) get_user_by( 'login', 'leo' )->ID;
 
+delete_user_meta( $jabbar, META_CHOICE );
+delete_user_meta( $maya, META_CHOICE );
+delete_user_meta( $leo, META_CHOICE );
+delete_user_meta( $jabbar, META_SEEN );
+delete_user_meta( $maya, META_SEEN );
+delete_user_meta( $leo, META_SEEN );
+
 update_user_meta( $jabbar, 'admin_color', 'fresh' );
+update_user_meta(
+	$jabbar,
+	'metaboxhidden_dashboard',
+	array(
+		'dashboard_primary',
+		'dashboard_site_health',
+	)
+);
 
 set_status( $jabbar, 'around', 'warming up', 0 );
 set_status( $jabbar, 'shipping', 'v1 tonight', 60 );
@@ -27,6 +42,9 @@ mark_seen( $maya );
 set_status( $leo, 'lunch', 'Back at 2', 30 );
 mark_seen( $leo );
 update_user_meta( $leo, META_SEEN, time() - 900 );
+$ooo_from = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->format( 'Y-m-d' );
+$ooo_to   = ( new \DateTimeImmutable( '+4 days', wp_timezone() ) )->format( 'Y-m-d' );
+set_ooo( $leo, $ooo_from, $ooo_to, 'Off-site' );
 
 $found   = get_posts(
 	array(
@@ -50,5 +68,7 @@ if ( $demo_id <= 0 ) {
 if ( $demo_id > 0 ) {
 	set_screen( $maya, $demo_id );
 }
+
+set_cheer( $jabbar, $maya, 'thumb' );
 
 echo "CAPTURE SEEDED\n";

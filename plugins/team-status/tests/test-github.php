@@ -65,12 +65,14 @@ github_ok( false !== strpos( $seed, 'set_dnd' ), 'blueprint seeds do not disturb
 github_ok( false !== strpos( $seed, 'set_hours' ), 'blueprint seeds working hours' );
 github_ok( false !== strpos( $seed, 'set_screen' ), 'blueprint seeds who is editing' );
 github_ok( false !== strpos( $seed, '_team_status_seen' ), 'blueprint seeds last seen' );
+github_ok( false !== strpos( $seed, 'set_cheer' ), 'blueprint seeds a reaction' );
+github_ok( false !== strpos( $seed, 'set_ooo' ), 'blueprint seeds out of office' );
 github_ok( false !== strpos( $readme_txt, '== Screenshots ==' ), 'readme.txt has Screenshots' );
 github_ok( false !== strpos( $root_txt, '## Contributing' ), 'root README has Contributing' );
 github_ok( false !== strpos( $root_txt, '## Changelog' ), 'root README has Changelog' );
 github_ok( is_readable( $banner ) && filesize( $banner ) > 1000, 'banner.png exists' );
 github_ok( is_readable( $gif ) && filesize( $gif ) > 1000 && filesize( $gif ) < 5 * 1024 * 1024, 'demo.gif under 5 MB' );
-foreach ( array( 'hub.png', 'hub-panel.png', 'dashboard.png', 'team-page.png', 'users.png' ) as $shot ) {
+foreach ( array( 'hub.png', 'hub-panel.png', 'hub-week.png', 'dashboard.png', 'team-page.png', 'users.png' ) as $shot ) {
 	$full = $dir . '/docs/' . $shot;
 	github_ok( is_readable( $full ) && filesize( $full ) > 1000, $shot . ' exists' );
 }

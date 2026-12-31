@@ -63,13 +63,13 @@ Alt+Shift+S opens and closes the hub.
 
 = What does the Playground demo include? =
 
-Demo teammates: Maya in deep work with DND, working hours, and a post she is editing; Leo on lunch but already offline so last seen is visible.
+Demo teammates: Maya in deep work with DND, working hours, a reaction, and a post she is editing; Leo on lunch, already offline and out of office, so last seen and OOO both show.
 
 == Screenshots ==
 
-1. The glass hub in the admin bar — pick a status, add a note, set a duration, and see who is around.
-2. Users → Team: a card grid with search and sort.
-3. Status pills on the Users screen.
+1. The two-column glass hub — pick a status, see the team, react, and switch light or dark.
+2. Users → Team: a card grid with search, sort, and the week board.
+3. Status pills on the Users screen, including DND, last seen, and out of office.
 
 == Changelog ==
 

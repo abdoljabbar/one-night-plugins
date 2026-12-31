@@ -44,6 +44,7 @@ Shipped on `team-status-pro`:
 - Emoji reactions on teammate cards, inside the existing choice meta
 - Light and dark hub appearance toggle, inside the existing choice meta
 - Out of office date range, inside the existing choice meta
+- README and WordPress.org screenshots of the two-column hub, week board, reactions, and out of office
 
 Next, if they stay substantial and keep `./check 6` green:
 
