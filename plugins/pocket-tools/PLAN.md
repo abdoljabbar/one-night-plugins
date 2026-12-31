@@ -1,0 +1,27 @@
+# Pocket Tools: plan
+
+A toolbox page in wp-admin with small, practical cards. Each tool is isolated, capability-checked, and nonce-protected.
+
+## Fixed decisions
+
+| Topic | Decision |
+| --- | --- |
+| Folder and main file | `plugins/pocket-tools/pocket-tools.php` |
+| Namespace / text domain | `OneNight\PocketTools` / `pocket-tools` |
+| Where | Tools → Pocket Tools |
+| Who sees the page | `upload_files`. Cron list also needs `manage_options`. Sideload needs `upload_files`. |
+| Server tools | Image compress, WebP, sideload, QR matrix, slug, cron |
+| Browser tools | Colour, regex, Base64, hash, JSON, CSV chart |
+| Sideload | `wp_safe_remote_get`, public http(s) only, 2 MB, image/PDF MIME, no credentials in the URL |
+| QR | Bundled byte-mode encoder, versions 1–6, EC level M, no external API |
+| Storage | None. Uninstall deletes nothing. Media the user saves stays in the library. |
+| Dependencies | None |
+
+## Phases
+
+1. Page shell, registry, capabilities.
+2. SSRF-safe sideload + image compress/WebP.
+3. QR encoder + SVG draw.
+4. Browser tools (colour, regex, Base64, hash, JSON, chart).
+5. Cron viewer.
+6. readme, tests, screenshot.

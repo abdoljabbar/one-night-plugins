@@ -1,0 +1,201 @@
+<?php
+/**
+ * REST routes for the server-side tools.
+ *
+ * @package OneNight\PocketTools
+ */
+
+namespace OneNight\PocketTools;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Register routes under pocket-tools/v1.
+ */
+function register_routes(): void {
+	register_rest_route(
+		REST_NS,
+		'/compress',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_compress',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'id'      => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'quality' => array(
+					'type'    => 'integer',
+					'default' => 75,
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/webp',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_webp',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'id'      => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'quality' => array(
+					'type'    => 'integer',
+					'default' => 75,
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/sideload',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_sideload',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'url' => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'esc_url_raw',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/qr',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_qr',
+			'permission_callback' => __NAMESPACE__ . '\\can_view_page',
+			'args'                => array(
+				'text' => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_textarea_field',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/slug',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_slug',
+			'permission_callback' => __NAMESPACE__ . '\\can_view_page',
+			'args'                => array(
+				'text' => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/cron',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_cron',
+			'permission_callback' => __NAMESPACE__ . '\\can_manage',
+		)
+	);
+}
+
+/**
+ * The toolbox page itself.
+ */
+function can_view_page(): bool {
+	return current_user_can( 'upload_files' );
+}
+
+/**
+ * Image and sideload tools.
+ */
+function can_upload(): bool {
+	return current_user_can( 'upload_files' );
+}
+
+/**
+ * Cron list.
+ */
+function can_manage(): bool {
+	return current_user_can( 'manage_options' );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_compress( \WP_REST_Request $request ) {
+	$result = compress_attachment( (int) $request->get_param( 'id' ), (int) $request->get_param( 'quality' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_webp( \WP_REST_Request $request ) {
+	$result = webp_attachment( (int) $request->get_param( 'id' ), (int) $request->get_param( 'quality' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_sideload( \WP_REST_Request $request ) {
+	$result = sideload_url( (string) $request->get_param( 'url' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_qr( \WP_REST_Request $request ) {
+	$result = qr_matrix( (string) $request->get_param( 'text' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response
+ */
+function rest_slug( \WP_REST_Request $request ) {
+	return rest_ensure_response(
+		array(
+			'slug' => sanitize_title( (string) $request->get_param( 'text' ) ),
+		)
+	);
+}
+
+/**
+ * @return \WP_REST_Response
+ */
+function rest_cron() {
+	return rest_ensure_response( array( 'events' => cron_events() ) );
+}

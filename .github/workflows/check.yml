@@ -38,6 +38,7 @@ jobs:
         run: |
           php tools/vendor/bin/phpcs --standard=tools/phpcs.xml plugins/team-status
           php tools/vendor/bin/phpcs --standard=plugins/scroll-meter/phpcs.xml plugins/scroll-meter
+          php tools/vendor/bin/phpcs --standard=plugins/pocket-tools/phpcs.xml plugins/pocket-tools
 
   zip:
     name: Team Status zip
@@ -77,3 +78,23 @@ jobs:
         with:
           name: scroll-meter
           path: dist/scroll-meter.zip
+
+  zip-pocket-tools:
+    name: Pocket Tools zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build plugin zip
+        run: |
+          mkdir -p dist
+          cd plugins/pocket-tools
+          zip -r ../../dist/pocket-tools.zip . \
+            -x 'tests/*' \
+            -x 'docs/*' \
+            -x 'PROGRESS.md' \
+            -x 'PLAN.md' \
+            -x 'phpcs.xml'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pocket-tools
+          path: dist/pocket-tools.zip

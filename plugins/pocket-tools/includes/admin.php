@@ -1,0 +1,359 @@
+<?php
+/**
+ * Tools → Pocket Tools page.
+ *
+ * @package OneNight\PocketTools
+ */
+
+namespace OneNight\PocketTools;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Under Tools so it sits with the other utilities.
+ */
+function register_menu(): void {
+	add_management_page(
+		__( 'Pocket Tools', 'pocket-tools' ),
+		__( 'Pocket Tools', 'pocket-tools' ),
+		'upload_files',
+		'pocket-tools',
+		__NAMESPACE__ . '\\render_page'
+	);
+}
+
+/**
+ * @param string $hook Current admin page.
+ */
+function enqueue_admin( string $hook ): void {
+	if ( 'tools_page_pocket-tools' !== $hook ) {
+		return;
+	}
+	if ( ! can_view_page() ) {
+		return;
+	}
+	wp_enqueue_media();
+	wp_enqueue_style(
+		'pocket-tools-admin',
+		plugins_url( 'assets/admin.css', PLUGIN_FILE ),
+		array(),
+		VERSION
+	);
+	wp_enqueue_script(
+		'pocket-tools-admin',
+		plugins_url( 'assets/admin.js', PLUGIN_FILE ),
+		array(),
+		VERSION,
+		true
+	);
+	wp_localize_script(
+		'pocket-tools-admin',
+		'pocketTools',
+		array(
+			'rest'    => esc_url_raw( rest_url( REST_NS ) ),
+			'nonce'   => wp_create_nonce( 'wp_rest' ),
+			'canCron' => can_manage(),
+			'strings' => array(
+				'copied'  => __( 'Copied', 'pocket-tools' ),
+				'failed'  => __( 'That did not work.', 'pocket-tools' ),
+				'pick'    => __( 'Choose image', 'pocket-tools' ),
+				'done'    => __( 'Saved to the Media Library', 'pocket-tools' ),
+				'emptyQr' => __( 'Type something to encode.', 'pocket-tools' ),
+			),
+		)
+	);
+}
+
+/**
+ * Full page.
+ */
+function render_page(): void {
+	if ( ! can_view_page() ) {
+		wp_die( esc_html__( 'You are not allowed to use Pocket Tools.', 'pocket-tools' ) );
+	}
+	?>
+	<div class="wrap" id="pocket-tools-page">
+		<div id="pocket-tools-app" class="pt-app">
+			<header class="pt-head">
+				<div class="pt-mark" aria-hidden="true"><?php echo mark_svg(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- static SVG. ?></div>
+				<div>
+					<p class="pt-kicker"><?php esc_html_e( 'One Night Plugins', 'pocket-tools' ); ?></p>
+					<h1><?php esc_html_e( 'Pocket Tools', 'pocket-tools' ); ?></h1>
+					<p class="pt-lede"><?php esc_html_e( 'Small tools that stay on this site. No accounts, no outbound APIs, no extra tables.', 'pocket-tools' ); ?></p>
+				</div>
+			</header>
+			<nav class="pt-tabs" aria-label="<?php esc_attr_e( 'Tool groups', 'pocket-tools' ); ?>">
+				<button type="button" class="is-on" data-pt-filter="all"><?php esc_html_e( 'All', 'pocket-tools' ); ?></button>
+				<button type="button" data-pt-filter="media"><?php esc_html_e( 'Media', 'pocket-tools' ); ?></button>
+				<button type="button" data-pt-filter="text"><?php esc_html_e( 'Text', 'pocket-tools' ); ?></button>
+				<button type="button" data-pt-filter="fun"><?php esc_html_e( 'Make', 'pocket-tools' ); ?></button>
+			</nav>
+			<div class="pt-grid">
+				<?php render_compress_card(); ?>
+				<?php render_webp_card(); ?>
+				<?php render_sideload_card(); ?>
+				<?php render_qr_card(); ?>
+				<?php render_chart_card(); ?>
+				<?php render_color_card(); ?>
+				<?php render_slug_card(); ?>
+				<?php render_regex_card(); ?>
+				<?php render_base64_card(); ?>
+				<?php render_hash_card(); ?>
+				<?php render_json_card(); ?>
+				<?php if ( can_manage() ) : ?>
+					<?php render_cron_card(); ?>
+				<?php endif; ?>
+			</div>
+		</div>
+	</div>
+	<?php
+}
+
+/**
+ * Static mark.
+ */
+function mark_svg(): string {
+	return '<svg class="pt-logo" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true" focusable="false"><rect width="48" height="48" rx="16" fill="#161022"/><rect x="11" y="14" width="26" height="20" rx="6" fill="none" stroke="#f5a623" stroke-width="2.4"/><path d="M18 14v-2.2a6 6 0 0 1 12 0V14" fill="none" stroke="#7c5cff" stroke-width="2.4" stroke-linecap="round"/></svg>';
+}
+
+/**
+ * Compress card.
+ */
+function render_compress_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="compress" data-pt-group="media">
+		<h2><?php esc_html_e( 'Compress image', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Re-encode an image from the Media Library at a quality you pick. The original stays.', 'pocket-tools' ); ?></p>
+		<label>
+			<span><?php esc_html_e( 'Quality', 'pocket-tools' ); ?></span>
+			<input id="pt-compress-quality" type="number" min="10" max="95" value="75">
+		</label>
+		<button type="button" class="pt-btn" id="pt-compress-pick"><?php esc_html_e( 'Choose image', 'pocket-tools' ); ?></button>
+		<button type="button" class="pt-btn pt-btn-accent" id="pt-compress-go" disabled><?php esc_html_e( 'Compress', 'pocket-tools' ); ?></button>
+		<p class="pt-out" id="pt-compress-out" role="status"></p>
+	</section>
+	<?php
+}
+
+/**
+ * WebP card.
+ */
+function render_webp_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="webp" data-pt-group="media">
+		<h2><?php esc_html_e( 'Convert to WebP', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Write a WebP copy through the WordPress image editor.', 'pocket-tools' ); ?></p>
+		<label>
+			<span><?php esc_html_e( 'Quality', 'pocket-tools' ); ?></span>
+			<input id="pt-webp-quality" type="number" min="10" max="95" value="75">
+		</label>
+		<button type="button" class="pt-btn" id="pt-webp-pick"><?php esc_html_e( 'Choose image', 'pocket-tools' ); ?></button>
+		<button type="button" class="pt-btn pt-btn-accent" id="pt-webp-go" disabled><?php esc_html_e( 'Convert', 'pocket-tools' ); ?></button>
+		<p class="pt-out" id="pt-webp-out" role="status"></p>
+	</section>
+	<?php
+}
+
+/**
+ * Sideload card.
+ */
+function render_sideload_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="sideload" data-pt-group="media">
+		<h2><?php esc_html_e( 'Sideload a file', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Fetch a public http(s) URL into the Media Library. Private hosts are refused.', 'pocket-tools' ); ?></p>
+		<label>
+			<span><?php esc_html_e( 'Direct URL', 'pocket-tools' ); ?></span>
+			<input id="pt-sideload-url" type="url" placeholder="https://example.com/photo.jpg" autocomplete="off">
+		</label>
+		<button type="button" class="pt-btn pt-btn-accent" id="pt-sideload-go"><?php esc_html_e( 'Sideload', 'pocket-tools' ); ?></button>
+		<p class="pt-out" id="pt-sideload-out" role="status"></p>
+	</section>
+	<?php
+}
+
+/**
+ * QR card.
+ */
+function render_qr_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="qr" data-pt-group="fun">
+		<h2><?php esc_html_e( 'QR code', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Encoded here, not by a third-party API.', 'pocket-tools' ); ?></p>
+		<label>
+			<span><?php esc_html_e( 'Text or URL', 'pocket-tools' ); ?></span>
+			<textarea id="pt-qr-text" rows="3"></textarea>
+		</label>
+		<button type="button" class="pt-btn pt-btn-accent" id="pt-qr-go"><?php esc_html_e( 'Generate', 'pocket-tools' ); ?></button>
+		<div id="pt-qr-out" class="pt-qr" aria-live="polite"></div>
+	</section>
+	<?php
+}
+
+/**
+ * Chart card.
+ */
+function render_chart_card(): void {
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="chart" data-pt-group="fun">
+		<h2><?php esc_html_e( 'Chart from table', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Paste CSV. First column is the label; the rest should be numbers.', 'pocket-tools' ); ?></p>
+		<label>
+			<span><?php esc_html_e( 'CSV', 'pocket-tools' ); ?></span>
+			<textarea id="pt-chart-csv" rows="6">Month,Views
+Jan,120
+Feb,180
+Mar,150
+Apr,240</textarea>
+		</label>
+		<div class="pt-row">
+			<button type="button" class="pt-btn pt-btn-accent" id="pt-chart-go"><?php esc_html_e( 'Draw', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-chart-svg"><?php esc_html_e( 'Download SVG', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-chart-png"><?php esc_html_e( 'Download PNG', 'pocket-tools' ); ?></button>
+		</div>
+		<div id="pt-chart-out" class="pt-chart"></div>
+	</section>
+	<?php
+}
+
+/**
+ * Colour card.
+ */
+function render_color_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="color" data-pt-group="text">
+		<h2><?php esc_html_e( 'Colour converter', 'pocket-tools' ); ?></h2>
+		<label>
+			<span><?php esc_html_e( 'Hex, rgb(), or hsl()', 'pocket-tools' ); ?></span>
+			<input id="pt-color-in" type="text" value="#2ee6c8" autocomplete="off">
+		</label>
+		<div id="pt-color-swatch" class="pt-swatch" aria-hidden="true"></div>
+		<pre id="pt-color-out" class="pt-pre"></pre>
+	</section>
+	<?php
+}
+
+/**
+ * Slug card.
+ */
+function render_slug_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="slug" data-pt-group="text">
+		<h2><?php esc_html_e( 'Slug tester', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Uses WordPress sanitize_title, including Persian-friendly dashes.', 'pocket-tools' ); ?></p>
+		<label>
+			<span><?php esc_html_e( 'Title', 'pocket-tools' ); ?></span>
+			<input id="pt-slug-in" type="text" autocomplete="off">
+		</label>
+		<p id="pt-slug-out" class="pt-pre"></p>
+	</section>
+	<?php
+}
+
+/**
+ * Regex card.
+ */
+function render_regex_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="regex" data-pt-group="text">
+		<h2><?php esc_html_e( 'Regex tester', 'pocket-tools' ); ?></h2>
+		<label>
+			<span><?php esc_html_e( 'Pattern', 'pocket-tools' ); ?></span>
+			<input id="pt-regex-pattern" type="text" value="\b[A-Z]{2,}\b" autocomplete="off">
+		</label>
+		<label>
+			<span><?php esc_html_e( 'Sample', 'pocket-tools' ); ?></span>
+			<textarea id="pt-regex-sample" rows="3">Hello WP and PHP.</textarea>
+		</label>
+		<p id="pt-regex-out" class="pt-pre" role="status"></p>
+	</section>
+	<?php
+}
+
+/**
+ * Base64 card.
+ */
+function render_base64_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="base64" data-pt-group="text">
+		<h2><?php esc_html_e( 'Base64', 'pocket-tools' ); ?></h2>
+		<label>
+			<span><?php esc_html_e( 'Text', 'pocket-tools' ); ?></span>
+			<textarea id="pt-b64-in" rows="3"></textarea>
+		</label>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-b64-enc"><?php esc_html_e( 'Encode', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-b64-dec"><?php esc_html_e( 'Decode', 'pocket-tools' ); ?></button>
+		</div>
+		<pre id="pt-b64-out" class="pt-pre"></pre>
+	</section>
+	<?php
+}
+
+/**
+ * Hash card.
+ */
+function render_hash_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="hash" data-pt-group="text">
+		<h2><?php esc_html_e( 'Hash', 'pocket-tools' ); ?></h2>
+		<label>
+			<span><?php esc_html_e( 'Text', 'pocket-tools' ); ?></span>
+			<textarea id="pt-hash-in" rows="3"></textarea>
+		</label>
+		<p id="pt-hash-out" class="pt-pre"></p>
+	</section>
+	<?php
+}
+
+/**
+ * JSON card.
+ */
+function render_json_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="json" data-pt-group="text">
+		<h2><?php esc_html_e( 'JSON formatter', 'pocket-tools' ); ?></h2>
+		<label>
+			<span><?php esc_html_e( 'JSON', 'pocket-tools' ); ?></span>
+			<textarea id="pt-json-in" rows="5">{ "ok": true }</textarea>
+		</label>
+		<button type="button" class="pt-btn pt-btn-accent" id="pt-json-go"><?php esc_html_e( 'Format', 'pocket-tools' ); ?></button>
+		<pre id="pt-json-out" class="pt-pre"></pre>
+	</section>
+	<?php
+}
+
+/**
+ * Cron card.
+ */
+function render_cron_card(): void {
+	$events = cron_events();
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="cron" data-pt-group="media" id="pt-cron">
+		<h2><?php esc_html_e( 'Cron viewer', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Upcoming WP-Cron hooks. This list is read-only.', 'pocket-tools' ); ?></p>
+		<?php if ( ! $events ) : ?>
+			<p class="pt-out"><?php esc_html_e( 'Nothing is scheduled right now.', 'pocket-tools' ); ?></p>
+		<?php else : ?>
+			<table class="pt-table" id="pt-cron-table">
+				<thead>
+					<tr>
+						<th><?php esc_html_e( 'When', 'pocket-tools' ); ?></th>
+						<th><?php esc_html_e( 'Hook', 'pocket-tools' ); ?></th>
+						<th><?php esc_html_e( 'Schedule', 'pocket-tools' ); ?></th>
+					</tr>
+				</thead>
+				<tbody>
+					<?php foreach ( $events as $event ) : ?>
+						<tr>
+							<td><?php echo esc_html( wp_date( 'Y-m-d H:i', (int) $event['when'] ) ); ?></td>
+							<td><?php echo esc_html( $event['hook'] ); ?></td>
+							<td><?php echo esc_html( $event['schedule'] ); ?></td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+		<?php endif; ?>
+	</section>
+	<?php
+}

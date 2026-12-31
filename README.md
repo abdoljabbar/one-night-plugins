@@ -27,6 +27,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 
 - **Team Status** (`plugins/team-status`): people with `edit_posts` can see who is online in wp-admin and pick an emoji status.
 - **Scroll Meter** (`plugins/scroll-meter`): measures how far visitors scroll, in real meters, and jokes about a Scroll Interest Index.
+- **Pocket Tools** (`plugins/pocket-tools`): a toolbox under Tools — compress, WebP, QR, charts, sideload, and a few text utilities.
 
 ## Features
 
@@ -78,6 +79,27 @@ plugins/scroll-meter/tests/run
 
 PHP 7.4, WordPress 6.4+, namespace `OneNight\ScrollMeter`, text domain `scroll-meter`.
 
+## Pocket Tools
+
+<p align="center">
+  <img src="plugins/pocket-tools/docs/dashboard.png" alt="Pocket Tools cards for media, QR, chart, colour, and cron" width="720">
+</p>
+
+A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with a capability check and a nonce. Nothing is stored except the media you choose to keep.
+
+- Compress and WebP through `WP_Image_Editor`
+- QR codes from a bundled encoder — no external API
+- CSV → SVG chart, with SVG and PNG download
+- Sideload a public http(s) URL into the Media Library (`wp_safe_remote_get`, size/MIME limits, private hosts refused)
+- Colour, slug, regex, Base64, SHA-256, JSON, and a read-only cron list
+
+```
+./sandbox wp plugin activate pocket-tools
+plugins/pocket-tools/tests/run
+```
+
+PHP 7.4, WordPress 6.4+, namespace `OneNight\PocketTools`, text domain `pocket-tools`.
+
 ## Installation
 
 1. Copy `plugins/team-status` into `wp-content/plugins`.
@@ -121,7 +143,7 @@ Ready at `http://127.0.0.1:8947/wp-admin/`
 ./check 6
 ```
 
-Plugin extras: `plugins/team-status/tests/run`, `plugins/scroll-meter/tests/run`
+Plugin extras: `plugins/team-status/tests/run`, `plugins/scroll-meter/tests/run`, `plugins/pocket-tools/tests/run`
 
 Phases 4 and 5 also run the Playwright tests in `acceptance/browser.spec.js`. Phase 6 checks that this README, the GitHub workflow, and the plugin readme exist.
 

@@ -1,0 +1,60 @@
+<?php
+/**
+ * Page and cron capabilities.
+ *
+ * @package OneNight\PocketTools
+ */
+
+namespace OneNight\PocketTools;
+
+defined( 'ABSPATH' ) || exit;
+
+$GLOBALS['pocket_tools_test_failures'] = 0;
+
+/**
+ * @param bool   $ok  Condition.
+ * @param string $msg Label.
+ */
+function cap_ok( bool $ok, string $msg ): void {
+	if ( $ok ) {
+		echo esc_html( 'ok    ' . $msg ) . "\n";
+		return;
+	}
+	++$GLOBALS['pocket_tools_test_failures'];
+	echo esc_html( 'FAIL  ' . $msg ) . "\n";
+}
+
+$jabbar = get_user_by( 'login', 'jabbar' );
+$maya   = get_user_by( 'login', 'maya' );
+$leo    = get_user_by( 'login', 'leo' );
+$sam    = get_user_by( 'login', 'sam' );
+
+wp_set_current_user( (int) $jabbar->ID );
+cap_ok( can_view_page(), 'admin sees page' );
+cap_ok( can_manage(), 'admin sees cron' );
+
+wp_set_current_user( (int) $maya->ID );
+cap_ok( can_view_page(), 'editor sees page' );
+cap_ok( ! can_manage(), 'editor has no cron' );
+ob_start();
+render_page();
+$editor = ob_get_clean();
+cap_ok( false !== strpos( $editor, 'id="pocket-tools-app"' ), 'editor markup' );
+cap_ok( false === strpos( $editor, 'id="pt-cron"' ), 'editor has no cron card' );
+
+wp_set_current_user( (int) $leo->ID );
+cap_ok( can_view_page(), 'author sees page' );
+
+wp_set_current_user( (int) $sam->ID );
+cap_ok( ! can_view_page(), 'subscriber is out' );
+
+wp_set_current_user( (int) $jabbar->ID );
+$request = new \WP_REST_Request( 'POST', '/pocket-tools/v1/slug' );
+$request->set_param( 'text', 'Hello World' );
+$slug = rest_do_request( $request );
+cap_ok( 200 === $slug->get_status(), 'slug route' );
+cap_ok( 'hello-world' === $slug->get_data()['slug'], 'slug value' );
+
+$failed = (int) $GLOBALS['pocket_tools_test_failures'];
+echo esc_html( $failed ? 'CAPS PHP FAILED' : 'CAPS PHP PASSED' ) . "\n";
+exit( $failed ? 1 : 0 );

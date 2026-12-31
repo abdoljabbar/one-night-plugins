@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Plugin tests for Pocket Tools. PHP via sandbox, Playwright via tools/.
+set -uo pipefail
+export ONE_NIGHT_RUNTIME="${ONE_NIGHT_RUNTIME:-/home/user/.cache/one-night-sandbox-2}"
+export ONE_NIGHT_PORT="${ONE_NIGHT_PORT:-8948}"
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../../.." && pwd)
+cd "$root"
+failed=0
+
+if [[ -x "$root/tools/vendor/bin/phpcs" ]]; then
+	echo "phpcs"
+	if ! php -d error_reporting=8191 "$root/tools/vendor/bin/phpcs" --standard="$here/../phpcs.xml" "$here/.."; then
+		failed=1
+	fi
+fi
+
+"$root/sandbox" up >/dev/null || exit 1
+"$root/sandbox" wp plugin activate pocket-tools >/dev/null 2>&1
+"$root/sandbox" wp plugin activate team-status >/dev/null 2>&1
+"$root/sandbox" wp plugin activate scroll-meter >/dev/null 2>&1
+
+for file in "$here"/test-*.php; do
+	[[ -f "$file" ]] || continue
+	echo "php $(basename "$file")"
+	if ! "$root/sandbox" wp eval-file "$file"; then
+		failed=1
+	fi
+done
+
+if [[ -f "$here/playwright.config.js" ]]; then
+	echo "playwright"
+	timeout --foreground -k 2 10 curl -fsS -o /dev/null "http://127.0.0.1:${ONE_NIGHT_PORT}/wp-login.php" || true
+	if ! (cd "$root/tools" && npx playwright test --config="$here/playwright.config.js"); then
+		failed=1
+	fi
+fi
+
+(( failed == 0 )) && echo "PLUGIN TESTS PASSED" || echo "PLUGIN TESTS FAILED"
+exit "$failed"

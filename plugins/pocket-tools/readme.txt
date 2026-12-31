@@ -1,0 +1,54 @@
+=== Pocket Tools ===
+Contributors: abdoljabbar
+Tags: tools, media, qr, webp, utilities
+Requires at least: 6.4
+Tested up to: 6.9
+Requires PHP: 7.4
+Stable tag: 1.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+A toolbox in wp-admin: compress images, convert to WebP, generate QR codes, chart a CSV, sideload a public file, and a few text utilities.
+
+== Description ==
+
+Pocket Tools lives under **Tools → Pocket Tools**. Each card is a separate tool with its own capability check and nonce. Nothing is stored except the media you choose to keep.
+
+Server tools:
+
+* Compress an image from the Media Library through `WP_Image_Editor`
+* Convert an image to WebP
+* Sideload a public http(s) URL (size and MIME limits, private hosts refused)
+* QR codes from a bundled encoder (no external API)
+* Slug tester using `sanitize_title`
+* WP-Cron viewer for administrators
+
+Browser tools (never leave the page):
+
+* Colour converter
+* Regex tester
+* Base64
+* SHA-256
+* JSON formatter
+* CSV → SVG chart, with SVG/PNG download
+
+== Installation ==
+
+1. Copy the `pocket-tools` folder into `wp-content/plugins`.
+2. Activate Pocket Tools.
+3. Open Tools → Pocket Tools as anyone who can upload files.
+
+== Frequently Asked Questions ==
+
+= Does sideload fetch intranet URLs? =
+
+No. Loopback, private, and link-local hosts are rejected before the request. The fetch itself uses `wp_safe_remote_get`.
+
+= Where do QR codes come from? =
+
+A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
+
+== Changelog ==
+
+= 1.0.0 =
+* First release.

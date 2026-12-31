@@ -1,0 +1,41 @@
+<?php
+/**
+ * Plugin Name:       Pocket Tools
+ * Description:       A small toolbox in wp-admin: compress, WebP, QR, charts, sideload, and a few text utilities.
+ * Version:           1.0.0
+ * Requires at least: 6.4
+ * Requires PHP:      7.4
+ * Author:            One Night Plugins
+ * License:           GPL-2.0-or-later
+ * Text Domain:       pocket-tools
+ *
+ * @package OneNight\PocketTools
+ */
+
+namespace OneNight\PocketTools;
+
+defined( 'ABSPATH' ) || exit;
+
+const PLUGIN_FILE  = __FILE__;
+const VERSION      = '1.0.0';
+const REST_NS      = 'pocket-tools/v1';
+const SIDELOAD_MAX = 2097152;
+
+require_once __DIR__ . '/includes/ssrf.php';
+require_once __DIR__ . '/includes/qr.php';
+require_once __DIR__ . '/includes/media.php';
+require_once __DIR__ . '/includes/cron.php';
+require_once __DIR__ . '/includes/rest.php';
+require_once __DIR__ . '/includes/admin.php';
+
+/**
+ * Translations next to the plugin when a .mo file exists.
+ */
+function load_textdomain(): void {
+	load_plugin_textdomain( 'pocket-tools', false, dirname( plugin_basename( PLUGIN_FILE ) ) . '/languages' );
+}
+
+add_action( 'init', __NAMESPACE__ . '\\load_textdomain' );
+add_action( 'rest_api_init', __NAMESPACE__ . '\\register_routes' );
+add_action( 'admin_menu', __NAMESPACE__ . '\\register_menu' );
+add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_admin' );

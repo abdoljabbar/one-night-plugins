@@ -1,0 +1,236 @@
+<?php
+/**
+ * Compress, WebP, and sideload. Always through WordPress image/media APIs.
+ *
+ * @package OneNight\PocketTools
+ */
+
+namespace OneNight\PocketTools;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Admin media helpers are not loaded on REST by default.
+ */
+function load_media_api(): void {
+	require_once ABSPATH . 'wp-admin/includes/file.php';
+	require_once ABSPATH . 'wp-admin/includes/image.php';
+	require_once ABSPATH . 'wp-admin/includes/media.php';
+}
+
+/**
+ * @param int $attachment_id Attachment.
+ */
+function can_edit_attachment( int $attachment_id ): bool {
+	if ( $attachment_id <= 0 ) {
+		return false;
+	}
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return false;
+	}
+	return current_user_can( 'edit_post', $attachment_id );
+}
+
+/**
+ * Clamp JPEG/WebP quality to a range the image editor understands.
+ *
+ * @param int $quality Incoming quality.
+ */
+function clamp_quality( int $quality ): int {
+	if ( $quality < 10 ) {
+		return 10;
+	}
+	if ( $quality > 95 ) {
+		return 95;
+	}
+	return $quality;
+}
+
+/**
+ * Save a new attachment from an editor result.
+ *
+ * @param array  $saved Editor save() result.
+ * @param int    $parent_id Parent attachment.
+ * @param string $title Title.
+ * @return array{id: int, url: string, bytes: int}|\WP_Error
+ */
+function insert_saved_image( array $saved, int $parent_id, string $title ) {
+	if ( empty( $saved['path'] ) || empty( $saved['file'] ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'The image editor did not write a file.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$path = (string) $saved['path'];
+	$mime = isset( $saved['mime-type'] ) ? (string) $saved['mime-type'] : '';
+	$id   = wp_insert_attachment(
+		array(
+			'post_mime_type' => $mime,
+			'post_title'     => $title,
+			'post_content'   => '',
+			'post_status'    => 'inherit',
+			'post_parent'    => $parent_id,
+		),
+		$path,
+		$parent_id
+	);
+	if ( is_wp_error( $id ) ) {
+		return $id;
+	}
+	$meta = wp_generate_attachment_metadata( (int) $id, $path );
+	wp_update_attachment_metadata( (int) $id, $meta );
+	$bytes = file_exists( $path ) ? (int) filesize( $path ) : 0;
+	return array(
+		'id'    => (int) $id,
+		'url'   => (string) wp_get_attachment_url( (int) $id ),
+		'bytes' => $bytes,
+	);
+}
+
+/**
+ * @param int $attachment_id Source image.
+ * @param int $quality       10–95.
+ * @return array{id: int, url: string, bytes: int}|\WP_Error
+ */
+function compress_attachment( int $attachment_id, int $quality ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	load_media_api();
+	$file = get_attached_file( $attachment_id );
+	if ( ! is_string( $file ) || ! file_exists( $file ) || ! wp_attachment_is_image( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$quality = clamp_quality( $quality );
+	$editor  = wp_get_image_editor( $file );
+	if ( is_wp_error( $editor ) ) {
+		return $editor;
+	}
+	$editor->set_quality( $quality );
+	$dir   = dirname( $file );
+	$base  = pathinfo( $file, PATHINFO_FILENAME ) . '-q' . $quality . '.' . pathinfo( $file, PATHINFO_EXTENSION );
+	$dest  = trailingslashit( $dir ) . wp_unique_filename( $dir, $base );
+	$saved = $editor->save( $dest );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+	$title = get_the_title( $attachment_id ) . ' ' . sprintf(
+		/* translators: %s: quality percent */
+		__( '(quality %s)', 'pocket-tools' ),
+		(string) $quality
+	);
+	return insert_saved_image( $saved, $attachment_id, $title );
+}
+
+/**
+ * @param int $attachment_id Source image.
+ * @param int $quality       10–95.
+ * @return array{id: int, url: string, bytes: int}|\WP_Error
+ */
+function webp_attachment( int $attachment_id, int $quality ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	load_media_api();
+	if ( ! wp_image_editor_supports( array( 'mime_type' => 'image/webp' ) ) ) {
+		return new \WP_Error( 'pocket_tools_webp', __( 'This server cannot write WebP.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$file = get_attached_file( $attachment_id );
+	if ( ! is_string( $file ) || ! file_exists( $file ) || ! wp_attachment_is_image( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$quality = clamp_quality( $quality );
+	$editor  = wp_get_image_editor( $file );
+	if ( is_wp_error( $editor ) ) {
+		return $editor;
+	}
+	$editor->set_quality( $quality );
+	$dir   = dirname( $file );
+	$base  = pathinfo( $file, PATHINFO_FILENAME ) . '.webp';
+	$dest  = trailingslashit( $dir ) . wp_unique_filename( $dir, $base );
+	$saved = $editor->save( $dest, 'image/webp' );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+	$title = get_the_title( $attachment_id ) . ' WebP';
+	return insert_saved_image( $saved, $attachment_id, $title );
+}
+
+/**
+ * Fetch a public URL into the media library.
+ *
+ * @param string $url Direct file URL.
+ * @return array{id: int, url: string, bytes: int}|\WP_Error
+ */
+function sideload_url( $url ) {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$checked = public_url( $url );
+	if ( is_wp_error( $checked ) ) {
+		return $checked;
+	}
+	load_media_api();
+	$response = wp_safe_remote_get(
+		$checked,
+		array(
+			'timeout'             => 8,
+			'redirection'         => 2,
+			'limit_response_size' => SIDELOAD_MAX,
+		)
+	);
+	if ( is_wp_error( $response ) ) {
+		return $response;
+	}
+	$code = (int) wp_remote_retrieve_response_code( $response );
+	if ( 200 !== $code ) {
+		return new \WP_Error( 'pocket_tools_http', __( 'The remote file could not be fetched.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$body = wp_remote_retrieve_body( $response );
+	if ( ! is_string( $body ) || '' === $body ) {
+		return new \WP_Error( 'pocket_tools_http', __( 'The remote file was empty.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	if ( strlen( $body ) > SIDELOAD_MAX ) {
+		return new \WP_Error( 'pocket_tools_http', __( 'That file is larger than 2 MB.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$ctype = strtolower( (string) wp_remote_retrieve_header( $response, 'content-type' ) );
+	$ctype = trim( explode( ';', $ctype )[0] );
+	if ( '' === $ctype || ! in_array( $ctype, allowed_mimes(), true ) ) {
+		return new \WP_Error( 'pocket_tools_mime', __( 'Only images and PDFs can be sideloaded.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$ext  = array(
+		'image/jpeg'      => 'jpg',
+		'image/png'       => 'png',
+		'image/gif'       => 'gif',
+		'image/webp'      => 'webp',
+		'application/pdf' => 'pdf',
+	);
+	$name = wp_basename( (string) wp_parse_url( $checked, PHP_URL_PATH ) );
+	if ( '' === $name || false === strpos( $name, '.' ) ) {
+		$name = 'sideload.' . $ext[ $ctype ];
+	}
+	$tmp = wp_tempnam( $name );
+	if ( ! $tmp ) {
+		return new \WP_Error( 'pocket_tools_tmp', __( 'Could not create a temporary file.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$written = file_put_contents( $tmp, $body ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- temp file before media_handle_sideload.
+	if ( false === $written ) {
+		return new \WP_Error( 'pocket_tools_tmp', __( 'Could not write the temporary file.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$file = array(
+		'name'     => sanitize_file_name( $name ),
+		'type'     => $ctype,
+		'tmp_name' => $tmp,
+		'error'    => 0,
+		'size'     => (int) $written,
+	);
+	$id   = media_handle_sideload( $file, 0, null, array( 'post_title' => $name ) );
+	if ( is_wp_error( $id ) ) {
+		if ( file_exists( $tmp ) ) {
+			wp_delete_file( $tmp );
+		}
+		return $id;
+	}
+	return array(
+		'id'    => (int) $id,
+		'url'   => (string) wp_get_attachment_url( (int) $id ),
+		'bytes' => (int) $written,
+	);
+}

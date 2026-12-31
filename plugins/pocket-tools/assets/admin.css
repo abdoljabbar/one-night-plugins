@@ -1,0 +1,234 @@
+.pt-app {
+	--pt-ink: #f4f0ff;
+	--pt-muted: #a89bb8;
+	--pt-line: rgba(255, 255, 255, 0.1);
+	--pt-accent: #f5a623;
+	--pt-accent-2: #7c5cff;
+	--pt-bg: #120e1c;
+	box-sizing: border-box;
+	max-width: 1100px;
+	margin: 1rem 0 2rem;
+	padding: 1.35rem;
+	color: var(--pt-ink);
+	background:
+		radial-gradient(circle at 100% 0, rgba(245, 166, 35, 0.18), transparent 40%),
+		radial-gradient(circle at 0 100%, rgba(124, 92, 255, 0.2), transparent 42%),
+		linear-gradient(180deg, #1a1428, var(--pt-bg));
+	border: 1px solid var(--pt-line);
+	border-radius: 24px;
+	box-shadow: 0 24px 60px rgba(10, 6, 18, 0.35);
+}
+
+.pt-app *,
+.pt-app *::before,
+.pt-app *::after {
+	box-sizing: border-box;
+}
+
+.pt-head {
+	display: flex;
+	gap: 1rem;
+	align-items: flex-start;
+	margin-block-end: 1.1rem;
+}
+
+.pt-head h1 {
+	margin: 0.15rem 0 0.35rem;
+	color: #fff;
+	letter-spacing: -0.03em;
+}
+
+.pt-kicker {
+	margin: 0;
+	color: var(--pt-accent);
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.pt-lede {
+	margin: 0;
+	color: var(--pt-muted);
+	max-width: 40rem;
+}
+
+.pt-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin-block-end: 1rem;
+}
+
+.pt-tabs button {
+	appearance: none;
+	border: 1px solid var(--pt-line);
+	background: rgba(255, 255, 255, 0.04);
+	color: var(--pt-muted);
+	border-radius: 999px;
+	padding: 0.35rem 0.8rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.pt-tabs button.is-on {
+	background: rgba(245, 166, 35, 0.16);
+	color: #fff;
+	border-color: rgba(245, 166, 35, 0.4);
+}
+
+.pt-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.9rem;
+}
+
+.pt-card {
+	padding: 1rem 1.05rem 1.1rem;
+	border-radius: 18px;
+	border: 1px solid var(--pt-line);
+	background: rgba(255, 255, 255, 0.04);
+}
+
+.pt-card[hidden] {
+	display: none !important;
+}
+
+.pt-card-wide {
+	grid-column: 1 / -1;
+}
+
+.pt-card h2 {
+	margin: 0 0 0.35rem;
+	color: #fff;
+	font-size: 1.05rem;
+}
+
+.pt-card p {
+	color: var(--pt-muted);
+}
+
+.pt-card label {
+	display: grid;
+	gap: 0.3rem;
+	margin: 0.7rem 0;
+	color: var(--pt-muted);
+	font-size: 0.8rem;
+	font-weight: 700;
+}
+
+.pt-card input,
+.pt-card textarea {
+	width: 100%;
+	padding: 0.5rem 0.65rem;
+	border-radius: 10px;
+	border: 1px solid var(--pt-line);
+	background: rgba(0, 0, 0, 0.28);
+	color: var(--pt-ink);
+	font: inherit;
+}
+
+.pt-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+	margin-block-end: 0.6rem;
+}
+
+.pt-btn {
+	appearance: none;
+	border: 1px solid var(--pt-line);
+	background: rgba(255, 255, 255, 0.06);
+	color: var(--pt-ink);
+	border-radius: 999px;
+	padding: 0.45rem 0.9rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.pt-btn-accent {
+	background: linear-gradient(135deg, var(--pt-accent), #d88912);
+	border-color: transparent;
+	color: #2a1600;
+}
+
+.pt-btn:disabled {
+	opacity: 0.45;
+	cursor: not-allowed;
+}
+
+.pt-btn:focus-visible,
+.pt-card input:focus-visible,
+.pt-card textarea:focus-visible,
+.pt-tabs button:focus-visible {
+	outline: 2px solid var(--pt-accent-2);
+	outline-offset: 2px;
+}
+
+.pt-out,
+.pt-pre {
+	min-height: 1.4em;
+	margin: 0.5rem 0 0;
+	color: var(--pt-ink);
+	white-space: pre-wrap;
+	word-break: break-word;
+}
+
+.pt-pre {
+	padding: 0.55rem 0.65rem;
+	border-radius: 10px;
+	background: rgba(0, 0, 0, 0.28);
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 0.82rem;
+}
+
+.pt-swatch {
+	width: 100%;
+	height: 2.2rem;
+	border-radius: 10px;
+	border: 1px solid var(--pt-line);
+	background: #2ee6c8;
+}
+
+.pt-qr svg {
+	display: block;
+	max-width: 220px;
+	background: #fff;
+	border-radius: 12px;
+	padding: 0.5rem;
+}
+
+.pt-chart svg {
+	display: block;
+	width: 100%;
+	max-width: 720px;
+	height: auto;
+}
+
+.pt-table {
+	width: 100%;
+	border-collapse: collapse;
+	font-size: 0.85rem;
+}
+
+.pt-table th,
+.pt-table td {
+	text-align: start;
+	padding: 0.4rem 0.5rem;
+	border-block-end: 1px solid var(--pt-line);
+}
+
+.pt-table th {
+	color: var(--pt-muted);
+}
+
+@media (max-width: 782px) {
+	.pt-grid {
+		grid-template-columns: 1fr;
+	}
+
+	.pt-app {
+		padding: 1rem;
+		border-radius: 16px;
+	}
+}

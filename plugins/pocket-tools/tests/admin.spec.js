@@ -1,0 +1,80 @@
+const path = require('path');
+const { test, expect } = require('../../../tools/node_modules/@playwright/test');
+const { login } = require('./login');
+
+test('the toolbox shows media, text and make tools', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await expect(page.locator('#pocket-tools-app')).toBeVisible();
+  await expect(page.locator('[data-pt-tool="compress"]')).toBeVisible();
+  await expect(page.locator('[data-pt-tool="webp"]')).toBeVisible();
+  await expect(page.locator('[data-pt-tool="sideload"]')).toBeVisible();
+  await expect(page.locator('[data-pt-tool="qr"]')).toBeVisible();
+  await expect(page.locator('[data-pt-tool="chart"]')).toBeVisible();
+  await expect(page.locator('#pt-cron')).toBeVisible();
+  await page.locator('#pocket-tools-app').screenshot({
+    path: path.join(__dirname, '../docs/dashboard.png'),
+  });
+  await context.close();
+});
+
+test('json, colour, regex and hash run in the browser', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await page.fill('#pt-json-in', '{"a":1,"b":[true]}');
+  await page.click('#pt-json-go');
+  await expect(page.locator('#pt-json-out')).toContainText('"a": 1');
+  await page.fill('#pt-color-in', '#ff00aa');
+  await expect(page.locator('#pt-color-out')).toContainText('rgb(255, 0, 170)');
+  await page.fill('#pt-regex-pattern', 'aa');
+  await page.fill('#pt-regex-sample', 'baa baa');
+  await expect(page.locator('#pt-regex-out')).toContainText('aa');
+  await page.fill('#pt-hash-in', 'ok');
+  await expect(page.locator('#pt-hash-out')).toHaveText(/^[0-9a-f]{64}$/);
+  await page.fill('#pt-b64-in', 'hi');
+  await page.click('#pt-b64-enc');
+  await expect(page.locator('#pt-b64-out')).not.toHaveText('');
+  await context.close();
+});
+
+test('QR and chart draw SVG without innerHTML of user text', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await page.fill('#pt-qr-text', 'https://example.com');
+  await page.click('#pt-qr-go');
+  await expect(page.locator('#pt-qr-out svg')).toBeVisible();
+  await expect(page.locator('#pt-qr-out svg rect')).not.toHaveCount(0);
+  await page.click('#pt-chart-go');
+  await expect(page.locator('#pt-chart-svg-el')).toBeVisible();
+  await context.close();
+});
+
+test('slug uses WordPress sanitize_title', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await page.fill('#pt-slug-in', 'Hello World');
+  await expect(page.locator('#pt-slug-out')).toHaveText('hello-world');
+  await context.close();
+});
+
+test('filter chips hide other groups', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await page.click('[data-pt-filter="text"]');
+  await expect(page.locator('[data-pt-tool="json"]')).toBeVisible();
+  await expect(page.locator('[data-pt-tool="compress"]')).toBeHidden();
+  await context.close();
+});
+
+test('an editor does not see cron; a subscriber cannot open the page', async ({ browser }) => {
+  const editor = await login(browser, 'maya');
+  await editor.page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await expect(editor.page.locator('#pocket-tools-app')).toBeVisible();
+  await expect(editor.page.locator('#pt-cron')).toHaveCount(0);
+  await editor.context.close();
+
+  const sub = await login(browser, 'sam');
+  await sub.page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await expect(sub.page.locator('#pocket-tools-app')).toHaveCount(0);
+  await sub.context.close();
+});
