@@ -16,6 +16,7 @@ Shipped on `team-status-pro`:
 - Hub keyboard focus trap; empty state for team search
 - Custom duration in minutes (15–10080)
 - Hub team filter, matching the team page search
+- Hub chip follows all core WordPress admin colour schemes
 
 Next, if they stay light and keep `./check 6` green:
 

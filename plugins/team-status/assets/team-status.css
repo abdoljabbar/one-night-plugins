@@ -40,6 +40,11 @@
 	padding: 0.2rem 0.55rem 0.2rem 0.4rem;
 	border-radius: 999px;
 	background: linear-gradient(135deg, rgba(109, 124, 255, 0.28), rgba(62, 224, 197, 0.16));
+	background: linear-gradient(
+		135deg,
+		color-mix(in srgb, var(--wp-admin-theme-color, #6d7cff) 38%, transparent),
+		rgba(62, 224, 197, 0.16)
+	);
 	border: 1px solid rgba(255, 255, 255, 0.12);
 	color: #f8fafc;
 	line-height: 1.2;
@@ -53,6 +58,7 @@
 #wpadminbar #wp-admin-bar-team-status > .ab-item:focus .ts-hub {
 	transform: translateY(-1px);
 	box-shadow: 0 0 0 3px rgba(109, 124, 255, 0.28);
+	box-shadow: 0 0 0 3px color-mix(in srgb, var(--wp-admin-theme-color, #6d7cff) 40%, transparent);
 }
 
 #wpadminbar #wp-admin-bar-team-status .ts-hub-mark {
@@ -954,8 +960,40 @@ body.admin-color-midnight #team_status_widget .ts-presence {
 	display: none;
 }
 
+body.admin-color-fresh {
+	--ts-bar: #1d2327;
+}
+
 body.admin-color-light {
 	--ts-bar: #e5e5e5;
+}
+
+body.admin-color-modern {
+	--ts-bar: #1e1e1e;
+}
+
+body.admin-color-blue {
+	--ts-bar: #245278;
+}
+
+body.admin-color-coffee {
+	--ts-bar: #5c4c40;
+}
+
+body.admin-color-ectoplasm {
+	--ts-bar: #4a3369;
+}
+
+body.admin-color-midnight {
+	--ts-bar: #333c42;
+}
+
+body.admin-color-ocean {
+	--ts-bar: #39535a;
+}
+
+body.admin-color-sunrise {
+	--ts-bar: #8a312d;
 }
 
 body.admin-color-light #wpadminbar #wp-admin-bar-team-status .ts-hub {
