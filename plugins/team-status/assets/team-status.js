@@ -6,6 +6,44 @@
 		return;
 	}
 
+	function appendPart(row, className, text) {
+		var span = document.createElement('span');
+		span.className = className;
+		span.textContent = text;
+		row.appendChild(span);
+		row.appendChild(document.createTextNode(' '));
+	}
+
+	function redrawWidget(team) {
+		var list = document.querySelector('#team_status_widget .team-status-list');
+		if (!list) {
+			return;
+		}
+
+		list.textContent = '';
+		team.forEach(function (person) {
+			var row = document.createElement('div');
+			row.setAttribute('data-team-user', String(person.id));
+			row.setAttribute('data-online', person.online ? '1' : '0');
+			appendPart(row, 'team-status-emoji', person.emoji);
+			appendPart(row, 'team-status-name', person.name);
+			appendPart(row, 'team-status-label', person.label);
+			appendPart(row, 'team-status-note', person.note || '');
+			list.appendChild(row);
+		});
+	}
+
+	if (window.wp && wp.hooks) {
+		wp.hooks.addAction('heartbeat.send', 'team-status/send', function (data) {
+			data.team_status = 1;
+		});
+		wp.hooks.addAction('heartbeat.tick', 'team-status/tick', function (response) {
+			if (response && response.team_status && response.team_status.team) {
+				redrawWidget(response.team_status.team);
+			}
+		});
+	}
+
 	var link = document.querySelector('#wp-admin-bar-team-status > a');
 	var panel = document.getElementById('team-status-panel');
 	if (!link || !panel) {

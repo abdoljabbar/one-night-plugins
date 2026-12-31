@@ -165,7 +165,7 @@ function enqueue_assets(): void {
 	wp_enqueue_script(
 		'team-status',
 		$url . 'team-status.js',
-		array(),
+		array( 'heartbeat' ),
 		$version,
 		true
 	);
