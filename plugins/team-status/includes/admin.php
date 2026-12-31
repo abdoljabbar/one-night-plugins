@@ -10,6 +10,70 @@ namespace OneNight\TeamStatus;
 defined( 'ABSPATH' ) || exit;
 
 /**
+ * How many teammates are online right now.
+ */
+function online_count(): int {
+	$count = 0;
+	foreach ( team() as $person ) {
+		if ( $person['online'] ) {
+			++$count;
+		}
+	}
+	return $count;
+}
+
+/**
+ * First character of a name part, multibyte-safe when mbstring is present.
+ *
+ * @param string $part One word of a display name.
+ */
+function first_letter( string $part ): string {
+	if ( function_exists( 'mb_substr' ) && function_exists( 'mb_strtoupper' ) ) {
+		return mb_strtoupper( mb_substr( $part, 0, 1 ) );
+	}
+	return strtoupper( substr( $part, 0, 1 ) );
+}
+
+/**
+ * Two-letter initials for a local avatar that never hits Gravatar.
+ *
+ * @param string $name Display name.
+ */
+function initials( string $name ): string {
+	$parts = preg_split( '/\s+/u', trim( $name ) );
+	if ( ! is_array( $parts ) || '' === $parts[0] ) {
+		return '?';
+	}
+
+	$letters = first_letter( $parts[0] );
+	if ( isset( $parts[1] ) && '' !== $parts[1] ) {
+		$letters .= first_letter( $parts[1] );
+	} elseif ( function_exists( 'mb_substr' ) && function_exists( 'mb_strtoupper' ) && function_exists( 'mb_strlen' ) && mb_strlen( $parts[0] ) > 1 ) {
+		$letters .= mb_strtoupper( mb_substr( $parts[0], 1, 1 ) );
+	} elseif ( strlen( $parts[0] ) > 1 ) {
+		$letters .= strtoupper( substr( $parts[0], 1, 1 ) );
+	}
+
+	return $letters;
+}
+
+/**
+ * Stable hue so the same person keeps the same avatar colour.
+ *
+ * @param int $user_id User ID.
+ */
+function avatar_hue( int $user_id ): int {
+	return ( $user_id * 47 ) % 360;
+}
+
+/**
+ * Inline SVG mark for the admin-bar hub. Static markup, not user content.
+ */
+function hub_icon_svg(): string {
+	return '<svg class="ts-hub-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.2" fill="currentColor"/><circle cx="16.2" cy="9.2" r="2.4" fill="currentColor" opacity=".75"/><path d="M3.6 18.2c.4-3 2.6-4.7 5.4-4.7s5 1.7 5.4 4.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14.2 17.6c.3-2 1.7-3.2 3.6-3.2 1.5 0 2.7.7 3.3 1.9" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" opacity=".75"/></svg>';
+}
+
+/**
  * Admin bar node id becomes #wp-admin-bar-team-status. top-secondary keeps it visible on a 390px screen.
  *
  * @param \WP_Admin_Bar $wp_admin_bar Admin bar.
@@ -20,14 +84,60 @@ function add_admin_bar( $wp_admin_bar ): void {
 	}
 
 	$status = get_status( get_current_user_id() );
+	$count  = online_count();
+	$title  = '<span class="ts-hub">'
+		. '<span class="ts-hub-mark">'
+		. hub_icon_svg()
+		. '<span class="ts-hub-dot" aria-hidden="true"></span>'
+		. '</span>'
+		. '<span class="ts-hub-count" data-ts-online-count>' . esc_html( (string) $count ) . '</span>'
+		. '<span class="ts-hub-status">' . esc_html( $status['emoji'] . ' ' . $status['label'] ) . '</span>'
+		. '</span>';
+
 	$wp_admin_bar->add_node(
 		array(
 			'id'     => 'team-status',
 			'parent' => 'top-secondary',
-			'title'  => esc_html( $status['emoji'] . ' ' . $status['label'] ),
+			'title'  => $title,
 			'href'   => '#team-status-panel',
+			'meta'   => array(
+				'class' => 'ts-hub-node',
+			),
 		)
 	);
+}
+
+/**
+ * One person card used by the widget and the hub panel.
+ *
+ * @param array{id: int, name: string, online: bool, emoji: string, label: string, note: string} $person Team row.
+ */
+function render_person_card( array $person ): void {
+	$online = $person['online'] ? '1' : '0';
+	?>
+	<div
+		class="ts-card"
+		data-team-user="<?php echo esc_attr( (string) $person['id'] ); ?>"
+		data-online="<?php echo esc_attr( $online ); ?>"
+	>
+		<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $person['id'] ) ); ?>" aria-hidden="true">
+			<?php echo esc_html( initials( $person['name'] ) ); ?>
+			<span class="ts-presence"></span>
+		</span>
+		<span class="ts-card-body">
+			<span class="team-status-name ts-card-name"><?php echo esc_html( $person['name'] ); ?></span>
+			<span class="ts-card-meta">
+				<span class="team-status-emoji"><?php echo esc_html( $person['emoji'] ); ?></span>
+				<span class="team-status-label"><?php echo esc_html( $person['label'] ); ?></span>
+			</span>
+			<?php if ( '' !== $person['note'] ) : ?>
+				<span class="team-status-note ts-card-note"><?php echo esc_html( $person['note'] ); ?></span>
+			<?php else : ?>
+				<span class="team-status-note ts-card-note" hidden></span>
+			<?php endif; ?>
+		</span>
+	</div>
+	<?php
 }
 
 /**
@@ -39,41 +149,70 @@ function render_panel(): void {
 	}
 
 	$current = get_status( get_current_user_id() );
+	$people  = team();
+	$online  = online_count();
 	?>
-	<div id="team-status-panel" hidden>
-		<div class="team-status-choices">
-			<?php foreach ( statuses() as $key => $info ) : ?>
-				<button
-					type="button"
-					data-team-status="<?php echo esc_attr( $key ); ?>"
-					aria-pressed="<?php echo $key === $current['key'] ? 'true' : 'false'; ?>"
-				>
-					<?php echo esc_html( $info['emoji'] . ' ' . $info['label'] ); ?>
-				</button>
-			<?php endforeach; ?>
-		</div>
-		<p>
-			<label for="team-status-note"><?php esc_html_e( 'Note', 'team-status' ); ?></label>
-			<input
-				type="text"
-				id="team-status-note"
-				maxlength="60"
-				value="<?php echo esc_attr( $current['note'] ); ?>"
-			/>
-		</p>
-		<p>
-			<label for="team-status-minutes"><?php esc_html_e( 'Keep this status for', 'team-status' ); ?></label>
-			<select id="team-status-minutes">
-				<option value="0"><?php esc_html_e( 'Does not expire', 'team-status' ); ?></option>
-				<option value="30"><?php esc_html_e( '30 minutes', 'team-status' ); ?></option>
-				<option value="60"><?php esc_html_e( '1 hour', 'team-status' ); ?></option>
-				<option value="240"><?php esc_html_e( '4 hours', 'team-status' ); ?></option>
-			</select>
-		</p>
-		<p>
-			<button type="button" id="team-status-save"><?php esc_html_e( 'Save', 'team-status' ); ?></button>
-		</p>
-		<p id="team-status-message" role="status"></p>
+	<div id="team-status-panel" hidden role="dialog" aria-modal="false" aria-labelledby="team-status-panel-title">
+		<div class="ts-panel-glow" aria-hidden="true"></div>
+		<header class="ts-panel-head">
+			<div>
+				<p class="ts-kicker"><?php esc_html_e( 'Team Status', 'team-status' ); ?></p>
+				<h2 id="team-status-panel-title"><?php esc_html_e( 'Who is around', 'team-status' ); ?></h2>
+			</div>
+			<p class="ts-online-pill">
+				<span class="ts-online-pill-dot" aria-hidden="true"></span>
+				<span data-ts-online-count><?php echo esc_html( (string) $online ); ?></span>
+				<?php esc_html_e( 'online', 'team-status' ); ?>
+			</p>
+		</header>
+
+		<section class="ts-section" aria-labelledby="team-status-you-label">
+			<h3 id="team-status-you-label"><?php esc_html_e( 'Your status', 'team-status' ); ?></h3>
+			<div class="team-status-choices">
+				<?php foreach ( statuses() as $key => $info ) : ?>
+					<button
+						type="button"
+						data-team-status="<?php echo esc_attr( $key ); ?>"
+						aria-pressed="<?php echo $key === $current['key'] ? 'true' : 'false'; ?>"
+					>
+						<span class="ts-choice-emoji" aria-hidden="true"><?php echo esc_html( $info['emoji'] ); ?></span>
+						<span class="ts-choice-label"><?php echo esc_html( $info['label'] ); ?></span>
+					</button>
+				<?php endforeach; ?>
+			</div>
+			<p class="ts-field">
+				<label for="team-status-note"><?php esc_html_e( 'Note', 'team-status' ); ?></label>
+				<input
+					type="text"
+					id="team-status-note"
+					maxlength="60"
+					value="<?php echo esc_attr( $current['note'] ); ?>"
+					placeholder="<?php esc_attr_e( 'What are you up to?', 'team-status' ); ?>"
+				/>
+			</p>
+			<p class="ts-field">
+				<label for="team-status-minutes"><?php esc_html_e( 'Keep this status for', 'team-status' ); ?></label>
+				<select id="team-status-minutes">
+					<option value="0"><?php esc_html_e( 'Does not expire', 'team-status' ); ?></option>
+					<option value="30"><?php esc_html_e( '30 minutes', 'team-status' ); ?></option>
+					<option value="60"><?php esc_html_e( '1 hour', 'team-status' ); ?></option>
+					<option value="240"><?php esc_html_e( '4 hours', 'team-status' ); ?></option>
+				</select>
+			</p>
+			<p class="ts-actions">
+				<button type="button" id="team-status-save"><?php esc_html_e( 'Save', 'team-status' ); ?></button>
+			</p>
+			<p id="team-status-message" role="status"></p>
+		</section>
+
+		<section class="ts-section ts-section-team" aria-labelledby="team-status-team-label">
+			<h3 id="team-status-team-label"><?php esc_html_e( 'The team', 'team-status' ); ?></h3>
+			<div class="team-status-list ts-panel-list">
+				<?php foreach ( $people as $person ) : ?>
+					<?php render_person_card( $person ); ?>
+				<?php endforeach; ?>
+			</div>
+		</section>
 	</div>
 	<?php
 }
@@ -101,18 +240,15 @@ function render_widget(): void {
 		return;
 	}
 
+	$online = online_count();
+	echo '<div class="ts-widget-head">';
+	echo '<p class="ts-online-pill"><span class="ts-online-pill-dot" aria-hidden="true"></span>';
+	echo '<span data-ts-online-count>' . esc_html( (string) $online ) . '</span> ';
+	echo esc_html__( 'online', 'team-status' ) . '</p>';
+	echo '</div>';
 	echo '<div class="team-status-list">';
 	foreach ( team() as $person ) {
-		printf(
-			'<div data-team-user="%s" data-online="%s">',
-			esc_attr( (string) $person['id'] ),
-			$person['online'] ? '1' : '0'
-		);
-		echo '<span class="team-status-emoji">' . esc_html( $person['emoji'] ) . '</span> ';
-		echo '<span class="team-status-name">' . esc_html( $person['name'] ) . '</span> ';
-		echo '<span class="team-status-label">' . esc_html( $person['label'] ) . '</span> ';
-		echo '<span class="team-status-note">' . esc_html( $person['note'] ) . '</span>';
-		echo '</div>';
+		render_person_card( $person );
 	}
 	echo '</div>';
 }
@@ -140,8 +276,16 @@ function users_column_content( $output, $column_name, $user_id ) {
 		return $output;
 	}
 
-	$status = get_status( (int) $user_id );
-	return esc_html( $status['emoji'] . ' ' . $status['label'] );
+	$user_id = (int) $user_id;
+	$status  = get_status( $user_id );
+	$online  = is_online( $user_id );
+
+	return sprintf(
+		'<span class="ts-user-pill" data-online="%1$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%2$s</span> <span class="team-status-label">%3$s</span></span>',
+		$online ? '1' : '0',
+		esc_html( $status['emoji'] ),
+		esc_html( $status['label'] )
+	);
 }
 
 /**
@@ -152,7 +296,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.0.0';
+	$version = '1.1.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -170,6 +314,14 @@ function enqueue_assets(): void {
 		true
 	);
 
+	$hues = array();
+	foreach ( team() as $person ) {
+		$hues[ (string) $person['id'] ] = array(
+			'initials' => initials( $person['name'] ),
+			'hue'      => avatar_hue( (int) $person['id'] ),
+		);
+	}
+
 	wp_localize_script(
 		'team-status',
 		'teamStatusSettings',
@@ -178,6 +330,7 @@ function enqueue_assets(): void {
 			'nonce'     => wp_create_nonce( 'wp_rest' ),
 			'saved'     => __( 'Status saved.', 'team-status' ),
 			'failed'    => __( 'Could not save status.', 'team-status' ),
+			'people'    => $hues,
 		)
 	);
 }
