@@ -67,6 +67,7 @@ github_ok( false !== strpos( $seed, 'set_screen' ), 'blueprint seeds who is edit
 github_ok( false !== strpos( $seed, '_team_status_seen' ), 'blueprint seeds last seen' );
 github_ok( false !== strpos( $seed, 'set_cheer' ), 'blueprint seeds a reaction' );
 github_ok( false !== strpos( $seed, 'set_ooo' ), 'blueprint seeds out of office' );
+github_ok( false !== strpos( $seed, 'seed_demo_week' ), 'blueprint seeds a week of activity' );
 github_ok( false !== strpos( $readme_txt, '== Screenshots ==' ), 'readme.txt has Screenshots' );
 github_ok( false !== strpos( $root_txt, '## Contributing' ), 'root README has Contributing' );
 github_ok( false !== strpos( $root_txt, '## Changelog' ), 'root README has Changelog' );

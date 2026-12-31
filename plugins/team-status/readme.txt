@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.37.0
+Stable tag: 1.38.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -63,7 +63,7 @@ Alt+Shift+S opens and closes the hub.
 
 = What does the Playground demo include? =
 
-Demo teammates: Maya in deep work with DND, working hours, a reaction, and a post she is editing; Leo on lunch, already offline and out of office, so last seen and OOO both show.
+Demo teammates: Maya in deep work with DND, working hours, a reaction, and a post she is editing; Leo on lunch, already offline and out of office, so last seen and OOO both show. The Week board is seeded with a few past statuses so every day is not empty. That seed is only for Playground and screenshots.
 
 == Screenshots ==
 
@@ -72,6 +72,9 @@ Demo teammates: Maya in deep work with DND, working hours, a reaction, and a pos
 3. Status pills on the Users screen, including DND, last seen, and out of office.
 
 == Changelog ==
+
+= 1.38.0 =
+* The Week board is taller and easier to read, the hub theme toggle shows one icon at a time, and Playground screenshots seed a week of activity without writing that data on activation.
 
 = 1.37.0 =
 * The Week board follows the site calendar week and paints out-of-office ranges across the days they cover.

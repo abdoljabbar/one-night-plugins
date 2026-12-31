@@ -416,6 +416,160 @@ function ooo_covers_day( array $ooo, string $day ): bool {
 }
 
 /**
+ * Replace stored history with dated rows. Playground and screenshot seeds call this so the week board is not empty.
+ * Not hooked on activation — real sites only get history from set_status().
+ *
+ * @param int   $user_id User ID.
+ * @param array<int, array<string, mixed>> $rows Rows with key, day, optional note and hour.
+ */
+function seed_demo_history( int $user_id, array $rows ): void {
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		return;
+	}
+
+	$catalogue = all_statuses();
+	$history   = array();
+	foreach ( $rows as $row ) {
+		if ( ! is_array( $row ) || empty( $row['key'] ) || empty( $row['day'] ) ) {
+			continue;
+		}
+		$key = sanitize_key( (string) $row['key'] );
+		if ( ! isset( $catalogue[ $key ] ) ) {
+			continue;
+		}
+		$day = parse_day( (string) $row['day'] );
+		if ( ! $day ) {
+			continue;
+		}
+		$hour      = isset( $row['hour'] ) ? max( 8, min( 18, absint( $row['hour'] ) ) ) : 10;
+		$history[] = array(
+			'key'  => $key,
+			'note' => isset( $row['note'] ) ? clip_text( (string) $row['note'], 60 ) : '',
+			'at'   => $day->setTime( $hour, 20 )->getTimestamp(),
+		);
+	}
+
+	usort(
+		$history,
+		static function ( array $a, array $b ): int {
+			return $b['at'] <=> $a['at'];
+		}
+	);
+	$history = array_slice( $history, 0, HISTORY_MAX );
+	if ( $history ) {
+		$stored['history'] = $history;
+	} else {
+		unset( $stored['history'] );
+	}
+	update_user_meta( $user_id, META_CHOICE, $stored );
+}
+
+/**
+ * A week of teammate history for Playground and screenshots only.
+ *
+ * @param int $lead_id First person (site admin).
+ * @param int $maya_id Maya.
+ * @param int $leo_id  Leo.
+ */
+function seed_demo_week( int $lead_id, int $maya_id, int $leo_id ): void {
+	$tz    = wp_timezone();
+	$today = ( new \DateTimeImmutable( 'today', $tz ) )->format( 'Y-m-d' );
+	$past  = array();
+	foreach ( week_day_keys() as $day ) {
+		if ( $day < $today ) {
+			$past[] = $day;
+		}
+	}
+	if ( array() === $past ) {
+		return;
+	}
+
+	$scripts = array(
+		$lead_id => array(
+			array(
+				'key'  => 'around',
+				'note' => 'desk',
+				'hour' => 9,
+			),
+			array(
+				'key'  => 'call',
+				'note' => 'standup',
+				'hour' => 11,
+			),
+			array(
+				'key'  => 'shipping',
+				'note' => 'beta',
+				'hour' => 10,
+			),
+			array(
+				'key'  => 'around',
+				'note' => 'reviews',
+				'hour' => 15,
+			),
+		),
+		$maya_id => array(
+			array(
+				'key'  => 'writing',
+				'note' => 'docs',
+				'hour' => 9,
+			),
+			array(
+				'key'  => 'meeting',
+				'note' => 'planning',
+				'hour' => 13,
+			),
+			array(
+				'key'  => 'deepwork',
+				'note' => 'editor',
+				'hour' => 10,
+			),
+			array(
+				'key'  => 'writing',
+				'note' => 'copy',
+				'hour' => 16,
+			),
+		),
+		$leo_id  => array(
+			array(
+				'key'  => 'around',
+				'note' => 'queue',
+				'hour' => 10,
+			),
+			array(
+				'key'  => 'commute',
+				'note' => 'train',
+				'hour' => 8,
+			),
+			array(
+				'key'  => 'around',
+				'note' => 'inbox',
+				'hour' => 14,
+			),
+			array(
+				'key'  => 'lunch',
+				'note' => 'cafe',
+				'hour' => 12,
+			),
+		),
+	);
+
+	foreach ( $scripts as $user_id => $script ) {
+		if ( $user_id <= 0 || array() === $script ) {
+			continue;
+		}
+		$rows  = array();
+		$count = count( $script );
+		foreach ( $past as $index => $day ) {
+			$item        = $script[ $index % $count ];
+			$item['day'] = $day;
+			$rows[]      = $item;
+		}
+		seed_demo_history( (int) $user_id, $rows );
+	}
+}
+
+/**
  * Save a person's status. Unknown keys and durations are rejected so callers can show a 400.
  *
  * @param int    $user_id       User ID.

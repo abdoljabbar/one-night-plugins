@@ -46,6 +46,7 @@ Shipped on `team-status-pro`:
 - Out of office date range, inside the existing choice meta
 - README and WordPress.org screenshots of the two-column hub, week board, reactions, and out of office
 - Out of office ranges on the current calendar week board
+- Spacious week board, a single theme-toggle icon, and Playground-only week demo data
 
 Next, if they stay substantial and keep `./check 6` green:
 

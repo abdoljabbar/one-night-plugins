@@ -309,7 +309,10 @@ function render_week_board( string $board_id ): void {
 				$is_today = $day === $today;
 				?>
 				<div class="ts-week-day<?php echo $is_today ? ' is-today' : ''; ?>" data-ts-day="<?php echo esc_attr( $day ); ?>">
-					<p class="ts-week-label"><?php echo esc_html( wp_date( 'D j', $stamp ) ); ?></p>
+					<p class="ts-week-label">
+						<span class="ts-week-dow"><?php echo esc_html( wp_date( 'D', $stamp ) ); ?></span>
+						<span class="ts-week-num"><?php echo esc_html( wp_date( 'j', $stamp ) ); ?></span>
+					</p>
 					<ol class="ts-week-events">
 						<?php foreach ( $by_day[ $day ] as $event ) : ?>
 							<li
@@ -839,7 +842,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.37.0';
+	$version = '1.38.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );

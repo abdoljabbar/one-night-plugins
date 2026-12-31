@@ -13,7 +13,11 @@ test('the hub week board shows seven days without adding locked status buttons',
   await page.click('#team-status-tab-week');
   await expect(page.locator('#team-status-pane-week')).toBeVisible();
   await expect(page.locator('#team-status-hub-week .ts-week-day')).toHaveCount(7);
+  await expect(page.locator('#team-status-hub-week .ts-week-dow')).toHaveCount(7);
+  await expect(page.locator('#team-status-hub-week .ts-week-num')).toHaveCount(7);
   await expect(page.locator('#team-status-hub-week .ts-week-event').filter({ hasText: /Lunch/i }).first()).toBeVisible();
+  const dayBox = await page.locator('#team-status-hub-week .ts-week-day').first().boundingBox();
+  expect(dayBox && dayBox.height).toBeGreaterThan(140);
   await expect(page.locator('[data-team-status]')).toHaveCount(6);
   await expect(page.locator('#team-status-sort')).toHaveCount(0);
   await context.close();

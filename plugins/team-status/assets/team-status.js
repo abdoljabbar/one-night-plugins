@@ -951,10 +951,18 @@
 		var sun = themeBtn.querySelector('.ts-theme-sun');
 		var moon = themeBtn.querySelector('.ts-theme-moon');
 		if (sun) {
-			sun.hidden = light;
+			if (light) {
+				sun.setAttribute('hidden', '');
+			} else {
+				sun.removeAttribute('hidden');
+			}
 		}
 		if (moon) {
-			moon.hidden = !light;
+			if (light) {
+				moon.removeAttribute('hidden');
+			} else {
+				moon.setAttribute('hidden', '');
+			}
 		}
 	}
 

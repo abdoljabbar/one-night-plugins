@@ -70,5 +70,6 @@ if ( $demo_id > 0 ) {
 }
 
 set_cheer( $jabbar, $maya, 'thumb' );
+seed_demo_week( $jabbar, $maya, $leo );
 
 echo "CAPTURE SEEDED\n";
