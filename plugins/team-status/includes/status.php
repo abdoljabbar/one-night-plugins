@@ -169,6 +169,149 @@ function clip_text( string $text, int $max ): string {
 }
 
 /**
+ * Sanitised history rows from a stored choice. Caps at HISTORY_MAX.
+ *
+ * @param array<string, mixed> $stored Choice array.
+ * @return array<int, array{key: string, note: string, at: int, emoji?: string, label?: string}>
+ */
+function history_from_choice( array $stored ): array {
+	if ( empty( $stored['history'] ) || ! is_array( $stored['history'] ) ) {
+		return array();
+	}
+
+	$clean = array();
+	foreach ( $stored['history'] as $item ) {
+		if ( ! is_array( $item ) || empty( $item['key'] ) ) {
+			continue;
+		}
+
+		$row = array(
+			'key'  => sanitize_key( (string) $item['key'] ),
+			'note' => isset( $item['note'] ) ? clip_text( (string) $item['note'], 60 ) : '',
+			'at'   => isset( $item['at'] ) ? (int) $item['at'] : 0,
+		);
+		if ( '' === $row['key'] ) {
+			continue;
+		}
+		if ( ! empty( $item['emoji'] ) && is_string( $item['emoji'] ) ) {
+			$row['emoji'] = clip_text( $item['emoji'], 8 );
+		}
+		if ( ! empty( $item['label'] ) && is_string( $item['label'] ) ) {
+			$row['label'] = clip_text( $item['label'], 24 );
+		}
+
+		$clean[] = $row;
+		if ( count( $clean ) >= HISTORY_MAX ) {
+			break;
+		}
+	}
+
+	return $clean;
+}
+
+/**
+ * One history row from the status we are about to replace.
+ *
+ * @param array<string, mixed> $stored Previous choice.
+ * @return array{key: string, note: string, at: int, emoji?: string, label?: string}
+ */
+function choice_snapshot( array $stored ): array {
+	$row = array(
+		'key'  => isset( $stored['key'] ) ? sanitize_key( (string) $stored['key'] ) : '',
+		'note' => isset( $stored['note'] ) ? clip_text( (string) $stored['note'], 60 ) : '',
+		'at'   => time(),
+	);
+	if ( 'custom' === $row['key'] ) {
+		if ( ! empty( $stored['emoji'] ) && is_string( $stored['emoji'] ) ) {
+			$row['emoji'] = clip_text( $stored['emoji'], 8 );
+		}
+		if ( ! empty( $stored['label'] ) && is_string( $stored['label'] ) ) {
+			$row['label'] = clip_text( $stored['label'], 24 );
+		}
+	}
+	return $row;
+}
+
+/**
+ * Skip first save, idle Away, and duration-only updates.
+ *
+ * @param array<string, mixed> $previous Previous choice.
+ * @param array<string, mixed> $record   Incoming choice.
+ */
+function should_remember_choice( array $previous, array $record ): bool {
+	if ( empty( $previous['key'] ) || ! empty( $previous['idle'] ) ) {
+		return false;
+	}
+
+	$prev_note  = isset( $previous['note'] ) ? (string) $previous['note'] : '';
+	$prev_emoji = isset( $previous['emoji'] ) ? (string) $previous['emoji'] : '';
+	$prev_label = isset( $previous['label'] ) ? (string) $previous['label'] : '';
+	$new_emoji  = isset( $record['emoji'] ) ? (string) $record['emoji'] : '';
+	$new_label  = isset( $record['label'] ) ? (string) $record['label'] : '';
+
+	return $previous['key'] !== $record['key']
+		|| $prev_note !== $record['note']
+		|| $prev_emoji !== $new_emoji
+		|| $prev_label !== $new_label;
+}
+
+/**
+ * Copy and maybe prepend history onto a record that is about to be saved.
+ *
+ * @param array<string, mixed> $record   New choice.
+ * @param array<string, mixed> $previous Previous choice.
+ * @return array<string, mixed>
+ */
+function attach_history( array $record, array $previous ): array {
+	$history = history_from_choice( $previous );
+	if ( should_remember_choice( $previous, $record ) ) {
+		$snap = choice_snapshot( $previous );
+		if ( '' !== $snap['key'] ) {
+			array_unshift( $history, $snap );
+			$history = array_slice( $history, 0, HISTORY_MAX );
+		}
+	}
+	if ( $history ) {
+		$record['history'] = $history;
+	}
+	return $record;
+}
+
+/**
+ * Display rows for the current person's recent statuses. Not added to get_status().
+ *
+ * @param int $user_id User ID.
+ * @return array<int, array{key: string, emoji: string, label: string, note: string, at: int}>
+ */
+function status_history( int $user_id ): array {
+	$catalogue = all_statuses();
+	$out       = array();
+	foreach ( history_from_choice( read_choice( $user_id ) ) as $item ) {
+		if ( ! isset( $catalogue[ $item['key'] ] ) ) {
+			continue;
+		}
+		$emoji = $catalogue[ $item['key'] ]['emoji'];
+		$label = $catalogue[ $item['key'] ]['label'];
+		if ( 'custom' === $item['key'] ) {
+			if ( ! empty( $item['emoji'] ) ) {
+				$emoji = $item['emoji'];
+			}
+			if ( ! empty( $item['label'] ) ) {
+				$label = $item['label'];
+			}
+		}
+		$out[] = array(
+			'key'   => $item['key'],
+			'emoji' => $emoji,
+			'label' => $label,
+			'note'  => $item['note'],
+			'at'    => $item['at'],
+		);
+	}
+	return $out;
+}
+
+/**
  * Save a person's status. Unknown keys and durations are rejected so callers can show a 400.
  *
  * @param int    $user_id       User ID.
@@ -212,6 +355,8 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 		$record['emoji'] = '' !== $custom_emoji ? $custom_emoji : $catalogue['custom']['emoji'];
 		$record['label'] = '' !== $custom_label ? $custom_label : $catalogue['custom']['label'];
 	}
+
+	$record = attach_history( $record, $previous );
 
 	if ( ! empty( $previous['dnd'] ) ) {
 		$record['dnd'] = true;

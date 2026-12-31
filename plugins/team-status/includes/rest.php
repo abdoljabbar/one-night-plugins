@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team and POST /status under team-status/v1.
+ * Register GET /team, GET /history and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -26,6 +26,16 @@ function register_routes(): void {
 		array(
 			'methods'             => 'GET',
 			'callback'            => __NAMESPACE__ . '\\rest_get_team',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/history',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_get_history',
 			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
 		)
 	);
@@ -85,6 +95,15 @@ function register_routes(): void {
  */
 function rest_get_team() {
 	return team();
+}
+
+/**
+ * Recent statuses for the current user only. Kept off POST /status so locked tests keep the five-key shape.
+ *
+ * @return array
+ */
+function rest_get_history() {
+	return status_history( get_current_user_id() );
 }
 
 /**

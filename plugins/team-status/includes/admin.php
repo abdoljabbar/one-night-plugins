@@ -308,6 +308,30 @@ function render_panel(): void {
 			<p class="ts-shortcut"><?php esc_html_e( 'Shortcut: Alt+Shift+S', 'team-status' ); ?></p>
 		</section>
 
+		<?php $recent = status_history( get_current_user_id() ); ?>
+		<section class="ts-section ts-history-wrap" aria-labelledby="team-status-history-label"<?php echo $recent ? '' : ' hidden'; ?>>
+			<h3 id="team-status-history-label"><?php esc_html_e( 'Recent', 'team-status' ); ?></h3>
+			<ol id="team-status-history" class="ts-history">
+				<?php foreach ( $recent as $item ) : ?>
+					<li>
+						<button
+							type="button"
+							data-ts-history-key="<?php echo esc_attr( $item['key'] ); ?>"
+							data-ts-history-note="<?php echo esc_attr( $item['note'] ); ?>"
+							data-ts-history-emoji="<?php echo esc_attr( $item['emoji'] ); ?>"
+							data-ts-history-label="<?php echo esc_attr( $item['label'] ); ?>"
+						>
+							<span class="team-status-emoji"><?php echo esc_html( $item['emoji'] ); ?></span>
+							<span class="team-status-label"><?php echo esc_html( $item['label'] ); ?></span>
+							<?php if ( '' !== $item['note'] ) : ?>
+								<span class="ts-history-note"><?php echo esc_html( $item['note'] ); ?></span>
+							<?php endif; ?>
+						</button>
+					</li>
+				<?php endforeach; ?>
+			</ol>
+		</section>
+
 		<section class="ts-section ts-section-team" aria-labelledby="team-status-team-label">
 			<h3 id="team-status-team-label"><?php esc_html_e( 'The team', 'team-status' ); ?></h3>
 			<div class="team-status-list ts-panel-list">
@@ -399,7 +423,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.5.0';
+	$version = '1.6.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -430,17 +454,19 @@ function enqueue_assets(): void {
 		'team-status',
 		'teamStatusSettings',
 		array(
-			'statusUrl' => rest_url( 'team-status/v1/status' ),
-			'nonce'     => wp_create_nonce( 'wp_rest' ),
-			'saved'     => __( 'Status saved.', 'team-status' ),
-			'failed'    => __( 'Could not save status.', 'team-status' ),
-			'people'    => $hues,
-			'now'       => time(),
-			'clocks'    => team_clocks(),
-			'flags'     => team_flags(),
-			'currentId' => get_current_user_id(),
-			'idleAfter' => 5 * MINUTE_IN_SECONDS * 1000,
-			'dndLabel'  => __( 'DND', 'team-status' ),
+			'statusUrl'  => rest_url( 'team-status/v1/status' ),
+			'historyUrl' => rest_url( 'team-status/v1/history' ),
+			'nonce'      => wp_create_nonce( 'wp_rest' ),
+			'saved'      => __( 'Status saved.', 'team-status' ),
+			'failed'     => __( 'Could not save status.', 'team-status' ),
+			'people'     => $hues,
+			'now'        => time(),
+			'clocks'     => team_clocks(),
+			'flags'      => team_flags(),
+			'history'    => status_history( get_current_user_id() ),
+			'currentId'  => get_current_user_id(),
+			'idleAfter'  => 5 * MINUTE_IN_SECONDS * 1000,
+			'dndLabel'   => __( 'DND', 'team-status' ),
 		)
 	);
 }

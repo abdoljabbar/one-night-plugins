@@ -156,9 +156,10 @@ function heartbeat_received( $response, $data ) {
 
 	mark_seen( get_current_user_id() );
 	$response['team_status'] = array(
-		'team'   => team(),
-		'clocks' => team_clocks(),
-		'flags'  => team_flags(),
+		'team'    => team(),
+		'clocks'  => team_clocks(),
+		'flags'   => team_flags(),
+		'history' => status_history( get_current_user_id() ),
 	);
 	return $response;
 }

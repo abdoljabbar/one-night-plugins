@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,7 +33,7 @@ Offline people are shown as Offline; their chosen status and note stay hidden un
 
 Someone is online when they were last seen at most 180 seconds ago. Heartbeat in a background tab slows down, so a shorter window would flicker. Logging out makes the person offline immediately.
 
-This version does not include a front-end display, chat, notifications, a network-wide multisite view, or status history.
+This version does not include a front-end display, chat, notifications, or a network-wide multisite view.
 
 == Installation ==
 
@@ -66,6 +66,9 @@ Alt+Shift+S opens and closes the hub.
 3. Status pills on the Users screen.
 
 == Changelog ==
+
+= 1.6.0 =
+* Recent statuses in the hub, capped at eight, stored in the existing choice meta.
 
 = 1.5.0 =
 * Do not disturb toggle and idle Away after five minutes.

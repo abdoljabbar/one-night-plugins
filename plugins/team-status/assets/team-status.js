@@ -159,6 +159,34 @@
 		return count;
 	}
 
+	function paintHistory(items) {
+		var wrap = document.querySelector('.ts-history-wrap');
+		var list = document.getElementById('team-status-history');
+		if (!list) {
+			return;
+		}
+		list.textContent = '';
+		(items || []).forEach(function (item) {
+			var li = document.createElement('li');
+			var btn = document.createElement('button');
+			btn.type = 'button';
+			btn.setAttribute('data-ts-history-key', item.key || '');
+			btn.setAttribute('data-ts-history-note', item.note || '');
+			btn.setAttribute('data-ts-history-emoji', item.emoji || '');
+			btn.setAttribute('data-ts-history-label', item.label || '');
+			appendText(btn, 'team-status-emoji', item.emoji || '');
+			appendText(btn, 'team-status-label', item.label || '');
+			if (item.note) {
+				appendText(btn, 'ts-history-note', item.note);
+			}
+			li.appendChild(btn);
+			list.appendChild(li);
+		});
+		if (wrap) {
+			wrap.hidden = !list.childElementCount;
+		}
+	}
+
 	function applyTeam(team) {
 		fillList(document.querySelector('#team_status_widget .team-status-list'), team);
 		fillList(document.querySelector('#team-status-panel .ts-panel-list'), team);
@@ -178,6 +206,9 @@
 				flags = response.team_status.flags || {};
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
+				if (response.team_status.history) {
+					paintHistory(response.team_status.history);
+				}
 			}
 		});
 	}
@@ -370,6 +401,61 @@
 		document.addEventListener('team-status-test-idle', becomeIdle);
 	})();
 
+	function refreshHistory() {
+		if (!settings.historyUrl) {
+			return;
+		}
+		fetch(settings.historyUrl, {
+			credentials: 'same-origin',
+			headers: {
+				'X-WP-Nonce': settings.nonce
+			}
+		})
+			.then(function (response) {
+				return response.json();
+			})
+			.then(paintHistory)
+			.catch(function () {});
+	}
+
+	function restoreHistory(button) {
+		var key = button.getAttribute('data-ts-history-key') || 'around';
+		choiceButtons.forEach(function (other) {
+			var match =
+				other.getAttribute('data-team-status') === key || other.getAttribute('data-ts-preset') === key;
+			other.setAttribute('aria-pressed', match ? 'true' : 'false');
+		});
+		if (noteInput) {
+			noteInput.value = button.getAttribute('data-ts-history-note') || '';
+		}
+		if (key === 'custom') {
+			if (customEmojiInput) {
+				customEmojiInput.value = button.getAttribute('data-ts-history-emoji') || '';
+			}
+			if (customLabelInput) {
+				customLabelInput.value = button.getAttribute('data-ts-history-label') || '';
+			}
+			var extras = panel.querySelector('details.ts-more');
+			if (extras) {
+				extras.open = true;
+			}
+		}
+		if (saveButton) {
+			saveButton.click();
+		}
+	}
+
+	panel.addEventListener('click', function (event) {
+		var button = event.target.closest('[data-ts-history-key]');
+		if (!button || !panel.contains(button)) {
+			return;
+		}
+		event.preventDefault();
+		restoreHistory(button);
+	});
+
+	paintHistory(settings.history || []);
+
 	if (!saveButton || !noteInput || !minutesInput || !message) {
 		return;
 	}
@@ -411,6 +497,7 @@
 					hubClock.setAttribute('data-ts-expires', String(result.data.expires || 0));
 				}
 				paintClocks();
+				refreshHistory();
 			})
 			.catch(function () {
 				message.textContent = settings.failed;
