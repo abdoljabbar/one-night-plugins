@@ -22,6 +22,7 @@ Shipped on `team-status-pro`:
 - Escape clears the hub team filter before closing the panel
 - Playground blueprint seeds DND, hours, last seen, and who is editing
 - WordPress.org screenshot-1/2/3 assets matching readme.txt
+- Visible keyboard focus rings; reduced-motion covers the hub panel
 
 Next, if they stay light and keep `./check 6` green:
 

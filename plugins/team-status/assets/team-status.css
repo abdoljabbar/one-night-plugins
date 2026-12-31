@@ -256,7 +256,6 @@
 #team-status-panel button[data-team-status]:focus-visible {
 	transform: translateY(-1px);
 	border-color: rgba(109, 124, 255, 0.7);
-	outline: none;
 }
 
 #team-status-panel button[data-team-status][aria-pressed='true'] {
@@ -292,7 +291,6 @@
 #team-status-panel button[data-ts-preset]:hover,
 #team-status-panel button[data-ts-preset]:focus-visible {
 	border-color: rgba(109, 124, 255, 0.7);
-	outline: none;
 }
 
 #team-status-panel button[data-ts-preset][aria-pressed='true'] {
@@ -409,6 +407,10 @@
 	font-size: 12px;
 }
 
+#team-status-panel button:focus-visible,
+#team-status-panel input:focus-visible,
+#team-status-panel select:focus-visible,
+#team-status-panel summary:focus-visible,
 #team-status-note:focus,
 #team-status-minutes:focus,
 #team-status-minutes-custom:focus,
@@ -781,10 +783,10 @@ body.admin-color-midnight #team_status_widget .ts-presence {
 
 @media (prefers-reduced-motion: reduce) {
 	#team-status-panel,
+	#team-status-panel *,
 	#wpadminbar #wp-admin-bar-team-status .ts-hub,
-	.ts-card,
-	#team-status-panel button[data-team-status],
 	#wpadminbar #wp-admin-bar-team-status .ts-hub-dot,
+	.ts-card,
 	#team_status_widget [data-team-user] {
 		transition: none;
 		animation: none;
