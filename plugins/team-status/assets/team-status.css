@@ -1471,6 +1471,107 @@ body.admin-color-modern #team-status-widget-sort {
 	color: #3c434a;
 }
 
+.ts-cheers {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2rem;
+	margin-block-start: 0.3rem;
+}
+
+.ts-cheers[hidden] {
+	display: none;
+}
+
+.ts-cheer {
+	display: inline-flex;
+	align-items: center;
+	padding: 0.05rem 0.35rem;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.1);
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+.ts-cheer.is-mine {
+	box-shadow: inset 0 0 0 1px var(--ts-accent-2);
+}
+
+.ts-cheer-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.3rem;
+	margin-block-start: 0.3rem;
+}
+
+.ts-cheer-toggle {
+	margin: 0;
+	padding: 0.12rem 0.45rem;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.06);
+	color: inherit;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	cursor: pointer;
+}
+
+.ts-cheer-toggle[aria-expanded='true'] {
+	border-color: color-mix(in srgb, var(--ts-accent) 50%, transparent);
+}
+
+.ts-cheer-picks {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.2rem;
+}
+
+.ts-cheer-picks[hidden] {
+	display: none;
+}
+
+.ts-cheer-picks button {
+	margin: 0;
+	padding: 0.12rem 0.35rem;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 8px;
+	background: rgba(8, 10, 18, 0.35);
+	color: inherit;
+	font-size: 14px;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.ts-cheer-picks button[aria-pressed='true'] {
+	border-color: var(--ts-accent-2);
+	background: color-mix(in srgb, var(--ts-accent) 22%, transparent);
+}
+
+.ts-cheer-toggle:focus-visible,
+.ts-cheer-picks button:focus-visible {
+	outline: 2px solid var(--ts-accent);
+	outline-offset: 2px;
+}
+
+#team_status_widget .ts-cheer,
+.ts-page .ts-cheer {
+	background: #eef2ff;
+}
+
+#team_status_widget .ts-cheer-toggle,
+.ts-page .ts-cheer-toggle {
+	border-color: #d8dee9;
+	background: #fff;
+	color: #334155;
+}
+
+#team_status_widget .ts-cheer-picks button,
+.ts-page .ts-cheer-picks button {
+	border-color: #d8dee9;
+	background: #fff;
+}
+
 body.admin-color-fresh {
 	--ts-bar: #1d2327;
 }

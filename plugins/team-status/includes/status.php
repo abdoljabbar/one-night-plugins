@@ -472,6 +472,9 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 	if ( ! empty( $previous['plan'] ) && is_array( $previous['plan'] ) ) {
 		$record['plan'] = $previous['plan'];
 	}
+	if ( ! empty( $previous['cheers'] ) && is_array( $previous['cheers'] ) ) {
+		$record['cheers'] = $previous['cheers'];
+	}
 
 	if ( should_remember_choice( $previous, $record ) || empty( $previous['since'] ) ) {
 		$record['since'] = time();
@@ -836,6 +839,121 @@ function leave_idle( int $user_id ): void {
 
 	set_status( $user_id, $key, $note, $minutes, $emoji, $label );
 	set_dnd( $user_id, ! empty( $resume['dnd'] ) );
+}
+
+/**
+ * Allowed reactions. Keys travel over REST; emoji is display only.
+ *
+ * @return array<string, string>
+ */
+function cheer_catalogue(): array {
+	return array(
+		'thumb' => '👍',
+		'party' => '🎉',
+		'eyes'  => '👀',
+		'heart' => '❤',
+		'raise' => '🙌',
+	);
+}
+
+/**
+ * Outgoing reactions this person still has, keyed by target user id.
+ *
+ * @param int $user_id User ID.
+ * @return array<string, array{key: string, at: int}>
+ */
+function outgoing_cheers( int $user_id ): array {
+	$stored    = read_choice( $user_id );
+	$catalogue = cheer_catalogue();
+	if ( empty( $stored['cheers'] ) || ! is_array( $stored['cheers'] ) ) {
+		return array();
+	}
+
+	$out = array();
+	$cut = time() - CHEER_TTL;
+	foreach ( $stored['cheers'] as $target => $row ) {
+		$tid = absint( $target );
+		if ( $tid <= 0 || ! is_array( $row ) ) {
+			continue;
+		}
+		$key = isset( $row['key'] ) ? sanitize_key( (string) $row['key'] ) : '';
+		$at  = isset( $row['at'] ) ? absint( $row['at'] ) : 0;
+		if ( '' === $key || ! isset( $catalogue[ $key ] ) || $at < $cut ) {
+			continue;
+		}
+		$out[ (string) $tid ] = array(
+			'key' => $key,
+			'at'  => $at,
+		);
+	}
+
+	return $out;
+}
+
+/**
+ * Save or toggle a reaction from one teammate onto another. Lives inside META_CHOICE.
+ *
+ * @param int    $from From user ID.
+ * @param int    $to   Target user ID.
+ * @param string $key  Catalogue key, or empty to clear.
+ * @return true|\WP_Error
+ */
+function set_cheer( int $from, int $to, string $key ) {
+	if ( $from <= 0 || $from === $to ) {
+		return new \WP_Error(
+			'team_status_bad_cheer',
+			__( 'You cannot react to that person.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$target = get_userdata( $to );
+	if ( ! $target || ! user_can( $target, 'edit_posts' ) ) {
+		return new \WP_Error(
+			'team_status_bad_cheer',
+			__( 'You cannot react to that person.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$key       = sanitize_key( $key );
+	$catalogue = cheer_catalogue();
+	if ( '' !== $key && ! isset( $catalogue[ $key ] ) ) {
+		return new \WP_Error(
+			'team_status_bad_cheer',
+			__( 'Unknown reaction.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$stored = read_choice( $from );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	$cheers = outgoing_cheers( $from );
+	$tid    = (string) $to;
+	if ( '' === $key || ( isset( $cheers[ $tid ] ) && $cheers[ $tid ]['key'] === $key ) ) {
+		unset( $cheers[ $tid ] );
+	} else {
+		$cheers[ $tid ] = array(
+			'key' => $key,
+			'at'  => time(),
+		);
+	}
+
+	if ( $cheers ) {
+		$stored['cheers'] = $cheers;
+	} else {
+		unset( $stored['cheers'] );
+	}
+
+	update_user_meta( $from, META_CHOICE, $stored );
+	return true;
 }
 
 /**

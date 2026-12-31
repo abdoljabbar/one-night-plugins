@@ -46,6 +46,8 @@
 	var seen = settings.seen || {};
 	var weekEvents = Array.isArray(settings.week) ? settings.week.slice() : [];
 	var lastEditorTeam = Array.isArray(settings.roster) ? settings.roster.slice() : [];
+	var cheers = settings.cheers || {};
+	var cheersHoldUntil = 0;
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -362,10 +364,99 @@
 		countdown.hidden = true;
 		body.appendChild(countdown);
 
+		var cheersWrap = document.createElement('span');
+		cheersWrap.className = 'ts-cheers';
+		cheersWrap.hidden = true;
+		body.appendChild(cheersWrap);
+
+		if (!row.classList.contains('ts-you')) {
+			var bar = document.createElement('span');
+			bar.className = 'ts-cheer-bar';
+			var toggle = document.createElement('button');
+			toggle.type = 'button';
+			toggle.className = 'ts-cheer-toggle';
+			toggle.setAttribute('aria-expanded', 'false');
+			toggle.setAttribute('aria-label', settings.cheerLabel || 'React');
+			toggle.textContent = settings.cheerLabel || 'React';
+			var picks = document.createElement('span');
+			picks.className = 'ts-cheer-picks';
+			picks.hidden = true;
+			var emojis = settings.cheerEmojis || {};
+			Object.keys(emojis).forEach(function (key) {
+				var btn = document.createElement('button');
+				btn.type = 'button';
+				btn.setAttribute('data-ts-cheer', key);
+				btn.setAttribute('aria-pressed', 'false');
+				btn.setAttribute('aria-label', emojis[key]);
+				btn.textContent = emojis[key];
+				picks.appendChild(btn);
+			});
+			bar.appendChild(toggle);
+			bar.appendChild(picks);
+			body.appendChild(bar);
+		}
+
 		row.appendChild(avatar);
 		row.appendChild(body);
 		fillSeen(row);
+		fillCheerCard(row);
 		return row;
+	}
+
+	function fillCheerCard(card) {
+		var wrap = card.querySelector('.ts-cheers');
+		if (!wrap) {
+			return;
+		}
+		var id = card.getAttribute('data-team-user');
+		var raw = (cheers && (cheers[id] || cheers[String(id)])) || [];
+		var incoming = Array.isArray(raw)
+			? raw
+			: Object.keys(raw).map(function (k) {
+					return raw[k];
+			  });
+		wrap.textContent = '';
+		incoming.forEach(function (row) {
+			if (!row) {
+				return;
+			}
+			var chip = document.createElement('span');
+			chip.className = 'ts-cheer';
+			if (settings.currentId && Number(row.id) === Number(settings.currentId)) {
+				chip.classList.add('is-mine');
+			}
+			chip.title = row.name || '';
+			chip.textContent = row.emoji || '';
+			wrap.appendChild(chip);
+		});
+		wrap.hidden = incoming.length === 0;
+		var mine = '';
+		incoming.forEach(function (row) {
+			if (row && settings.currentId && Number(row.id) === Number(settings.currentId)) {
+				mine = row.key || '';
+			}
+		});
+		card.querySelectorAll('[data-ts-cheer]').forEach(function (btn) {
+			btn.setAttribute('aria-pressed', btn.getAttribute('data-ts-cheer') === mine ? 'true' : 'false');
+		});
+	}
+
+	function applyCheers(map, fromHeartbeat) {
+		// An in-flight Heartbeat left before this reaction was saved and would wipe the chip.
+		if (fromHeartbeat && Date.now() < cheersHoldUntil) {
+			return;
+		}
+		cheers = map && !Array.isArray(map) ? map : {};
+		document.querySelectorAll('.ts-card[data-team-user]').forEach(fillCheerCard);
+	}
+
+	function closeCheerPicks() {
+		document.querySelectorAll('.ts-cheer-picks').forEach(function (node) {
+			node.hidden = true;
+		});
+		document.querySelectorAll('.ts-cheer-toggle').forEach(function (node) {
+			node.setAttribute('aria-expanded', 'false');
+		});
 	}
 
 	function fillList(list, team) {
@@ -586,6 +677,7 @@
 				paintPlan(response.team_status.plan || {});
 				weekEvents = response.team_status.week || [];
 				paintWeek(weekEvents);
+				applyCheers(response.team_status.cheers || {}, true);
 				if (response.team_status.history) {
 					paintHistory(response.team_status.history);
 				}
@@ -940,6 +1032,64 @@
 		closePanel();
 	});
 
+	document.addEventListener('click', function (event) {
+		var node = event.target;
+		if (node && node.nodeType === 3) {
+			node = node.parentElement;
+		}
+		if (!node || !node.closest) {
+			return;
+		}
+		var toggle = node.closest('.ts-cheer-toggle');
+		if (toggle) {
+			event.preventDefault();
+			var bar = toggle.closest('.ts-cheer-bar');
+			var picks = bar ? bar.querySelector('.ts-cheer-picks') : null;
+			var willOpen = Boolean(picks && picks.hidden);
+			closeCheerPicks();
+			if (willOpen && picks) {
+				picks.hidden = false;
+				toggle.setAttribute('aria-expanded', 'true');
+			}
+			return;
+		}
+		var pick = node.closest('[data-ts-cheer]');
+		if (pick) {
+			event.preventDefault();
+			event.stopPropagation();
+			var card = pick.closest('.ts-card[data-team-user]');
+			if (!card || !settings.cheerUrl) {
+				return;
+			}
+			fetch(settings.cheerUrl, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: {
+					'Content-Type': 'application/json',
+					'X-WP-Nonce': settings.nonce
+				},
+				body: JSON.stringify({
+					user: parseInt(card.getAttribute('data-team-user'), 10) || 0,
+					cheer: pick.getAttribute('data-ts-cheer') || ''
+				})
+			})
+				.then(function (response) {
+					return response.json().then(function (data) {
+						if (response.ok) {
+							cheersHoldUntil = Date.now() + 8000;
+							applyCheers(data);
+						}
+					});
+				})
+				.catch(function () {});
+			closeCheerPicks();
+			return;
+		}
+		if (!node.closest('.ts-cheer-bar')) {
+			closeCheerPicks();
+		}
+	});
+
 	choiceButtons.forEach(function (button) {
 		button.addEventListener('click', function () {
 			choiceButtons.forEach(function (other) {
@@ -958,6 +1108,7 @@
 	applySeen(seen);
 	paintPlan(settings.plan || {});
 	paintWeek(weekEvents);
+	applyCheers(cheers);
 	setInterval(function () {
 		applyTimes(times);
 	}, 30000);

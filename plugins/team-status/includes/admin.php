@@ -220,8 +220,56 @@ function render_person_card( array $person ): void {
 			}
 			?>
 			<span class="ts-countdown" data-ts-countdown data-ts-expires="<?php echo esc_attr( (string) $expires ); ?>" hidden></span>
+			<?php render_cheer_controls( $person, $is_you ); ?>
 		</span>
 	</div>
+	<?php
+}
+
+/**
+ * Incoming reactions and a picker. Keys stay off team() / get_status().
+ *
+ * @param array{id: int, name: string, online: bool, emoji: string, label: string, note: string} $person Team row.
+ * @param bool                                                                                  $is_you Viewer.
+ */
+function render_cheer_controls( array $person, bool $is_you ): void {
+	$tid      = (string) $person['id'];
+	$cheers   = team_cheers();
+	$incoming = isset( $cheers[ $tid ] ) ? $cheers[ $tid ] : array();
+	$mine     = '';
+	$me       = get_current_user_id();
+	foreach ( $incoming as $row ) {
+		if ( $me === (int) $row['id'] ) {
+			$mine = $row['key'];
+			break;
+		}
+	}
+	?>
+	<span class="ts-cheers"<?php echo $incoming ? '' : ' hidden'; ?>>
+		<?php foreach ( $incoming as $row ) : ?>
+			<span
+				class="ts-cheer<?php echo $me === (int) $row['id'] ? ' is-mine' : ''; ?>"
+				title="<?php echo esc_attr( $row['name'] ); ?>"
+			><?php echo esc_html( $row['emoji'] ); ?></span>
+		<?php endforeach; ?>
+	</span>
+	<?php if ( ! $is_you ) : ?>
+		<span class="ts-cheer-bar">
+			<button type="button" class="ts-cheer-toggle" aria-expanded="false" aria-label="<?php esc_attr_e( 'React', 'team-status' ); ?>">
+				<?php esc_html_e( 'React', 'team-status' ); ?>
+			</button>
+			<span class="ts-cheer-picks" hidden>
+				<?php foreach ( cheer_catalogue() as $key => $emoji ) : ?>
+					<button
+						type="button"
+						data-ts-cheer="<?php echo esc_attr( $key ); ?>"
+						aria-pressed="<?php echo $mine === $key ? 'true' : 'false'; ?>"
+						aria-label="<?php echo esc_attr( $emoji ); ?>"
+					><?php echo esc_html( $emoji ); ?></button>
+				<?php endforeach; ?>
+			</span>
+		</span>
+	<?php endif; ?>
 	<?php
 }
 
@@ -693,7 +741,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.33.0';
+	$version = '1.34.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -770,6 +818,10 @@ function enqueue_assets( $hook = '' ): void {
 			'editorHere'      => __( 'On this post', 'team-status' ),
 			'editorAround'    => __( 'The team', 'team-status' ),
 			'editorOnline'    => __( 'online', 'team-status' ),
+			'cheerUrl'        => rest_url( 'team-status/v1/cheer' ),
+			'cheerEmojis'     => cheer_catalogue(),
+			'cheers'          => team_cheers(),
+			'cheerLabel'      => __( 'React', 'team-status' ),
 		)
 	);
 }

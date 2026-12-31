@@ -142,6 +142,34 @@ function team_week(): array {
 }
 
 /**
+ * Reactions received in the last four hours, keyed by target user id. Sibling of team().
+ *
+ * @return array<string, array<int, array{id: int, name: string, emoji: string, key: string}>>
+ */
+function team_cheers(): array {
+	$catalogue = cheer_catalogue();
+	$out       = array();
+	foreach ( team() as $person ) {
+		$id   = (int) $person['id'];
+		$name = (string) $person['name'];
+		foreach ( outgoing_cheers( $id ) as $target => $row ) {
+			$tid = (string) $target;
+			if ( ! isset( $out[ $tid ] ) ) {
+				$out[ $tid ] = array();
+			}
+			$out[ $tid ][] = array(
+				'id'    => $id,
+				'name'  => $name,
+				'emoji' => $catalogue[ $row['key'] ],
+				'key'   => $row['key'],
+			);
+		}
+	}
+
+	return $out;
+}
+
+/**
  * Expiry timestamps for online teammates. Kept off team() so locked row shapes stay exact.
  *
  * @return array<string, int>
@@ -356,6 +384,7 @@ function heartbeat_received( $response, $data ) {
 		'seen'    => team_seen(),
 		'plan'    => current_plan( get_current_user_id() ),
 		'week'    => team_week(),
+		'cheers'  => team_cheers(),
 	);
 	return $response;
 }
