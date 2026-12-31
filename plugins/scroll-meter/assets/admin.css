@@ -256,6 +256,10 @@
 	counter-increment: sm-rank;
 }
 
+.sm-row[hidden] {
+	display: none !important;
+}
+
 .sm-row a {
 	color: #fff;
 	text-decoration: none;

@@ -22,6 +22,8 @@ function default_phrases(): array {
 		'stay tuned',
 		'to be continued',
 		'coming shortly',
+		'watch this space',
+		'in a follow-up',
 		'به‌زودی',
 		'به زودی',
 		'هفته‌ی بعد',

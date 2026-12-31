@@ -12,6 +12,11 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('[data-pt-tool="qr"]')).toBeVisible();
   await expect(page.locator('[data-pt-tool="chart"]')).toBeVisible();
   await expect(page.locator('#pt-cron')).toBeVisible();
+  await page.fill('#pt-qr-text', 'https://one-night.example/pocket');
+  await page.click('#pt-qr-go');
+  await expect(page.locator('#pt-qr-out svg')).toBeVisible();
+  await page.click('#pt-chart-go');
+  await expect(page.locator('#pt-chart-svg-el')).toBeVisible();
   await page.locator('#pocket-tools-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
   });
