@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, plan, cheer, theme and POST /status under team-status/v1.
+ * Register GET /team, GET /history, plan, cheer, theme, ooo and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -141,6 +141,40 @@ function register_routes(): void {
 
 	register_rest_route(
 		'team-status/v1',
+		'/ooo',
+		array(
+			array(
+				'methods'             => 'POST',
+				'callback'            => __NAMESPACE__ . '\\rest_post_ooo',
+				'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+				'args'                => array(
+					'from' => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'to'   => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'note' => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+				),
+			),
+			array(
+				'methods'             => 'DELETE',
+				'callback'            => __NAMESPACE__ . '\\rest_delete_ooo',
+				'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
 		'/status',
 		array(
 			'methods'             => 'POST',
@@ -206,6 +240,7 @@ function register_routes(): void {
  */
 function rest_get_team() {
 	apply_due_plans();
+	apply_due_ooos();
 	return team();
 }
 
@@ -289,6 +324,37 @@ function rest_post_plan( \WP_REST_Request $request ) {
  */
 function rest_delete_plan() {
 	clear_plan( get_current_user_id() );
+	return array();
+}
+
+/**
+ * Save an out-of-office range. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_ooo( \WP_REST_Request $request ) {
+	$user_id = get_current_user_id();
+	$saved   = set_ooo(
+		$user_id,
+		(string) $request->get_param( 'from' ),
+		(string) $request->get_param( 'to' ),
+		(string) $request->get_param( 'note' )
+	);
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return current_ooo( $user_id );
+}
+
+/**
+ * Drop the out-of-office range without touching the live status.
+ *
+ * @return array
+ */
+function rest_delete_ooo() {
+	clear_ooo( get_current_user_id() );
 	return array();
 }
 

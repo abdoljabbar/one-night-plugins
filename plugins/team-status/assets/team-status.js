@@ -48,6 +48,21 @@
 	var lastEditorTeam = Array.isArray(settings.roster) ? settings.roster.slice() : [];
 	var cheers = settings.cheers || {};
 	var cheersHoldUntil = 0;
+	function asOooMap(map) {
+		var next = {};
+		if (!map || typeof map !== 'object') {
+			return next;
+		}
+		Object.keys(map).forEach(function (key) {
+			if (map[key] && map[key].from) {
+				next[key] = map[key];
+			}
+		});
+		return next;
+	}
+
+	var ooo = asOooMap(settings.ooo);
+	var oooHoldUntil = 0;
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -304,6 +319,11 @@
 		if (flag.dnd) {
 			row.classList.add('ts-dnd');
 		}
+		var away = ooo[String(person.id)];
+		row.setAttribute('data-ts-ooo', away ? '1' : '0');
+		if (away) {
+			row.classList.add('ts-ooo');
+		}
 		if (settings.currentId && Number(person.id) === Number(settings.currentId)) {
 			row.classList.add('ts-you');
 		}
@@ -344,6 +364,8 @@
 		appendText(meta, 'team-status-label', person.label);
 		var badge = appendText(meta, 'ts-dnd-badge', settings.dndLabel || 'DND');
 		badge.hidden = !flag.dnd;
+		var oooBadge = appendText(meta, 'ts-ooo-badge', settings.oooLabel || 'OOO');
+		oooBadge.hidden = !away;
 		body.appendChild(meta);
 
 		var note = appendText(body, 'team-status-note ts-card-note', person.note || '');
@@ -636,6 +658,12 @@
 			if (badge) {
 				badge.hidden = !dnd;
 			}
+			var away = Boolean(ooo[id]);
+			pill.setAttribute('data-ts-ooo', away ? '1' : '0');
+			var oooBadge = pill.querySelector('.ts-ooo-badge');
+			if (oooBadge) {
+				oooBadge.hidden = !away;
+			}
 			fillUserSeen(pill);
 		});
 	}
@@ -669,6 +697,7 @@
 		wp.hooks.addAction('heartbeat.tick', 'team-status/tick', function (response) {
 			if (response && response.team_status && response.team_status.team) {
 				flags = response.team_status.flags || {};
+				applyOoo(response.team_status.ooo || {}, true);
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
 				applyScreens(response.team_status.screens || {});
@@ -959,6 +988,66 @@
 			node.classList.toggle('ts-dnd', on);
 			node.setAttribute('data-ts-dnd', on ? '1' : '0');
 			var badge = node.querySelector('.ts-dnd-badge');
+			if (badge) {
+				badge.hidden = !on;
+			}
+		});
+	}
+
+	function formatOooDay(ymd) {
+		var parts = String(ymd || '').split('-');
+		if (parts.length !== 3) {
+			return String(ymd || '');
+		}
+		try {
+			return new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]))).toLocaleDateString(undefined, {
+				day: 'numeric',
+				month: 'short',
+				timeZone: 'UTC'
+			});
+		} catch (err) {
+			return String(ymd);
+		}
+	}
+
+	function paintOooForm(row) {
+		var summary = document.getElementById('team-status-ooo-summary');
+		var clearBtn = document.getElementById('team-status-ooo-clear');
+		var wrap = panel ? panel.querySelector('details.ts-ooo') : null;
+		if (!summary) {
+			return;
+		}
+		if (!row || !row.from || !row.to) {
+			summary.textContent = '';
+			summary.hidden = true;
+			if (clearBtn) {
+				clearBtn.hidden = true;
+			}
+			return;
+		}
+		var tpl = settings.oooSummary || 'Out %1$s – %2$s';
+		summary.textContent = tpl.replace('%1$s', formatOooDay(row.from)).replace('%2$s', formatOooDay(row.to));
+		summary.hidden = false;
+		if (clearBtn) {
+			clearBtn.hidden = false;
+		}
+		if (wrap) {
+			wrap.open = true;
+		}
+	}
+
+	function applyOoo(map, fromHeartbeat) {
+		// An in-flight Heartbeat left before this range was saved and would hide the badge.
+		if (fromHeartbeat && Date.now() < oooHoldUntil) {
+			return;
+		}
+		ooo = asOooMap(map);
+		document.querySelectorAll('.ts-card[data-team-user], .ts-user-pill[data-team-user]').forEach(function (node) {
+			var id = node.getAttribute('data-team-user');
+			var on = Boolean(ooo[id]);
+			node.classList.toggle('ts-ooo', on);
+			node.setAttribute('data-ts-ooo', on ? '1' : '0');
+			var badge = node.querySelector('.ts-ooo-badge');
 			if (badge) {
 				badge.hidden = !on;
 			}
@@ -1389,6 +1478,94 @@
 				});
 		});
 	}
+
+	function postOoo(method, body) {
+		var opts = {
+			method: method,
+			credentials: 'same-origin',
+			headers: {
+				'X-WP-Nonce': settings.nonce
+			}
+		};
+		if (body) {
+			opts.headers['Content-Type'] = 'application/json';
+			opts.body = JSON.stringify(body);
+		}
+		return fetch(settings.oooUrl, opts).then(function (response) {
+			return response.json().then(function (data) {
+				return { ok: response.ok, data: data };
+			});
+		});
+	}
+
+	var oooSave = document.getElementById('team-status-ooo-save');
+	var oooClear = document.getElementById('team-status-ooo-clear');
+	var oooFromInput = document.getElementById('team-status-ooo-from');
+	var oooToInput = document.getElementById('team-status-ooo-to');
+	var oooNoteInput = document.getElementById('team-status-ooo-note');
+	if (oooSave && settings.oooUrl) {
+		oooSave.addEventListener('click', function () {
+			if (!oooFromInput || !oooFromInput.value || !oooToInput || !oooToInput.value) {
+				message.textContent = settings.failed;
+				return;
+			}
+			oooSave.disabled = true;
+			postOoo('POST', {
+				from: oooFromInput.value,
+				to: oooToInput.value,
+				note: oooNoteInput ? oooNoteInput.value : ''
+			})
+				.then(function (result) {
+					if (!result.ok) {
+						message.textContent = settings.failed;
+						return;
+					}
+					message.textContent = settings.oooSaved || '';
+					paintOooForm(result.data || {});
+					var mine = String(settings.currentId || '');
+					if (mine && result.data && result.data.from) {
+						ooo[mine] = result.data;
+					} else if (mine) {
+						delete ooo[mine];
+					}
+					oooHoldUntil = Date.now() + 8000;
+					applyOoo(ooo);
+				})
+				.catch(function () {
+					message.textContent = settings.failed;
+				})
+				.then(function () {
+					oooSave.disabled = false;
+				});
+		});
+	}
+	if (oooClear && settings.oooUrl) {
+		oooClear.addEventListener('click', function () {
+			oooClear.disabled = true;
+			postOoo('DELETE')
+				.then(function (result) {
+					if (!result.ok) {
+						message.textContent = settings.failed;
+						return;
+					}
+					message.textContent = settings.oooCleared || '';
+					paintOooForm({});
+					var mine = String(settings.currentId || '');
+					if (mine) {
+						delete ooo[mine];
+					}
+					oooHoldUntil = Date.now() + 8000;
+					applyOoo(ooo);
+				})
+				.catch(function () {
+					message.textContent = settings.failed;
+				})
+				.then(function () {
+					oooClear.disabled = false;
+				});
+		});
+	}
+
 	if (planClear && settings.planUrl) {
 		planClear.addEventListener('click', function () {
 			planClear.disabled = true;
@@ -1610,6 +1787,10 @@
 			];
 			if (flag.dnd && person.online) {
 				metaKids.push(el('span', { key: 'dnd', className: 'ts-dnd-badge' }, settings.dndLabel || 'DND'));
+			}
+			if (ooo[String(person.id)]) {
+				className += ' ts-ooo';
+				metaKids.push(el('span', { key: 'ooo', className: 'ts-ooo-badge' }, settings.oooLabel || 'OOO'));
 			}
 
 			var bodyKids = [

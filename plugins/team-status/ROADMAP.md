@@ -43,6 +43,7 @@ Shipped on `team-status-pro`:
 - Block editor sidebar with live team presence and who is on the same post
 - Emoji reactions on teammate cards, inside the existing choice meta
 - Light and dark hub appearance toggle, inside the existing choice meta
+- Out of office date range, inside the existing choice meta
 
 Next, if they stay substantial and keep `./check 6` green:
 

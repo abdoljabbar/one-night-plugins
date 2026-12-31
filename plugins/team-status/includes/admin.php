@@ -139,10 +139,14 @@ function add_admin_bar( $wp_admin_bar ): void {
 function render_person_card( array $person ): void {
 	$online = $person['online'] ? '1' : '0';
 	$dnd    = $person['online'] && is_dnd( (int) $person['id'] );
+	$ooo    = is_ooo( (int) $person['id'] );
 	$is_you = get_current_user_id() === (int) $person['id'];
 	$extra  = '';
 	if ( $dnd ) {
 		$extra .= ' ts-dnd';
+	}
+	if ( $ooo ) {
+		$extra .= ' ts-ooo';
 	}
 	if ( $is_you ) {
 		$extra .= ' ts-you';
@@ -155,6 +159,7 @@ function render_person_card( array $person ): void {
 		data-ts-name="<?php echo esc_attr( $person['name'] ); ?>"
 		data-ts-role="<?php echo esc_attr( person_role( (int) $person['id'] ) ); ?>"
 		data-ts-dnd="<?php echo $dnd ? '1' : '0'; ?>"
+		data-ts-ooo="<?php echo $ooo ? '1' : '0'; ?>"
 	>
 		<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $person['id'] ) ); ?>" aria-hidden="true">
 			<?php echo esc_html( initials( $person['name'] ) ); ?>
@@ -182,6 +187,7 @@ function render_person_card( array $person ): void {
 				<span class="team-status-emoji"><?php echo esc_html( $person['emoji'] ); ?></span>
 				<span class="team-status-label"><?php echo esc_html( $person['label'] ); ?></span>
 				<span class="ts-dnd-badge" <?php echo $dnd ? '' : 'hidden'; ?>><?php esc_html_e( 'DND', 'team-status' ); ?></span>
+				<span class="ts-ooo-badge" <?php echo $ooo ? '' : 'hidden'; ?>><?php esc_html_e( 'OOO', 'team-status' ); ?></span>
 			</span>
 			<?php
 			$expires = 0;
@@ -572,6 +578,60 @@ function render_panel(): void {
 					</button>
 				</p>
 			</details>
+			<?php
+			$away         = current_ooo( get_current_user_id() );
+			$ooo_timezone = wp_timezone();
+			if ( $away ) {
+				$ooo_from_value = $away['from'];
+				$ooo_to_value   = $away['to'];
+			} else {
+				$ooo_from_value = ( new \DateTimeImmutable( 'today', $ooo_timezone ) )->format( 'Y-m-d' );
+				$ooo_to_value   = ( new \DateTimeImmutable( 'tomorrow', $ooo_timezone ) )->format( 'Y-m-d' );
+			}
+			?>
+			<details class="ts-ooo"<?php echo $away ? ' open' : ''; ?>>
+				<summary><?php esc_html_e( 'Out of office', 'team-status' ); ?></summary>
+				<p class="ts-field ts-ooo-row">
+					<label for="team-status-ooo-from"><?php esc_html_e( 'From', 'team-status' ); ?></label>
+					<span class="ts-ooo-inputs">
+						<input type="date" id="team-status-ooo-from" value="<?php echo esc_attr( $ooo_from_value ); ?>" />
+						<span aria-hidden="true">–</span>
+						<input type="date" id="team-status-ooo-to" value="<?php echo esc_attr( $ooo_to_value ); ?>" aria-label="<?php esc_attr_e( 'Until', 'team-status' ); ?>" />
+					</span>
+				</p>
+				<p class="ts-field">
+					<label for="team-status-ooo-note"><?php esc_html_e( 'Note', 'team-status' ); ?></label>
+					<input
+						type="text"
+						id="team-status-ooo-note"
+						maxlength="60"
+						value="<?php echo $away ? esc_attr( $away['note'] ) : ''; ?>"
+						placeholder="<?php esc_attr_e( 'Back after the long weekend', 'team-status' ); ?>"
+					/>
+				</p>
+				<p id="team-status-ooo-summary" class="ts-ooo-summary"<?php echo $away ? '' : ' hidden'; ?>>
+					<?php
+					if ( $away ) {
+						$from_stamp = parse_day( $away['from'] );
+						$to_stamp   = parse_day( $away['to'] );
+						echo esc_html(
+							sprintf(
+								/* translators: 1: first day, 2: last day */
+								__( 'Out %1$s – %2$s', 'team-status' ),
+								$from_stamp ? wp_date( 'j M', $from_stamp->getTimestamp() ) : $away['from'],
+								$to_stamp ? wp_date( 'j M', $to_stamp->getTimestamp() ) : $away['to']
+							)
+						);
+					}
+					?>
+				</p>
+				<p class="ts-actions ts-ooo-actions">
+					<button type="button" id="team-status-ooo-save"><?php esc_html_e( 'Save dates', 'team-status' ); ?></button>
+					<button type="button" id="team-status-ooo-clear"<?php echo $away ? '' : ' hidden'; ?>>
+						<?php esc_html_e( 'Clear dates', 'team-status' ); ?>
+					</button>
+				</p>
+			</details>
 			<p class="ts-field ts-dnd-field">
 				<label for="team-status-dnd">
 					<input type="checkbox" id="team-status-dnd" value="1" <?php checked( is_dnd( get_current_user_id() ) ); ?> />
@@ -734,10 +794,11 @@ function users_column_content( $output, $column_name, $user_id ) {
 	$status    = get_status( $user_id );
 	$online    = is_online( $user_id );
 	$dnd       = $online && is_dnd( $user_id );
+	$ooo       = is_ooo( $user_id );
 	$seen_text = $online ? '' : seen_label( last_seen_stamp( $user_id ) );
 
 	return sprintf(
-		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span></span><span class="ts-user-seen"%8$s>%9$s</span></span>',
+		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-ooo-badge"%11$s>%12$s</span></span><span class="ts-user-seen"%8$s>%9$s</span></span>',
 		esc_attr( (string) $user_id ),
 		$online ? '1' : '0',
 		$dnd ? '1' : '0',
@@ -746,7 +807,10 @@ function users_column_content( $output, $column_name, $user_id ) {
 		$dnd ? '' : ' hidden',
 		esc_html__( 'DND', 'team-status' ),
 		'' !== $seen_text ? '' : ' hidden',
-		esc_html( $seen_text )
+		esc_html( $seen_text ),
+		$ooo ? '1' : '0',
+		$ooo ? '' : ' hidden',
+		esc_html__( 'OOO', 'team-status' )
 	);
 }
 
@@ -758,7 +822,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.35.0';
+	$version = '1.36.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -843,6 +907,13 @@ function enqueue_assets( $hook = '' ): void {
 			'theme'           => current_theme( get_current_user_id() ),
 			'themeLightLabel' => __( 'Switch to light appearance', 'team-status' ),
 			'themeDarkLabel'  => __( 'Switch to dark appearance', 'team-status' ),
+			'oooUrl'          => rest_url( 'team-status/v1/ooo' ),
+			'ooo'             => (object) team_ooo(),
+			'oooLabel'        => __( 'OOO', 'team-status' ),
+			/* translators: 1: first day, 2: last day */
+			'oooSummary'      => __( 'Out %1$s – %2$s', 'team-status' ),
+			'oooSaved'        => __( 'Out of office saved.', 'team-status' ),
+			'oooCleared'      => __( 'Out of office cleared.', 'team-status' ),
 		)
 	);
 }

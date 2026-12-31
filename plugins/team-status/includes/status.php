@@ -481,6 +481,9 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 			$record['theme'] = $theme;
 		}
 	}
+	if ( ! empty( $previous['ooo'] ) && is_array( $previous['ooo'] ) ) {
+		$record['ooo'] = $previous['ooo'];
+	}
 
 	if ( should_remember_choice( $previous, $record ) || empty( $previous['since'] ) ) {
 		$record['since'] = time();
@@ -1003,6 +1006,180 @@ function set_theme( int $user_id, string $key ) {
 	$stored['theme'] = $key;
 	update_user_meta( $user_id, META_CHOICE, $stored );
 	return true;
+}
+
+/**
+ * Calendar day in the site timezone, or null when the string is not Y-m-d.
+ *
+ * @param string $value Raw date.
+ * @return \DateTimeImmutable|null
+ */
+function parse_day( string $value ) {
+	$value = sanitize_text_field( $value );
+	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $value ) ) {
+		return null;
+	}
+
+	$day = \DateTimeImmutable::createFromFormat( 'Y-m-d', $value, wp_timezone() );
+	if ( ! $day instanceof \DateTimeImmutable ) {
+		return null;
+	}
+	if ( $day->format( 'Y-m-d' ) !== $value ) {
+		return null;
+	}
+
+	return $day->setTime( 0, 0, 0 );
+}
+
+/**
+ * Out-of-office range stored on the choice row. Empty when none is set.
+ *
+ * @param int $user_id User ID.
+ * @return array<string, string>
+ */
+function current_ooo( int $user_id ): array {
+	$stored = read_choice( $user_id );
+	if ( empty( $stored['ooo'] ) || ! is_array( $stored['ooo'] ) ) {
+		return array();
+	}
+
+	$from = isset( $stored['ooo']['from'] ) ? parse_day( (string) $stored['ooo']['from'] ) : null;
+	$to   = isset( $stored['ooo']['to'] ) ? parse_day( (string) $stored['ooo']['to'] ) : null;
+	if ( ! $from || ! $to ) {
+		return array();
+	}
+
+	return array(
+		'from' => $from->format( 'Y-m-d' ),
+		'to'   => $to->format( 'Y-m-d' ),
+		'note' => isset( $stored['ooo']['note'] ) ? clip_text( (string) $stored['ooo']['note'], 60 ) : '',
+	);
+}
+
+/**
+ * Today falls inside the stored out-of-office range.
+ *
+ * @param int $user_id User ID.
+ */
+function is_ooo( int $user_id ): bool {
+	$ooo = current_ooo( $user_id );
+	if ( array() === $ooo ) {
+		return false;
+	}
+
+	$today = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->format( 'Y-m-d' );
+	return $ooo['from'] <= $today && $today <= $ooo['to'];
+}
+
+/**
+ * Persist an inclusive date range inside META_CHOICE.
+ *
+ * @param int    $user_id User ID.
+ * @param string $from    Y-m-d start.
+ * @param string $to      Y-m-d end.
+ * @param string $note    Optional note.
+ * @return true|\WP_Error
+ */
+function set_ooo( int $user_id, string $from, string $to, string $note = '' ) {
+	$start = parse_day( $from );
+	$end   = parse_day( $to );
+	if ( ! $start || ! $end ) {
+		return new \WP_Error(
+			'team_status_bad_ooo',
+			__( 'Choose a valid date range.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+	if ( $end->getTimestamp() < $start->getTimestamp() ) {
+		return new \WP_Error(
+			'team_status_bad_ooo',
+			__( 'The last day cannot be before the first day.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+	if ( $start->diff( $end )->days > 366 ) {
+		return new \WP_Error(
+			'team_status_bad_ooo',
+			__( 'Out of office cannot span more than a year.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	$stored['ooo'] = array(
+		'from' => $start->format( 'Y-m-d' ),
+		'to'   => $end->format( 'Y-m-d' ),
+		'note' => clip_text( $note, 60 ),
+	);
+	update_user_meta( $user_id, META_CHOICE, $stored );
+	return true;
+}
+
+/**
+ * @param int $user_id User ID.
+ */
+function clear_ooo( int $user_id ): void {
+	$stored = read_choice( $user_id );
+	if ( empty( $stored['ooo'] ) ) {
+		return;
+	}
+	unset( $stored['ooo'] );
+	update_user_meta( $user_id, META_CHOICE, $stored );
+}
+
+/**
+ * Drop ranges whose last day has already passed.
+ *
+ * @param int $user_id User ID.
+ */
+function apply_due_ooo( int $user_id ): bool {
+	$ooo = current_ooo( $user_id );
+	if ( array() === $ooo ) {
+		return false;
+	}
+
+	$today = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->format( 'Y-m-d' );
+	if ( $ooo['to'] >= $today ) {
+		return false;
+	}
+
+	clear_ooo( $user_id );
+	return true;
+}
+
+/**
+ * Clear expired out-of-office rows for everyone the viewer can see.
+ */
+function apply_due_ooos(): void {
+	foreach ( team() as $person ) {
+		apply_due_ooo( (int) $person['id'] );
+	}
+}
+
+/**
+ * Active out-of-office rows. Sibling of team() so locked shapes stay exact.
+ *
+ * @return array<string, array<string, string>>
+ */
+function team_ooo(): array {
+	$rows = array();
+	foreach ( team() as $person ) {
+		$id = (int) $person['id'];
+		if ( ! is_ooo( $id ) ) {
+			continue;
+		}
+		$ooo                  = current_ooo( $id );
+		$rows[ (string) $id ] = $ooo;
+	}
+	return $rows;
 }
 
 /**

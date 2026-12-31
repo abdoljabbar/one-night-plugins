@@ -369,6 +369,7 @@ function heartbeat_received( $response, $data ) {
 
 	mark_seen( get_current_user_id() );
 	apply_due_plans();
+	apply_due_ooos();
 	$payload = $data['team_status'];
 	if ( is_array( $payload ) && array_key_exists( 'post', $payload ) ) {
 		set_screen( get_current_user_id(), absint( $payload['post'] ) );
@@ -385,6 +386,7 @@ function heartbeat_received( $response, $data ) {
 		'plan'    => current_plan( get_current_user_id() ),
 		'week'    => team_week(),
 		'cheers'  => team_cheers(),
+		'ooo'     => (object) team_ooo(),
 	);
 	return $response;
 }
