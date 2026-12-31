@@ -1,10 +1,10 @@
 === Team Status ===
 Contributors: abdoljabbar
-Tags: admin, status, team, presence
+Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
-Tested up to: 6.4
+Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,9 +14,9 @@ See who is online in wp-admin and what they are up to. Pick an emoji status; onl
 
 People who work in the same WordPress admin can see who is online and pick a short status. Online and offline are detected from last seen, not from a manual toggle.
 
-Only users with the `edit_posts` capability take part. Everyone else sees nothing and gets no access. The plugin appears in wp-admin only: an admin bar control, a dashboard widget, and a column on the Users screen.
+Only users with the `edit_posts` capability take part. Everyone else sees nothing and gets no access. The plugin appears in wp-admin only: a glass admin-bar hub, a dashboard widget, a Users → Team page, and a column on the Users screen.
 
-Statuses, in this order:
+The six core statuses stay in this order:
 
 * Around
 * Back soon
@@ -25,17 +25,21 @@ Statuses, in this order:
 * Shipping
 * Lunch
 
-A person can add a one-line note (up to 60 characters) and an optional expiry of 30 minutes, 1 hour, or 4 hours. Offline people are shown as Offline; their chosen status and note stay hidden until they return.
+More presets (deep work, writing, on call, meeting, commuting, vacation, out sick, away) live under “More statuses”, and anyone can set a custom emoji plus a short label.
+
+A person can add a one-line note (up to 60 characters) and an optional duration: 15 minutes, 30 minutes, 1 hour, 2 hours, 4 hours, until the end of today, or until the end of this week. A countdown shows on the hub chip and on each card. Checking Do not disturb puts a DND badge on that person without changing their status. After five minutes idle the status becomes Away and restores on the next mouse move.
+
+Offline people are shown as Offline; their chosen status and note stay hidden until they return.
 
 Someone is online when they were last seen at most 180 seconds ago. Heartbeat in a background tab slows down, so a shorter window would flicker. Logging out makes the person offline immediately.
 
-This version does not include a front-end display, chat, notifications, history, custom emoji, a settings page, or a network-wide multisite view.
+This version does not include a front-end display, chat, notifications, a network-wide multisite view, or status history.
 
 == Installation ==
 
 1. Copy the `team-status` folder into `wp-content/plugins`.
 2. Activate Team Status from the Plugins screen.
-3. Open the dashboard as a user who can edit posts. The team widget and the admin bar control should appear.
+3. Open the dashboard as a user who can edit posts. The team widget and the admin bar hub should appear.
 
 == Frequently Asked Questions ==
 
@@ -45,13 +49,38 @@ Users with `edit_posts`. Subscribers and anyone else without that capability see
 
 = Where is the data stored? =
 
-Two user meta keys: `_team_status_choice` (status, note, expiry) and `_team_status_seen` (last seen time). Deleting the plugin removes both.
+Two user meta keys: `_team_status_choice` (status, note, expiry, and flags such as DND) and `_team_status_seen` (last seen time). Deleting the plugin removes both.
 
 = How many people can be listed? =
 
 At most 50 users with `edit_posts`.
 
+= Is there a keyboard shortcut? =
+
+Alt+Shift+S opens and closes the hub.
+
+== Screenshots ==
+
+1. The glass hub in the admin bar — pick a status, add a note, set a duration, and see who is around.
+2. Users → Team: a card grid with search and sort.
+3. Status pills on the Users screen.
+
 == Changelog ==
+
+= 1.5.0 =
+* Do not disturb toggle and idle Away after five minutes.
+
+= 1.4.0 =
+* Users → Team page with search and sort. Alt+Shift+S opens the hub.
+
+= 1.3.0 =
+* Duration presets including today and this week, with a live countdown.
+
+= 1.2.0 =
+* Extra grouped presets and a custom emoji + label.
+
+= 1.1.0 =
+* Glass admin-bar hub, presence rings, and restyled widget and Users column.
 
 = 1.0.0 =
 * First release.

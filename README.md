@@ -1,10 +1,54 @@
-# One Night Plugins
+# Team Status
 
-This collection was vibe-coded in one night to burn leftover AI tokens. It is a sandbox and a handful of small WordPress plugins, not a product.
+<p align="center">
+  <img src="plugins/team-status/docs/banner.png" alt="Team Status — see who is around in wp-admin" width="100%">
+</p>
+
+<p align="center">
+  <a href="https://github.com/abdoljabbar/one-night-plugins/actions/workflows/check.yml"><img src="https://github.com/abdoljabbar/one-night-plugins/actions/workflows/check.yml/badge.svg?branch=team-status-pro" alt="Check"></a>
+  <img src="https://img.shields.io/badge/WordPress-6.4%2B-21759b" alt="WordPress 6.4+">
+  <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4" alt="PHP 7.4+">
+  <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
+</p>
+
+This collection was vibe-coded in one night to burn leftover AI tokens. It is a sandbox and a handful of small WordPress plugins, not a product. **Team Status** is the one that grew a real UI.
+
+See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a team page — without a settings screen or a new database table.
+
+<p align="center">
+  <a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/team-status-pro/plugins/team-status/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try it live in your browser"></a>
+</p>
+
+<p align="center">
+  <img src="plugins/team-status/docs/demo.gif" alt="Team Status hub, team page, and Users column" width="720">
+</p>
 
 ## Plugins
 
 - **Team Status** (`plugins/team-status`): people with `edit_posts` can see who is online in wp-admin and pick an emoji status.
+
+## Features
+
+| Hub | Team page |
+| --- | --- |
+| <img src="plugins/team-status/docs/hub-panel.png" alt="Glass hub with statuses, note, DND, and the team list" width="360"> | <img src="plugins/team-status/docs/team-page.png" alt="Users → Team grid with search and sort" width="360"> |
+
+- **Admin-bar hub** with a live presence dot, online count, and a glass panel
+- **More presets** (deep work, meeting, vacation, …) plus a custom emoji + label
+- **Durations** — 15 minutes, 1 hour, today, this week — with a live countdown
+- **Do not disturb** on any status; **Away** after five minutes idle
+- **Users → Team** grid with search and sort; **Alt+Shift+S** opens the hub
+- Dashboard widget and a Status column on the Users screen
+
+Offline people show as Offline. Their chosen status stays hidden until they come back. Only `edit_posts` takes part; subscribers see nothing.
+
+## Installation
+
+1. Copy `plugins/team-status` into `wp-content/plugins`.
+2. Activate **Team Status**.
+3. Open wp-admin as anyone who can edit posts.
+
+Or skip the zip and [try it in WordPress Playground](https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/team-status-pro/plugins/team-status/blueprint.json).
 
 ## Sandbox
 
@@ -16,12 +60,12 @@ A disposable local WordPress lives outside the repo and binds to localhost only.
 
 Ready at `http://127.0.0.1:8947/wp-admin/`
 
-| User     | Role         | Password |
-| -------- | ------------ | -------- |
-| `jabbar` | administrator | `vibe`  |
-| `maya`   | editor        | `vibe`  |
-| `leo`    | author        | `vibe`  |
-| `sam`    | subscriber    | `vibe`  |
+| User     | Role          | Password |
+| -------- | ------------- | -------- |
+| `jabbar` | administrator | `vibe`   |
+| `maya`   | editor        | `vibe`   |
+| `leo`    | author        | `vibe`   |
+| `sam`    | subscriber    | `vibe`   |
 
 ```
 ./sandbox wp plugin activate team-status
@@ -41,4 +85,22 @@ Ready at `http://127.0.0.1:8947/wp-admin/`
 ./check 6
 ```
 
+Plugin extras: `plugins/team-status/tests/run`
+
 Phases 4 and 5 also run the Playwright tests in `acceptance/browser.spec.js`. Phase 6 checks that this README, the GitHub workflow, and the plugin readme exist.
+
+## FAQ
+
+**Who can see the team?** Anyone with `edit_posts`. Sam (subscriber) cannot.
+
+**Where is the data stored?** Two user meta keys: `_team_status_choice` and `_team_status_seen`. Extra flags (DND, idle) live inside the choice array. Uninstall deletes both keys.
+
+**Does it call home?** No. No telemetry, no Gravatar, no front end.
+
+## Roadmap
+
+See [`plugins/team-status/ROADMAP.md`](plugins/team-status/ROADMAP.md).
+
+## License
+
+GPLv2 or later.

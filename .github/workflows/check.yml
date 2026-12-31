@@ -36,3 +36,22 @@ jobs:
         run: composer install --no-interaction --no-progress
       - name: Coding standard
         run: php tools/vendor/bin/phpcs --standard=tools/phpcs.xml plugins/team-status
+
+  zip:
+    name: Team Status zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build plugin zip
+        run: |
+          mkdir -p dist
+          cd plugins/team-status
+          zip -r ../../dist/team-status.zip . \
+            -x 'tests/*' \
+            -x 'docs/*' \
+            -x '.wordpress-org/*' \
+            -x 'PROGRESS.md'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: team-status
+          path: dist/team-status.zip

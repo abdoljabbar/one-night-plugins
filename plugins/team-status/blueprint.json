@@ -1,0 +1,47 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "meta": {
+    "title": "Team Status",
+    "description": "See who is around in wp-admin. Live presence, emoji statuses, and a hub that actually looks like a product.",
+    "author": "abdoljabbar",
+    "categories": [
+      "admin",
+      "productivity"
+    ]
+  },
+  "landingPage": "/wp-admin/",
+  "preferredVersions": {
+    "php": "8.2",
+    "wp": "latest"
+  },
+  "features": {
+    "networking": true
+  },
+  "login": true,
+  "steps": [
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "git:directory",
+        "url": "https://github.com/abdoljabbar/one-night-plugins",
+        "ref": "team-status-pro",
+        "refType": "branch",
+        "path": "plugins/team-status"
+      },
+      "options": {
+        "activate": true,
+        "targetFolderName": "team-status"
+      }
+    },
+    {
+      "step": "setSiteOptions",
+      "options": {
+        "blogname": "Team Status"
+      }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php require '/wordpress/wp-load.php'; if ( ! function_exists( 'OneNight\\\\TeamStatus\\\\set_status' ) ) { return; } $admins = get_users( array( 'role' => 'administrator', 'number' => 1 ) ); $admin  = $admins ? (int) $admins[0]->ID : 1; OneNight\\TeamStatus\\set_status( $admin, 'shipping', 'v1 tonight', 60 ); OneNight\\TeamStatus\\mark_seen( $admin ); $maya = wp_insert_user( array( 'user_login'    => 'maya', 'user_pass'     => 'password', 'user_email'    => 'maya@example.test', 'display_name'  => 'Maya', 'role'          => 'editor', ) ); $leo = wp_insert_user( array( 'user_login'    => 'leo', 'user_pass'     => 'password', 'user_email'    => 'leo@example.test', 'display_name'  => 'Leo', 'role'          => 'author', ) ); if ( ! is_wp_error( $maya ) ) { OneNight\\TeamStatus\\set_status( (int) $maya, 'focus', 'Deep work on the editor', 0 ); OneNight\\TeamStatus\\set_dnd( (int) $maya, true ); OneNight\\TeamStatus\\mark_seen( (int) $maya ); } if ( ! is_wp_error( $leo ) ) { OneNight\\TeamStatus\\set_status( (int) $leo, 'lunch', 'Back at 2', 30 ); OneNight\\TeamStatus\\mark_seen( (int) $leo ); }"
+    }
+  ]
+}

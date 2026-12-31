@@ -1,0 +1,54 @@
+<?php
+/**
+ * Presentation files the GitHub page and Playground button rely on.
+ *
+ * @package OneNight\TeamStatus
+ */
+
+namespace OneNight\TeamStatus;
+
+defined( 'ABSPATH' ) || exit;
+
+$GLOBALS['team_status_test_failures'] = 0;
+
+/**
+ * @param bool   $ok  Condition.
+ * @param string $msg Label.
+ */
+function github_ok( bool $ok, string $msg ): void {
+	if ( $ok ) {
+		echo esc_html( 'ok    ' . $msg ) . "\n";
+		return;
+	}
+	++$GLOBALS['team_status_test_failures'];
+	echo esc_html( 'FAIL  ' . $msg ) . "\n";
+}
+
+$dir       = dirname( __DIR__ );
+$blueprint = $dir . '/blueprint.json';
+$readme    = $dir . '/readme.txt';
+$banner    = $dir . '/docs/banner.png';
+$gif       = $dir . '/docs/demo.gif';
+$decoded   = null;
+if ( is_readable( $blueprint ) ) {
+	// Local plugin file, not an HTTP URL.
+	$decoded = json_decode( (string) file_get_contents( $blueprint ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+}
+$readme_txt = '';
+if ( is_readable( $readme ) ) {
+	$readme_txt = (string) file_get_contents( $readme ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+}
+$plugin_path = '';
+if ( is_array( $decoded ) && isset( $decoded['steps'][0]['pluginData']['path'] ) && is_string( $decoded['steps'][0]['pluginData']['path'] ) ) {
+	$plugin_path = $decoded['steps'][0]['pluginData']['path'];
+}
+
+github_ok( is_array( $decoded ), 'blueprint.json parses' );
+github_ok( 'plugins/team-status' === $plugin_path, 'blueprint installs this plugin folder' );
+github_ok( false !== strpos( $readme_txt, '== Screenshots ==' ), 'readme.txt has Screenshots' );
+github_ok( is_readable( $banner ) && filesize( $banner ) > 1000, 'banner.png exists' );
+github_ok( is_readable( $gif ) && filesize( $gif ) > 1000 && filesize( $gif ) < 5 * 1024 * 1024, 'demo.gif under 5 MB' );
+
+$failed = (int) $GLOBALS['team_status_test_failures'];
+echo esc_html( $failed ? 'GITHUB PHP FAILED' : 'GITHUB PHP PASSED' ) . "\n";
+exit( $failed ? 1 : 0 );
