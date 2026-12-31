@@ -281,3 +281,9 @@
 روی کارت همکار `React` با کلیدهای `data-ts-cheer` می‌آید؛ واکنش چهار ساعت در همان `_team_status_choice` می‌ماند و `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `e2122f0`
+
+## ظاهر روشن و تیره
+
+هاب با `#team-status-theme` بین روشن و تیره عوض می‌شود؛ مقدار در همان `_team_status_choice` می‌ماند، پیش‌فرض تیره است و `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `0cdb9d0`
