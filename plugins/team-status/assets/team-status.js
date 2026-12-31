@@ -469,6 +469,20 @@
 	var statusLabel = link.querySelector('.ts-hub-status');
 	var hub = link.querySelector('.ts-hub');
 
+	var skipTeam = panel.querySelector('.ts-skip-team');
+	if (skipTeam) {
+		skipTeam.addEventListener('click', function (event) {
+			event.preventDefault();
+			var filter = document.getElementById('team-status-filter');
+			if (filter) {
+				filter.focus();
+				if (filter.scrollIntoView) {
+					filter.scrollIntoView({ block: 'nearest' });
+				}
+			}
+		});
+	}
+
 	link.setAttribute('aria-expanded', 'false');
 	link.setAttribute('aria-controls', 'team-status-panel');
 	link.setAttribute('aria-haspopup', 'dialog');

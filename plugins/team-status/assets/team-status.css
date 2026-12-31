@@ -147,6 +147,21 @@
 	display: none !important;
 }
 
+#team-status-panel .ts-skip-team {
+	display: inline-block;
+	margin-block-start: 0.4rem;
+	color: var(--ts-accent-2);
+	font-size: 0.75rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+#team-status-panel .ts-skip-team:hover,
+#team-status-panel .ts-skip-team:focus-visible {
+	color: #fff;
+	text-decoration: underline;
+}
+
 .ts-panel-glow {
 	position: absolute;
 	inset-block-start: -40%;
@@ -418,6 +433,7 @@
 }
 
 #team-status-panel button:focus-visible,
+#team-status-panel a:focus-visible,
 #team-status-panel input:focus-visible,
 #team-status-panel select:focus-visible,
 #team-status-panel summary:focus-visible,

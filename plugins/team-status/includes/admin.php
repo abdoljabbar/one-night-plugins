@@ -243,6 +243,7 @@ function render_panel(): void {
 			<div>
 				<p class="ts-kicker"><?php esc_html_e( 'Team Status', 'team-status' ); ?></p>
 				<h2 id="team-status-panel-title"><?php esc_html_e( 'Who is around', 'team-status' ); ?></h2>
+				<a class="ts-skip-team" href="#team-status-filter"><?php esc_html_e( 'Skip to the team', 'team-status' ); ?></a>
 			</div>
 			<p class="ts-online-pill">
 				<span class="ts-online-pill-dot" aria-hidden="true"></span>
@@ -531,7 +532,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.18.0';
+	$version = '1.19.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(

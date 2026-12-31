@@ -26,6 +26,7 @@ Shipped on `team-status-pro`:
 - Logical padding on the hub chip and Users pills for RTL
 - Enter in the note field saves the status
 - Live character count on the hub note field
+- Skip link from the hub to the team filter
 
 Next, if they stay light and keep `./check 6` green:
 
