@@ -173,3 +173,9 @@
 `hub-panel.png` و `screenshot-1.png` لینک `Skip to the team` و دکمهٔ بستن را نشان می‌دهند؛ `demo.gif` زیر ۵ مگ ماند.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `f0f4009`
+
+## هدر چسبان هاب
+
+`.ts-panel-head` هنگام اسکرول پنل بالا می‌ماند؛ `Close` و `Skip to the team` در دید می‌مانند و شمار `data-team-status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `34b39d7`
