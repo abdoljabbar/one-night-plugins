@@ -191,3 +191,9 @@
 `#team-status-copy` ایموجی، برچسب و یادداشت را کپی می‌کند؛ `Save` و شمار `data-team-status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `143bf31`
+
+## اسکرین‌شات با کپی
+
+`hub-panel.png` دکمهٔ `Copy` کنار `Save` را نشان می‌دهد؛ `demo.gif` زیر ۵ مگ ماند.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `c1bc127`
