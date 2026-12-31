@@ -287,3 +287,9 @@
 هاب با `#team-status-theme` بین روشن و تیره عوض می‌شود؛ مقدار در همان `_team_status_choice` می‌ماند، پیش‌فرض تیره است و `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `0cdb9d0`
+
+## مرخصی با بازهٔ تاریخ
+
+`details.ts-ooo` بازهٔ `Y-m-d` را در همان `_team_status_choice` نگه می‌دارد؛ بج `.ts-ooo-badge` روی کارت و ستون Users می‌آید حتی اگر آفلاین باشد و `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `7794493`
