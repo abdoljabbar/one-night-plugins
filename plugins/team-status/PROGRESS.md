@@ -353,3 +353,9 @@
 چیپ‌های `All` / `Online` / `OOO` و برچسب‌های دیده‌شده روی `#team-status-hub-chips` و `#team-status-page-chips` فهرست را فیلتر می‌کنند؛ آفلاین‌ها `Lunch` لو نمی‌دهند و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `1520978`
+
+## بورد روز تیم
+
+`#team-status-hub-days` و `#team-status-page-days` برای هر نفر یک خط ۲۴ساعته از ساعت کار، مرخصی و برنامهٔ امروز می‌کشند؛ از `times` / `ooo` / `planWeek` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `a1dd307`
