@@ -286,6 +286,66 @@ function render_cheer_controls( array $person, bool $is_you ): void {
 }
 
 /**
+ * Today’s briefing. Hub and Team page share the markup; JS refills with textContent.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_today_briefing( string $wrap_id ): void {
+	$today      = team_today();
+	$online     = (int) $today['online'];
+	$heading_id = $wrap_id . '-label';
+	$today_key  = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->format( 'Y-m-d' );
+	?>
+	<aside class="ts-today" id="<?php echo esc_attr( $wrap_id ); ?>" data-ts-today="<?php echo esc_attr( $today_key ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-today-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Today', 'team-status' ); ?></h3>
+		<p class="ts-today-online">
+			<?php
+			echo esc_html(
+				sprintf(
+					/* translators: %s: number of people online */
+					__( '%s online', 'team-status' ),
+					number_format_i18n( $online )
+				)
+			);
+			?>
+		</p>
+		<ul class="ts-today-ooo-list"<?php echo $today['ooo'] ? '' : ' hidden'; ?>>
+			<?php foreach ( $today['ooo'] as $row ) : ?>
+				<li class="ts-today-ooo" data-team-user="<?php echo esc_attr( (string) $row['id'] ); ?>">
+					<span class="ts-week-who"><?php echo esc_html( $row['name'] ); ?></span>
+					<span class="ts-ooo-badge"><?php esc_html_e( 'OOO', 'team-status' ); ?></span>
+					<?php if ( ! empty( $row['coverName'] ) ) : ?>
+						<span class="ts-today-cover">
+							<?php
+							echo esc_html(
+								sprintf(
+									/* translators: %s: teammate name */
+									__( 'Covered by %s', 'team-status' ),
+									$row['coverName']
+								)
+							);
+							?>
+						</span>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<ul class="ts-today-plan-list"<?php echo $today['plans'] ? '' : ' hidden'; ?>>
+			<?php foreach ( $today['plans'] as $row ) : ?>
+				<li class="ts-today-plan" data-team-user="<?php echo esc_attr( (string) $row['id'] ); ?>">
+					<span class="ts-week-who"><?php echo esc_html( $row['name'] ); ?></span>
+					<span class="ts-plan-badge"><?php esc_html_e( 'Scheduled', 'team-status' ); ?></span>
+					<span class="team-status-emoji"><?php echo esc_html( $row['emoji'] ); ?></span>
+					<span class="team-status-label"><?php echo esc_html( $row['label'] ); ?></span>
+					<span class="ts-week-plan-when"><?php echo esc_html( wp_date( 'H:i', (int) $row['at'] ) ); ?></span>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+	</aside>
+	<?php
+}
+
+/**
  * Seven-day activity board. Hub and Team page share the markup; JS refills with textContent.
  *
  * @param string $board_id Element id, unique per surface.
@@ -773,6 +833,7 @@ function render_panel(): void {
 
 		<div id="team-status-pane-week" class="ts-pane" role="tabpanel" aria-labelledby="team-status-tab-week" hidden>
 		<section class="ts-section ts-section-week" aria-labelledby="team-status-week-label">
+			<?php render_today_briefing( 'team-status-hub-today' ); ?>
 			<h3 id="team-status-week-label"><?php esc_html_e( 'This week', 'team-status' ); ?></h3>
 			<?php render_week_board( 'team-status-hub-week' ); ?>
 		</section>
@@ -958,7 +1019,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.41.0';
+	$version = '1.42.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1022,11 +1083,14 @@ function enqueue_assets( $hook = '' ): void {
 			'oooWeek'         => team_week_ooo(),
 			'planWeek'        => team_week_plans(),
 			'planWeekLabel'   => __( 'Scheduled', 'team-status' ),
+			/* translators: %s: number of people online */
+			'todayOnline'     => __( '%s online', 'team-status' ),
 			'screens'         => team_screens(),
 			/* translators: %s: post title */
 			'editingTemplate' => __( 'Editing %s', 'team-status' ),
 			'times'           => team_times(),
 			'siteTz'          => wp_timezone()->getName(),
+			'siteToday'       => ( new \DateTimeImmutable( 'today', wp_timezone() ) )->format( 'Y-m-d' ),
 			'seen'            => team_seen(),
 			'offHoursLabel'   => __( 'Off hours', 'team-status' ),
 			'currentId'       => get_current_user_id(),
@@ -1109,6 +1173,7 @@ function render_team_page(): void {
 		</div>
 		<p id="team-status-empty" class="ts-empty" role="status" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
 		<section class="ts-week-wrap" aria-labelledby="team-status-week-heading">
+			<?php render_today_briefing( 'team-status-page-today' ); ?>
 			<h2 id="team-status-week-heading"><?php esc_html_e( 'This week', 'team-status' ); ?></h2>
 			<?php render_week_board( 'team-status-week' ); ?>
 		</section>

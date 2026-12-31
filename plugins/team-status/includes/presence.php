@@ -222,6 +222,61 @@ function team_week_plans(): array {
 }
 
 /**
+ * Today’s online count, out of office, and scheduled statuses. Sibling of team().
+ *
+ * @return array{online: int, ooo: array<int, array<string, string>>, plans: array<int, array<string, mixed>>}
+ */
+function team_today(): array {
+	$today  = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->format( 'Y-m-d' );
+	$online = 0;
+	$ooo    = array();
+	$plans  = array();
+	foreach ( team() as $person ) {
+		$id = (int) $person['id'];
+		if ( $person['online'] ) {
+			++$online;
+		}
+		if ( is_ooo( $id ) ) {
+			$row   = current_ooo( $id );
+			$item  = array(
+				'id'   => (string) $id,
+				'name' => (string) $person['name'],
+				'note' => isset( $row['note'] ) ? (string) $row['note'] : '',
+			);
+			$cover = isset( $row['cover'] ) ? absint( $row['cover'] ) : 0;
+			if ( $cover > 0 ) {
+				$item['cover']     = (string) $cover;
+				$item['coverName'] = teammate_name( $cover );
+			}
+			$ooo[] = $item;
+		}
+		$plan = current_plan( $id );
+		if ( array() === $plan ) {
+			continue;
+		}
+		$day = wp_date( 'Y-m-d', (int) $plan['at'] );
+		if ( $today !== $day ) {
+			continue;
+		}
+		$plans[] = array(
+			'id'    => (string) $id,
+			'name'  => (string) $person['name'],
+			'key'   => (string) $plan['key'],
+			'emoji' => (string) $plan['emoji'],
+			'label' => (string) $plan['label'],
+			'note'  => (string) $plan['note'],
+			'at'    => (int) $plan['at'],
+		);
+	}
+
+	return array(
+		'online' => $online,
+		'ooo'    => $ooo,
+		'plans'  => $plans,
+	);
+}
+
+/**
  * Reactions received in the last four hours, keyed by target user id. Sibling of team().
  *
  * @return array<string, array<int, array{id: int, name: string, emoji: string, key: string}>>

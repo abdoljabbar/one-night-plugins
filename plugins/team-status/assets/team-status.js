@@ -393,6 +393,7 @@
 		}
 		planWeek = Array.isArray(rows) ? rows.slice() : [];
 		paintWeekPlans(planWeek);
+		paintToday();
 	}
 
 	function rememberWeekPlan(plan) {
@@ -413,6 +414,7 @@
 			});
 		}
 		paintWeekPlans(planWeek);
+		paintToday();
 	}
 
 	function rememberWeekOoo(range) {
@@ -825,6 +827,7 @@
 		});
 		applyUserPills(team);
 		notifyEditor(team);
+		paintToday();
 	}
 
 	function notifyEditor(team) {
@@ -1304,6 +1307,92 @@
 		}
 	}
 
+	function todayKey() {
+		return settings.siteToday || weekDayKey(Math.floor(serverNow() / 1000));
+	}
+
+	function briefingDay(wrap) {
+		return (wrap && wrap.getAttribute('data-ts-today')) || todayKey();
+	}
+
+	function planIsToday(row, day) {
+		if (!row || !row.at) {
+			return false;
+		}
+		var planDay = row.day || weekDayKey(row.at);
+		return planDay === day;
+	}
+
+	function paintToday() {
+		var wraps = document.querySelectorAll('.ts-today');
+		if (!wraps.length) {
+			return;
+		}
+		var roster = lastEditorTeam && lastEditorTeam.length ? lastEditorTeam : settings.roster || [];
+		var count = onlineCount(roster);
+		var label = (settings.todayOnline || '%s online').replace('%s', String(count));
+		wraps.forEach(function (wrap) {
+			var day = briefingDay(wrap);
+			var onlineNode = wrap.querySelector('.ts-today-online');
+			if (onlineNode) {
+				onlineNode.textContent = label;
+			}
+			var oooList = wrap.querySelector('.ts-today-ooo-list');
+			if (oooList) {
+				while (oooList.firstChild) {
+					oooList.removeChild(oooList.firstChild);
+				}
+				Object.keys(ooo).forEach(function (id) {
+					var row = ooo[id];
+					if (!row) {
+						return;
+					}
+					var li = document.createElement('li');
+					li.className = 'ts-today-ooo';
+					li.setAttribute('data-team-user', id);
+					appendText(li, 'ts-week-who', row.name || coverNameFromId(id));
+					appendText(li, 'ts-ooo-badge', settings.oooLabel || 'OOO');
+					if (row.cover || row.coverName) {
+						var coverName = row.coverName || coverNameFromId(row.cover);
+						if (coverName) {
+							appendText(
+								li,
+								'ts-today-cover',
+								(settings.coveredBy || 'Covered by %s').replace('%s', coverName)
+							);
+						}
+					}
+					oooList.appendChild(li);
+				});
+				oooList.hidden = !oooList.firstChild;
+			}
+			var planList = wrap.querySelector('.ts-today-plan-list');
+			if (planList) {
+				while (planList.firstChild) {
+					planList.removeChild(planList.firstChild);
+				}
+				(planWeek || []).forEach(function (row) {
+					if (!planIsToday(row, day)) {
+						return;
+					}
+					var li = document.createElement('li');
+					li.className = 'ts-today-plan';
+					li.setAttribute('data-team-user', String(row.id || ''));
+					appendText(li, 'ts-week-who', row.name || '');
+					appendText(li, 'ts-plan-badge', settings.planWeekLabel || 'Scheduled');
+					appendText(li, 'team-status-emoji', row.emoji || '');
+					appendText(li, 'team-status-label', row.label || '');
+					var when = formatPlanWhen(row.at);
+					if (when) {
+						appendText(li, 'ts-week-plan-when', when);
+					}
+					planList.appendChild(li);
+				});
+				planList.hidden = !planList.firstChild;
+			}
+		});
+	}
+
 	function applyOoo(map, fromHeartbeat) {
 		// An in-flight Heartbeat left before this range was saved and would hide the badge.
 		if (fromHeartbeat && Date.now() < oooHoldUntil) {
@@ -1321,6 +1410,7 @@
 			}
 		});
 		applyCovers();
+		paintToday();
 	}
 
 	function paintPlan(plan) {
@@ -1512,6 +1602,7 @@
 	paintPlan(settings.plan || {});
 	paintWeek(weekEvents);
 	applyCovers();
+	paintToday();
 	applyCheers(cheers);
 	setInterval(function () {
 		applyTimes(times);
