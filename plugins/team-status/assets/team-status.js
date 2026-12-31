@@ -1504,6 +1504,13 @@
 		if (event.key !== 'Escape' || !isOpen()) {
 			return;
 		}
+		var command = document.getElementById('team-status-command');
+		if (command && command.value) {
+			event.preventDefault();
+			command.value = '';
+			command.dispatchEvent(new Event('input'));
+			return;
+		}
 		var filter = document.getElementById('team-status-filter');
 		if (filter && filter.value) {
 			event.preventDefault();
@@ -1594,6 +1601,142 @@
 			}
 		});
 	});
+
+	(function bindCommand() {
+		var input = document.getElementById('team-status-command');
+		var list = document.getElementById('team-status-command-list');
+		var saveBtn = document.getElementById('team-status-save');
+		if (!input || !list) {
+			return;
+		}
+
+		var active = -1;
+		var hits = [];
+
+		function optionId(index) {
+			return 'team-status-command-opt-' + String(index);
+		}
+
+		function collectHits(query) {
+			var q = String(query || '').trim().toLowerCase();
+			var out = [];
+			if (!q) {
+				return out;
+			}
+			choiceButtons.forEach(function (button) {
+				if (button.getAttribute('data-ts-preset') === 'custom') {
+					return;
+				}
+				var key = button.getAttribute('data-team-status') || button.getAttribute('data-ts-preset') || '';
+				var labelNode = button.querySelector('.ts-choice-label');
+				var emojiNode = button.querySelector('.ts-choice-emoji');
+				var label = labelNode ? String(labelNode.textContent || '').trim() : '';
+				var emoji = emojiNode ? String(emojiNode.textContent || '').trim() : '';
+				if (label.toLowerCase().indexOf(q) === -1 && key.toLowerCase().indexOf(q) === -1) {
+					return;
+				}
+				out.push({
+					key: key,
+					label: label,
+					emoji: emoji,
+					button: button
+				});
+			});
+			return out;
+		}
+
+		function paintCommand() {
+			hits = collectHits(input.value);
+			active = hits.length ? 0 : -1;
+			while (list.firstChild) {
+				list.removeChild(list.firstChild);
+			}
+			hits.forEach(function (hit, index) {
+				var li = document.createElement('li');
+				li.id = optionId(index);
+				li.className = 'ts-command-option' + (index === active ? ' is-active' : '');
+				li.setAttribute('role', 'option');
+				li.setAttribute('data-ts-command', hit.key);
+				if (index === active) {
+					li.setAttribute('aria-selected', 'true');
+				} else {
+					li.setAttribute('aria-selected', 'false');
+				}
+				appendText(li, 'ts-choice-emoji', hit.emoji);
+				appendText(li, 'ts-choice-label', hit.label);
+				li.addEventListener('mousedown', function (event) {
+					event.preventDefault();
+					applyHit(hit);
+				});
+				list.appendChild(li);
+			});
+			var open = hits.length > 0;
+			list.hidden = !open;
+			input.setAttribute('aria-expanded', open ? 'true' : 'false');
+			input.setAttribute('aria-activedescendant', active >= 0 ? optionId(active) : '');
+		}
+
+		function markActive() {
+			var items = list.querySelectorAll('.ts-command-option');
+			items.forEach(function (item, index) {
+				var on = index === active;
+				item.classList.toggle('is-active', on);
+				item.setAttribute('aria-selected', on ? 'true' : 'false');
+			});
+			input.setAttribute('aria-activedescendant', active >= 0 ? optionId(active) : '');
+			if (active >= 0 && items[active] && items[active].scrollIntoView) {
+				items[active].scrollIntoView({ block: 'nearest' });
+			}
+		}
+
+		function applyHit(hit) {
+			if (!hit || !hit.button) {
+				return;
+			}
+			var more = panel.querySelector('details.ts-more');
+			if (hit.button.getAttribute('data-ts-preset') && more) {
+				more.open = true;
+			}
+			hit.button.click();
+			if (saveBtn) {
+				saveBtn.click();
+			}
+			input.value = '';
+			paintCommand();
+		}
+
+		input.addEventListener('input', paintCommand);
+		input.addEventListener('keydown', function (event) {
+			if (event.isComposing) {
+				return;
+			}
+			if (event.key === 'ArrowDown') {
+				if (!hits.length) {
+					return;
+				}
+				event.preventDefault();
+				active = (active + 1) % hits.length;
+				markActive();
+				return;
+			}
+			if (event.key === 'ArrowUp') {
+				if (!hits.length) {
+					return;
+				}
+				event.preventDefault();
+				active = (active - 1 + hits.length) % hits.length;
+				markActive();
+				return;
+			}
+			if (event.key === 'Enter') {
+				if (active < 0 || !hits[active]) {
+					return;
+				}
+				event.preventDefault();
+				applyHit(hits[active]);
+			}
+		});
+	})();
 
 	paintClocks();
 	setInterval(paintClocks, 15000);

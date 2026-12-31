@@ -684,6 +684,47 @@
 	font-weight: 600;
 }
 
+.ts-command {
+	position: relative;
+	margin: 0 0 0.75rem;
+}
+
+.ts-command-list {
+	position: absolute;
+	z-index: 6;
+	inset-inline: 0;
+	inset-block-start: calc(100% - 0.15rem);
+	margin: 0;
+	padding: 0.35rem;
+	max-block-size: 14rem;
+	overflow: auto;
+	list-style: none;
+	border-radius: 12px;
+	background: rgba(12, 16, 28, 0.96);
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.ts-command-list[hidden] {
+	display: none;
+}
+
+.ts-command-option {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	margin: 0;
+	padding: 0.45rem 0.55rem;
+	border-radius: 9px;
+	cursor: pointer;
+	color: inherit;
+}
+
+.ts-command-option.is-active,
+.ts-command-option:hover {
+	background: rgba(109, 124, 255, 0.22);
+}
+
 #team-status-panel button[data-ts-preset] {
 	display: flex;
 	align-items: center;
@@ -797,6 +838,7 @@
 #team-status-minutes,
 #team-status-minutes-custom,
 #team-status-plan-at,
+#team-status-command,
 #team-status-filter,
 #team-status-hub-sort,
 #team-status-ooo-cover {
@@ -873,6 +915,7 @@
 #team-status-minutes:focus,
 #team-status-minutes-custom:focus,
 #team-status-plan-at:focus,
+#team-status-command:focus,
 #team-status-filter:focus,
 #team-status-save:focus-visible,
 #team-status-copy:focus-visible {
@@ -2120,6 +2163,17 @@ body.admin-color-modern .ts-user-pill {
 	box-shadow: none;
 }
 
+#team-status-panel[data-ts-theme='light'] .ts-command-list {
+	background: #fff;
+	border-color: rgba(15, 23, 42, 0.12);
+	box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-command-option.is-active,
+#team-status-panel[data-ts-theme='light'] .ts-command-option:hover {
+	background: rgba(109, 124, 255, 0.14);
+}
+
 #team-status-panel[data-ts-theme='light'] .ts-more,
 #team-status-panel[data-ts-theme='light'] .ts-hours,
 #team-status-panel[data-ts-theme='light'] .ts-schedule,
@@ -2136,6 +2190,7 @@ body.admin-color-modern .ts-user-pill {
 #team-status-panel[data-ts-theme='light'] #team-status-ooo-to,
 #team-status-panel[data-ts-theme='light'] #team-status-ooo-note,
 #team-status-panel[data-ts-theme='light'] #team-status-ooo-cover,
+#team-status-panel[data-ts-theme='light'] #team-status-command,
 #team-status-panel[data-ts-theme='light'] #team-status-filter,
 #team-status-panel[data-ts-theme='light'] #team-status-hub-sort,
 #team-status-panel[data-ts-theme='light'] #team-status-custom-emoji,

@@ -51,6 +51,7 @@ Shipped on `team-status-pro`:
 - Scheduled statuses on the current calendar week board
 - Who is on a post, on the Posts and Pages list tables
 - Today briefing: online, out of office, and scheduled statuses for the current day
+- Type-to-find status switcher in the hub, without extra locked buttons
 
 Next, if they stay substantial and keep `./check 6` green:
 

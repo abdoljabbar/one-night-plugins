@@ -511,6 +511,20 @@ function render_panel(): void {
 		<div id="team-status-pane-you" class="ts-pane is-active" role="tabpanel" aria-labelledby="team-status-tab-you">
 		<section class="ts-section" aria-labelledby="team-status-you-label">
 			<h3 id="team-status-you-label"><?php esc_html_e( 'Your status', 'team-status' ); ?></h3>
+			<p class="ts-field ts-command">
+				<label class="screen-reader-text" for="team-status-command"><?php esc_html_e( 'Find a status', 'team-status' ); ?></label>
+				<input
+					type="search"
+					id="team-status-command"
+					placeholder="<?php esc_attr_e( 'Find a status…', 'team-status' ); ?>"
+					autocomplete="off"
+					role="combobox"
+					aria-autocomplete="list"
+					aria-expanded="false"
+					aria-controls="team-status-command-list"
+				/>
+				<ul id="team-status-command-list" class="ts-command-list" hidden role="listbox" aria-label="<?php esc_attr_e( 'Matching statuses', 'team-status' ); ?>"></ul>
+			</p>
 			<div class="team-status-choices">
 				<?php foreach ( statuses() as $key => $info ) : ?>
 					<button
@@ -1019,7 +1033,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.42.0';
+	$version = '1.43.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
