@@ -804,6 +804,7 @@ function render_panel(): void {
 			</details>
 			<?php
 			$planned       = current_plan( get_current_user_id() );
+			$queued_rows   = current_queue( get_current_user_id() );
 			$plan_timezone = wp_timezone();
 			if ( $planned ) {
 				$plan_at_value = ( new \DateTimeImmutable( '@' . (int) $planned['at'] ) )->setTimezone( $plan_timezone )->format( 'Y-m-d\TH:i' );
@@ -835,6 +836,23 @@ function render_panel(): void {
 					<button type="button" id="team-status-plan-save"><?php esc_html_e( 'Schedule', 'team-status' ); ?></button>
 					<button type="button" id="team-status-plan-clear"<?php echo $planned ? '' : ' hidden'; ?>>
 						<?php esc_html_e( 'Cancel schedule', 'team-status' ); ?>
+					</button>
+				</p>
+				<ol id="team-status-queue" class="ts-queue"<?php echo $queued_rows ? '' : ' hidden'; ?>>
+					<?php foreach ( $queued_rows as $queued ) : ?>
+						<li data-ts-queue="<?php echo esc_attr( (string) $queued['at'] ); ?>">
+							<span class="team-status-emoji"><?php echo esc_html( $queued['emoji'] ); ?></span>
+							<span class="team-status-label"><?php echo esc_html( $queued['label'] ); ?></span>
+							<span class="ts-queue-when"><?php echo esc_html( wp_date( 'j M H:i', (int) $queued['at'] ) ); ?></span>
+							<button type="button" class="ts-queue-drop" data-ts-queue-drop="<?php echo esc_attr( (string) $queued['at'] ); ?>">
+								<?php esc_html_e( 'Remove', 'team-status' ); ?>
+							</button>
+						</li>
+					<?php endforeach; ?>
+				</ol>
+				<p class="ts-actions">
+					<button type="button" id="team-status-queue-add"<?php echo $planned && count( $queued_rows ) < QUEUE_MAX ? '' : ' hidden'; ?>>
+						<?php esc_html_e( 'Add another', 'team-status' ); ?>
 					</button>
 				</p>
 			</details>
@@ -1165,7 +1183,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.46.0';
+	$version = '1.47.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1206,6 +1224,12 @@ function enqueue_assets( $hook = '' ): void {
 		array(
 			'statusUrl'       => rest_url( 'team-status/v1/status' ),
 			'planUrl'         => rest_url( 'team-status/v1/plan' ),
+			'queueUrl'        => rest_url( 'team-status/v1/queue' ),
+			'queue'           => current_queue( get_current_user_id() ),
+			'queueMax'        => QUEUE_MAX,
+			'queueAdded'      => __( 'Added to the schedule.', 'team-status' ),
+			'queueRemoved'    => __( 'Removed from the schedule.', 'team-status' ),
+			'queueRemove'     => __( 'Remove', 'team-status' ),
 			'historyUrl'      => rest_url( 'team-status/v1/history' ),
 			'nonce'           => wp_create_nonce( 'wp_rest' ),
 			'saved'           => __( 'Status saved.', 'team-status' ),

@@ -197,25 +197,23 @@ function team_week_plans(): array {
 	$end   = $days[ count( $days ) - 1 ];
 	$rows  = array();
 	foreach ( team() as $person ) {
-		$id   = (int) $person['id'];
-		$plan = current_plan( $id );
-		if ( array() === $plan ) {
-			continue;
+		$id = (int) $person['id'];
+		foreach ( upcoming_plans( $id ) as $plan ) {
+			$day = wp_date( 'Y-m-d', (int) $plan['at'] );
+			if ( $day < $start || $day > $end ) {
+				continue;
+			}
+			$rows[] = array(
+				'id'    => $id,
+				'name'  => (string) $person['name'],
+				'key'   => (string) $plan['key'],
+				'emoji' => (string) $plan['emoji'],
+				'label' => (string) $plan['label'],
+				'note'  => (string) $plan['note'],
+				'at'    => (int) $plan['at'],
+				'day'   => $day,
+			);
 		}
-		$day = wp_date( 'Y-m-d', (int) $plan['at'] );
-		if ( $day < $start || $day > $end ) {
-			continue;
-		}
-		$rows[] = array(
-			'id'    => $id,
-			'name'  => (string) $person['name'],
-			'key'   => (string) $plan['key'],
-			'emoji' => (string) $plan['emoji'],
-			'label' => (string) $plan['label'],
-			'note'  => (string) $plan['note'],
-			'at'    => (int) $plan['at'],
-			'day'   => $day,
-		);
 	}
 
 	return $rows;
@@ -250,23 +248,21 @@ function team_today(): array {
 			}
 			$ooo[] = $item;
 		}
-		$plan = current_plan( $id );
-		if ( array() === $plan ) {
-			continue;
+		foreach ( upcoming_plans( $id ) as $plan ) {
+			$day = wp_date( 'Y-m-d', (int) $plan['at'] );
+			if ( $today !== $day ) {
+				continue;
+			}
+			$plans[] = array(
+				'id'    => (string) $id,
+				'name'  => (string) $person['name'],
+				'key'   => (string) $plan['key'],
+				'emoji' => (string) $plan['emoji'],
+				'label' => (string) $plan['label'],
+				'note'  => (string) $plan['note'],
+				'at'    => (int) $plan['at'],
+			);
 		}
-		$day = wp_date( 'Y-m-d', (int) $plan['at'] );
-		if ( $today !== $day ) {
-			continue;
-		}
-		$plans[] = array(
-			'id'    => (string) $id,
-			'name'  => (string) $person['name'],
-			'key'   => (string) $plan['key'],
-			'emoji' => (string) $plan['emoji'],
-			'label' => (string) $plan['label'],
-			'note'  => (string) $plan['note'],
-			'at'    => (int) $plan['at'],
-		);
 	}
 
 	return array(
@@ -420,14 +416,18 @@ function viewer_day( int $user_id = 0 ): array {
 	if ( is_ooo( $id ) ) {
 		$row['ooo'] = current_ooo( $id );
 	}
-	$plan = current_plan( $id );
-	if ( array() !== $plan ) {
-		$today = ( new \DateTimeImmutable( 'today', $tz ) )->format( 'Y-m-d' );
-		$day   = ( new \DateTimeImmutable( '@' . (int) $plan['at'] ) )->setTimezone( $tz )->format( 'Y-m-d' );
-		if ( $today === $day ) {
-			$row['plan'] = $plan;
+	$today = ( new \DateTimeImmutable( 'today', $tz ) )->format( 'Y-m-d' );
+	$hit   = array();
+	foreach ( upcoming_plans( $id ) as $plan ) {
+		$day = ( new \DateTimeImmutable( '@' . (int) $plan['at'] ) )->setTimezone( $tz )->format( 'Y-m-d' );
+		if ( $today !== $day ) {
+			continue;
+		}
+		if ( array() === $hit || (int) $plan['at'] < (int) $hit['at'] ) {
+			$hit = $plan;
 		}
 	}
+	$row['plan'] = $hit;
 
 	return $row;
 }
@@ -701,6 +701,7 @@ function heartbeat_received( $response, $data ) {
 		'times'    => team_times(),
 		'seen'     => team_seen(),
 		'plan'     => current_plan( get_current_user_id() ),
+		'queue'    => current_queue( get_current_user_id() ),
 		'week'     => team_week(),
 		'cheers'   => team_cheers(),
 		'ooo'      => (object) team_ooo(),

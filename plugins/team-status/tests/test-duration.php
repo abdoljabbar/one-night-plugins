@@ -49,7 +49,14 @@ duration_ok( $week >= 15 && $week <= 10080, 'week is a sane remaining window' );
 
 duration_ok( '0' === minutes_select_value( 0 ), 'no expiry maps to zero' );
 duration_ok( '15' === minutes_select_value( time() + 15 * 60 + 5 ), 'fifteen minutes maps to 15' );
-duration_ok( '60' === minutes_select_value( time() + 60 * 60 + 5 ), 'one hour maps to 60' );
+$preset = 240;
+foreach ( array( 60, 120, 240, 30 ) as $candidate ) {
+	if ( abs( $candidate - $today ) > 3 && abs( $candidate - $week ) > 10 ) {
+		$preset = $candidate;
+		break;
+	}
+}
+duration_ok( minutes_select_value( time() + $preset * 60 + 5 ) === (string) $preset, 'a numeric duration preset maps to itself' );
 duration_ok( 'today' === minutes_select_value( time() + $today * 60 ), 'today remaining maps to today' );
 duration_ok( true === set_status( $maya, 'lunch', 'Three hours', 180 ), 'one hundred eighty minutes saves' );
 $got = get_status( $maya );

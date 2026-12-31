@@ -48,7 +48,9 @@
 	var oooWeek = Array.isArray(settings.oooWeek) ? settings.oooWeek.slice() : [];
 	var planWeek = Array.isArray(settings.planWeek) ? settings.planWeek.slice() : [];
 	var planHoldUntil = 0;
+	var queueHoldUntil = 0;
 	var lastPlan = settings.plan && settings.plan.at ? settings.plan : {};
+	var lastQueue = Array.isArray(settings.queue) ? settings.queue.slice() : [];
 	var lastEditorTeam = Array.isArray(settings.roster) ? settings.roster.slice() : [];
 	var cheers = settings.cheers || {};
 	var cheersHoldUntil = 0;
@@ -400,26 +402,36 @@
 		paintDay();
 	}
 
-	function rememberWeekPlan(plan) {
+	function pushWeekPlan(row) {
+		if (!row || !row.at) {
+			return;
+		}
+		planWeek.push({
+			id: settings.currentId,
+			name: viewerName(),
+			key: row.key || '',
+			emoji: row.emoji || '',
+			label: row.label || '',
+			note: row.note || '',
+			at: row.at,
+			day: weekDayKey(row.at)
+		});
+	}
+
+	function rememberViewerPlans(plan, queue) {
 		var mine = String(settings.currentId || '');
 		planWeek = (planWeek || []).filter(function (row) {
 			return String(row.id) !== mine;
 		});
-		if (plan && plan.at) {
-			planWeek.push({
-				id: settings.currentId,
-				name: viewerName(),
-				key: plan.key || '',
-				emoji: plan.emoji || '',
-				label: plan.label || '',
-				note: plan.note || '',
-				at: plan.at,
-				day: weekDayKey(plan.at)
-			});
-		}
+		pushWeekPlan(plan);
+		(queue || []).forEach(pushWeekPlan);
 		paintWeekPlans(planWeek);
 		paintToday();
 		paintDay();
+	}
+
+	function rememberWeekPlan(plan) {
+		rememberViewerPlans(plan, lastQueue);
 	}
 
 	function rememberWeekOoo(range) {
@@ -1084,6 +1096,10 @@
 				applyTimes(response.team_status.times || {});
 				applySeen(response.team_status.seen || {});
 				paintPlan(response.team_status.plan || {});
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'queue') && Date.now() >= queueHoldUntil) {
+					lastQueue = Array.isArray(response.team_status.queue) ? response.team_status.queue.slice() : [];
+					paintQueue();
+				}
 				weekEvents = response.team_status.week || [];
 				paintWeek(weekEvents);
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'oooWeek')) {
@@ -1853,6 +1869,7 @@
 				clearBtn.hidden = true;
 			}
 			paintDay();
+			paintQueue();
 			return;
 		}
 		var when = '';
@@ -1873,6 +1890,45 @@
 		}
 		lastPlan = plan;
 		paintDay();
+		paintQueue();
+	}
+
+	function paintQueue() {
+		var list = document.getElementById('team-status-queue');
+		var addBtn = document.getElementById('team-status-queue-add');
+		var max = parseInt(settings.queueMax, 10) || 3;
+		if (list) {
+			while (list.firstChild) {
+				list.removeChild(list.firstChild);
+			}
+			(lastQueue || []).forEach(function (row) {
+				if (!row || !row.at) {
+					return;
+				}
+				var item = document.createElement('li');
+				item.setAttribute('data-ts-queue', String(row.at));
+				appendText(item, 'team-status-emoji', row.emoji || '');
+				appendText(item, 'team-status-label', row.label || '');
+				var when = '';
+				try {
+					when = new Date(row.at * 1000).toLocaleString();
+				} catch (err) {
+					when = String(row.at);
+				}
+				appendText(item, 'ts-queue-when', when);
+				var drop = document.createElement('button');
+				drop.type = 'button';
+				drop.className = 'ts-queue-drop';
+				drop.setAttribute('data-ts-queue-drop', String(row.at));
+				drop.textContent = settings.queueRemove || 'Remove';
+				item.appendChild(drop);
+				list.appendChild(item);
+			});
+			list.hidden = !list.firstChild;
+		}
+		if (addBtn) {
+			addBtn.hidden = !(lastPlan && lastPlan.at) || (lastQueue || []).length >= max;
+		}
 	}
 
 	function postStatus(body) {
@@ -2172,6 +2228,7 @@
 	applyTimes(times);
 	applySeen(seen);
 	paintPlan(settings.plan || {});
+	paintQueue();
 	paintWeek(weekEvents);
 	applyCovers();
 	paintToday();
@@ -2369,33 +2426,63 @@
 	var planSave = document.getElementById('team-status-plan-save');
 	var planClear = document.getElementById('team-status-plan-clear');
 	var planAtInput = document.getElementById('team-status-plan-at');
+	var queueAdd = document.getElementById('team-status-queue-add');
+	var queueList = document.getElementById('team-status-queue');
+
+	function scheduleBody() {
+		var rawPlanMinutes = minutesInput ? minutesInput.value : '0';
+		var planMinutes = 0;
+		var planUntil = '';
+		if (rawPlanMinutes === 'today' || rawPlanMinutes === 'week') {
+			planUntil = rawPlanMinutes;
+		} else if (rawPlanMinutes === 'custom') {
+			planMinutes = customMinutesInput ? parseInt(customMinutesInput.value, 10) : 0;
+		} else {
+			planMinutes = parseInt(rawPlanMinutes, 10) || 0;
+		}
+		return {
+			status: selectedKey(),
+			note: noteInput ? noteInput.value : '',
+			when: planAtInput ? planAtInput.value : '',
+			minutes: planMinutes,
+			until: planUntil,
+			custom_emoji: customEmojiInput ? customEmojiInput.value : '',
+			custom_label: customLabelInput ? customLabelInput.value : '',
+			dnd: Boolean(dndInput && dndInput.checked)
+		};
+	}
+
+	function postQueue(method, body) {
+		var url = settings.queueUrl || '';
+		var opts = {
+			method: method,
+			credentials: 'same-origin',
+			headers: {
+				'X-WP-Nonce': settings.nonce
+			}
+		};
+		if (body) {
+			opts.headers['Content-Type'] = 'application/json';
+			opts.body = JSON.stringify(body);
+		}
+		if (method === 'DELETE' && body && body.at) {
+			url += (url.indexOf('?') === -1 ? '?' : '&') + 'at=' + encodeURIComponent(String(body.at));
+		}
+		return fetch(url, opts).then(function (response) {
+			return response.json().then(function (data) {
+				return { ok: response.ok, data: data };
+			});
+		});
+	}
+
 	if (planSave && settings.planUrl) {
 		planSave.addEventListener('click', function () {
 			if (!planAtInput || !planAtInput.value) {
 				message.textContent = settings.failed;
 				return;
 			}
-			var rawPlanMinutes = minutesInput.value;
-			var planMinutes = 0;
-			var planUntil = '';
-			if (rawPlanMinutes === 'today' || rawPlanMinutes === 'week') {
-				planUntil = rawPlanMinutes;
-			} else if (rawPlanMinutes === 'custom') {
-				planMinutes = customMinutesInput ? parseInt(customMinutesInput.value, 10) : 0;
-			} else {
-				planMinutes = parseInt(rawPlanMinutes, 10) || 0;
-			}
 			planSave.disabled = true;
-			postPlan('POST', {
-				status: selectedKey(),
-				note: noteInput.value,
-				when: planAtInput.value,
-				minutes: planMinutes,
-				until: planUntil,
-				custom_emoji: customEmojiInput ? customEmojiInput.value : '',
-				custom_label: customLabelInput ? customLabelInput.value : '',
-				dnd: Boolean(dndInput && dndInput.checked)
-			})
+			postPlan('POST', scheduleBody())
 				.then(function (result) {
 					if (!result.ok) {
 						message.textContent = settings.failed;
@@ -2520,15 +2607,77 @@
 						return;
 					}
 					message.textContent = settings.planCleared || '';
+					lastQueue = [];
 					paintPlan({});
 					planHoldUntil = Date.now() + 8000;
-					rememberWeekPlan({});
+					queueHoldUntil = Date.now() + 8000;
+					rememberViewerPlans({}, []);
 				})
 				.catch(function () {
 					message.textContent = settings.failed;
 				})
 				.then(function () {
 					planClear.disabled = false;
+				});
+		});
+	}
+
+	if (queueAdd && settings.queueUrl) {
+		queueAdd.addEventListener('click', function () {
+			if (!planAtInput || !planAtInput.value) {
+				message.textContent = settings.failed;
+				return;
+			}
+			queueAdd.disabled = true;
+			postQueue('POST', scheduleBody())
+				.then(function (result) {
+					if (!result.ok) {
+						message.textContent = settings.failed;
+						return;
+					}
+					message.textContent = settings.queueAdded || '';
+					lastQueue = Array.isArray(result.data) ? result.data.slice() : [];
+					paintQueue();
+					queueHoldUntil = Date.now() + 8000;
+					rememberViewerPlans(lastPlan, lastQueue);
+				})
+				.catch(function () {
+					message.textContent = settings.failed;
+				})
+				.then(function () {
+					queueAdd.disabled = false;
+				});
+		});
+	}
+
+	if (queueList && settings.queueUrl) {
+		queueList.addEventListener('click', function (event) {
+			var drop = event.target.closest('[data-ts-queue-drop]');
+			if (!drop || !queueList.contains(drop)) {
+				return;
+			}
+			var at = parseInt(drop.getAttribute('data-ts-queue-drop'), 10) || 0;
+			if (!at) {
+				return;
+			}
+			drop.disabled = true;
+			postQueue('DELETE', { at: at })
+				.then(function (result) {
+					if (!result.ok) {
+						message.textContent = settings.failed;
+						return;
+					}
+					message.textContent = settings.queueRemoved || '';
+					lastQueue = Array.isArray(result.data) ? result.data.slice() : [];
+					paintQueue();
+					queueHoldUntil = Date.now() + 8000;
+					rememberViewerPlans(lastPlan, lastQueue);
+				})
+				.catch(function () {
+					message.textContent = settings.failed;
+				})
+				.then(function () {
+					drop.disabled = false;
 				});
 		});
 	}

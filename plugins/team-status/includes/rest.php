@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, plan, cheer, theme, ooo and POST /status under team-status/v1.
+ * Register GET /team, GET /history, plan, queue, cheer, theme, ooo and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -97,6 +97,69 @@ function register_routes(): void {
 				'methods'             => 'DELETE',
 				'callback'            => __NAMESPACE__ . '\\rest_delete_plan',
 				'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/queue',
+		array(
+			array(
+				'methods'             => 'POST',
+				'callback'            => __NAMESPACE__ . '\\rest_post_queue',
+				'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+				'args'                => array(
+					'status'       => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_key',
+					),
+					'note'         => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'when'         => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'minutes'      => array(
+						'type'    => 'integer',
+						'default' => 0,
+					),
+					'until'        => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_key',
+					),
+					'custom_emoji' => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'custom_label' => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'dnd'          => array(
+						'type' => 'boolean',
+					),
+				),
+			),
+			array(
+				'methods'             => 'DELETE',
+				'callback'            => __NAMESPACE__ . '\\rest_delete_queue',
+				'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+				'args'                => array(
+					'at' => array(
+						'required'          => true,
+						'type'              => 'integer',
+						'sanitize_callback' => 'absint',
+					),
+				),
 			),
 		)
 	);
@@ -328,8 +391,75 @@ function rest_post_plan( \WP_REST_Request $request ) {
  * @return array
  */
 function rest_delete_plan() {
-	clear_plan( get_current_user_id() );
+	$user_id = get_current_user_id();
+	clear_plan( $user_id );
+	clear_queue( $user_id );
 	return array();
+}
+
+/**
+ * Extra scheduled statuses after the next one. Kept off get_status().
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_queue( \WP_REST_Request $request ) {
+	$user_id = get_current_user_id();
+	$when    = (string) $request->get_param( 'when' );
+	$parsed  = \DateTimeImmutable::createFromFormat( 'Y-m-d\\TH:i', $when, wp_timezone() );
+	if ( ! $parsed ) {
+		return new \WP_Error(
+			'team_status_bad_plan',
+			__( 'Choose a time in the future.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$at = $parsed->getTimestamp();
+	if ( $at <= time() ) {
+		return new \WP_Error(
+			'team_status_bad_plan',
+			__( 'Choose a time in the future.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$minutes = (int) $request->get_param( 'minutes' );
+	$until   = (string) $request->get_param( 'until' );
+	if ( 'today' === $until || 'week' === $until ) {
+		$minutes = 0;
+	} else {
+		$until = '';
+	}
+
+	$dnd    = $request->get_param( 'dnd' );
+	$queued = add_queue(
+		$user_id,
+		(string) $request->get_param( 'status' ),
+		(string) $request->get_param( 'note' ),
+		$at,
+		$minutes,
+		$until,
+		true === $dnd || 1 === $dnd || '1' === $dnd || 'true' === $dnd,
+		(string) $request->get_param( 'custom_emoji' ),
+		(string) $request->get_param( 'custom_label' )
+	);
+	if ( is_wp_error( $queued ) ) {
+		return $queued;
+	}
+
+	return current_queue( $user_id );
+}
+
+/**
+ * Drop one extra scheduled status.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array
+ */
+function rest_delete_queue( \WP_REST_Request $request ) {
+	remove_queue( get_current_user_id(), (int) $request->get_param( 'at' ) );
+	return current_queue( get_current_user_id() );
 }
 
 /**
