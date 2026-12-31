@@ -317,3 +317,9 @@
 با `#team-status-ooo-cover` می‌شود همکار پوشش‌دهنده را در همان `_team_status_choice` نام برد؛ روی کارت و ستون Users متن `Covered by` / `Covering` می‌آید و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `8347338`
+
+## برنامه روی بورد هفته
+
+وضعیت زمان‌بندی‌شده به‌صورت `.ts-week-plan` روی بورد هفتهٔ تقویمی می‌آید؛ داده از همان `plan` داخل `_team_status_choice` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `3fcc5fe`
