@@ -371,3 +371,9 @@
 `#team-status-plan-repeat` وضعیت زمان‌بندی‌شده را روزانه یا هفتگی جلو می‌برد؛ روی همان ردیف `plan` داخل `_team_status_choice` است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `95ca310`
+
+## برنامهٔ هفته
+
+`#team-status-hub-next` و `#team-status-page-next` وضعیت‌های زمان‌بندی‌شدهٔ همین هفته را به ترتیب زمان نشان می‌دهند؛ از `planWeek` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `fc957c8`
