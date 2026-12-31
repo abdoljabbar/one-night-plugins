@@ -1,0 +1,89 @@
+<?php
+/**
+ * REST routes for the team list and saving a status.
+ *
+ * @package OneNight\TeamStatus
+ */
+
+namespace OneNight\TeamStatus;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Only people with edit_posts may read the team or change a status.
+ */
+function rest_can_participate(): bool {
+	return current_user_can( 'edit_posts' );
+}
+
+/**
+ * Register GET /team and POST /status under team-status/v1.
+ */
+function register_routes(): void {
+	register_rest_route(
+		'team-status/v1',
+		'/team',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_get_team',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/status',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_status',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'status'  => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_key',
+				),
+				'note'    => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'minutes' => array(
+					'type'    => 'integer',
+					'default' => 0,
+				),
+			),
+		)
+	);
+}
+
+/**
+ * Return the current team list.
+ *
+ * @return array
+ */
+function rest_get_team() {
+	return team();
+}
+
+/**
+ * Save status for the current user only. A user ID in the body is ignored.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_status( \WP_REST_Request $request ) {
+	$user_id = get_current_user_id();
+	$saved   = set_status(
+		$user_id,
+		(string) $request->get_param( 'status' ),
+		(string) $request->get_param( 'note' ),
+		(int) $request->get_param( 'minutes' )
+	);
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+	return get_status( $user_id );
+}
+
+add_action( 'rest_api_init', __NAMESPACE__ . '\\register_routes' );
