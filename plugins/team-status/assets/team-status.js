@@ -26,7 +26,8 @@
 		var extra = map[String(person.id)] || {};
 		return {
 			initials: extra.initials || initialsFrom(person.name),
-			hue: extra.hue != null ? extra.hue : (person.id * 47) % 360
+			hue: extra.hue != null ? extra.hue : (person.id * 47) % 360,
+			role: extra.role || ''
 		};
 	}
 
@@ -90,6 +91,8 @@
 		row.className = 'ts-card';
 		row.setAttribute('data-team-user', String(person.id));
 		row.setAttribute('data-online', person.online ? '1' : '0');
+		row.setAttribute('data-ts-name', person.name);
+		row.setAttribute('data-ts-role', chrome.role);
 
 		var avatar = document.createElement('span');
 		avatar.className = 'ts-avatar';
@@ -151,6 +154,7 @@
 	function applyTeam(team) {
 		fillList(document.querySelector('#team_status_widget .team-status-list'), team);
 		fillList(document.querySelector('#team-status-panel .ts-panel-list'), team);
+		fillList(document.getElementById('team-status-grid'), team);
 		var count = String(onlineCount(team));
 		document.querySelectorAll('[data-ts-online-count]').forEach(function (node) {
 			node.textContent = count;
@@ -230,6 +234,16 @@
 	});
 
 	document.addEventListener('keydown', function (event) {
+		if (event.altKey && event.shiftKey && !event.ctrlKey && !event.metaKey && (event.key === 'S' || event.key === 's')) {
+			event.preventDefault();
+			if (isOpen()) {
+				closePanel();
+				link.focus();
+			} else {
+				openPanel();
+			}
+			return;
+		}
 		if (event.key !== 'Escape' || !isOpen()) {
 			return;
 		}
@@ -319,4 +333,59 @@
 				saveButton.disabled = false;
 			});
 	});
+
+	(function bindTeamPage() {
+		var search = document.getElementById('team-status-search');
+		var sort = document.getElementById('team-status-sort');
+		var grid = document.getElementById('team-status-grid');
+		if (!grid) {
+			return;
+		}
+
+		function haystack(card) {
+			return (
+				(card.getAttribute('data-ts-name') || '') +
+				' ' +
+				(card.getAttribute('data-ts-role') || '') +
+				' ' +
+				(card.querySelector('.team-status-label') ? card.querySelector('.team-status-label').textContent : '') +
+				' ' +
+				(card.querySelector('.team-status-note') ? card.querySelector('.team-status-note').textContent : '')
+			).toLowerCase();
+		}
+
+		function apply() {
+			var query = search ? search.value.toLowerCase() : '';
+			var mode = sort ? sort.value : 'online';
+			var cards = Array.prototype.slice.call(grid.querySelectorAll('.ts-card'));
+			cards.forEach(function (card) {
+				card.hidden = Boolean(query) && haystack(card).indexOf(query) === -1;
+			});
+			cards.sort(function (a, b) {
+				if (mode === 'online') {
+					var diff = Number(b.getAttribute('data-online')) - Number(a.getAttribute('data-online'));
+					if (diff) {
+						return diff;
+					}
+				}
+				if (mode === 'role') {
+					var roles = (a.getAttribute('data-ts-role') || '').localeCompare(b.getAttribute('data-ts-role') || '');
+					if (roles) {
+						return roles;
+					}
+				}
+				return (a.getAttribute('data-ts-name') || '').localeCompare(b.getAttribute('data-ts-name') || '');
+			});
+			cards.forEach(function (card) {
+				grid.appendChild(card);
+			});
+		}
+
+		if (search) {
+			search.addEventListener('input', apply);
+		}
+		if (sort) {
+			sort.addEventListener('change', apply);
+		}
+	})();
 })();

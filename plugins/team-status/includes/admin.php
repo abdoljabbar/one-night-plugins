@@ -67,6 +67,25 @@ function avatar_hue( int $user_id ): int {
 }
 
 /**
+ * Translated primary role label for sorting and display. Empty when the user vanished.
+ *
+ * @param int $user_id User ID.
+ */
+function person_role( int $user_id ): string {
+	$user = get_userdata( $user_id );
+	if ( ! $user || empty( $user->roles[0] ) ) {
+		return '';
+	}
+
+	$names = wp_roles()->get_names();
+	$role  = $user->roles[0];
+	if ( isset( $names[ $role ] ) ) {
+		return translate_user_role( $names[ $role ] );
+	}
+	return $role;
+}
+
+/**
  * Inline SVG mark for the admin-bar hub. Static markup, not user content.
  */
 function hub_icon_svg(): string {
@@ -120,6 +139,8 @@ function render_person_card( array $person ): void {
 		class="ts-card"
 		data-team-user="<?php echo esc_attr( (string) $person['id'] ); ?>"
 		data-online="<?php echo esc_attr( $online ); ?>"
+		data-ts-name="<?php echo esc_attr( $person['name'] ); ?>"
+		data-ts-role="<?php echo esc_attr( person_role( (int) $person['id'] ) ); ?>"
 	>
 		<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $person['id'] ) ); ?>" aria-hidden="true">
 			<?php echo esc_html( initials( $person['name'] ) ); ?>
@@ -271,6 +292,7 @@ function render_panel(): void {
 				<button type="button" id="team-status-save"><?php esc_html_e( 'Save', 'team-status' ); ?></button>
 			</p>
 			<p id="team-status-message" role="status"></p>
+			<p class="ts-shortcut"><?php esc_html_e( 'Shortcut: Alt+Shift+S', 'team-status' ); ?></p>
 		</section>
 
 		<section class="ts-section ts-section-team" aria-labelledby="team-status-team-label">
@@ -364,7 +386,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.3.0';
+	$version = '1.4.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -387,6 +409,7 @@ function enqueue_assets(): void {
 		$hues[ (string) $person['id'] ] = array(
 			'initials' => initials( $person['name'] ),
 			'hue'      => avatar_hue( (int) $person['id'] ),
+			'role'     => person_role( (int) $person['id'] ),
 		);
 	}
 
@@ -405,9 +428,60 @@ function enqueue_assets(): void {
 	);
 }
 
+/**
+ * Users → Team grid. edit_posts matches the rest of the plugin.
+ */
+function add_team_page(): void {
+	add_users_page(
+		__( 'Team', 'team-status' ),
+		__( 'Team', 'team-status' ),
+		'edit_posts',
+		'team-status',
+		__NAMESPACE__ . '\\render_team_page'
+	);
+}
+
+/**
+ * Full-page team board with search and sort. Cards reuse the hub markup.
+ */
+function render_team_page(): void {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		wp_die( esc_html__( 'You cannot view the team.', 'team-status' ) );
+	}
+
+	$people = team();
+	$online = online_count();
+	?>
+	<div class="wrap ts-page">
+		<h1><?php esc_html_e( 'Team', 'team-status' ); ?></h1>
+		<p class="ts-online-pill">
+			<span class="ts-online-pill-dot" aria-hidden="true"></span>
+			<span data-ts-online-count><?php echo esc_html( (string) $online ); ?></span>
+			<?php esc_html_e( 'online', 'team-status' ); ?>
+		</p>
+		<div class="ts-toolbar">
+			<label class="screen-reader-text" for="team-status-search"><?php esc_html_e( 'Search the team', 'team-status' ); ?></label>
+			<input type="search" id="team-status-search" placeholder="<?php esc_attr_e( 'Search people or statuses', 'team-status' ); ?>" />
+			<label class="screen-reader-text" for="team-status-sort"><?php esc_html_e( 'Sort', 'team-status' ); ?></label>
+			<select id="team-status-sort">
+				<option value="online"><?php esc_html_e( 'Online first', 'team-status' ); ?></option>
+				<option value="name"><?php esc_html_e( 'Name', 'team-status' ); ?></option>
+				<option value="role"><?php esc_html_e( 'Role', 'team-status' ); ?></option>
+			</select>
+		</div>
+		<div id="team-status-grid" class="ts-grid">
+			<?php foreach ( $people as $person ) : ?>
+				<?php render_person_card( $person ); ?>
+			<?php endforeach; ?>
+		</div>
+	</div>
+	<?php
+}
+
 add_action( 'admin_bar_menu', __NAMESPACE__ . '\\add_admin_bar', 80 );
 add_action( 'admin_footer', __NAMESPACE__ . '\\render_panel' );
 add_action( 'wp_dashboard_setup', __NAMESPACE__ . '\\add_widget' );
 add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_assets' );
+add_action( 'admin_menu', __NAMESPACE__ . '\\add_team_page' );
 add_filter( 'manage_users_columns', __NAMESPACE__ . '\\users_columns' );
 add_filter( 'manage_users_custom_column', __NAMESPACE__ . '\\users_column_content', 10, 3 );
