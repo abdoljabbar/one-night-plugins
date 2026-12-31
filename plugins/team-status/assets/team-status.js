@@ -352,6 +352,36 @@
 		).toLowerCase();
 	}
 
+	function sortTeamCards(container, mode) {
+		if (!container) {
+			return;
+		}
+		var cards = Array.prototype.slice.call(container.querySelectorAll('.ts-card'));
+		cards.sort(function (a, b) {
+			var aYou = a.classList.contains('ts-you') ? 1 : 0;
+			var bYou = b.classList.contains('ts-you') ? 1 : 0;
+			if (aYou !== bYou) {
+				return bYou - aYou;
+			}
+			if (mode === 'online') {
+				var diff = Number(b.getAttribute('data-online')) - Number(a.getAttribute('data-online'));
+				if (diff) {
+					return diff;
+				}
+			}
+			if (mode === 'role') {
+				var roles = (a.getAttribute('data-ts-role') || '').localeCompare(b.getAttribute('data-ts-role') || '');
+				if (roles) {
+					return roles;
+				}
+			}
+			return (a.getAttribute('data-ts-name') || '').localeCompare(b.getAttribute('data-ts-name') || '');
+		});
+		cards.forEach(function (card) {
+			container.appendChild(card);
+		});
+	}
+
 	function applyHubFilter() {
 		var queryInput = document.getElementById('team-status-filter');
 		var list = document.querySelector('#team-status-panel .ts-panel-list');
@@ -371,6 +401,8 @@
 		if (empty) {
 			empty.hidden = shown > 0 || !query;
 		}
+		var hubSort = document.getElementById('team-status-hub-sort');
+		sortTeamCards(list, hubSort ? hubSort.value : 'online');
 	}
 
 	function applyTeam(team) {
@@ -772,6 +804,10 @@
 	if (hubFilter) {
 		hubFilter.addEventListener('input', applyHubFilter);
 	}
+	var hubSort = document.getElementById('team-status-hub-sort');
+	if (hubSort) {
+		hubSort.addEventListener('change', applyHubFilter);
+	}
 
 	if (!saveButton || !noteInput || !minutesInput || !message) {
 		return;
@@ -878,29 +914,7 @@
 			if (empty) {
 				empty.hidden = shown > 0 || !query;
 			}
-			cards.sort(function (a, b) {
-				var aYou = a.classList.contains('ts-you') ? 1 : 0;
-				var bYou = b.classList.contains('ts-you') ? 1 : 0;
-				if (aYou !== bYou) {
-					return bYou - aYou;
-				}
-				if (mode === 'online') {
-					var diff = Number(b.getAttribute('data-online')) - Number(a.getAttribute('data-online'));
-					if (diff) {
-						return diff;
-					}
-				}
-				if (mode === 'role') {
-					var roles = (a.getAttribute('data-ts-role') || '').localeCompare(b.getAttribute('data-ts-role') || '');
-					if (roles) {
-						return roles;
-					}
-				}
-				return (a.getAttribute('data-ts-name') || '').localeCompare(b.getAttribute('data-ts-name') || '');
-			});
-			cards.forEach(function (card) {
-				grid.appendChild(card);
-			});
+			sortTeamCards(grid, mode);
 		}
 
 		if (search) {

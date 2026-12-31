@@ -447,8 +447,16 @@ function render_panel(): void {
 
 		<section class="ts-section ts-section-team" aria-labelledby="team-status-team-label">
 			<h3 id="team-status-team-label"><?php esc_html_e( 'The team', 'team-status' ); ?></h3>
-			<label class="screen-reader-text" for="team-status-filter"><?php esc_html_e( 'Filter the team', 'team-status' ); ?></label>
-			<input type="search" id="team-status-filter" placeholder="<?php esc_attr_e( 'Filter people or statuses', 'team-status' ); ?>" />
+			<div class="ts-hub-toolbar">
+				<label class="screen-reader-text" for="team-status-filter"><?php esc_html_e( 'Filter the team', 'team-status' ); ?></label>
+				<input type="search" id="team-status-filter" placeholder="<?php esc_attr_e( 'Filter people or statuses', 'team-status' ); ?>" />
+				<label class="screen-reader-text" for="team-status-hub-sort"><?php esc_html_e( 'Sort', 'team-status' ); ?></label>
+				<select id="team-status-hub-sort">
+					<option value="online"><?php esc_html_e( 'Online first', 'team-status' ); ?></option>
+					<option value="name"><?php esc_html_e( 'Name', 'team-status' ); ?></option>
+					<option value="role"><?php esc_html_e( 'Role', 'team-status' ); ?></option>
+				</select>
+			</div>
 			<div class="team-status-list ts-panel-list">
 				<?php foreach ( $people as $person ) : ?>
 					<?php render_person_card( $person ); ?>
@@ -539,7 +547,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.21.0';
+	$version = '1.22.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(

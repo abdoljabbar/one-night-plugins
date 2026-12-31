@@ -123,6 +123,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.22.0** — Sort the hub team list by online, name, or role
 - **1.21.0** — Hub header stays pinned while the panel scrolls
 - **1.20.0** — Close button on the hub panel
 - **1.19.0** — Skip link from the hub to the team filter

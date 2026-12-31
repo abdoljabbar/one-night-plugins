@@ -29,6 +29,7 @@ Shipped on `team-status-pro`:
 - Skip link from the hub to the team filter
 - Close button on the hub dialog
 - Sticky hub header while the panel scrolls
+- Hub team list sort (online, name, role) without reusing the Team page control
 
 Next, if they stay light and keep `./check 6` green:
 
