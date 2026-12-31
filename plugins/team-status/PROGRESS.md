@@ -155,3 +155,9 @@
 `#team-status-note-count` طول زنده را تا سقف `۶۰` نشان می‌دهد؛ `maxlength` و شمار `data-team-status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `fac5a1b`
+
+## میان‌بر برو به تیم
+
+لینک `Skip to the team` در هدر هاب فوکوس را به `#team-status-filter` می‌برد؛ شش دکمهٔ قفل‌شده سر جایشان ماندند.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `1135f06`
