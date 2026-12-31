@@ -257,8 +257,18 @@ function render_panel(): void {
 					</svg>
 				</button>
 			</div>
+			<nav id="team-status-tabs" class="ts-panel-tabs" role="tablist" aria-label="<?php esc_attr_e( 'Hub sections', 'team-status' ); ?>">
+				<button type="button" role="tab" id="team-status-tab-you" aria-controls="team-status-pane-you" aria-selected="true">
+					<?php esc_html_e( 'Status', 'team-status' ); ?>
+				</button>
+				<button type="button" role="tab" id="team-status-tab-team" aria-controls="team-status-pane-team" aria-selected="false">
+					<?php esc_html_e( 'Team', 'team-status' ); ?>
+				</button>
+			</nav>
 		</header>
 
+		<div class="ts-panel-body">
+		<div id="team-status-pane-you" class="ts-pane is-active" role="tabpanel" aria-labelledby="team-status-tab-you">
 		<section class="ts-section" aria-labelledby="team-status-you-label">
 			<h3 id="team-status-you-label"><?php esc_html_e( 'Your status', 'team-status' ); ?></h3>
 			<div class="team-status-choices">
@@ -447,7 +457,9 @@ function render_panel(): void {
 				<?php endforeach; ?>
 			</ol>
 		</section>
+		</div>
 
+		<div id="team-status-pane-team" class="ts-pane is-active" role="tabpanel" aria-labelledby="team-status-tab-team">
 		<section class="ts-section ts-section-team" aria-labelledby="team-status-team-label">
 			<h3 id="team-status-team-label"><?php esc_html_e( 'The team', 'team-status' ); ?></h3>
 			<div class="ts-hub-toolbar">
@@ -472,6 +484,8 @@ function render_panel(): void {
 				</a>
 			</p>
 		</section>
+		</div>
+		</div>
 	</div>
 	<?php
 }
@@ -583,7 +597,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.29.0';
+	$version = '1.30.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(

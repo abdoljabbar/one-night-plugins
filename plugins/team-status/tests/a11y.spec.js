@@ -36,6 +36,28 @@ test('a skip link moves focus to the hub team filter', async ({ browser }) => {
   await context.close();
 });
 
+test('hub tabs switch the team pane on a phone without adding locked status buttons', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/wp-admin/index.php');
+  await page.click('#wp-admin-bar-team-status > a');
+  await expect(page.locator('#team-status-panel')).toBeVisible();
+  await expect(page.locator('#team-status-tab-you')).toBeVisible();
+  await expect(page.locator('#team-status-tab-team')).toBeVisible();
+  await expect(page.locator('#team-status-note')).toBeVisible();
+  await expect(page.locator('#team-status-filter')).toBeHidden();
+  await page.click('#team-status-tab-team');
+  await expect(page.locator('#team-status-filter')).toBeVisible();
+  await expect(page.locator('#team-status-note')).toBeHidden();
+  await expect(page.locator('#team-status-panel .ts-panel-list .ts-card').first()).toHaveClass(/ts-you/);
+  await expect(page.locator('[data-team-status]')).toHaveCount(6);
+  await expect(page.locator('#team-status-sort')).toHaveCount(0);
+  const box = await page.locator('#team-status-panel').boundingBox();
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(390);
+  await context.close();
+});
+
 test('the hub close button dismisses the panel and returns focus', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/index.php');

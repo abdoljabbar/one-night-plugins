@@ -37,9 +37,11 @@ Shipped on `team-status-pro`:
 - DND badge on Users column pills, without replacing the stored status
 - Dashboard widget team list sort, without reusing hub or Team page ids
 - Last seen on Users column pills, without replacing the stored status
+- Wider two-column hub with Status and Team tabs on small screens
 
-Next, if they stay light and keep `./check 6` green:
+Next, if they stay substantial and keep `./check 6` green:
 
-- Any leftover UX nits that still earn their keep
+- Scheduled statuses, team timeline, editor presence, or other complete features
+- Leftover visual polish on the hub after those features
 
 Not planned: front-end display, chat, notifications, a settings jungle, extra database tables.

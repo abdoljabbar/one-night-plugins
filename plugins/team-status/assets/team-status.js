@@ -555,17 +555,84 @@
 	var statusLabel = link.querySelector('.ts-hub-status');
 	var hub = link.querySelector('.ts-hub');
 
+	var tabYou = document.getElementById('team-status-tab-you');
+	var tabTeam = document.getElementById('team-status-tab-team');
+	var paneYou = document.getElementById('team-status-pane-you');
+	var paneTeam = document.getElementById('team-status-pane-team');
+	var hubTab = 'you';
+	var wideHub = window.matchMedia('(min-width: 40rem)');
+
+	function paintHubTabs() {
+		var wide = Boolean(wideHub.matches);
+		if (tabYou) {
+			tabYou.setAttribute('aria-selected', hubTab === 'you' ? 'true' : 'false');
+		}
+		if (tabTeam) {
+			tabTeam.setAttribute('aria-selected', hubTab === 'team' ? 'true' : 'false');
+		}
+		if (paneYou) {
+			paneYou.hidden = wide ? false : hubTab !== 'you';
+			paneYou.classList.toggle('is-active', wide || hubTab === 'you');
+		}
+		if (paneTeam) {
+			paneTeam.hidden = wide ? false : hubTab !== 'team';
+			paneTeam.classList.toggle('is-active', wide || hubTab === 'team');
+		}
+	}
+
+	function showHubTab(name) {
+		hubTab = name === 'team' ? 'team' : 'you';
+		paintHubTabs();
+	}
+
+	function focusHubFilter() {
+		var filter = document.getElementById('team-status-filter');
+		if (!filter) {
+			return;
+		}
+		filter.focus();
+		if (filter.scrollIntoView) {
+			filter.scrollIntoView({ block: 'nearest' });
+		}
+	}
+
+	if (tabYou) {
+		tabYou.addEventListener('click', function () {
+			showHubTab('you');
+		});
+	}
+	if (tabTeam) {
+		tabTeam.addEventListener('click', function () {
+			showHubTab('team');
+			focusHubFilter();
+		});
+	}
+	var tabsRoot = document.getElementById('team-status-tabs');
+	if (tabsRoot) {
+		tabsRoot.addEventListener('keydown', function (event) {
+			if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+				return;
+			}
+			event.preventDefault();
+			showHubTab(hubTab === 'you' ? 'team' : 'you');
+			if (hubTab === 'team' && tabTeam) {
+				tabTeam.focus();
+			} else if (tabYou) {
+				tabYou.focus();
+			}
+		});
+	}
+	if (wideHub.addEventListener) {
+		wideHub.addEventListener('change', paintHubTabs);
+	}
+	paintHubTabs();
+
 	var skipTeam = panel.querySelector('.ts-skip-team');
 	if (skipTeam) {
 		skipTeam.addEventListener('click', function (event) {
 			event.preventDefault();
-			var filter = document.getElementById('team-status-filter');
-			if (filter) {
-				filter.focus();
-				if (filter.scrollIntoView) {
-					filter.scrollIntoView({ block: 'nearest' });
-				}
-			}
+			showHubTab('team');
+			focusHubFilter();
 		});
 	}
 
