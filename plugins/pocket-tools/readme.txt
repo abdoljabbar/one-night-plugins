@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.1.0
+Stable tag: 1.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,6 +23,7 @@ Server tools:
 * QR codes from a bundled encoder (no external API)
 * Slug tester using `sanitize_title`
 * WP-Cron viewer for administrators
+* Site pulse: autoloaded option sizes, transients, rewrite rules (administrators)
 
 Browser tools (never leave the page):
 
@@ -50,6 +51,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 1.2.0 =
+* Site pulse card: autoload weight, transients, rewrite rules, and cron count.
 
 = 1.1.0 =
 * Alt text clinic: scan recent images, write `_wp_attachment_image_alt` inline.

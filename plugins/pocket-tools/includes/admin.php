@@ -93,6 +93,9 @@ function render_page(): void {
 				<button type="button" data-pt-filter="media"><?php esc_html_e( 'Media', 'pocket-tools' ); ?></button>
 				<button type="button" data-pt-filter="text"><?php esc_html_e( 'Text', 'pocket-tools' ); ?></button>
 				<button type="button" data-pt-filter="fun"><?php esc_html_e( 'Make', 'pocket-tools' ); ?></button>
+				<?php if ( can_manage() ) : ?>
+					<button type="button" data-pt-filter="site"><?php esc_html_e( 'Site', 'pocket-tools' ); ?></button>
+				<?php endif; ?>
 			</nav>
 			<div class="pt-grid">
 				<?php render_compress_card(); ?>
@@ -108,6 +111,7 @@ function render_page(): void {
 				<?php render_hash_card(); ?>
 				<?php render_json_card(); ?>
 				<?php if ( can_manage() ) : ?>
+					<?php render_pulse_card(); ?>
 					<?php render_cron_card(); ?>
 				<?php endif; ?>
 			</div>
@@ -380,12 +384,61 @@ function render_json_card(): void {
 }
 
 /**
+ * Autoload weight and a few other site-health numbers. Read-only.
+ */
+function render_pulse_card(): void {
+	$pulse = site_pulse();
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="pulse" data-pt-group="site" id="pt-pulse">
+		<h2><?php esc_html_e( 'Site pulse', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'What WordPress loads on every request. Names and sizes only — this card does not edit options.', 'pocket-tools' ); ?></p>
+		<ul class="pt-pulse-stats" id="pt-pulse-stats">
+			<li data-pt-pulse="autoload">
+				<strong><?php echo esc_html( format_bytes( (int) $pulse['autoload_bytes'] ) ); ?></strong>
+				<span><?php esc_html_e( 'Autoloaded options', 'pocket-tools' ); ?></span>
+			</li>
+			<li data-pt-pulse="transients">
+				<strong><?php echo esc_html( number_format_i18n( (int) $pulse['transients'] ) ); ?></strong>
+				<span><?php esc_html_e( 'Transients', 'pocket-tools' ); ?></span>
+			</li>
+			<li data-pt-pulse="rewrites">
+				<strong><?php echo esc_html( number_format_i18n( (int) $pulse['rewrites'] ) ); ?></strong>
+				<span><?php esc_html_e( 'Rewrite rules', 'pocket-tools' ); ?></span>
+			</li>
+			<li data-pt-pulse="cron">
+				<strong><?php echo esc_html( number_format_i18n( (int) $pulse['cron'] ) ); ?></strong>
+				<span><?php esc_html_e( 'Cron events', 'pocket-tools' ); ?></span>
+			</li>
+		</ul>
+		<?php if ( $pulse['autoload'] ) : ?>
+			<table class="pt-table" id="pt-pulse-table">
+				<thead>
+					<tr>
+						<th><?php esc_html_e( 'Option', 'pocket-tools' ); ?></th>
+						<th><?php esc_html_e( 'Size', 'pocket-tools' ); ?></th>
+					</tr>
+				</thead>
+				<tbody>
+					<?php foreach ( $pulse['autoload'] as $row ) : ?>
+						<tr data-pt-option="<?php echo esc_attr( $row['name'] ); ?>">
+							<td><?php echo esc_html( $row['name'] ); ?></td>
+							<td><?php echo esc_html( format_bytes( (int) $row['bytes'] ) ); ?></td>
+						</tr>
+					<?php endforeach; ?>
+				</tbody>
+			</table>
+		<?php endif; ?>
+	</section>
+	<?php
+}
+
+/**
  * Cron card.
  */
 function render_cron_card(): void {
 	$events = cron_events();
 	?>
-	<section class="pt-card pt-card-wide" data-pt-tool="cron" data-pt-group="media" id="pt-cron">
+	<section class="pt-card pt-card-wide" data-pt-tool="cron" data-pt-group="site" id="pt-cron">
 		<h2><?php esc_html_e( 'Cron viewer', 'pocket-tools' ); ?></h2>
 		<p><?php esc_html_e( 'Upcoming WP-Cron hooks. This list is read-only.', 'pocket-tools' ); ?></p>
 		<?php if ( ! $events ) : ?>

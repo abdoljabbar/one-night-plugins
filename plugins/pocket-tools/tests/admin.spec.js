@@ -12,6 +12,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-alt')).toBeVisible();
   await expect(page.locator('[data-pt-tool="qr"]')).toBeVisible();
   await expect(page.locator('[data-pt-tool="chart"]')).toBeVisible();
+  await expect(page.locator('#pt-pulse')).toBeVisible();
   await expect(page.locator('#pt-cron')).toBeVisible();
   await page.fill('#pt-qr-text', 'https://one-night.example/pocket');
   await page.click('#pt-qr-go');
@@ -80,6 +81,9 @@ test('filter chips hide other groups', async ({ browser }) => {
   await page.click('[data-pt-filter="text"]');
   await expect(page.locator('[data-pt-tool="json"]')).toBeVisible();
   await expect(page.locator('[data-pt-tool="compress"]')).toBeHidden();
+  await page.click('[data-pt-filter="site"]');
+  await expect(page.locator('#pt-pulse')).toBeVisible();
+  await expect(page.locator('[data-pt-tool="json"]')).toBeHidden();
   await context.close();
 });
 
@@ -88,6 +92,7 @@ test('an editor does not see cron; a subscriber cannot open the page', async ({ 
   await editor.page.goto('/wp-admin/tools.php?page=pocket-tools');
   await expect(editor.page.locator('#pocket-tools-app')).toBeVisible();
   await expect(editor.page.locator('#pt-cron')).toHaveCount(0);
+  await expect(editor.page.locator('#pt-pulse')).toHaveCount(0);
   await editor.context.close();
 
   const sub = await login(browser, 'sam');
