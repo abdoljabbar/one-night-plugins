@@ -475,6 +475,12 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 	if ( ! empty( $previous['cheers'] ) && is_array( $previous['cheers'] ) ) {
 		$record['cheers'] = $previous['cheers'];
 	}
+	if ( ! empty( $previous['theme'] ) && is_string( $previous['theme'] ) ) {
+		$theme = sanitize_key( $previous['theme'] );
+		if ( 'light' === $theme || 'dark' === $theme ) {
+			$record['theme'] = $theme;
+		}
+	}
 
 	if ( should_remember_choice( $previous, $record ) || empty( $previous['since'] ) ) {
 		$record['since'] = time();
@@ -953,6 +959,49 @@ function set_cheer( int $from, int $to, string $key ) {
 	}
 
 	update_user_meta( $from, META_CHOICE, $stored );
+	return true;
+}
+
+/**
+ * Hub appearance. Default dark so the existing glass panel stays put until chosen.
+ *
+ * @param int $user_id User ID.
+ * @return string `light` or `dark`.
+ */
+function current_theme( int $user_id ): string {
+	$stored = read_choice( $user_id );
+	$key    = isset( $stored['theme'] ) ? sanitize_key( (string) $stored['theme'] ) : '';
+	return 'light' === $key ? 'light' : 'dark';
+}
+
+/**
+ * Persist hub light or dark inside META_CHOICE.
+ *
+ * @param int    $user_id User ID.
+ * @param string $key     `light` or `dark`.
+ * @return true|\WP_Error
+ */
+function set_theme( int $user_id, string $key ) {
+	$key = sanitize_key( $key );
+	if ( 'light' !== $key && 'dark' !== $key ) {
+		return new \WP_Error(
+			'team_status_bad_theme',
+			__( 'Unknown appearance.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	$stored['theme'] = $key;
+	update_user_meta( $user_id, META_CHOICE, $stored );
 	return true;
 }
 

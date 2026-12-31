@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, plan, cheer and POST /status under team-status/v1.
+ * Register GET /team, GET /history, plan, cheer, theme and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -116,6 +116,23 @@ function register_routes(): void {
 				'cheer' => array(
 					'type'              => 'string',
 					'default'           => '',
+					'sanitize_callback' => 'sanitize_key',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/theme',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_theme',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'theme' => array(
+					'required'          => true,
+					'type'              => 'string',
 					'sanitize_callback' => 'sanitize_key',
 				),
 			),
@@ -273,6 +290,24 @@ function rest_post_plan( \WP_REST_Request $request ) {
 function rest_delete_plan() {
 	clear_plan( get_current_user_id() );
 	return array();
+}
+
+/**
+ * Save hub light or dark. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_theme( \WP_REST_Request $request ) {
+	$user_id = get_current_user_id();
+	$saved   = set_theme( $user_id, (string) $request->get_param( 'theme' ) );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'theme' => current_theme( $user_id ),
+	);
 }
 
 /**

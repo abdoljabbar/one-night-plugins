@@ -397,6 +397,30 @@
 	background: rgba(255, 255, 255, 0.16);
 }
 
+.ts-panel-theme {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	inline-size: 1.75rem;
+	block-size: 1.75rem;
+	margin: 0;
+	padding: 0;
+	color: inherit;
+	background: rgba(255, 255, 255, 0.08);
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	border-radius: 8px;
+	cursor: pointer;
+}
+
+.ts-panel-theme:hover,
+.ts-panel-theme:focus-visible {
+	background: rgba(255, 255, 255, 0.16);
+}
+
+.ts-panel-theme[aria-pressed='true'] {
+	border-color: color-mix(in srgb, var(--ts-accent) 50%, transparent);
+}
+
 .ts-online-pill-dot,
 .ts-presence {
 	inline-size: 0.5rem;
@@ -1632,4 +1656,150 @@ body.admin-color-modern .ts-user-pill {
 	background: #1d2327;
 	border-color: #3c434a;
 	color: #f0f0f1;
+}
+
+#team-status-panel[data-ts-theme='light'] {
+	--ts-panel: #f5f7fb;
+	--ts-panel-ink: #10141c;
+	--ts-panel-muted: #5c6778;
+	color: var(--ts-panel-ink);
+	background:
+		linear-gradient(180deg, rgba(255, 255, 255, 0.95), transparent 28%),
+		var(--ts-panel);
+	border-color: rgba(15, 23, 42, 0.1);
+	box-shadow: 0 18px 50px rgba(15, 23, 42, 0.16);
+	scrollbar-color: rgba(15, 23, 42, 0.22) transparent;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-panel-glow {
+	background: radial-gradient(circle, rgba(109, 124, 255, 0.22), transparent 68%);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-panel-head {
+	box-shadow: 0 10px 18px rgba(15, 23, 42, 0.06);
+	border-block-end-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-skip-team:hover,
+#team-status-panel[data-ts-theme='light'] .ts-skip-team:focus-visible,
+#team-status-panel[data-ts-theme='light'] #team-status-hub-team:hover,
+#team-status-panel[data-ts-theme='light'] #team-status-hub-team:focus-visible {
+	color: #0f172a;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-panel-tabs {
+	background: rgba(15, 23, 42, 0.05);
+	border-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-panel-tabs [role='tab'][aria-selected='true'] {
+	background: #fff;
+	color: #0f172a;
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-online-pill {
+	color: #166534;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-panel-close,
+#team-status-panel[data-ts-theme='light'] .ts-panel-theme {
+	background: rgba(15, 23, 42, 0.05);
+	border-color: rgba(15, 23, 42, 0.12);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-panel-close:hover,
+#team-status-panel[data-ts-theme='light'] .ts-panel-close:focus-visible,
+#team-status-panel[data-ts-theme='light'] .ts-panel-theme:hover,
+#team-status-panel[data-ts-theme='light'] .ts-panel-theme:focus-visible {
+	background: rgba(15, 23, 42, 0.1);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-section,
+#team-status-panel[data-ts-theme='light'] .ts-card,
+#team-status-panel[data-ts-theme='light'] .ts-week-day {
+	background: #fff;
+	border-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-card:hover {
+	background: #f8fafc;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-presence {
+	border-color: #fff;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-you-badge {
+	background: rgba(109, 124, 255, 0.16);
+	color: #3730a3;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-card-editing {
+	color: #4338ca;
+}
+
+#team-status-panel[data-ts-theme='light'] button[data-team-status],
+#team-status-panel[data-ts-theme='light'] button[data-ts-preset] {
+	background: #f8fafc;
+	border-color: rgba(15, 23, 42, 0.1);
+	color: inherit;
+}
+
+#team-status-panel[data-ts-theme='light'] button[data-team-status][aria-pressed='true'],
+#team-status-panel[data-ts-theme='light'] button[data-ts-preset][aria-pressed='true'] {
+	background: linear-gradient(135deg, rgba(109, 124, 255, 0.18), rgba(62, 224, 197, 0.12));
+	border-color: rgba(79, 70, 229, 0.45);
+	box-shadow: none;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-more,
+#team-status-panel[data-ts-theme='light'] .ts-hours,
+#team-status-panel[data-ts-theme='light'] .ts-schedule {
+	background: rgba(15, 23, 42, 0.03);
+	border-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] #team-status-note,
+#team-status-panel[data-ts-theme='light'] #team-status-minutes,
+#team-status-panel[data-ts-theme='light'] #team-status-minutes-custom,
+#team-status-panel[data-ts-theme='light'] #team-status-plan-at,
+#team-status-panel[data-ts-theme='light'] #team-status-filter,
+#team-status-panel[data-ts-theme='light'] #team-status-hub-sort,
+#team-status-panel[data-ts-theme='light'] #team-status-custom-emoji,
+#team-status-panel[data-ts-theme='light'] #team-status-custom-label {
+	background: #fff;
+	border-color: rgba(15, 23, 42, 0.12);
+	color: #0f172a;
+}
+
+#team-status-panel[data-ts-theme='light'] #team-status-copy,
+#team-status-panel[data-ts-theme='light'] #team-status-plan-clear {
+	background: rgba(15, 23, 42, 0.04);
+	border-color: rgba(15, 23, 42, 0.12);
+	color: inherit;
+}
+
+#team-status-panel[data-ts-theme='light'] #team-status-copy:hover,
+#team-status-panel[data-ts-theme='light'] #team-status-copy:focus-visible {
+	background: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] #team-status-message {
+	color: #166534;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-week-event {
+	background: #f8fafc;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-cheer {
+	background: rgba(15, 23, 42, 0.06);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-cheer-toggle,
+#team-status-panel[data-ts-theme='light'] .ts-cheer-picks button {
+	background: #fff;
+	border-color: rgba(15, 23, 42, 0.12);
+	color: inherit;
 }

@@ -37,6 +37,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **This week** — a seven-day activity board of status changes, in the hub and on Users → Team
 - **Block editor** — a Team Status sidebar so you can see who is around (and who is on the same post) while writing
 - **Reactions** — a short emoji cheer on a teammate’s card, without turning the hub into chat
+- **Light or dark hub** — a sun/moon toggle that stays with the same choice meta, defaulting to the glass dark panel
 - **More presets** (deep work, meeting, vacation, …) plus a custom emoji + label
 - **Durations** — 15 minutes, 1 hour, today, this week, or a custom number of minutes — with a live countdown; **schedule** a status for later without changing the live one
 - **Do not disturb** on any status; **Away** after five minutes idle
@@ -126,6 +127,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.35.0** — Light and dark hub appearance toggle
 - **1.34.0** — Emoji reactions on teammate cards
 - **1.33.0** — Team presence in the block editor
 - **1.32.0** — Weekly team activity timeline

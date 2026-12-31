@@ -844,6 +844,51 @@
 		});
 	}
 
+	var themeBtn = document.getElementById('team-status-theme');
+
+	function paintTheme(theme) {
+		var light = theme === 'light';
+		panel.setAttribute('data-ts-theme', light ? 'light' : 'dark');
+		if (!themeBtn) {
+			return;
+		}
+		themeBtn.setAttribute('aria-pressed', light ? 'true' : 'false');
+		themeBtn.setAttribute('aria-label', light ? (settings.themeDarkLabel || 'Switch to dark appearance') : (settings.themeLightLabel || 'Switch to light appearance'));
+		var sun = themeBtn.querySelector('.ts-theme-sun');
+		var moon = themeBtn.querySelector('.ts-theme-moon');
+		if (sun) {
+			sun.hidden = light;
+		}
+		if (moon) {
+			moon.hidden = !light;
+		}
+	}
+
+	if (themeBtn && settings.themeUrl) {
+		themeBtn.addEventListener('click', function () {
+			var next = panel.getAttribute('data-ts-theme') === 'light' ? 'dark' : 'light';
+			paintTheme(next);
+			fetch(settings.themeUrl, {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: {
+					'Content-Type': 'application/json',
+					'X-WP-Nonce': settings.nonce
+				},
+				body: JSON.stringify({ theme: next })
+			})
+				.then(function (response) {
+					return response.json().then(function (data) {
+						if (response.ok && data && data.theme) {
+							paintTheme(data.theme);
+						}
+					});
+				})
+				.catch(function () {});
+		});
+	}
+	paintTheme(settings.theme || 'dark');
+
 	link.setAttribute('aria-expanded', 'false');
 	link.setAttribute('aria-controls', 'team-status-panel');
 	link.setAttribute('aria-haspopup', 'dialog');

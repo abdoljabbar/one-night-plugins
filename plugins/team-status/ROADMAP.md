@@ -42,10 +42,10 @@ Shipped on `team-status-pro`:
 - Weekly team activity timeline in the hub Week tab and on Users → Team
 - Block editor sidebar with live team presence and who is on the same post
 - Emoji reactions on teammate cards, inside the existing choice meta
+- Light and dark hub appearance toggle, inside the existing choice meta
 
 Next, if they stay substantial and keep `./check 6` green:
 
-- Light/dark hub toggle, or leftover visual polish after those features
 - Leftover visual polish on the hub after those features
 
 Not planned: front-end display, chat, notifications, a settings jungle, extra database tables.

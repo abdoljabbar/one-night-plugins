@@ -334,8 +334,10 @@ function render_panel(): void {
 	$current = get_status( get_current_user_id() );
 	$people  = team();
 	$online  = online_count();
+	$theme   = current_theme( get_current_user_id() );
+	$light   = 'light' === $theme;
 	?>
-	<div id="team-status-panel" hidden role="dialog" aria-modal="false" aria-labelledby="team-status-panel-title">
+	<div id="team-status-panel" hidden role="dialog" aria-modal="false" aria-labelledby="team-status-panel-title" data-ts-theme="<?php echo esc_attr( $theme ); ?>">
 		<div class="ts-panel-glow" aria-hidden="true"></div>
 		<header class="ts-panel-head">
 			<div>
@@ -349,6 +351,21 @@ function render_panel(): void {
 					<span data-ts-online-count><?php echo esc_html( (string) $online ); ?></span>
 					<?php esc_html_e( 'online', 'team-status' ); ?>
 				</p>
+				<button
+					type="button"
+					id="team-status-theme"
+					class="ts-panel-theme"
+					aria-pressed="<?php echo $light ? 'true' : 'false'; ?>"
+					aria-label="<?php echo $light ? esc_attr__( 'Switch to dark appearance', 'team-status' ) : esc_attr__( 'Switch to light appearance', 'team-status' ); ?>"
+				>
+					<svg class="ts-theme-sun" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false"<?php echo $light ? ' hidden' : ''; ?>>
+						<circle cx="10" cy="10" r="3.2" fill="currentColor" />
+						<path fill="currentColor" d="M9.2 1.5h1.6v2.6H9.2zm0 14.4h1.6v2.6H9.2zM1.5 9.2h2.6v1.6H1.5zm14.4 0h2.6v1.6h-2.6zM3.4 3.4l1.8 1.8-1.1 1.1-1.8-1.8zm10.5 10.5 1.8 1.8-1.1 1.1-1.8-1.8zM4.1 14.8l1.8-1.8 1.1 1.1-1.8 1.8zm10.7-10.7 1.8-1.8 1.1 1.1-1.8 1.8z" />
+					</svg>
+					<svg class="ts-theme-moon" viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false"<?php echo $light ? '' : ' hidden'; ?>>
+						<path fill="currentColor" d="M8.2 2.4a7.4 7.4 0 1 0 9.4 9.3A6.2 6.2 0 0 1 8.2 2.4z" />
+					</svg>
+				</button>
 				<button type="button" id="team-status-close" class="ts-panel-close" aria-label="<?php esc_attr_e( 'Close', 'team-status' ); ?>">
 					<svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
 						<path fill="currentColor" d="M14.95 6.46 11.41 10l3.54 3.54-1.41 1.41L10 11.41 6.46 14.95 5.05 13.54 8.59 10 5.05 6.46l1.41-1.41L10 8.59l3.54-3.54z" />
@@ -741,7 +758,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.34.0';
+	$version = '1.35.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -822,6 +839,10 @@ function enqueue_assets( $hook = '' ): void {
 			'cheerEmojis'     => cheer_catalogue(),
 			'cheers'          => team_cheers(),
 			'cheerLabel'      => __( 'React', 'team-status' ),
+			'themeUrl'        => rest_url( 'team-status/v1/theme' ),
+			'theme'           => current_theme( get_current_user_id() ),
+			'themeLightLabel' => __( 'Switch to light appearance', 'team-status' ),
+			'themeDarkLabel'  => __( 'Switch to dark appearance', 'team-status' ),
 		)
 	);
 }
