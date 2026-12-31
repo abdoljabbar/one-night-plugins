@@ -311,3 +311,9 @@
 ستون‌های هفته بلندتر شدند، `#team-status-theme` فقط یک آیکون نشان می‌دهد، و `seed_demo_week` فقط برای Playground و اسکرین‌شات تاریخچه می‌نویسد نه روی فعال‌سازی.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `15c1211`
+
+## پوشش همکار در مرخصی
+
+با `#team-status-ooo-cover` می‌شود همکار پوشش‌دهنده را در همان `_team_status_choice` نام برد؛ روی کارت و ستون Users متن `Covered by` / `Covering` می‌آید و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `8347338`
