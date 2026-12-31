@@ -15,6 +15,7 @@ Shipped on `team-status-pro`:
 - You badge on your own card
 - Hub keyboard focus trap; empty state for team search
 - Custom duration in minutes (15–10080)
+- Hub team filter, matching the team page search
 
 Next, if they stay light and keep `./check 6` green:
 

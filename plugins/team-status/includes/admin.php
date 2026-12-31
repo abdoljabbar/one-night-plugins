@@ -437,11 +437,14 @@ function render_panel(): void {
 
 		<section class="ts-section ts-section-team" aria-labelledby="team-status-team-label">
 			<h3 id="team-status-team-label"><?php esc_html_e( 'The team', 'team-status' ); ?></h3>
+			<label class="screen-reader-text" for="team-status-filter"><?php esc_html_e( 'Filter the team', 'team-status' ); ?></label>
+			<input type="search" id="team-status-filter" placeholder="<?php esc_attr_e( 'Filter people or statuses', 'team-status' ); ?>" />
 			<div class="team-status-list ts-panel-list">
 				<?php foreach ( $people as $person ) : ?>
 					<?php render_person_card( $person ); ?>
 				<?php endforeach; ?>
 			</div>
+			<p id="team-status-panel-empty" class="ts-empty" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
 		</section>
 	</div>
 	<?php
@@ -526,7 +529,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.10.0';
+	$version = '1.11.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(

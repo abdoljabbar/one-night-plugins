@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.10.0
+Stable tag: 1.11.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -66,6 +66,9 @@ Alt+Shift+S opens and closes the hub.
 3. Status pills on the Users screen.
 
 == Changelog ==
+
+= 1.11.0 =
+* Filter the team list in the hub, with the same empty state as Users → Team.
 
 = 1.10.0 =
 * Custom duration in minutes, still rejecting anything outside 15–10080 (including 7).

@@ -37,7 +37,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **More presets** (deep work, meeting, vacation, …) plus a custom emoji + label
 - **Durations** — 15 minutes, 1 hour, today, this week, or a custom number of minutes — with a live countdown
 - **Do not disturb** on any status; **Away** after five minutes idle
-- **Users → Team** grid with search and sort; **Alt+Shift+S** opens the hub
+- **Users → Team** grid with search and sort; filter the same list in the hub; **Alt+Shift+S** opens the hub
 - **Recent statuses** in the hub — click one to restore it
 - **Who’s editing what** — live on each card, without leaking drafts you cannot read
 - **Local time** on every card, plus optional timezone and working hours

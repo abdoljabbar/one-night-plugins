@@ -332,10 +332,52 @@
 		}
 	}
 
+	function cardHaystack(card) {
+		return (
+			(card.getAttribute('data-ts-name') || '') +
+			' ' +
+			(card.getAttribute('data-ts-role') || '') +
+			' ' +
+			(card.querySelector('.team-status-label') ? card.querySelector('.team-status-label').textContent : '') +
+			' ' +
+			(card.querySelector('.team-status-note') ? card.querySelector('.team-status-note').textContent : '') +
+			' ' +
+			(card.querySelector('.ts-card-editing') ? card.querySelector('.ts-card-editing').textContent : '') +
+			' ' +
+			(card.querySelector('.ts-off-hours') ? card.querySelector('.ts-off-hours').textContent : '') +
+			' ' +
+			(card.querySelector('.ts-card-seen') ? card.querySelector('.ts-card-seen').textContent : '') +
+			' ' +
+			(card.querySelector('.ts-you-badge') ? card.querySelector('.ts-you-badge').textContent : '')
+		).toLowerCase();
+	}
+
+	function applyHubFilter() {
+		var queryInput = document.getElementById('team-status-filter');
+		var list = document.querySelector('#team-status-panel .ts-panel-list');
+		var empty = document.getElementById('team-status-panel-empty');
+		if (!list) {
+			return;
+		}
+		var query = queryInput ? queryInput.value.toLowerCase() : '';
+		var shown = 0;
+		list.querySelectorAll('.ts-card').forEach(function (card) {
+			var hide = Boolean(query) && cardHaystack(card).indexOf(query) === -1;
+			card.hidden = hide;
+			if (!hide) {
+				shown += 1;
+			}
+		});
+		if (empty) {
+			empty.hidden = shown > 0 || !query;
+		}
+	}
+
 	function applyTeam(team) {
 		fillList(document.querySelector('#team_status_widget .team-status-list'), team);
 		fillList(document.querySelector('#team-status-panel .ts-panel-list'), team);
 		fillList(document.getElementById('team-status-grid'), team);
+		applyHubFilter();
 		var liveSearch = document.getElementById('team-status-search');
 		if (liveSearch && liveSearch.value) {
 			liveSearch.dispatchEvent(new Event('input'));
@@ -680,6 +722,11 @@
 
 	paintHistory(settings.history || []);
 
+	var hubFilter = document.getElementById('team-status-filter');
+	if (hubFilter) {
+		hubFilter.addEventListener('input', applyHubFilter);
+	}
+
 	if (!saveButton || !noteInput || !minutesInput || !message) {
 		return;
 	}
@@ -759,33 +806,13 @@
 			return;
 		}
 
-		function haystack(card) {
-			return (
-				(card.getAttribute('data-ts-name') || '') +
-				' ' +
-				(card.getAttribute('data-ts-role') || '') +
-				' ' +
-				(card.querySelector('.team-status-label') ? card.querySelector('.team-status-label').textContent : '') +
-				' ' +
-				(card.querySelector('.team-status-note') ? card.querySelector('.team-status-note').textContent : '') +
-				' ' +
-				(card.querySelector('.ts-card-editing') ? card.querySelector('.ts-card-editing').textContent : '') +
-				' ' +
-				(card.querySelector('.ts-off-hours') ? card.querySelector('.ts-off-hours').textContent : '') +
-				' ' +
-				(card.querySelector('.ts-card-seen') ? card.querySelector('.ts-card-seen').textContent : '') +
-				' ' +
-				(card.querySelector('.ts-you-badge') ? card.querySelector('.ts-you-badge').textContent : '')
-			).toLowerCase();
-		}
-
 		function apply() {
 			var query = search ? search.value.toLowerCase() : '';
 			var mode = sort ? sort.value : 'online';
 			var cards = Array.prototype.slice.call(grid.querySelectorAll('.ts-card'));
 			var shown = 0;
 			cards.forEach(function (card) {
-				var hide = Boolean(query) && haystack(card).indexOf(query) === -1;
+				var hide = Boolean(query) && cardHaystack(card).indexOf(query) === -1;
 				card.hidden = hide;
 				if (!hide) {
 					shown += 1;

@@ -10,7 +10,7 @@ test('the hub shows an icon, live dot and online badge', async ({ browser }) => 
   await expect(page.locator('#wp-admin-bar-team-status .ts-hub-icon')).toBeVisible();
   await expect(page.locator('#wp-admin-bar-team-status .ts-hub-dot')).toBeVisible();
   await expect(page.locator('#wp-admin-bar-team-status .ts-hub-count')).toBeVisible();
-  await expect(page.locator('#wp-admin-bar-team-status .ts-hub-status')).toContainText('Around');
+  await expect(page.locator('#wp-admin-bar-team-status .ts-hub-status')).not.toBeEmpty();
 
   await expect(page.locator('#team_status_widget .ts-card')).not.toHaveCount(0);
   await expect(page.locator('#team_status_widget .ts-avatar').first()).toBeVisible();

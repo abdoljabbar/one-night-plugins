@@ -15,6 +15,22 @@ test('the team page grid can be searched', async ({ browser }) => {
   await context.close();
 });
 
+test('the hub team list can be filtered', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/index.php');
+  await page.click('#wp-admin-bar-team-status > a');
+  await expect(page.locator('#team-status-panel .ts-panel-list .ts-card')).not.toHaveCount(0);
+  await expect(page.locator('[data-team-status]')).toHaveCount(6);
+  await page.fill('#team-status-filter', 'zzzz-no-match');
+  await expect(page.locator('#team-status-panel .ts-panel-list .ts-card:not([hidden])')).toHaveCount(0);
+  await expect(page.locator('#team-status-panel-empty')).toBeVisible();
+  await expect(page.locator('[data-team-status]')).toHaveCount(6);
+  await page.fill('#team-status-filter', 'Maya');
+  await expect(page.locator('#team-status-panel .ts-panel-list .ts-card:not([hidden])')).toHaveCount(1);
+  await expect(page.locator('#team-status-panel-empty')).toBeHidden();
+  await context.close();
+});
+
 test('Alt+Shift+S toggles the hub panel', async ({ browser }) => {
   const { page, context } = await login(browser, 'maya');
   await page.goto('/wp-admin/index.php');
