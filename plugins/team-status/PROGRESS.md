@@ -227,3 +227,9 @@
 `#team-status-hub-team` از فهرست هاب به صفحهٔ تیم می‌رود؛ `#team-status-widget-team` تکرار نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `6087d7b`
+
+## بج DND در ستون Users
+
+پیل ستون Users بج `DND` نشان می‌دهد بدون اینکه ایموجی یا برچسب ذخیره‌شده را به Offline عوض کند.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `64ca37b`
