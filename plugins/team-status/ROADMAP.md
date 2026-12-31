@@ -23,6 +23,7 @@ Shipped on `team-status-pro`:
 - Playground blueprint seeds DND, hours, last seen, and who is editing
 - WordPress.org screenshot-1/2/3 assets matching readme.txt
 - Visible keyboard focus rings; reduced-motion covers the hub panel
+- Logical padding on the hub chip and Users pills for RTL
 
 Next, if they stay light and keep `./check 6` green:
 

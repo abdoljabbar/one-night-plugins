@@ -123,6 +123,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.16.0** — Hub chip and Users pills follow RTL with logical padding
 - **1.15.0** — Visible keyboard focus rings in the hub; reduced-motion covers the panel
 - **1.14.0** — Escape clears the hub filter before closing the panel
 - **1.13.0** — Your own card stays first in every team list

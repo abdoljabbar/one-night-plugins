@@ -37,7 +37,9 @@
 	align-items: center;
 	gap: 0.4rem;
 	position: relative;
-	padding: 0.2rem 0.55rem 0.2rem 0.4rem;
+	padding-block: 0.2rem;
+	padding-inline-start: 0.4rem;
+	padding-inline-end: 0.55rem;
 	border-radius: 999px;
 	background: linear-gradient(135deg, rgba(109, 124, 255, 0.28), rgba(62, 224, 197, 0.16));
 	background: linear-gradient(
@@ -724,7 +726,9 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 0.35rem;
-	padding: 0.18rem 0.5rem 0.18rem 0.4rem;
+	padding-block: 0.18rem;
+	padding-inline-start: 0.4rem;
+	padding-inline-end: 0.5rem;
 	border-radius: 999px;
 	background: #eef2ff;
 	color: #1e1b4b;
