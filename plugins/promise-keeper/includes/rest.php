@@ -1,0 +1,151 @@
+<?php
+/**
+ * Scan batches and keep / dismiss / snooze.
+ *
+ * @package OneNight\PromiseKeeper
+ */
+
+namespace OneNight\PromiseKeeper;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Register routes.
+ */
+function register_routes(): void {
+	register_rest_route(
+		REST_NS,
+		'/scan',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_scan',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'after' => array(
+					'type'    => 'integer',
+					'default' => 0,
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/action',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_action',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'do'      => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_key',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/post',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_post',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+}
+
+/**
+ * Report access.
+ */
+function can_view(): bool {
+	return current_user_can( 'edit_posts' );
+}
+
+/**
+ * Phrase list edits.
+ */
+function can_manage(): bool {
+	return current_user_can( 'manage_options' );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response
+ */
+function rest_scan( \WP_REST_Request $request ) {
+	return rest_ensure_response( scan_batch( (int) $request->get_param( 'after' ) ) );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_action( \WP_REST_Request $request ) {
+	$result = apply_action(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' ),
+		(string) $request->get_param( 'do' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * Hits for one post, used by the editor sidebar.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_post( \WP_REST_Request $request ) {
+	$id = (int) $request->get_param( 'id' );
+	if ( $id <= 0 || ! current_user_can( 'edit_post', $id ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$post = get_post( $id );
+	if ( ! $post instanceof \WP_Post ) {
+		return new \WP_Error( 'promise_keeper_post', __( 'Post not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	$hits  = find_promises( (string) $post->post_content, phrases() );
+	$state = post_state( $id );
+	$when  = (int) get_post_time( 'U', true, $post );
+	$items = array();
+	foreach ( $hits as $hit ) {
+		$row     = isset( $state[ $hit['hash'] ] ) ? $state[ $hit['hash'] ] : array(
+			'status' => 'open',
+			'snooze' => 0,
+		);
+		$items[] = array(
+			'phrase'   => $hit['phrase'],
+			'sentence' => $hit['sentence'],
+			'hash'     => $hit['hash'],
+			'when'     => $when,
+			'age'      => age_line( $when ),
+			'status'   => $row['status'],
+		);
+	}
+	return rest_ensure_response(
+		array(
+			'items' => $items,
+		)
+	);
+}

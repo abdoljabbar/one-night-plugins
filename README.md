@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
 </p>
 
-This collection was vibe-coded in one night to burn leftover AI tokens. It is a sandbox and a handful of small WordPress plugins, not a product. **Team Status** is the one that grew a real UI.
+This collection was vibe-coded in one night to burn leftover AI tokens. It is a sandbox and a handful of small WordPress plugins, not a product. **Team Status** grew a real UI; **Scroll Meter**, **Pocket Tools**, and **Promise Keeper** joined the party on a later night.
 
 See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a team page — without a settings screen or a new database table.
 
@@ -28,6 +28,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Team Status** (`plugins/team-status`): people with `edit_posts` can see who is online in wp-admin and pick an emoji status.
 - **Scroll Meter** (`plugins/scroll-meter`): measures how far visitors scroll, in real meters, and jokes about a Scroll Interest Index.
 - **Pocket Tools** (`plugins/pocket-tools`): a toolbox under Tools — compress, WebP, QR, charts, sideload, and a few text utilities.
+- **Promise Keeper** (`plugins/promise-keeper`): finds forgotten “coming soon” promises (English and Persian) and jokes about how old they are.
 
 ## Features
 
@@ -100,6 +101,27 @@ plugins/pocket-tools/tests/run
 
 PHP 7.4, WordPress 6.4+, namespace `OneNight\PocketTools`, text domain `pocket-tools`.
 
+## Promise Keeper
+
+<p align="center">
+  <img src="plugins/promise-keeper/docs/dashboard.png" alt="Promise Keeper report of overdue coming-soon promises" width="720">
+</p>
+
+A slightly rude editorial assistant. It scans posts and pages for “coming soon”, “next week”, “part 2 is on the way”, “stay tuned”, and Persian cousins like «به‌زودی» and «منتظر باشید», then tells you: **You made this promise 3 years ago.**
+
+- Batch scan so a large archive does not time out
+- Highlighted sentence, post link, mark kept / snooze / dismiss
+- Editable phrase list
+- Dashboard widget of the oldest broken promises
+- Block editor sidebar (and a classic meta box) while you write
+
+```
+./sandbox wp plugin activate promise-keeper
+plugins/promise-keeper/tests/run
+```
+
+PHP 7.4, WordPress 6.4+, namespace `OneNight\PromiseKeeper`, text domain `promise-keeper`.
+
 ## Installation
 
 1. Copy `plugins/team-status` into `wp-content/plugins`.
@@ -143,7 +165,7 @@ Ready at `http://127.0.0.1:8947/wp-admin/`
 ./check 6
 ```
 
-Plugin extras: `plugins/team-status/tests/run`, `plugins/scroll-meter/tests/run`, `plugins/pocket-tools/tests/run`
+Plugin extras: `plugins/team-status/tests/run`, `plugins/scroll-meter/tests/run`, `plugins/pocket-tools/tests/run`, `plugins/promise-keeper/tests/run`
 
 Phases 4 and 5 also run the Playwright tests in `acceptance/browser.spec.js`. Phase 6 checks that this README, the GitHub workflow, and the plugin readme exist.
 

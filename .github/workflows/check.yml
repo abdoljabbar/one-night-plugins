@@ -39,6 +39,7 @@ jobs:
           php tools/vendor/bin/phpcs --standard=tools/phpcs.xml plugins/team-status
           php tools/vendor/bin/phpcs --standard=plugins/scroll-meter/phpcs.xml plugins/scroll-meter
           php tools/vendor/bin/phpcs --standard=plugins/pocket-tools/phpcs.xml plugins/pocket-tools
+          php tools/vendor/bin/phpcs --standard=plugins/promise-keeper/phpcs.xml plugins/promise-keeper
 
   zip:
     name: Team Status zip
@@ -98,3 +99,23 @@ jobs:
         with:
           name: pocket-tools
           path: dist/pocket-tools.zip
+
+  zip-promise-keeper:
+    name: Promise Keeper zip
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build plugin zip
+        run: |
+          mkdir -p dist
+          cd plugins/promise-keeper
+          zip -r ../../dist/promise-keeper.zip . \
+            -x 'tests/*' \
+            -x 'docs/*' \
+            -x 'PROGRESS.md' \
+            -x 'PLAN.md' \
+            -x 'phpcs.xml'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: promise-keeper
+          path: dist/promise-keeper.zip

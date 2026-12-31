@@ -1,0 +1,57 @@
+const path = require('path');
+const { test, expect } = require('../../../tools/node_modules/@playwright/test');
+const { login } = require('./login');
+
+test('the report lists overdue promises with actions', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await expect(page.locator('#promise-keeper-app')).toBeVisible();
+  await expect(page.locator('.pk-row')).not.toHaveCount(0);
+  await expect(page.locator('#promise-keeper-app')).toContainText(/year|month|day/i);
+  await expect(page.locator('.pk-sentence mark')).not.toHaveCount(0);
+  await expect(page.locator('#pk-phrases')).toBeVisible();
+  await page.locator('#promise-keeper-app').screenshot({
+    path: path.join(__dirname, '../docs/dashboard.png'),
+  });
+  await context.close();
+});
+
+test('kept hides a row without a reload failure', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const row = page.locator('.pk-row').first();
+  await expect(row).toBeVisible();
+  await row.locator('[data-pk-do="kept"]').click();
+  await expect(row).toBeHidden();
+  await context.close();
+});
+
+test('the dashboard widget links to the report', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/index.php');
+  await expect(page.locator('#promise-keeper-widget')).toBeVisible();
+  await expect(page.locator('#promise-keeper-widget a')).toHaveAttribute('href', /page=promise-keeper/);
+  await context.close();
+});
+
+test('an editor can view the report but not the phrase list', async ({ browser }) => {
+  const { page, context } = await login(browser, 'maya');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await expect(page.locator('#promise-keeper-app')).toBeVisible();
+  await expect(page.locator('#pk-phrases')).toHaveCount(0);
+  await context.close();
+});
+
+test('a subscriber cannot open the report', async ({ browser }) => {
+  const { page, context } = await login(browser, 'sam');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await expect(page.locator('#promise-keeper-app')).toHaveCount(0);
+  await context.close();
+});
+
+test('the block editor loads the Promise Keeper sidebar script', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/post-new.php');
+  await expect(page.locator('#promise-keeper-editor-js, script[src*="promise-keeper/assets/editor.js"]')).toHaveCount(1);
+  await context.close();
+});
