@@ -178,10 +178,28 @@
 		node.hidden = online || !label;
 	}
 
+	function fillUserSeen(pill) {
+		if (!pill) {
+			return;
+		}
+		var wrap = pill.closest('.ts-user-status');
+		var node = wrap ? wrap.querySelector('.ts-user-seen') : null;
+		if (!node) {
+			return;
+		}
+		var online = pill.getAttribute('data-online') === '1';
+		var label = seen[pill.getAttribute('data-team-user')] || '';
+		node.textContent = online ? '' : label;
+		node.hidden = online || !label;
+	}
+
 	function applySeen(map) {
 		seen = map || {};
 		document.querySelectorAll('.ts-card[data-team-user]').forEach(function (card) {
 			fillSeen(card);
+		});
+		document.querySelectorAll('.ts-user-pill[data-team-user]').forEach(function (pill) {
+			fillUserSeen(pill);
 		});
 	}
 
@@ -455,6 +473,7 @@
 			if (badge) {
 				badge.hidden = !dnd;
 			}
+			fillUserSeen(pill);
 		});
 	}
 

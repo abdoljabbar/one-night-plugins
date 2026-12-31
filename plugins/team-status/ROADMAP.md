@@ -36,6 +36,7 @@ Shipped on `team-status-pro`:
 - Hub team list link through to Users → Team
 - DND badge on Users column pills, without replacing the stored status
 - Dashboard widget team list sort, without reusing hub or Team page ids
+- Last seen on Users column pills, without replacing the stored status
 
 Next, if they stay light and keep `./check 6` green:
 

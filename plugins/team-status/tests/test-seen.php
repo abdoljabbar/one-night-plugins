@@ -41,6 +41,12 @@ $got = get_status( $maya );
 seen_ok( 5 === count( $got ) && 'lunch' === $got['key'], 'get_status shape unchanged' );
 seen_ok( array( 'id', 'name', 'online', 'emoji', 'label', 'note' ) === array_keys( team()[0] ), 'team row keys unchanged' );
 
+$jabbar = (int) get_user_by( 'login', 'jabbar' )->ID;
+wp_set_current_user( $jabbar );
+$html = users_column_content( '', 'team_status', $maya );
+seen_ok( false !== strpos( $html, 'ts-user-seen' ) && false !== strpos( $html, 'Last seen' ), 'users column shows last seen while offline' );
+seen_ok( false === strpos( $html, 'Offline' ), 'users column keeps stored status with last seen' );
+
 mark_offline_on_logout( $maya );
 seen_ok( false === is_online( $maya ), 'logout is offline at once' );
 $after = team_seen();

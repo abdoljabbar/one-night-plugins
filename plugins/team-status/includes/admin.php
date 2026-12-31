@@ -555,20 +555,23 @@ function users_column_content( $output, $column_name, $user_id ) {
 		return $output;
 	}
 
-	$user_id = (int) $user_id;
-	$status  = get_status( $user_id );
-	$online  = is_online( $user_id );
-	$dnd     = $online && is_dnd( $user_id );
+	$user_id   = (int) $user_id;
+	$status    = get_status( $user_id );
+	$online    = is_online( $user_id );
+	$dnd       = $online && is_dnd( $user_id );
+	$seen_text = $online ? '' : seen_label( last_seen_stamp( $user_id ) );
 
 	return sprintf(
-		'<span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span></span>',
+		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span></span><span class="ts-user-seen"%8$s>%9$s</span></span>',
 		esc_attr( (string) $user_id ),
 		$online ? '1' : '0',
 		$dnd ? '1' : '0',
 		esc_html( $status['emoji'] ),
 		esc_html( $status['label'] ),
 		$dnd ? '' : ' hidden',
-		esc_html__( 'DND', 'team-status' )
+		esc_html__( 'DND', 'team-status' ),
+		'' !== $seen_text ? '' : ' hidden',
+		esc_html( $seen_text )
 	);
 }
 
@@ -580,7 +583,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.28.0';
+	$version = '1.29.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(

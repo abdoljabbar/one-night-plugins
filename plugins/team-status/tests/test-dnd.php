@@ -49,7 +49,7 @@ mark_seen( $maya );
 $jabbar = (int) get_user_by( 'login', 'jabbar' )->ID;
 wp_set_current_user( $jabbar );
 $html = users_column_content( '', 'team_status', $maya );
-dnd_ok( false !== strpos( $html, 'ts-dnd-badge' ) && false === strpos( $html, ' hidden' ), 'users column shows dnd while online' );
+dnd_ok( false !== strpos( $html, 'class="ts-dnd-badge">' ), 'users column shows dnd while online' );
 dnd_ok( false === strpos( $html, 'Offline' ), 'users column keeps stored status' );
 delete_user_meta( $maya, META_SEEN );
 
