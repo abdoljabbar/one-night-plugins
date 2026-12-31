@@ -36,6 +36,22 @@ test('the hub shows an icon, live dot and online badge', async ({ browser }) => 
   await expect(page.locator('#wp-admin-bar-team-status .ts-hub-icon')).toBeVisible();
   await expect(page.locator('#wp-admin-bar-team-status .ts-hub-status')).toContainText('Shipping');
 
+  await page.keyboard.press('Escape');
+  await page.click('#wp-admin-bar-team-status > a');
+  await expect(page.locator('#team-status-panel')).toBeVisible();
+  await expect(page.locator('#team-status-panel')).toHaveAttribute('aria-modal', 'true');
+  let i;
+  for (i = 0; i < 24; i++) {
+    await page.keyboard.press('Tab');
+    const inside = await page.evaluate(() => {
+      const box = document.getElementById('team-status-panel');
+      return Boolean(box && box.contains(document.activeElement));
+    });
+    expect(inside).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#wp-admin-bar-team-status > a')).toBeFocused();
+
   await context.close();
 });
 

@@ -510,7 +510,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.9.1';
+	$version = '1.9.2';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -612,6 +612,7 @@ function render_team_page(): void {
 				<?php render_person_card( $person ); ?>
 			<?php endforeach; ?>
 		</div>
+		<p id="team-status-empty" class="ts-empty" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
 	</div>
 	<?php
 }

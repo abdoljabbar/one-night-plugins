@@ -336,6 +336,10 @@
 		fillList(document.querySelector('#team_status_widget .team-status-list'), team);
 		fillList(document.querySelector('#team-status-panel .ts-panel-list'), team);
 		fillList(document.getElementById('team-status-grid'), team);
+		var liveSearch = document.getElementById('team-status-search');
+		if (liveSearch && liveSearch.value) {
+			liveSearch.dispatchEvent(new Event('input'));
+		}
 		var count = String(onlineCount(team));
 		document.querySelectorAll('[data-ts-online-count]').forEach(function (node) {
 			node.textContent = count;
@@ -403,6 +407,7 @@
 
 	function openPanel() {
 		panel.removeAttribute('hidden');
+		panel.setAttribute('aria-modal', 'true');
 		link.setAttribute('aria-expanded', 'true');
 		var current = panel.querySelector('[data-team-status][aria-pressed="true"], [data-ts-preset][aria-pressed="true"]');
 		if (current) {
@@ -412,7 +417,22 @@
 
 	function closePanel() {
 		panel.setAttribute('hidden', '');
+		panel.setAttribute('aria-modal', 'false');
 		link.setAttribute('aria-expanded', 'false');
+	}
+
+	function panelFocusables() {
+		var nodes = panel.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary');
+		return Array.prototype.filter.call(nodes, function (el) {
+			if (el.hidden || el.closest('[hidden]')) {
+				return false;
+			}
+			var details = el.closest('details');
+			if (details && !details.open && el !== details.querySelector('summary')) {
+				return false;
+			}
+			return true;
+		});
 	}
 
 	function selectedKey() {
@@ -486,6 +506,25 @@
 				link.focus();
 			} else {
 				openPanel();
+			}
+			return;
+		}
+		if (event.key === 'Tab' && isOpen()) {
+			var list = panelFocusables();
+			if (!list.length) {
+				return;
+			}
+			var first = list[0];
+			var last = list[list.length - 1];
+			var active = document.activeElement;
+			if (event.shiftKey) {
+				if (active === first || !panel.contains(active)) {
+					event.preventDefault();
+					last.focus();
+				}
+			} else if (active === last || !panel.contains(active)) {
+				event.preventDefault();
+				first.focus();
 			}
 			return;
 		}
@@ -712,7 +751,11 @@
 				' ' +
 				(card.querySelector('.ts-card-editing') ? card.querySelector('.ts-card-editing').textContent : '') +
 				' ' +
-				(card.querySelector('.ts-off-hours') ? card.querySelector('.ts-off-hours').textContent : '')
+				(card.querySelector('.ts-off-hours') ? card.querySelector('.ts-off-hours').textContent : '') +
+				' ' +
+				(card.querySelector('.ts-card-seen') ? card.querySelector('.ts-card-seen').textContent : '') +
+				' ' +
+				(card.querySelector('.ts-you-badge') ? card.querySelector('.ts-you-badge').textContent : '')
 			).toLowerCase();
 		}
 
@@ -720,9 +763,18 @@
 			var query = search ? search.value.toLowerCase() : '';
 			var mode = sort ? sort.value : 'online';
 			var cards = Array.prototype.slice.call(grid.querySelectorAll('.ts-card'));
+			var shown = 0;
 			cards.forEach(function (card) {
-				card.hidden = Boolean(query) && haystack(card).indexOf(query) === -1;
+				var hide = Boolean(query) && haystack(card).indexOf(query) === -1;
+				card.hidden = hide;
+				if (!hide) {
+					shown += 1;
+				}
 			});
+			var empty = document.getElementById('team-status-empty');
+			if (empty) {
+				empty.hidden = shown > 0 || !query;
+			}
 			cards.sort(function (a, b) {
 				if (mode === 'online') {
 					var diff = Number(b.getAttribute('data-online')) - Number(a.getAttribute('data-online'));

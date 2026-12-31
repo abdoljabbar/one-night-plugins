@@ -8,8 +8,10 @@ test('the team page grid can be searched', async ({ browser }) => {
   await expect(page.locator('#team-status-grid .ts-card', { hasText: 'Maya' })).toBeVisible();
   await page.fill('#team-status-search', 'zzzz-no-match');
   await expect(page.locator('#team-status-grid .ts-card:not([hidden])')).toHaveCount(0);
+  await expect(page.locator('#team-status-empty')).toBeVisible();
   await page.fill('#team-status-search', 'Maya');
   await expect(page.locator('#team-status-grid .ts-card:not([hidden])')).toHaveCount(1);
+  await expect(page.locator('#team-status-empty')).toBeHidden();
   await context.close();
 });
 

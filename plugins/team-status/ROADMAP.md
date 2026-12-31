@@ -13,6 +13,7 @@ Shipped on `team-status-pro`:
 - Hub polish: duration select remembers the remaining window, panel stays on top, focus moves into the first status
 - Last seen on offline cards
 - You badge on your own card
+- Hub keyboard focus trap; empty state for team search
 
 Next, if they stay light and keep `./check 6` green:
 

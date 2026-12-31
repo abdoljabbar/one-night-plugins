@@ -927,6 +927,16 @@ body.admin-color-midnight #team_status_widget .ts-presence {
 	display: none;
 }
 
+.ts-empty {
+	margin-block: 0.5rem;
+	color: #64748b;
+	font-size: 14px;
+}
+
+.ts-empty[hidden] {
+	display: none;
+}
+
 body.admin-color-light {
 	--ts-bar: #e5e5e5;
 }
