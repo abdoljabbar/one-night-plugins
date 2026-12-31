@@ -33,6 +33,7 @@ async function login(page, user) {
   await page.screenshot({ path: path.join(docs, 'dashboard.png') });
   await page.click('#wp-admin-bar-team-status > a');
   await page.waitForSelector('#team-status-panel >> visible=true');
+  await page.waitForSelector('#team-status-filter');
   await page.locator('#team-status-panel').screenshot({ path: path.join(docs, 'hub-panel.png') });
   await page.keyboard.press('Escape');
   await page.goto('http://127.0.0.1:8947/wp-admin/users.php?page=team-status', { waitUntil: 'domcontentloaded' });

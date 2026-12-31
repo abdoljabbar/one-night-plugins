@@ -31,7 +31,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 
 | Hub | Team page |
 | --- | --- |
-| <img src="plugins/team-status/docs/hub-panel.png" alt="Glass hub with statuses, duration, recent history, and a You badge" width="360"> | <img src="plugins/team-status/docs/team-page.png" alt="Users → Team grid with local time, DND, last seen, and You" width="360"> |
+| <img src="plugins/team-status/docs/hub-panel.png" alt="Glass hub with statuses, duration, recent history, team filter, and a You badge" width="360"> | <img src="plugins/team-status/docs/team-page.png" alt="Users → Team grid with local time, DND, last seen, and You" width="360"> |
 
 - **Admin-bar hub** with a live presence dot, online count, and a glass panel that follows the WordPress admin colour scheme
 - **More presets** (deep work, meeting, vacation, …) plus a custom emoji + label
