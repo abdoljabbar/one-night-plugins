@@ -406,7 +406,8 @@
 }
 
 .ts-more,
-.ts-hours {
+.ts-hours,
+.ts-schedule {
 	margin: 0 0 0.75rem;
 	padding: 0.55rem 0.65rem;
 	border-radius: 12px;
@@ -415,7 +416,8 @@
 }
 
 .ts-more > summary,
-.ts-hours > summary {
+.ts-hours > summary,
+.ts-schedule > summary {
 	cursor: pointer;
 	font-size: 12px;
 	font-weight: 700;
@@ -489,6 +491,7 @@
 #team-status-note,
 #team-status-minutes,
 #team-status-minutes-custom,
+#team-status-plan-at,
 #team-status-filter,
 #team-status-hub-sort {
 	display: block;
@@ -563,6 +566,7 @@
 #team-status-note:focus,
 #team-status-minutes:focus,
 #team-status-minutes-custom:focus,
+#team-status-plan-at:focus,
 #team-status-filter:focus,
 #team-status-save:focus-visible,
 #team-status-copy:focus-visible {
@@ -608,6 +612,46 @@
 
 #team-status-save:hover {
 	filter: brightness(1.06);
+}
+
+.ts-plan-summary {
+	margin: 0 0 0.55rem;
+	color: var(--ts-accent-2);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.ts-plan-summary[hidden] {
+	display: none;
+}
+
+.ts-plan-actions {
+	margin: 0;
+}
+
+#team-status-plan-save,
+#team-status-plan-clear {
+	margin: 0;
+	padding: 0.45rem 0.7rem;
+	border-radius: 10px;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+#team-status-plan-save {
+	border: 0;
+	background: rgba(109, 124, 255, 0.35);
+	color: #fff;
+}
+
+#team-status-plan-clear {
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	background: rgba(255, 255, 255, 0.08);
+	color: inherit;
+}
+
+#team-status-plan-clear[hidden] {
+	display: none;
 }
 
 #team-status-save:disabled {

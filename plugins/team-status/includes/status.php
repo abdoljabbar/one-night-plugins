@@ -434,6 +434,9 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 	if ( ! empty( $previous['last'] ) ) {
 		$record['last'] = absint( $previous['last'] );
 	}
+	if ( ! empty( $previous['plan'] ) && is_array( $previous['plan'] ) ) {
+		$record['plan'] = $previous['plan'];
+	}
 
 	update_user_meta( $user_id, META_CHOICE, $record );
 
@@ -792,4 +795,187 @@ function leave_idle( int $user_id ): void {
 
 	set_status( $user_id, $key, $note, $minutes, $emoji, $label );
 	set_dnd( $user_id, ! empty( $resume['dnd'] ) );
+}
+
+/**
+ * Scheduled status stored on the choice row. Empty when none is queued.
+ *
+ * @param int $user_id User ID.
+ * @return array<string, mixed>
+ */
+function current_plan( int $user_id ): array {
+	$stored = read_choice( $user_id );
+	if ( empty( $stored['plan'] ) || ! is_array( $stored['plan'] ) ) {
+		return array();
+	}
+
+	$plan      = $stored['plan'];
+	$key       = isset( $plan['key'] ) ? sanitize_key( (string) $plan['key'] ) : '';
+	$catalogue = all_statuses();
+	if ( '' === $key || ! isset( $catalogue[ $key ] ) ) {
+		return array();
+	}
+
+	$at = isset( $plan['at'] ) ? (int) $plan['at'] : 0;
+	if ( $at <= 0 ) {
+		return array();
+	}
+
+	$emoji = $catalogue[ $key ]['emoji'];
+	$label = $catalogue[ $key ]['label'];
+	if ( 'custom' === $key ) {
+		if ( ! empty( $plan['emoji'] ) && is_string( $plan['emoji'] ) ) {
+			$emoji = $plan['emoji'];
+		}
+		if ( ! empty( $plan['label'] ) && is_string( $plan['label'] ) ) {
+			$label = $plan['label'];
+		}
+	}
+
+	$until = isset( $plan['until'] ) ? sanitize_key( (string) $plan['until'] ) : '';
+	if ( 'today' !== $until && 'week' !== $until ) {
+		$until = '';
+	}
+
+	return array(
+		'key'     => $key,
+		'note'    => isset( $plan['note'] ) ? clip_text( (string) $plan['note'], 60 ) : '',
+		'at'      => $at,
+		'minutes' => isset( $plan['minutes'] ) ? (int) $plan['minutes'] : 0,
+		'until'   => $until,
+		'dnd'     => ! empty( $plan['dnd'] ),
+		'emoji'   => $emoji,
+		'label'   => $label,
+	);
+}
+
+/**
+ * Queue a status for later. Lives inside META_CHOICE so the locked meta count stays put.
+ *
+ * @param int    $user_id       User ID.
+ * @param string $key           Status key.
+ * @param string $note          Note.
+ * @param int    $at            Unix time to apply.
+ * @param int    $minutes       Duration once it applies.
+ * @param string $until         `today`, `week`, or empty.
+ * @param bool   $dnd           DND once it applies.
+ * @param string $custom_emoji  Custom emoji.
+ * @param string $custom_label  Custom label.
+ * @return true|\WP_Error
+ */
+function set_plan( int $user_id, string $key, string $note, int $at, int $minutes = 0, string $until = '', bool $dnd = false, string $custom_emoji = '', string $custom_label = '' ) {
+	$catalogue = all_statuses();
+	if ( ! isset( $catalogue[ $key ] ) ) {
+		return new \WP_Error(
+			'team_status_bad_status',
+			__( 'Unknown status.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	if ( 'today' !== $until && 'week' !== $until ) {
+		$until = '';
+	}
+	if ( '' === $until && ! allowed_minutes( $minutes ) ) {
+		return new \WP_Error(
+			'team_status_bad_minutes',
+			__( 'Unknown duration.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	if ( $at <= 0 ) {
+		return new \WP_Error(
+			'team_status_bad_plan',
+			__( 'Choose a time in the future.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	$row = array(
+		'key'     => $key,
+		'note'    => clip_text( $note, 60 ),
+		'at'      => $at,
+		'minutes' => $minutes,
+	);
+	if ( '' !== $until ) {
+		$row['until'] = $until;
+	}
+	if ( $dnd ) {
+		$row['dnd'] = true;
+	}
+	if ( 'custom' === $key ) {
+		$custom_emoji = clip_text( $custom_emoji, 8 );
+		$custom_label = clip_text( $custom_label, 24 );
+		$row['emoji'] = '' !== $custom_emoji ? $custom_emoji : $catalogue['custom']['emoji'];
+		$row['label'] = '' !== $custom_label ? $custom_label : $catalogue['custom']['label'];
+	}
+
+	$stored['plan'] = $row;
+	update_user_meta( $user_id, META_CHOICE, $stored );
+	return true;
+}
+
+/**
+ * @param int $user_id User ID.
+ */
+function clear_plan( int $user_id ): void {
+	$stored = read_choice( $user_id );
+	if ( empty( $stored['plan'] ) ) {
+		return;
+	}
+	unset( $stored['plan'] );
+	update_user_meta( $user_id, META_CHOICE, $stored );
+}
+
+/**
+ * Apply a due plan onto the live status, then drop the plan key.
+ *
+ * @param int $user_id User ID.
+ */
+function apply_due_plan( int $user_id ): bool {
+	$plan = current_plan( $user_id );
+	if ( array() === $plan || $plan['at'] > time() ) {
+		return false;
+	}
+
+	$minutes = (int) $plan['minutes'];
+	$until   = isset( $plan['until'] ) ? (string) $plan['until'] : '';
+	if ( 'today' === $until || 'week' === $until ) {
+		$minutes = minutes_until_label( $until );
+	}
+
+	$saved = set_status(
+		$user_id,
+		$plan['key'],
+		$plan['note'],
+		$minutes,
+		isset( $plan['emoji'] ) ? (string) $plan['emoji'] : '',
+		isset( $plan['label'] ) ? (string) $plan['label'] : ''
+	);
+	if ( is_wp_error( $saved ) ) {
+		return false;
+	}
+
+	set_dnd( $user_id, ! empty( $plan['dnd'] ) );
+	clear_plan( $user_id );
+	return true;
+}
+
+/**
+ * Apply due plans for everyone the viewer can see.
+ */
+function apply_due_plans(): void {
+	foreach ( team() as $person ) {
+		apply_due_plan( (int) $person['id'] );
+	}
 }

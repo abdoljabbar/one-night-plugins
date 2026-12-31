@@ -35,7 +35,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 
 - **Admin-bar hub** with a live presence dot, online count, and a wider two-column glass panel (Status / Team tabs on small screens) that follows the WordPress admin colour scheme
 - **More presets** (deep work, meeting, vacation, …) plus a custom emoji + label
-- **Durations** — 15 minutes, 1 hour, today, this week, or a custom number of minutes — with a live countdown
+- **Durations** — 15 minutes, 1 hour, today, this week, or a custom number of minutes — with a live countdown; **schedule** a status for later without changing the live one
 - **Do not disturb** on any status; **Away** after five minutes idle
 - **Users → Team** grid with search and sort; filter the same list in the hub; **Alt+Shift+S** opens the hub
 - **Recent statuses** in the hub — click one to restore it
@@ -123,6 +123,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.31.0** — Schedule a status for later
 - **1.30.0** — Wider two-column hub with Status and Team tabs
 - **1.29.0** — Last seen on the Users column
 - **1.28.0** — Sort the dashboard widget team list

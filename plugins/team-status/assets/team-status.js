@@ -501,6 +501,7 @@
 				applyScreens(response.team_status.screens || {});
 				applyTimes(response.team_status.times || {});
 				applySeen(response.team_status.seen || {});
+				paintPlan(response.team_status.plan || {});
 				if (response.team_status.history) {
 					paintHistory(response.team_status.history);
 				}
@@ -720,6 +721,39 @@
 		});
 	}
 
+	function paintPlan(plan) {
+		var summary = document.getElementById('team-status-plan-summary');
+		var clearBtn = document.getElementById('team-status-plan-clear');
+		var wrap = panel ? panel.querySelector('details.ts-schedule') : null;
+		if (!summary) {
+			return;
+		}
+		if (!plan || !plan.at) {
+			summary.textContent = '';
+			summary.hidden = true;
+			if (clearBtn) {
+				clearBtn.hidden = true;
+			}
+			return;
+		}
+		var when = '';
+		try {
+			when = new Date(plan.at * 1000).toLocaleString();
+		} catch (err) {
+			when = String(plan.at);
+		}
+		var tpl = settings.planSummary || 'Scheduled: %1$s at %2$s';
+		var name = ((plan.emoji || '') + ' ' + (plan.label || '')).trim();
+		summary.textContent = tpl.replace('%1$s', name).replace('%2$s', when);
+		summary.hidden = false;
+		if (clearBtn) {
+			clearBtn.hidden = false;
+		}
+		if (wrap) {
+			wrap.open = true;
+		}
+	}
+
 	function postStatus(body) {
 		return fetch(settings.statusUrl, {
 			method: 'POST',
@@ -815,6 +849,7 @@
 	setInterval(paintClocks, 15000);
 	applyTimes(times);
 	applySeen(seen);
+	paintPlan(settings.plan || {});
 	setInterval(function () {
 		applyTimes(times);
 	}, 30000);
@@ -985,6 +1020,92 @@
 	}
 
 	var copyButton = document.getElementById('team-status-copy');
+	function postPlan(method, body) {
+		var opts = {
+			method: method,
+			credentials: 'same-origin',
+			headers: {
+				'X-WP-Nonce': settings.nonce
+			}
+		};
+		if (body) {
+			opts.headers['Content-Type'] = 'application/json';
+			opts.body = JSON.stringify(body);
+		}
+		return fetch(settings.planUrl, opts).then(function (response) {
+			return response.json().then(function (data) {
+				return { ok: response.ok, data: data };
+			});
+		});
+	}
+
+	var planSave = document.getElementById('team-status-plan-save');
+	var planClear = document.getElementById('team-status-plan-clear');
+	var planAtInput = document.getElementById('team-status-plan-at');
+	if (planSave && settings.planUrl) {
+		planSave.addEventListener('click', function () {
+			if (!planAtInput || !planAtInput.value) {
+				message.textContent = settings.failed;
+				return;
+			}
+			var rawPlanMinutes = minutesInput.value;
+			var planMinutes = 0;
+			var planUntil = '';
+			if (rawPlanMinutes === 'today' || rawPlanMinutes === 'week') {
+				planUntil = rawPlanMinutes;
+			} else if (rawPlanMinutes === 'custom') {
+				planMinutes = customMinutesInput ? parseInt(customMinutesInput.value, 10) : 0;
+			} else {
+				planMinutes = parseInt(rawPlanMinutes, 10) || 0;
+			}
+			planSave.disabled = true;
+			postPlan('POST', {
+				status: selectedKey(),
+				note: noteInput.value,
+				when: planAtInput.value,
+				minutes: planMinutes,
+				until: planUntil,
+				custom_emoji: customEmojiInput ? customEmojiInput.value : '',
+				custom_label: customLabelInput ? customLabelInput.value : '',
+				dnd: Boolean(dndInput && dndInput.checked)
+			})
+				.then(function (result) {
+					if (!result.ok) {
+						message.textContent = settings.failed;
+						return;
+					}
+					message.textContent = settings.planned || '';
+					paintPlan(result.data || {});
+				})
+				.catch(function () {
+					message.textContent = settings.failed;
+				})
+				.then(function () {
+					planSave.disabled = false;
+				});
+		});
+	}
+	if (planClear && settings.planUrl) {
+		planClear.addEventListener('click', function () {
+			planClear.disabled = true;
+			postPlan('DELETE')
+				.then(function (result) {
+					if (!result.ok) {
+						message.textContent = settings.failed;
+						return;
+					}
+					message.textContent = settings.planCleared || '';
+					paintPlan({});
+				})
+				.catch(function () {
+					message.textContent = settings.failed;
+				})
+				.then(function () {
+					planClear.disabled = false;
+				});
+		});
+	}
+
 	if (copyButton) {
 		copyButton.addEventListener('click', function () {
 			var text = currentStatusCopyText();

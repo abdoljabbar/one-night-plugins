@@ -269,6 +269,7 @@ function mark_seen_on_admin(): void {
 	if ( ! current_user_can( 'edit_posts' ) ) {
 		return;
 	}
+	apply_due_plan( get_current_user_id() );
 	mark_seen( get_current_user_id() );
 }
 
@@ -288,6 +289,7 @@ function heartbeat_received( $response, $data ) {
 	}
 
 	mark_seen( get_current_user_id() );
+	apply_due_plans();
 	$payload = $data['team_status'];
 	if ( is_array( $payload ) && array_key_exists( 'post', $payload ) ) {
 		set_screen( get_current_user_id(), absint( $payload['post'] ) );
@@ -301,6 +303,7 @@ function heartbeat_received( $response, $data ) {
 		'screens' => team_screens(),
 		'times'   => team_times(),
 		'seen'    => team_seen(),
+		'plan'    => current_plan( get_current_user_id() ),
 	);
 	return $response;
 }

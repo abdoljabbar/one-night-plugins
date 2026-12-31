@@ -38,6 +38,7 @@ Shipped on `team-status-pro`:
 - Dashboard widget team list sort, without reusing hub or Team page ids
 - Last seen on Users column pills, without replacing the stored status
 - Wider two-column hub with Status and Team tabs on small screens
+- Scheduled statuses inside the existing choice meta, applied when due
 
 Next, if they stay substantial and keep `./check 6` green:
 

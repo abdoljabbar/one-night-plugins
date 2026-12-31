@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.30.0
+Stable tag: 1.31.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -70,6 +70,9 @@ Demo teammates: Maya in deep work with DND, working hours, and a post she is edi
 3. Status pills on the Users screen.
 
 == Changelog ==
+
+= 1.31.0 =
+* Schedule a status for later; it lives in the existing choice meta and applies when due.
 
 = 1.30.0 =
 * The hub is a wider two-column panel with Status and Team tabs on small screens.

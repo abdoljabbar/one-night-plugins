@@ -418,6 +418,42 @@ function render_panel(): void {
 					</span>
 				</p>
 			</details>
+			<?php
+			$planned       = current_plan( get_current_user_id() );
+			$plan_timezone = wp_timezone();
+			if ( $planned ) {
+				$plan_at_value = ( new \DateTimeImmutable( '@' . (int) $planned['at'] ) )->setTimezone( $plan_timezone )->format( 'Y-m-d\TH:i' );
+			} else {
+				$plan_at_value = ( new \DateTimeImmutable( 'tomorrow 09:00:00', $plan_timezone ) )->format( 'Y-m-d\TH:i' );
+			}
+			?>
+			<details class="ts-schedule"<?php echo $planned ? ' open' : ''; ?>>
+				<summary><?php esc_html_e( 'Schedule a status', 'team-status' ); ?></summary>
+				<p class="ts-field">
+					<label for="team-status-plan-at"><?php esc_html_e( 'Starts at', 'team-status' ); ?></label>
+					<input type="datetime-local" id="team-status-plan-at" value="<?php echo esc_attr( $plan_at_value ); ?>" />
+				</p>
+				<p id="team-status-plan-summary" class="ts-plan-summary"<?php echo $planned ? '' : ' hidden'; ?>>
+					<?php
+					if ( $planned ) {
+						echo esc_html(
+							sprintf(
+								/* translators: 1: status label, 2: scheduled time */
+								__( 'Scheduled: %1$s at %2$s', 'team-status' ),
+								$planned['emoji'] . ' ' . $planned['label'],
+								wp_date( 'j M H:i', (int) $planned['at'] )
+							)
+						);
+					}
+					?>
+				</p>
+				<p class="ts-actions ts-plan-actions">
+					<button type="button" id="team-status-plan-save"><?php esc_html_e( 'Schedule', 'team-status' ); ?></button>
+					<button type="button" id="team-status-plan-clear"<?php echo $planned ? '' : ' hidden'; ?>>
+						<?php esc_html_e( 'Cancel schedule', 'team-status' ); ?>
+					</button>
+				</p>
+			</details>
 			<p class="ts-field ts-dnd-field">
 				<label for="team-status-dnd">
 					<input type="checkbox" id="team-status-dnd" value="1" <?php checked( is_dnd( get_current_user_id() ) ); ?> />
@@ -597,7 +633,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.30.0';
+	$version = '1.31.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -629,9 +665,14 @@ function enqueue_assets(): void {
 		'teamStatusSettings',
 		array(
 			'statusUrl'       => rest_url( 'team-status/v1/status' ),
+			'planUrl'         => rest_url( 'team-status/v1/plan' ),
 			'historyUrl'      => rest_url( 'team-status/v1/history' ),
 			'nonce'           => wp_create_nonce( 'wp_rest' ),
 			'saved'           => __( 'Status saved.', 'team-status' ),
+			'planned'         => __( 'Status scheduled.', 'team-status' ),
+			'planCleared'     => __( 'Schedule cancelled.', 'team-status' ),
+			/* translators: 1: status label, 2: scheduled time */
+			'planSummary'     => __( 'Scheduled: %1$s at %2$s', 'team-status' ),
 			'failed'          => __( 'Could not save status.', 'team-status' ),
 			'copied'          => __( 'Status copied.', 'team-status' ),
 			'copyFailed'      => __( 'Could not copy status.', 'team-status' ),
@@ -642,6 +683,7 @@ function enqueue_assets(): void {
 			'clocks'          => team_clocks(),
 			'flags'           => team_flags(),
 			'history'         => status_history( get_current_user_id() ),
+			'plan'            => current_plan( get_current_user_id() ),
 			'screens'         => team_screens(),
 			/* translators: %s: post title */
 			'editingTemplate' => __( 'Editing %s', 'team-status' ),
