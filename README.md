@@ -39,7 +39,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 
 - **Admin-bar hub** with a live presence dot, online count, and a wider two-column glass panel (Status / Team / Week tabs) that follows the WordPress admin colour scheme
 - **This week** — a seven-day activity board of status changes, scheduled statuses, and out of office, in the hub and on Users → Team
-- **Block editor** — a Team Status sidebar so you can see who is around (and who is on the same post) while writing
+- **Block editor** — a Team Status sidebar so you can see who is around (and who is on the same post) while writing; the Posts and Pages lists show the same “here” presence
 - **Reactions** — a short emoji cheer on a teammate’s card, without turning the hub into chat
 - **Light or dark hub** — a sun/moon toggle that stays with the same choice meta, defaulting to the glass dark panel
 - **Out of office** — a date range on your card (and the Users column) so the team can see when you are away, and who is covering, without extra tables
@@ -48,7 +48,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Do not disturb** on any status; **Away** after five minutes idle
 - **Users → Team** grid with search and sort; filter the same list in the hub; **Alt+Shift+S** opens the hub
 - **Recent statuses** in the hub — click one to restore it
-- **Who’s editing what** — live on each card, without leaking drafts you cannot read
+- **Who’s editing what** — live on each card and on the Posts / Pages list, without leaking drafts you cannot read
 - **Local time** on every card, plus optional timezone and working hours
 - **Last seen** on offline cards, from the same presence stamp
 - **You** badge on your own card, pinned first in every list so the list is easy to scan
@@ -132,6 +132,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.41.0** — See who is on a post from the Posts and Pages lists
 - **1.40.0** — Scheduled statuses appear on the current-week board
 - **1.39.0** — Choose a teammate to cover while you are out of office
 - **1.38.0** — Spacious week board, one theme icon, and a seeded demo week

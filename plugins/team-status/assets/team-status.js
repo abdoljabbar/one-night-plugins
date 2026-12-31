@@ -439,6 +439,45 @@
 		document.querySelectorAll('.ts-card[data-team-user]').forEach(function (card) {
 			fillEditing(card.querySelector('.ts-card-editing'), screens[card.getAttribute('data-team-user')]);
 		});
+		applyPostEditors();
+	}
+
+	function applyPostEditors() {
+		document.querySelectorAll('.ts-post-editors[data-ts-post]').forEach(function (slot) {
+			var postId = String(slot.getAttribute('data-ts-post') || '');
+			var people = [];
+			(lastEditorTeam || []).forEach(function (person) {
+				if (!person || !person.online) {
+					return;
+				}
+				var screen = screens[String(person.id)] || {};
+				if (!screen.id || String(screen.id) !== postId) {
+					return;
+				}
+				people.push(person);
+			});
+			while (slot.firstChild) {
+				slot.removeChild(slot.firstChild);
+			}
+			people.forEach(function (person) {
+				var chrome = personChrome(person);
+				var pill = document.createElement('span');
+				pill.className = 'ts-here-pill';
+				pill.setAttribute('data-team-user', String(person.id));
+				var avatar = document.createElement('span');
+				avatar.className = 'ts-avatar';
+				avatar.setAttribute('aria-hidden', 'true');
+				avatar.style.setProperty('--ts-hue', String(chrome.hue));
+				avatar.textContent = chrome.initials;
+				var name = document.createElement('span');
+				name.className = 'ts-here-name';
+				name.textContent = person.name || '';
+				pill.appendChild(avatar);
+				pill.appendChild(name);
+				slot.appendChild(pill);
+			});
+			slot.hidden = people.length === 0;
+		});
 	}
 
 	function applyClocks(map) {

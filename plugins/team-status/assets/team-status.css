@@ -1308,6 +1308,47 @@
 	display: none;
 }
 
+.wp-list-table .column-team_status_here {
+	width: 10rem;
+}
+
+.ts-post-editors {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.28rem;
+}
+
+.ts-post-editors[hidden] {
+	display: none;
+}
+
+.ts-here-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	max-inline-size: 100%;
+	padding-block: 0.12rem;
+	padding-inline: 0.28rem 0.45rem;
+	border-radius: 999px;
+	background: #eef2ff;
+	color: #1e1b4b;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.ts-here-pill .ts-avatar {
+	inline-size: 1.35rem;
+	block-size: 1.35rem;
+	font-size: 8px;
+	box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.85);
+}
+
+.ts-here-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .ts-user-pill .ts-presence {
 	position: static;
 	border: 0;

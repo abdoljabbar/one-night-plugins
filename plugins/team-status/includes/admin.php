@@ -889,6 +889,68 @@ function users_column_content( $output, $column_name, $user_id ) {
 }
 
 /**
+ * @param array $columns Posts or pages table columns.
+ * @return array
+ */
+function posts_here_columns( $columns ) {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		return $columns;
+	}
+
+	$out = array();
+	foreach ( $columns as $key => $label ) {
+		if ( 'date' === $key ) {
+			$out['team_status_here'] = __( 'Here', 'team-status' );
+		}
+		$out[ $key ] = $label;
+	}
+	if ( ! isset( $out['team_status_here'] ) ) {
+		$out['team_status_here'] = __( 'Here', 'team-status' );
+	}
+	return $out;
+}
+
+/**
+ * Who is on this post right now. Uses screen inside META_CHOICE; hides people the viewer cannot read.
+ *
+ * @param string $column  Column id.
+ * @param int    $post_id Row post ID.
+ */
+function posts_here_column_content( $column, $post_id ): void {
+	if ( 'team_status_here' !== $column || ! current_user_can( 'edit_posts' ) ) {
+		return;
+	}
+
+	$post_id = (int) $post_id;
+	$found   = array();
+	foreach ( team() as $person ) {
+		if ( ! $person['online'] ) {
+			continue;
+		}
+		$screen = screen_for_viewer( (int) $person['id'] );
+		if ( empty( $screen['id'] ) || $post_id !== (int) $screen['id'] ) {
+			continue;
+		}
+		$found[] = $person;
+	}
+
+	echo '<span class="ts-post-editors" data-ts-post="' . esc_attr( (string) $post_id ) . '"';
+	if ( array() === $found ) {
+		echo ' hidden';
+	}
+	echo '>';
+	foreach ( $found as $person ) {
+		echo '<span class="ts-here-pill" data-team-user="' . esc_attr( (string) $person['id'] ) . '">';
+		echo '<span class="ts-avatar" style="--ts-hue: ' . esc_attr( (string) avatar_hue( (int) $person['id'] ) ) . '" aria-hidden="true">';
+		echo esc_html( initials( (string) $person['name'] ) );
+		echo '</span>';
+		echo '<span class="ts-here-name">' . esc_html( (string) $person['name'] ) . '</span>';
+		echo '</span>';
+	}
+	echo '</span>';
+}
+
+/**
  * Scripts and styles only for participants, and only in wp-admin.
  */
 function enqueue_assets( $hook = '' ): void {
@@ -896,7 +958,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.40.0';
+	$version = '1.41.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1061,3 +1123,7 @@ add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_assets' );
 add_action( 'admin_menu', __NAMESPACE__ . '\\add_team_page' );
 add_filter( 'manage_users_columns', __NAMESPACE__ . '\\users_columns' );
 add_filter( 'manage_users_custom_column', __NAMESPACE__ . '\\users_column_content', 10, 3 );
+add_filter( 'manage_posts_columns', __NAMESPACE__ . '\\posts_here_columns' );
+add_action( 'manage_posts_custom_column', __NAMESPACE__ . '\\posts_here_column_content', 10, 2 );
+add_filter( 'manage_pages_columns', __NAMESPACE__ . '\\posts_here_columns' );
+add_action( 'manage_pages_custom_column', __NAMESPACE__ . '\\posts_here_column_content', 10, 2 );
