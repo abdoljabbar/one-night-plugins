@@ -55,6 +55,19 @@ test('the hub shows an icon, live dot and online badge', async ({ browser }) => 
   await context.close();
 });
 
+test('Enter in the note field saves the status', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/index.php');
+  await page.click('#wp-admin-bar-team-status > a');
+  await page.click('[data-team-status="shipping"]');
+  await page.fill('#team-status-note', 'Saved with Enter');
+  await page.locator('#team-status-note').press('Enter');
+  await expect(page.locator('#team-status-message')).not.toBeEmpty();
+  await expect(page.locator('#wp-admin-bar-team-status .ts-hub-status')).toContainText('Shipping');
+  await expect(page.locator('[data-team-status]')).toHaveCount(6);
+  await context.close();
+});
+
 test('the users column keeps a presence pill', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/users.php');

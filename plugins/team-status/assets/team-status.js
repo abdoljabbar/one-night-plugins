@@ -741,6 +741,16 @@
 		return;
 	}
 
+	noteInput.addEventListener('keydown', function (event) {
+		if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) {
+			return;
+		}
+		event.preventDefault();
+		if (!saveButton.disabled) {
+			saveButton.click();
+		}
+	});
+
 	saveButton.addEventListener('click', function () {
 		message.textContent = '';
 		saveButton.disabled = true;

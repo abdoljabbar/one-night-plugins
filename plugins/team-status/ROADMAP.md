@@ -24,6 +24,7 @@ Shipped on `team-status-pro`:
 - WordPress.org screenshot-1/2/3 assets matching readme.txt
 - Visible keyboard focus rings; reduced-motion covers the hub panel
 - Logical padding on the hub chip and Users pills for RTL
+- Enter in the note field saves the status
 
 Next, if they stay light and keep `./check 6` green:
 
