@@ -347,3 +347,9 @@
 `#team-status-day` روی هاب ساعت کار، الان، برنامهٔ امروز و مرخصی را روی یک خط ۲۴ساعته نشان می‌دهد؛ از همان `_team_status_choice` است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `ca596e9`
+
+## چیپ فیلتر وضعیت
+
+چیپ‌های `All` / `Online` / `OOO` و برچسب‌های دیده‌شده روی `#team-status-hub-chips` و `#team-status-page-chips` فهرست را فیلتر می‌کنند؛ آفلاین‌ها `Lunch` لو نمی‌دهند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `1520978`
