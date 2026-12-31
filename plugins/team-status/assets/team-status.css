@@ -317,6 +317,47 @@
 	font-weight: 600;
 }
 
+.ts-week-ooo-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.28rem;
+	margin: 0.28rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ts-week-ooo-list:empty {
+	display: none;
+}
+
+.ts-week-ooo {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.15rem 0.28rem;
+	min-inline-size: 0;
+	padding: 0.22rem 0.28rem;
+	border-radius: 8px;
+	background: rgba(245, 158, 11, 0.14);
+	border-inline-start: 3px solid #f59e0b;
+	color: inherit;
+	font-size: 11px;
+	line-height: 1.25;
+}
+
+.ts-week-ooo .ts-week-who {
+	flex: 1 1 100%;
+}
+
+.ts-week-ooo-note {
+	flex: 1 1 100%;
+	overflow: hidden;
+	color: var(--ts-panel-muted);
+	font-size: 10px;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 @media (min-width: 40rem) {
 	.ts-panel-body {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -1456,6 +1497,11 @@ body.admin-color-modern #team-status-widget-sort {
 	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
+.ts-page .ts-week-ooo {
+	background: #fffbeb;
+	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
 .ts-page .ts-week-who {
 	color: #64748b;
 }
@@ -1845,6 +1891,10 @@ body.admin-color-modern .ts-user-pill {
 
 #team-status-panel[data-ts-theme='light'] .ts-week-event {
 	background: #f8fafc;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-week-ooo {
+	background: #fffbeb;
 }
 
 #team-status-panel[data-ts-theme='light'] .ts-cheer {

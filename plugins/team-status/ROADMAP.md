@@ -45,6 +45,7 @@ Shipped on `team-status-pro`:
 - Light and dark hub appearance toggle, inside the existing choice meta
 - Out of office date range, inside the existing choice meta
 - README and WordPress.org screenshots of the two-column hub, week board, reactions, and out of office
+- Out of office ranges on the current calendar week board
 
 Next, if they stay substantial and keep `./check 6` green:
 

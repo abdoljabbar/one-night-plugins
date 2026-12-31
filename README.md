@@ -132,6 +132,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.37.0** — Out of office on the current-week board
 - **1.36.0** — Out of office date range
 - **1.35.0** — Light and dark hub appearance toggle
 - **1.34.0** — Emoji reactions on teammate cards

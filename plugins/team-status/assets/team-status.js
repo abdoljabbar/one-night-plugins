@@ -45,6 +45,7 @@
 	var times = settings.times || {};
 	var seen = settings.seen || {};
 	var weekEvents = Array.isArray(settings.week) ? settings.week.slice() : [];
+	var oooWeek = Array.isArray(settings.oooWeek) ? settings.oooWeek.slice() : [];
 	var lastEditorTeam = Array.isArray(settings.roster) ? settings.roster.slice() : [];
 	var cheers = settings.cheers || {};
 	var cheersHoldUntil = 0;
@@ -283,7 +284,68 @@
 				appendText(li, 'team-status-label', event.label || '');
 				list.appendChild(li);
 			});
+			paintWeekOoo(oooWeek, board);
 		});
+	}
+
+	function paintWeekOoo(rows, board) {
+		var boards = board ? [board] : Array.prototype.slice.call(document.querySelectorAll('.ts-week'));
+		boards.forEach(function (node) {
+			node.querySelectorAll('.ts-week-ooo-list').forEach(function (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+			});
+			(rows || []).forEach(function (row) {
+				if (!row || !row.from || !row.to) {
+					return;
+				}
+				node.querySelectorAll('.ts-week-day').forEach(function (col) {
+					var day = col.getAttribute('data-ts-day') || '';
+					if (day < row.from || day > row.to) {
+						return;
+					}
+					var list = col.querySelector('.ts-week-ooo-list');
+					if (!list) {
+						return;
+					}
+					var li = document.createElement('li');
+					li.className = 'ts-week-ooo';
+					li.setAttribute('data-team-user', String(row.id || ''));
+					appendText(li, 'ts-week-who', row.name || '');
+					appendText(li, 'ts-ooo-badge', settings.oooLabel || 'OOO');
+					if (row.note) {
+						appendText(li, 'ts-week-ooo-note', row.note);
+					}
+					list.appendChild(li);
+				});
+			});
+		});
+	}
+
+	function applyWeekOoo(rows, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < oooHoldUntil) {
+			return;
+		}
+		oooWeek = Array.isArray(rows) ? rows.slice() : [];
+		paintWeekOoo(oooWeek);
+	}
+
+	function rememberWeekOoo(range) {
+		var mine = String(settings.currentId || '');
+		oooWeek = (oooWeek || []).filter(function (row) {
+			return String(row.id) !== mine;
+		});
+		if (range && range.from && range.to) {
+			oooWeek.push({
+				id: settings.currentId,
+				name: viewerName(),
+				from: range.from,
+				to: range.to,
+				note: range.note || ''
+			});
+		}
+		paintWeekOoo(oooWeek);
 	}
 
 	function applyScreens(map) {
@@ -706,6 +768,9 @@
 				paintPlan(response.team_status.plan || {});
 				weekEvents = response.team_status.week || [];
 				paintWeek(weekEvents);
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'oooWeek')) {
+					applyWeekOoo(response.team_status.oooWeek, true);
+				}
 				applyCheers(response.team_status.cheers || {}, true);
 				if (response.team_status.history) {
 					paintHistory(response.team_status.history);
@@ -1530,6 +1595,7 @@
 					}
 					oooHoldUntil = Date.now() + 8000;
 					applyOoo(ooo);
+					rememberWeekOoo(result.data && result.data.from ? result.data : {});
 				})
 				.catch(function () {
 					message.textContent = settings.failed;
@@ -1556,6 +1622,7 @@
 					}
 					oooHoldUntil = Date.now() + 8000;
 					applyOoo(ooo);
+					rememberWeekOoo({});
 				})
 				.catch(function () {
 					message.textContent = settings.failed;

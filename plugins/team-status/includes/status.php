@@ -376,27 +376,43 @@ function choice_since( int $user_id ): int {
 }
 
 /**
- * Last seven calendar days in the site timezone, oldest first, as Y-m-d.
+ * Current calendar week in the site timezone, oldest first, as Y-m-d.
+ * Uses start_of_week so remaining days this week stay on the board for out of office.
  *
  * @return array<int, string>
  */
 function week_day_keys(): array {
-	$tz    = wp_timezone();
-	$today = new \DateTimeImmutable( 'today', $tz );
-	$days  = array();
-	for ( $i = 6; $i >= 0; $i-- ) {
-		$days[] = $today->modify( '-' . $i . ' days' )->format( 'Y-m-d' );
+	$tz      = wp_timezone();
+	$today   = new \DateTimeImmutable( 'today', $tz );
+	$start_n = (int) get_option( 'start_of_week' );
+	$dow     = (int) $today->format( 'w' );
+	$back    = ( $dow - $start_n + 7 ) % 7;
+	$start   = $today->modify( '-' . $back . ' days' );
+	$days    = array();
+	for ( $i = 0; $i < 7; $i++ ) {
+		$days[] = $start->modify( '+' . $i . ' days' )->format( 'Y-m-d' );
 	}
 	return $days;
 }
 
 /**
- * Midnight of the oldest day in week_day_keys().
+ * Midnight of the first day in week_day_keys().
  */
 function week_start_stamp(): int {
-	$tz    = wp_timezone();
-	$today = new \DateTimeImmutable( 'today', $tz );
-	return $today->modify( '-6 days' )->getTimestamp();
+	$days = week_day_keys();
+	$tz   = wp_timezone();
+	$day  = new \DateTimeImmutable( $days[0] . ' 00:00:00', $tz );
+	return $day->getTimestamp();
+}
+
+/**
+ * Inclusive out-of-office range covers this Y-m-d day.
+ *
+ * @param array<string, string> $ooo Range with from and to.
+ * @param string                $day Y-m-d.
+ */
+function ooo_covers_day( array $ooo, string $day ): bool {
+	return isset( $ooo['from'], $ooo['to'] ) && $ooo['from'] <= $day && $day <= $ooo['to'];
 }
 
 /**

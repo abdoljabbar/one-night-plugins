@@ -285,10 +285,11 @@ function render_cheer_controls( array $person, bool $is_you ): void {
  * @param string $board_id Element id, unique per surface.
  */
 function render_week_board( string $board_id ): void {
-	$days   = week_day_keys();
-	$tz     = wp_timezone();
-	$today  = ( new \DateTimeImmutable( 'today', $tz ) )->format( 'Y-m-d' );
-	$by_day = array();
+	$days     = week_day_keys();
+	$tz       = wp_timezone();
+	$today    = ( new \DateTimeImmutable( 'today', $tz ) )->format( 'Y-m-d' );
+	$by_day   = array();
+	$ooo_rows = team_week_ooo();
 	foreach ( $days as $day ) {
 		$by_day[ $day ] = array();
 	}
@@ -320,6 +321,22 @@ function render_week_board( string $board_id ): void {
 								<span class="team-status-emoji"><?php echo esc_html( $event['emoji'] ); ?></span>
 								<span class="team-status-label"><?php echo esc_html( $event['label'] ); ?></span>
 							</li>
+						<?php endforeach; ?>
+					</ol>
+					<ol class="ts-week-ooo-list" aria-label="<?php echo esc_attr__( 'Out of office', 'team-status' ); ?>">
+						<?php foreach ( $ooo_rows as $row ) : ?>
+							<?php if ( ooo_covers_day( $row, $day ) ) : ?>
+								<li
+									class="ts-week-ooo"
+									data-team-user="<?php echo esc_attr( (string) $row['id'] ); ?>"
+								>
+									<span class="ts-week-who"><?php echo esc_html( $row['name'] ); ?></span>
+									<span class="ts-ooo-badge"><?php echo esc_html__( 'OOO', 'team-status' ); ?></span>
+									<?php if ( '' !== $row['note'] ) : ?>
+										<span class="ts-week-ooo-note"><?php echo esc_html( $row['note'] ); ?></span>
+									<?php endif; ?>
+								</li>
+							<?php endif; ?>
 						<?php endforeach; ?>
 					</ol>
 				</div>
@@ -822,7 +839,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.36.0';
+	$version = '1.37.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -883,6 +900,7 @@ function enqueue_assets( $hook = '' ): void {
 			'plan'            => current_plan( get_current_user_id() ),
 			'week'            => team_week(),
 			'weekDays'        => week_day_keys(),
+			'oooWeek'         => team_week_ooo(),
 			'screens'         => team_screens(),
 			/* translators: %s: post title */
 			'editingTemplate' => __( 'Editing %s', 'team-status' ),

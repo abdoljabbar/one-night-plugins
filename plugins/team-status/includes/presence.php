@@ -92,7 +92,7 @@ function team(): array {
 }
 
 /**
- * Status changes in the last seven site-timezone days. Sibling of team() so locked row shapes stay exact.
+ * Status changes in the current site calendar week. Sibling of team() so locked row shapes stay exact.
  *
  * @return array<int, array{id: int, name: string, key: string, emoji: string, label: string, note: string, at: int}>
  */
@@ -139,6 +139,41 @@ function team_week(): array {
 	);
 
 	return $events;
+}
+
+/**
+ * Out-of-office ranges that overlap the current week board. Sibling of team().
+ *
+ * @return array<int, array{id: int, name: string, from: string, to: string, note: string}>
+ */
+function team_week_ooo(): array {
+	$days = week_day_keys();
+	if ( array() === $days ) {
+		return array();
+	}
+
+	$start = $days[0];
+	$end   = $days[ count( $days ) - 1 ];
+	$rows  = array();
+	foreach ( team() as $person ) {
+		$id  = (int) $person['id'];
+		$ooo = current_ooo( $id );
+		if ( array() === $ooo ) {
+			continue;
+		}
+		if ( $ooo['to'] < $start || $ooo['from'] > $end ) {
+			continue;
+		}
+		$rows[] = array(
+			'id'   => $id,
+			'name' => (string) $person['name'],
+			'from' => $ooo['from'],
+			'to'   => $ooo['to'],
+			'note' => $ooo['note'],
+		);
+	}
+
+	return $rows;
 }
 
 /**
@@ -387,6 +422,7 @@ function heartbeat_received( $response, $data ) {
 		'week'    => team_week(),
 		'cheers'  => team_cheers(),
 		'ooo'     => (object) team_ooo(),
+		'oooWeek' => team_week_ooo(),
 	);
 	return $response;
 }
