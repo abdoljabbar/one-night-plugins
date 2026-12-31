@@ -48,6 +48,10 @@ github_ok( 'plugins/team-status' === $plugin_path, 'blueprint installs this plug
 github_ok( false !== strpos( $readme_txt, '== Screenshots ==' ), 'readme.txt has Screenshots' );
 github_ok( is_readable( $banner ) && filesize( $banner ) > 1000, 'banner.png exists' );
 github_ok( is_readable( $gif ) && filesize( $gif ) > 1000 && filesize( $gif ) < 5 * 1024 * 1024, 'demo.gif under 5 MB' );
+foreach ( array( 'hub.png', 'hub-panel.png', 'dashboard.png', 'team-page.png', 'users.png' ) as $shot ) {
+	$full = $dir . '/docs/' . $shot;
+	github_ok( is_readable( $full ) && filesize( $full ) > 1000, $shot . ' exists' );
+}
 
 $failed = (int) $GLOBALS['team_status_test_failures'];
 echo esc_html( $failed ? 'GITHUB PHP FAILED' : 'GITHUB PHP PASSED' ) . "\n";

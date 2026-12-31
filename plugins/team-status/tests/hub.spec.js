@@ -15,6 +15,7 @@ test('the hub shows an icon, live dot and online badge', async ({ browser }) => 
   await expect(page.locator('#team_status_widget .ts-card')).not.toHaveCount(0);
   await expect(page.locator('#team_status_widget .ts-avatar').first()).toBeVisible();
   await expect(page.locator('#team_status_widget [data-ts-online-count]')).toBeVisible();
+  await expect(page.locator('#team_status_widget .ts-card.ts-you .ts-you-badge')).toHaveText(/You/i);
 
   await link.click();
   await expect(page.locator('#team-status-panel')).toBeVisible();

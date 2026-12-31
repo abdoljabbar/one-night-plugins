@@ -218,6 +218,9 @@
 		if (flag.dnd) {
 			row.classList.add('ts-dnd');
 		}
+		if (settings.currentId && Number(person.id) === Number(settings.currentId)) {
+			row.classList.add('ts-you');
+		}
 
 		var avatar = document.createElement('span');
 		avatar.className = 'ts-avatar';
@@ -230,7 +233,13 @@
 
 		var body = document.createElement('span');
 		body.className = 'ts-card-body';
-		appendText(body, 'team-status-name ts-card-name', person.name);
+		var head = document.createElement('span');
+		head.className = 'ts-card-head';
+		appendText(head, 'team-status-name ts-card-name', person.name);
+		if (row.classList.contains('ts-you')) {
+			appendText(head, 'ts-you-badge', settings.youLabel || 'You');
+		}
+		body.appendChild(head);
 
 		var when = document.createElement('span');
 		when.className = 'ts-card-when';

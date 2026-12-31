@@ -31,7 +31,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 
 | Hub | Team page |
 | --- | --- |
-| <img src="plugins/team-status/docs/hub-panel.png" alt="Glass hub with statuses, note, DND, and the team list" width="360"> | <img src="plugins/team-status/docs/team-page.png" alt="Users → Team grid with search and sort" width="360"> |
+| <img src="plugins/team-status/docs/hub-panel.png" alt="Glass hub with statuses, duration, recent history, and a You badge" width="360"> | <img src="plugins/team-status/docs/team-page.png" alt="Users → Team grid with local time, DND, last seen, and You" width="360"> |
 
 - **Admin-bar hub** with a live presence dot, online count, and a glass panel
 - **More presets** (deep work, meeting, vacation, …) plus a custom emoji + label
@@ -42,6 +42,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Who’s editing what** — live on each card, without leaking drafts you cannot read
 - **Local time** on every card, plus optional timezone and working hours
 - **Last seen** on offline cards, from the same presence stamp
+- **You** badge on your own card so the list is easy to scan
 - Dashboard widget and a Status column on the Users screen
 
 Offline people show as Offline, with when they were last seen. Their chosen status stays hidden until they come back. Only `edit_posts` takes part; subscribers see nothing.

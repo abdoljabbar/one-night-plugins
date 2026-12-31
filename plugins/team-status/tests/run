@@ -9,7 +9,7 @@ failed=0
 "$root/sandbox" up >/dev/null || exit 1
 "$root/sandbox" wp plugin activate team-status >/dev/null 2>&1
 
-for file in "$here"/*.php; do
+for file in "$here"/test-*.php; do
 	[[ -f "$file" ]] || continue
 	echo "php $(basename "$file")"
 	if ! "$root/sandbox" wp eval-file "$file"; then

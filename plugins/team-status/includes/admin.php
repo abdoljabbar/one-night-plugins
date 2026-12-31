@@ -139,9 +139,17 @@ function add_admin_bar( $wp_admin_bar ): void {
 function render_person_card( array $person ): void {
 	$online = $person['online'] ? '1' : '0';
 	$dnd    = $person['online'] && is_dnd( (int) $person['id'] );
+	$is_you = get_current_user_id() === (int) $person['id'];
+	$extra  = '';
+	if ( $dnd ) {
+		$extra .= ' ts-dnd';
+	}
+	if ( $is_you ) {
+		$extra .= ' ts-you';
+	}
 	?>
 	<div
-		class="ts-card<?php echo $dnd ? ' ts-dnd' : ''; ?>"
+		class="ts-card<?php echo esc_attr( $extra ); ?>"
 		data-team-user="<?php echo esc_attr( (string) $person['id'] ); ?>"
 		data-online="<?php echo esc_attr( $online ); ?>"
 		data-ts-name="<?php echo esc_attr( $person['name'] ); ?>"
@@ -153,7 +161,12 @@ function render_person_card( array $person ): void {
 			<span class="ts-presence"></span>
 		</span>
 		<span class="ts-card-body">
-			<span class="team-status-name ts-card-name"><?php echo esc_html( $person['name'] ); ?></span>
+			<span class="ts-card-head">
+				<span class="team-status-name ts-card-name"><?php echo esc_html( $person['name'] ); ?></span>
+				<?php if ( $is_you ) : ?>
+					<span class="ts-you-badge"><?php esc_html_e( 'You', 'team-status' ); ?></span>
+				<?php endif; ?>
+			</span>
 			<?php
 			$when = array(
 				'tz'    => person_timezone_name( (int) $person['id'] ),
@@ -497,7 +510,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.9.0';
+	$version = '1.9.1';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -548,6 +561,7 @@ function enqueue_assets(): void {
 			'currentId'       => get_current_user_id(),
 			'idleAfter'       => 5 * MINUTE_IN_SECONDS * 1000,
 			'dndLabel'        => __( 'DND', 'team-status' ),
+			'youLabel'        => __( 'You', 'team-status' ),
 		)
 	);
 }
