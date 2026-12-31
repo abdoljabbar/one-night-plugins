@@ -239,3 +239,9 @@
 `#team-status-widget-sort` فهرست ویجت را مثل هاب مرتب می‌کند؛ کارت خودت اول می‌ماند و `#team-status-sort` تکرار نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `8afc804`
+
+## اسکرین‌شات DND و مرتب‌سازی
+
+`users.png` بج DND مایا را نشان می‌دهد و `dashboard.png` کنترل `Online first` ویجت را؛ `demo.gif` زیر ۵ مگ ماند.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `5c75827`
