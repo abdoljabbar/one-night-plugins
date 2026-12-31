@@ -12,6 +12,7 @@ test('the team page grid can be searched', async ({ browser }) => {
   await page.fill('#team-status-search', 'Maya');
   await expect(page.locator('#team-status-grid .ts-card:not([hidden])')).toHaveCount(1);
   await expect(page.locator('#team-status-empty')).toBeHidden();
+  await expect(page.locator('#team-status-empty')).toHaveAttribute('role', 'status');
   await context.close();
 });
 
@@ -28,6 +29,24 @@ test('the hub team list can be filtered', async ({ browser }) => {
   await page.fill('#team-status-filter', 'Maya');
   await expect(page.locator('#team-status-panel .ts-panel-list .ts-card:not([hidden])')).toHaveCount(1);
   await expect(page.locator('#team-status-panel-empty')).toBeHidden();
+  await expect(page.locator('#team-status-panel-empty')).toHaveAttribute('role', 'status');
+  await context.close();
+});
+
+test('Escape clears the hub filter before closing the panel', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/index.php');
+  await page.click('#wp-admin-bar-team-status > a');
+  await page.fill('#team-status-filter', 'zzzz-no-match');
+  await expect(page.locator('#team-status-panel-empty')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#team-status-panel')).toBeVisible();
+  await expect(page.locator('#team-status-filter')).toHaveValue('');
+  await expect(page.locator('#team-status-panel-empty')).toBeHidden();
+  await expect(page.locator('[data-team-status]')).toHaveCount(6);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#team-status-panel')).toBeHidden();
+  await expect(page.locator('#wp-admin-bar-team-status > a')).toBeFocused();
   await context.close();
 });
 

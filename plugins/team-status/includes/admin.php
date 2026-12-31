@@ -444,7 +444,7 @@ function render_panel(): void {
 					<?php render_person_card( $person ); ?>
 				<?php endforeach; ?>
 			</div>
-			<p id="team-status-panel-empty" class="ts-empty" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
+			<p id="team-status-panel-empty" class="ts-empty" role="status" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
 		</section>
 	</div>
 	<?php
@@ -529,7 +529,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.13.0';
+	$version = '1.14.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -631,7 +631,7 @@ function render_team_page(): void {
 				<?php render_person_card( $person ); ?>
 			<?php endforeach; ?>
 		</div>
-		<p id="team-status-empty" class="ts-empty" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
+		<p id="team-status-empty" class="ts-empty" role="status" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
 	</div>
 	<?php
 }

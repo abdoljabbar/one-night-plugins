@@ -19,6 +19,7 @@ Shipped on `team-status-pro`:
 - Hub chip follows all core WordPress admin colour schemes
 - GitHub README contributing and changelog sections
 - Your own card stays first in every team list
+- Escape clears the hub team filter before closing the panel
 
 Next, if they stay light and keep `./check 6` green:
 

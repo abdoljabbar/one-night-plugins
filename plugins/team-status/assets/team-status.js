@@ -589,6 +589,13 @@
 		if (event.key !== 'Escape' || !isOpen()) {
 			return;
 		}
+		var filter = document.getElementById('team-status-filter');
+		if (filter && filter.value) {
+			event.preventDefault();
+			filter.value = '';
+			applyHubFilter();
+			return;
+		}
 		closePanel();
 		link.focus();
 	});
