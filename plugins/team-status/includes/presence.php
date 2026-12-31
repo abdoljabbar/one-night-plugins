@@ -164,13 +164,19 @@ function team_week_ooo(): array {
 		if ( $ooo['to'] < $start || $ooo['from'] > $end ) {
 			continue;
 		}
-		$rows[] = array(
+		$row   = array(
 			'id'   => $id,
 			'name' => (string) $person['name'],
 			'from' => $ooo['from'],
 			'to'   => $ooo['to'],
 			'note' => $ooo['note'],
 		);
+		$cover = isset( $ooo['cover'] ) ? absint( $ooo['cover'] ) : 0;
+		if ( $cover > 0 ) {
+			$row['cover']     = $cover;
+			$row['coverName'] = teammate_name( $cover );
+		}
+		$rows[] = $row;
 	}
 
 	return $rows;

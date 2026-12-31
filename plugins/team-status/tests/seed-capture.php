@@ -44,7 +44,7 @@ mark_seen( $leo );
 update_user_meta( $leo, META_SEEN, time() - 900 );
 $ooo_from = ( new \DateTimeImmutable( 'today', wp_timezone() ) )->format( 'Y-m-d' );
 $ooo_to   = ( new \DateTimeImmutable( '+4 days', wp_timezone() ) )->format( 'Y-m-d' );
-set_ooo( $leo, $ooo_from, $ooo_to, 'Off-site' );
+set_ooo( $leo, $ooo_from, $ooo_to, 'Off-site', $maya );
 
 $found   = get_posts(
 	array(

@@ -317,6 +317,9 @@
 					if (row.note) {
 						appendText(li, 'ts-week-ooo-note', row.note);
 					}
+					if (row.coverName) {
+						appendText(li, 'ts-week-ooo-cover', (settings.coveredBy || 'Covered by %s').replace('%s', row.coverName));
+					}
 					list.appendChild(li);
 				});
 			});
@@ -342,7 +345,9 @@
 				name: viewerName(),
 				from: range.from,
 				to: range.to,
-				note: range.note || ''
+				note: range.note || '',
+				cover: range.cover || '',
+				coverName: range.coverName || coverNameFromId(range.cover)
 			});
 		}
 		paintWeekOoo(oooWeek);
@@ -439,6 +444,7 @@
 		fillEditing(editing, screens[String(person.id)]);
 
 		appendText(body, 'ts-card-seen', '');
+		appendText(body, 'ts-cover', '');
 
 		var countdown = document.createElement('span');
 		countdown.className = 'ts-countdown';
@@ -483,6 +489,7 @@
 		row.appendChild(avatar);
 		row.appendChild(body);
 		fillSeen(row);
+		fillCover(row);
 		fillCheerCard(row);
 		return row;
 	}
@@ -607,7 +614,9 @@
 			' ' +
 			(card.querySelector('.ts-card-seen') ? card.querySelector('.ts-card-seen').textContent : '') +
 			' ' +
-			(card.querySelector('.ts-you-badge') ? card.querySelector('.ts-you-badge').textContent : '')
+			(card.querySelector('.ts-you-badge') ? card.querySelector('.ts-you-badge').textContent : '') +
+			' ' +
+			(card.querySelector('.ts-cover') ? card.querySelector('.ts-cover').textContent : '')
 		).toLowerCase();
 	}
 
@@ -727,6 +736,10 @@
 				oooBadge.hidden = !away;
 			}
 			fillUserSeen(pill);
+			var wrap = pill.closest('.ts-user-status');
+			if (wrap) {
+				fillCover(wrap);
+			}
 		});
 	}
 
@@ -1083,6 +1096,58 @@
 		}
 	}
 
+	function coverNameFromId(id) {
+		var sid = String(id || '');
+		if (!sid || sid === '0') {
+			return '';
+		}
+		var opt = document.querySelector('#team-status-ooo-cover option[value="' + sid + '"]');
+		if (opt && opt.textContent) {
+			return opt.textContent.replace(/\s+/g, ' ').trim();
+		}
+		var card = document.querySelector('.ts-card[data-team-user="' + sid + '"]');
+		return card ? (card.getAttribute('data-ts-name') || '') : '';
+	}
+
+	function coverTextFor(userId) {
+		var id = String(userId);
+		var row = ooo[id];
+		if (row && row.cover) {
+			var name = row.coverName || coverNameFromId(row.cover);
+			if (name) {
+				return (settings.coveredBy || 'Covered by %s').replace('%s', name);
+			}
+		}
+		var covering = '';
+		Object.keys(ooo).forEach(function (oid) {
+			var item = ooo[oid];
+			if (!item || String(item.cover) !== id) {
+				return;
+			}
+			covering = (settings.coveringLabel || 'Covering %s').replace('%s', item.name || coverNameFromId(oid) || '');
+		});
+		return covering;
+	}
+
+	function fillCover(node) {
+		var id = node.getAttribute('data-team-user');
+		if (!id) {
+			var pill = node.querySelector('.ts-user-pill');
+			id = pill ? pill.getAttribute('data-team-user') : '';
+		}
+		var slot = node.querySelector('.ts-cover, .ts-user-cover');
+		if (!slot) {
+			return;
+		}
+		var text = coverTextFor(id);
+		slot.textContent = text;
+		slot.hidden = !text;
+	}
+
+	function applyCovers() {
+		document.querySelectorAll('.ts-card[data-team-user], .ts-user-status').forEach(fillCover);
+	}
+
 	function paintOooForm(row) {
 		var summary = document.getElementById('team-status-ooo-summary');
 		var clearBtn = document.getElementById('team-status-ooo-clear');
@@ -1090,13 +1155,20 @@
 		if (!summary) {
 			return;
 		}
+		var coverSel = document.getElementById('team-status-ooo-cover');
 		if (!row || !row.from || !row.to) {
 			summary.textContent = '';
 			summary.hidden = true;
 			if (clearBtn) {
 				clearBtn.hidden = true;
 			}
+			if (coverSel) {
+				coverSel.value = '0';
+			}
 			return;
+		}
+		if (coverSel) {
+			coverSel.value = row.cover ? String(row.cover) : '0';
 		}
 		var tpl = settings.oooSummary || 'Out %1$s – %2$s';
 		summary.textContent = tpl.replace('%1$s', formatOooDay(row.from)).replace('%2$s', formatOooDay(row.to));
@@ -1125,6 +1197,7 @@
 				badge.hidden = !on;
 			}
 		});
+		applyCovers();
 	}
 
 	function paintPlan(plan) {
@@ -1315,6 +1388,7 @@
 	applySeen(seen);
 	paintPlan(settings.plan || {});
 	paintWeek(weekEvents);
+	applyCovers();
 	applyCheers(cheers);
 	setInterval(function () {
 		applyTimes(times);
@@ -1576,6 +1650,7 @@
 	var oooFromInput = document.getElementById('team-status-ooo-from');
 	var oooToInput = document.getElementById('team-status-ooo-to');
 	var oooNoteInput = document.getElementById('team-status-ooo-note');
+	var oooCoverInput = document.getElementById('team-status-ooo-cover');
 	if (oooSave && settings.oooUrl) {
 		oooSave.addEventListener('click', function () {
 			if (!oooFromInput || !oooFromInput.value || !oooToInput || !oooToInput.value) {
@@ -1586,7 +1661,8 @@
 			postOoo('POST', {
 				from: oooFromInput.value,
 				to: oooToInput.value,
-				note: oooNoteInput ? oooNoteInput.value : ''
+				note: oooNoteInput ? oooNoteInput.value : '',
+				cover: oooCoverInput ? parseInt(oooCoverInput.value, 10) || 0 : 0
 			})
 				.then(function (result) {
 					if (!result.ok) {
@@ -1598,6 +1674,10 @@
 					var mine = String(settings.currentId || '');
 					if (mine && result.data && result.data.from) {
 						ooo[mine] = result.data;
+						if (ooo[mine].cover && !ooo[mine].coverName) {
+							ooo[mine].coverName = coverNameFromId(ooo[mine].cover);
+						}
+						ooo[mine].name = viewerName();
 					} else if (mine) {
 						delete ooo[mine];
 					}
@@ -1867,6 +1947,7 @@
 				className += ' ts-ooo';
 				metaKids.push(el('span', { key: 'ooo', className: 'ts-ooo-badge' }, settings.oooLabel || 'OOO'));
 			}
+			var coverLine = coverTextFor(person.id);
 
 			var bodyKids = [
 				el(
@@ -1887,6 +1968,9 @@
 				bodyKids.push(
 					el('span', { key: 'editing', className: 'ts-card-editing' }, (settings.editingTemplate || 'Editing %s').replace('%s', screen.title))
 				);
+			}
+			if (coverLine) {
+				bodyKids.push(el('span', { key: 'cover', className: 'ts-cover' }, coverLine));
 			}
 
 			return el(

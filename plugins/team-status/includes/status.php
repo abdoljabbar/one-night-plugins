@@ -1219,11 +1219,89 @@ function current_ooo( int $user_id ): array {
 		return array();
 	}
 
-	return array(
+	$out   = array(
 		'from' => $from->format( 'Y-m-d' ),
 		'to'   => $to->format( 'Y-m-d' ),
 		'note' => isset( $stored['ooo']['note'] ) ? clip_text( (string) $stored['ooo']['note'], 60 ) : '',
 	);
+	$cover = isset( $stored['ooo']['cover'] ) ? absint( $stored['ooo']['cover'] ) : 0;
+	if ( $cover > 0 ) {
+		$out['cover'] = (string) $cover;
+	}
+	return $out;
+}
+
+/**
+ * Display name for a teammate. Falls back to the user record if they dropped off team().
+ *
+ * @param int $user_id User ID.
+ */
+function teammate_name( int $user_id ): string {
+	foreach ( team() as $person ) {
+		if ( $user_id === (int) $person['id'] ) {
+			return (string) $person['name'];
+		}
+	}
+	$user = get_userdata( $user_id );
+	return $user ? (string) $user->display_name : '';
+}
+
+/**
+ * Cover must be another teammate with edit_posts, or nobody.
+ *
+ * @param int $owner_id Person going out of office.
+ * @param int $cover_id Proposed cover.
+ * @return int|\WP_Error
+ */
+function parse_ooo_cover( int $owner_id, int $cover_id ) {
+	if ( $cover_id <= 0 ) {
+		return 0;
+	}
+	if ( $cover_id === $owner_id ) {
+		return new \WP_Error(
+			'team_status_bad_ooo',
+			__( 'You cannot cover for yourself.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+	foreach ( team() as $person ) {
+		if ( $cover_id === (int) $person['id'] ) {
+			return $cover_id;
+		}
+	}
+	return new \WP_Error(
+		'team_status_bad_ooo',
+		__( 'Choose someone on the team to cover.', 'team-status' ),
+		array( 'status' => 400 )
+	);
+}
+
+/**
+ * Line shown on a card or Users pill: Covered by X, or Covering Y.
+ *
+ * @param int $user_id User ID.
+ */
+function cover_label_for( int $user_id ): string {
+	$ooo   = current_ooo( $user_id );
+	$cover = isset( $ooo['cover'] ) ? absint( $ooo['cover'] ) : 0;
+	if ( $cover > 0 && is_ooo( $user_id ) ) {
+		return sprintf(
+			/* translators: %s: teammate name */
+			__( 'Covered by %s', 'team-status' ),
+			teammate_name( $cover )
+		);
+	}
+	foreach ( team_ooo() as $oid => $row ) {
+		if ( absint( isset( $row['cover'] ) ? $row['cover'] : 0 ) !== $user_id ) {
+			continue;
+		}
+		return sprintf(
+			/* translators: %s: teammate name */
+			__( 'Covering %s', 'team-status' ),
+			teammate_name( (int) $oid )
+		);
+	}
+	return '';
 }
 
 /**
@@ -1244,13 +1322,14 @@ function is_ooo( int $user_id ): bool {
 /**
  * Persist an inclusive date range inside META_CHOICE.
  *
- * @param int    $user_id User ID.
- * @param string $from    Y-m-d start.
- * @param string $to      Y-m-d end.
- * @param string $note    Optional note.
+ * @param int    $user_id  User ID.
+ * @param string $from     Y-m-d start.
+ * @param string $to       Y-m-d end.
+ * @param string $note     Optional note.
+ * @param int    $cover_id Optional teammate covering while they are out.
  * @return true|\WP_Error
  */
-function set_ooo( int $user_id, string $from, string $to, string $note = '' ) {
+function set_ooo( int $user_id, string $from, string $to, string $note = '', int $cover_id = 0 ) {
 	$start = parse_day( $from );
 	$end   = parse_day( $to );
 	if ( ! $start || ! $end ) {
@@ -1284,11 +1363,19 @@ function set_ooo( int $user_id, string $from, string $to, string $note = '' ) {
 		);
 	}
 
+	$cover = parse_ooo_cover( $user_id, $cover_id );
+	if ( is_wp_error( $cover ) ) {
+		return $cover;
+	}
+
 	$stored['ooo'] = array(
 		'from' => $start->format( 'Y-m-d' ),
 		'to'   => $end->format( 'Y-m-d' ),
 		'note' => clip_text( $note, 60 ),
 	);
+	if ( $cover > 0 ) {
+		$stored['ooo']['cover'] = $cover;
+	}
 	update_user_meta( $user_id, META_CHOICE, $stored );
 	return true;
 }
@@ -1346,7 +1433,12 @@ function team_ooo(): array {
 		if ( ! is_ooo( $id ) ) {
 			continue;
 		}
-		$ooo                  = current_ooo( $id );
+		$ooo         = current_ooo( $id );
+		$ooo['name'] = (string) $person['name'];
+		$cover       = isset( $ooo['cover'] ) ? absint( $ooo['cover'] ) : 0;
+		if ( $cover > 0 ) {
+			$ooo['coverName'] = teammate_name( $cover );
+		}
 		$rows[ (string) $id ] = $ooo;
 	}
 	return $rows;

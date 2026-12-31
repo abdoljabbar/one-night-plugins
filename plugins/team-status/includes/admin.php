@@ -224,6 +224,12 @@ function render_person_card( array $person ): void {
 			} else {
 				echo '<span class="ts-card-seen" hidden></span>';
 			}
+			$cover_text = cover_label_for( (int) $person['id'] );
+			if ( '' !== $cover_text ) {
+				echo '<span class="ts-cover">' . esc_html( $cover_text ) . '</span>';
+			} else {
+				echo '<span class="ts-cover" hidden></span>';
+			}
 			?>
 			<span class="ts-countdown" data-ts-countdown data-ts-expires="<?php echo esc_attr( (string) $expires ); ?>" hidden></span>
 			<?php render_cheer_controls( $person, $is_you ); ?>
@@ -337,6 +343,19 @@ function render_week_board( string $board_id ): void {
 									<span class="ts-ooo-badge"><?php echo esc_html__( 'OOO', 'team-status' ); ?></span>
 									<?php if ( '' !== $row['note'] ) : ?>
 										<span class="ts-week-ooo-note"><?php echo esc_html( $row['note'] ); ?></span>
+									<?php endif; ?>
+									<?php if ( ! empty( $row['coverName'] ) ) : ?>
+										<span class="ts-week-ooo-cover">
+											<?php
+											echo esc_html(
+												sprintf(
+													/* translators: %s: teammate name */
+													__( 'Covered by %s', 'team-status' ),
+													$row['coverName']
+												)
+											);
+											?>
+										</span>
 									<?php endif; ?>
 								</li>
 							<?php endif; ?>
@@ -629,6 +648,21 @@ function render_panel(): void {
 						placeholder="<?php esc_attr_e( 'Back after the long weekend', 'team-status' ); ?>"
 					/>
 				</p>
+				<p class="ts-field">
+					<label for="team-status-ooo-cover"><?php esc_html_e( 'Covering', 'team-status' ); ?></label>
+					<select id="team-status-ooo-cover">
+						<option value="0"><?php esc_html_e( 'Nobody', 'team-status' ); ?></option>
+						<?php
+						$cover_id = ( $away && isset( $away['cover'] ) ) ? absint( $away['cover'] ) : 0;
+						foreach ( team() as $person ) :
+							if ( get_current_user_id() === (int) $person['id'] ) {
+								continue;
+							}
+							?>
+							<option value="<?php echo esc_attr( (string) $person['id'] ); ?>" <?php selected( $cover_id, (int) $person['id'] ); ?>><?php echo esc_html( $person['name'] ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</p>
 				<p id="team-status-ooo-summary" class="ts-ooo-summary"<?php echo $away ? '' : ' hidden'; ?>>
 					<?php
 					if ( $away ) {
@@ -810,15 +844,16 @@ function users_column_content( $output, $column_name, $user_id ) {
 		return $output;
 	}
 
-	$user_id   = (int) $user_id;
-	$status    = get_status( $user_id );
-	$online    = is_online( $user_id );
-	$dnd       = $online && is_dnd( $user_id );
-	$ooo       = is_ooo( $user_id );
-	$seen_text = $online ? '' : seen_label( last_seen_stamp( $user_id ) );
+	$user_id    = (int) $user_id;
+	$status     = get_status( $user_id );
+	$online     = is_online( $user_id );
+	$dnd        = $online && is_dnd( $user_id );
+	$ooo        = is_ooo( $user_id );
+	$seen_text  = $online ? '' : seen_label( last_seen_stamp( $user_id ) );
+	$cover_text = cover_label_for( $user_id );
 
 	return sprintf(
-		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-ooo-badge"%11$s>%12$s</span></span><span class="ts-user-seen"%8$s>%9$s</span></span>',
+		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-ooo-badge"%11$s>%12$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span></span>',
 		esc_attr( (string) $user_id ),
 		$online ? '1' : '0',
 		$dnd ? '1' : '0',
@@ -830,7 +865,9 @@ function users_column_content( $output, $column_name, $user_id ) {
 		esc_html( $seen_text ),
 		$ooo ? '1' : '0',
 		$ooo ? '' : ' hidden',
-		esc_html__( 'OOO', 'team-status' )
+		esc_html__( 'OOO', 'team-status' ),
+		'' !== $cover_text ? '' : ' hidden',
+		esc_html( $cover_text )
 	);
 }
 
@@ -842,7 +879,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.38.0';
+	$version = '1.39.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -935,6 +972,10 @@ function enqueue_assets( $hook = '' ): void {
 			'oooSummary'      => __( 'Out %1$s – %2$s', 'team-status' ),
 			'oooSaved'        => __( 'Out of office saved.', 'team-status' ),
 			'oooCleared'      => __( 'Out of office cleared.', 'team-status' ),
+			/* translators: %s: teammate name */
+			'coveredBy'       => __( 'Covered by %s', 'team-status' ),
+			/* translators: %s: teammate name */
+			'coveringLabel'   => __( 'Covering %s', 'team-status' ),
 		)
 	);
 }
