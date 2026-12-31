@@ -221,3 +221,9 @@
 `dashboard.png` لینک `Open the Team page` را زیر کارت‌ها نشان می‌دهد؛ `demo.gif` زیر ۵ مگ ماند.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `5483a10`
+
+## لینک تیم در هاب
+
+`#team-status-hub-team` از فهرست هاب به صفحهٔ تیم می‌رود؛ `#team-status-widget-team` تکرار نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `6087d7b`
