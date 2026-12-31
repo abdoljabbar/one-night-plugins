@@ -58,6 +58,7 @@ Shipped on `team-status-pro`:
 - Queue extra scheduled statuses behind the next one, inside the existing choice meta
 - Repeat a scheduled status every day or every week, inside the existing choice meta
 - Coming up: this week’s scheduled statuses on the hub Team pane and Users → Team
+- Working hours as compact bands on the current-week board
 
 Next, if they stay substantial and keep `./check 6` green:
 

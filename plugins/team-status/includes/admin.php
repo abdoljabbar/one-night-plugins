@@ -529,6 +529,7 @@ function render_week_board( string $board_id ): void {
 		}
 		$by_day[ $day ][] = $event;
 	}
+	$hours_rows = team_week_hours();
 	?>
 	<div class="ts-week" id="<?php echo esc_attr( $board_id ); ?>">
 		<div class="ts-week-days">
@@ -542,6 +543,18 @@ function render_week_board( string $board_id ): void {
 						<span class="ts-week-dow"><?php echo esc_html( wp_date( 'D', $stamp ) ); ?></span>
 						<span class="ts-week-num"><?php echo esc_html( wp_date( 'j', $stamp ) ); ?></span>
 					</p>
+					<ol class="ts-week-hours-list" aria-label="<?php echo esc_attr__( 'Working hours', 'team-status' ); ?>">
+						<?php foreach ( $hours_rows as $hours_row ) : ?>
+							<li class="ts-week-hours" data-team-user="<?php echo esc_attr( (string) $hours_row['id'] ); ?>">
+								<span class="ts-week-who"><?php echo esc_html( $hours_row['name'] ); ?></span>
+								<span class="ts-week-hours-track" dir="ltr">
+									<span class="ts-day-hours"<?php echo $hours_row['hours'] ? ' style="' . esc_attr( $hours_row['hours'] ) . '"' : ''; ?>></span>
+									<span class="ts-day-hours ts-day-hours-2"<?php echo $hours_row['split'] ? '' : ' hidden'; ?><?php echo $hours_row['hours2'] ? ' style="' . esc_attr( $hours_row['hours2'] ) . '"' : ''; ?>></span>
+								</span>
+								<span class="ts-week-hours-range"><?php echo esc_html( $hours_row['from'] . '–' . $hours_row['to'] ); ?></span>
+							</li>
+						<?php endforeach; ?>
+					</ol>
 					<ol class="ts-week-events">
 						<?php foreach ( $by_day[ $day ] as $event ) : ?>
 							<li
@@ -1236,7 +1249,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.49.0';
+	$version = '1.50.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );

@@ -189,6 +189,7 @@
 			fillWhen(card, times[card.getAttribute('data-team-user')]);
 		});
 		paintDay();
+		paintWeekHours();
 	}
 
 	function fillSeen(card) {
@@ -293,6 +294,104 @@
 			});
 			paintWeekOoo(oooWeek, board);
 			paintWeekPlans(planWeek, board);
+			paintWeekHours(board);
+		});
+	}
+
+	function parseHourMinutes(value) {
+		var match = /^(\d{2}):(\d{2})$/.exec(String(value || ''));
+		if (!match) {
+			return -1;
+		}
+		return parseInt(match[1], 10) * 60 + parseInt(match[2], 10);
+	}
+
+	function hourBandStyle(fromMins, toMins) {
+		function pct(mins) {
+			if (mins <= 0) {
+				return 0;
+			}
+			if (mins >= 1440) {
+				return 100;
+			}
+			return (mins / 1440) * 100;
+		}
+		if (fromMins < 0 || toMins < 0) {
+			return null;
+		}
+		if (fromMins === toMins) {
+			return { hours: 'left:0%;width:100%;', hours2: '', split: false };
+		}
+		if (fromMins < toMins) {
+			return {
+				hours: 'left:' + pct(fromMins).toFixed(4) + '%;width:' + pct(toMins - fromMins).toFixed(4) + '%;',
+				hours2: '',
+				split: false
+			};
+		}
+		return {
+			hours: 'left:' + pct(fromMins).toFixed(4) + '%;width:' + pct(1440 - fromMins).toFixed(4) + '%;',
+			hours2: 'left:0;width:' + pct(toMins).toFixed(4) + '%;',
+			split: true
+		};
+	}
+
+	function paintWeekHours(board) {
+		var boards = board ? [board] : Array.prototype.slice.call(document.querySelectorAll('.ts-week'));
+		var roster = lastEditorTeam && lastEditorTeam.length ? lastEditorTeam : settings.roster || [];
+		var rows = [];
+		roster.forEach(function (person) {
+			var id = String(person.id || '');
+			var row = times[id];
+			if (!row || !row.from || !row.to) {
+				return;
+			}
+			var layout = hourBandStyle(parseHourMinutes(row.from), parseHourMinutes(row.to));
+			if (!layout) {
+				return;
+			}
+			rows.push({
+				id: id,
+				name: person.name || '',
+				from: row.from,
+				to: row.to,
+				hours: layout.hours,
+				hours2: layout.hours2,
+				split: layout.split
+			});
+		});
+		boards.forEach(function (node) {
+			node.querySelectorAll('.ts-week-hours-list').forEach(function (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+				rows.forEach(function (row) {
+					var li = document.createElement('li');
+					li.className = 'ts-week-hours';
+					li.setAttribute('data-team-user', row.id);
+					appendText(li, 'ts-week-who', row.name);
+					var track = document.createElement('span');
+					track.className = 'ts-week-hours-track';
+					track.setAttribute('dir', 'ltr');
+					var band = document.createElement('span');
+					band.className = 'ts-day-hours';
+					if (row.hours) {
+						band.setAttribute('style', row.hours);
+					}
+					track.appendChild(band);
+					var band2 = document.createElement('span');
+					band2.className = 'ts-day-hours ts-day-hours-2';
+					if (row.split && row.hours2) {
+						band2.setAttribute('style', row.hours2);
+					} else {
+						band2.hidden = true;
+					}
+					track.appendChild(band2);
+					li.appendChild(track);
+					appendText(li, 'ts-week-hours-range', row.from + '–' + row.to);
+					list.appendChild(li);
+				});
+			});
 		});
 	}
 

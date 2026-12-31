@@ -224,6 +224,36 @@ function team_week_plans(): array {
 }
 
 /**
+ * Working hours for the week board. Same window every calendar day; no extra meta.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function team_week_hours(): array {
+	$out = array();
+	foreach ( team() as $person ) {
+		$id     = (int) $person['id'];
+		$stored = read_choice( $id );
+		$from   = isset( $stored['work_from'] ) ? (string) $stored['work_from'] : '';
+		$to     = isset( $stored['work_to'] ) ? (string) $stored['work_to'] : '';
+		$layout = day_hours_layout( parse_hhmm( $from ), parse_hhmm( $to ) );
+		if ( $layout['hidden'] ) {
+			continue;
+		}
+		$out[] = array(
+			'id'     => $id,
+			'name'   => (string) $person['name'],
+			'from'   => $from,
+			'to'     => $to,
+			'hours'  => $layout['hours'],
+			'hours2' => $layout['hours2'],
+			'split'  => $layout['split'],
+		);
+	}
+
+	return $out;
+}
+
+/**
  * Future scheduled statuses on the current calendar week, earliest first. Sibling of team().
  *
  * @return array<int, array<string, mixed>>
