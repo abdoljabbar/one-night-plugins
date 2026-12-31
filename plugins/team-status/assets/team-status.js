@@ -40,6 +40,7 @@
 	}
 
 	var clocks = settings.clocks || {};
+	var flags = settings.flags || {};
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -93,6 +94,11 @@
 		row.setAttribute('data-online', person.online ? '1' : '0');
 		row.setAttribute('data-ts-name', person.name);
 		row.setAttribute('data-ts-role', chrome.role);
+		var flag = flags[String(person.id)] || {};
+		row.setAttribute('data-ts-dnd', flag.dnd ? '1' : '0');
+		if (flag.dnd) {
+			row.classList.add('ts-dnd');
+		}
 
 		var avatar = document.createElement('span');
 		avatar.className = 'ts-avatar';
@@ -111,6 +117,8 @@
 		meta.className = 'ts-card-meta';
 		appendText(meta, 'team-status-emoji', person.emoji);
 		appendText(meta, 'team-status-label', person.label);
+		var badge = appendText(meta, 'ts-dnd-badge', settings.dndLabel || 'DND');
+		badge.hidden = !flag.dnd;
 		body.appendChild(meta);
 
 		var note = appendText(body, 'team-status-note ts-card-note', person.note || '');
@@ -167,6 +175,7 @@
 		});
 		wp.hooks.addAction('heartbeat.tick', 'team-status/tick', function (response) {
 			if (response && response.team_status && response.team_status.team) {
+				flags = response.team_status.flags || {};
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
 			}
@@ -186,7 +195,9 @@
 	var choiceButtons = panel.querySelectorAll('[data-team-status], [data-ts-preset]');
 	var customEmojiInput = document.getElementById('team-status-custom-emoji');
 	var customLabelInput = document.getElementById('team-status-custom-label');
+	var dndInput = document.getElementById('team-status-dnd');
 	var statusLabel = link.querySelector('.ts-hub-status');
+	var hub = link.querySelector('.ts-hub');
 
 	link.setAttribute('aria-expanded', 'false');
 	link.setAttribute('aria-controls', 'team-status-panel');
@@ -215,13 +226,49 @@
 		return pressed ? pressed.getAttribute('data-team-status') : 'around';
 	}
 
-	function setHubStatus(emoji, label) {
+	function setHubStatus(emoji, label, dnd) {
 		var text = emoji + ' ' + label;
 		if (statusLabel) {
 			statusLabel.textContent = text;
+		} else {
+			link.textContent = text;
+		}
+		if (hub) {
+			hub.classList.toggle('ts-hub-dnd', Boolean(dnd));
+		}
+	}
+
+	function setLocalDnd(on) {
+		var id = String(settings.currentId || '');
+		if (!id) {
 			return;
 		}
-		link.textContent = text;
+		flags[id] = flags[id] || { dnd: false, idle: false };
+		flags[id].dnd = on;
+		document.querySelectorAll('.ts-card[data-team-user="' + id + '"]').forEach(function (card) {
+			card.classList.toggle('ts-dnd', on);
+			card.setAttribute('data-ts-dnd', on ? '1' : '0');
+			var badge = card.querySelector('.ts-dnd-badge');
+			if (badge) {
+				badge.hidden = !on;
+			}
+		});
+	}
+
+	function postStatus(body) {
+		return fetch(settings.statusUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify(body)
+		}).then(function (response) {
+			return response.json().then(function (data) {
+				return { ok: response.ok, data: data };
+			});
+		});
 	}
 
 	link.addEventListener('click', function (event) {
@@ -267,11 +314,61 @@
 				other.setAttribute('aria-pressed', 'false');
 			});
 			button.setAttribute('aria-pressed', 'true');
+			if (dndInput && button.getAttribute('data-team-status') === 'focus') {
+				dndInput.checked = true;
+			}
 		});
 	});
 
 	paintClocks();
 	setInterval(paintClocks, 15000);
+
+	(function armIdle() {
+		var idleMs = settings.idleAfter || 300000;
+		var timer = null;
+		var away = false;
+
+		function applyResult(result) {
+			if (!result || !result.ok || !result.data) {
+				return;
+			}
+			setHubStatus(result.data.emoji, result.data.label, dndInput && dndInput.checked);
+			var hubClock = link.querySelector('[data-ts-countdown]');
+			if (hubClock) {
+				hubClock.setAttribute('data-ts-expires', String(result.data.expires || 0));
+			}
+			paintClocks();
+		}
+
+		function becomeIdle() {
+			if (away) {
+				return;
+			}
+			away = true;
+			postStatus({ status: 'afk', idle: true })
+				.then(applyResult)
+				.catch(function () {
+					away = false;
+				});
+		}
+
+		function bump() {
+			if (timer) {
+				clearTimeout(timer);
+			}
+			if (away) {
+				away = false;
+				postStatus({ status: 'around', idle: false }).then(applyResult);
+			}
+			timer = setTimeout(becomeIdle, idleMs);
+		}
+
+		['mousemove', 'keydown', 'click', 'scroll'].forEach(function (eventName) {
+			document.addEventListener(eventName, bump, { passive: true });
+		});
+		bump();
+		document.addEventListener('team-status-test-idle', becomeIdle);
+	})();
 
 	if (!saveButton || !noteInput || !minutesInput || !message) {
 		return;
@@ -296,30 +393,19 @@
 			minutes: minutes,
 			until: until,
 			custom_emoji: customEmojiInput ? customEmojiInput.value : '',
-			custom_label: customLabelInput ? customLabelInput.value : ''
+			custom_label: customLabelInput ? customLabelInput.value : '',
+			dnd: Boolean(dndInput && dndInput.checked)
 		};
 
-		fetch(settings.statusUrl, {
-			method: 'POST',
-			credentials: 'same-origin',
-			headers: {
-				'Content-Type': 'application/json',
-				'X-WP-Nonce': settings.nonce
-			},
-			body: JSON.stringify(body)
-		})
-			.then(function (response) {
-				return response.json().then(function (data) {
-					return { ok: response.ok, data: data };
-				});
-			})
+		postStatus(body)
 			.then(function (result) {
 				if (!result.ok) {
 					message.textContent = settings.failed;
 					return;
 				}
 				message.textContent = settings.saved;
-				setHubStatus(result.data.emoji, result.data.label);
+				setHubStatus(result.data.emoji, result.data.label, body.dnd);
+				setLocalDnd(body.dnd);
 				var hubClock = link.querySelector('[data-ts-countdown]');
 				if (hubClock) {
 					hubClock.setAttribute('data-ts-expires', String(result.data.expires || 0));

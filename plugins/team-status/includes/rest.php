@@ -67,6 +67,12 @@ function register_routes(): void {
 					'default'           => '',
 					'sanitize_callback' => 'sanitize_key',
 				),
+				'dnd'          => array(
+					'type' => 'boolean',
+				),
+				'idle'         => array(
+					'type' => 'boolean',
+				),
 			),
 		)
 	);
@@ -89,6 +95,16 @@ function rest_get_team() {
  */
 function rest_post_status( \WP_REST_Request $request ) {
 	$user_id = get_current_user_id();
+	$idle    = $request->get_param( 'idle' );
+	if ( true === $idle || 1 === $idle || '1' === $idle || 'true' === $idle ) {
+		go_idle( $user_id );
+		return get_status( $user_id );
+	}
+	if ( false === $idle || 0 === $idle || '0' === $idle || 'false' === $idle ) {
+		leave_idle( $user_id );
+		return get_status( $user_id );
+	}
+
 	$minutes = (int) $request->get_param( 'minutes' );
 	$until   = (string) $request->get_param( 'until' );
 	if ( 'today' === $until || 'week' === $until ) {
@@ -105,6 +121,12 @@ function rest_post_status( \WP_REST_Request $request ) {
 	if ( is_wp_error( $saved ) ) {
 		return $saved;
 	}
+
+	$dnd = $request->get_param( 'dnd' );
+	if ( null !== $dnd ) {
+		set_dnd( $user_id, true === $dnd || 1 === $dnd || '1' === $dnd || 'true' === $dnd );
+	}
+
 	return get_status( $user_id );
 }
 

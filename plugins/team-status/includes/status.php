@@ -197,9 +197,10 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 		);
 	}
 
-	$note    = clip_text( $note, 60 );
-	$expires = 0 === $minutes ? 0 : time() + ( $minutes * 60 );
-	$record  = array(
+	$note     = clip_text( $note, 60 );
+	$expires  = 0 === $minutes ? 0 : time() + ( $minutes * 60 );
+	$previous = read_choice( $user_id );
+	$record   = array(
 		'key'     => $key,
 		'note'    => $note,
 		'expires' => $expires,
@@ -210,6 +211,10 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 		$custom_label    = clip_text( $custom_label, 24 );
 		$record['emoji'] = '' !== $custom_emoji ? $custom_emoji : $catalogue['custom']['emoji'];
 		$record['label'] = '' !== $custom_label ? $custom_label : $catalogue['custom']['label'];
+	}
+
+	if ( ! empty( $previous['dnd'] ) ) {
+		$record['dnd'] = true;
 	}
 
 	update_user_meta( $user_id, META_CHOICE, $record );
@@ -263,4 +268,126 @@ function get_status( int $user_id ): array {
 		'note'    => $note,
 		'expires' => $expires,
 	);
+}
+
+/**
+ * Raw choice array. Extra flags live here so we never add another meta key.
+ *
+ * @param int $user_id User ID.
+ * @return array<string, mixed>
+ */
+function read_choice( int $user_id ): array {
+	$stored = get_user_meta( $user_id, META_CHOICE, true );
+	return is_array( $stored ) ? $stored : array();
+}
+
+/**
+ * @param int $user_id User ID.
+ */
+function is_dnd( int $user_id ): bool {
+	$stored = read_choice( $user_id );
+	return ! empty( $stored['dnd'] );
+}
+
+/**
+ * @param int $user_id User ID.
+ */
+function is_idle( int $user_id ): bool {
+	$stored = read_choice( $user_id );
+	return ! empty( $stored['idle'] );
+}
+
+/**
+ * Toggle DND inside the existing choice row.
+ *
+ * @param int  $user_id User ID.
+ * @param bool $on      Whether DND is on.
+ */
+function set_dnd( int $user_id, bool $on ): void {
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+	if ( $on ) {
+		$stored['dnd'] = true;
+	} else {
+		unset( $stored['dnd'] );
+	}
+	update_user_meta( $user_id, META_CHOICE, $stored );
+}
+
+/**
+ * Mark the person away and remember what to restore. Same meta key as the status.
+ *
+ * @param int $user_id User ID.
+ */
+function go_idle( int $user_id ): void {
+	$stored = read_choice( $user_id );
+	if ( ! empty( $stored['idle'] ) ) {
+		return;
+	}
+
+	$resume = array(
+		'key'     => isset( $stored['key'] ) ? (string) $stored['key'] : 'around',
+		'note'    => isset( $stored['note'] ) ? (string) $stored['note'] : '',
+		'expires' => isset( $stored['expires'] ) ? (int) $stored['expires'] : 0,
+		'dnd'     => ! empty( $stored['dnd'] ),
+	);
+	if ( ! empty( $stored['emoji'] ) && is_string( $stored['emoji'] ) ) {
+		$resume['emoji'] = $stored['emoji'];
+	}
+	if ( ! empty( $stored['label'] ) && is_string( $stored['label'] ) ) {
+		$resume['label'] = $stored['label'];
+	}
+
+	$stored['resume']  = $resume;
+	$stored['idle']    = true;
+	$stored['key']     = 'afk';
+	$stored['note']    = '';
+	$stored['expires'] = 0;
+	unset( $stored['emoji'], $stored['label'] );
+	update_user_meta( $user_id, META_CHOICE, $stored );
+}
+
+/**
+ * Restore the status from before idle. Expired resumes fall back to Around.
+ *
+ * @param int $user_id User ID.
+ */
+function leave_idle( int $user_id ): void {
+	$stored = read_choice( $user_id );
+	if ( empty( $stored['idle'] ) ) {
+		return;
+	}
+
+	$resume    = isset( $stored['resume'] ) && is_array( $stored['resume'] ) ? $stored['resume'] : array();
+	$key       = isset( $resume['key'] ) ? (string) $resume['key'] : 'around';
+	$catalogue = all_statuses();
+	if ( ! isset( $catalogue[ $key ] ) ) {
+		$key = 'around';
+	}
+
+	$note    = isset( $resume['note'] ) ? (string) $resume['note'] : '';
+	$emoji   = isset( $resume['emoji'] ) ? (string) $resume['emoji'] : '';
+	$label   = isset( $resume['label'] ) ? (string) $resume['label'] : '';
+	$minutes = 0;
+	if ( ! empty( $resume['expires'] ) ) {
+		$left = (int) $resume['expires'] - time();
+		if ( $left <= 0 ) {
+			$key  = 'around';
+			$note = '';
+		} else {
+			$minutes = (int) ceil( $left / 60 );
+			if ( ! allowed_minutes( $minutes ) ) {
+				$minutes = 0;
+			}
+		}
+	}
+
+	set_status( $user_id, $key, $note, $minutes, $emoji, $label );
+	set_dnd( $user_id, ! empty( $resume['dnd'] ) );
 }

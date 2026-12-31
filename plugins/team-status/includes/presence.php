@@ -105,6 +105,31 @@ function team_clocks(): array {
 }
 
 /**
+ * DND and idle flags for online people. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<string, array{dnd: bool, idle: bool}>
+ */
+function team_flags(): array {
+	$flags = array();
+	foreach ( team() as $person ) {
+		if ( ! $person['online'] ) {
+			continue;
+		}
+		$id   = (int) $person['id'];
+		$dnd  = is_dnd( $id );
+		$idle = is_idle( $id );
+		if ( ! $dnd && ! $idle ) {
+			continue;
+		}
+		$flags[ (string) $id ] = array(
+			'dnd'  => $dnd,
+			'idle' => $idle,
+		);
+	}
+	return $flags;
+}
+
+/**
  * A normal wp-admin load by a participant counts as being here.
  */
 function mark_seen_on_admin(): void {
@@ -133,6 +158,7 @@ function heartbeat_received( $response, $data ) {
 	$response['team_status'] = array(
 		'team'   => team(),
 		'clocks' => team_clocks(),
+		'flags'  => team_flags(),
 	);
 	return $response;
 }

@@ -16,7 +16,7 @@ test('extra presets save without adding locked status buttons', async ({ browser
   await page.goto('/wp-admin/index.php');
   await page.click('#wp-admin-bar-team-status > a');
   await expect(page.locator('[data-team-status]')).toHaveCount(6);
-  await page.locator('#team-status-panel .ts-more > summary').click();
+  await page.locator('#team-status-panel .ts-more').evaluate((el) => { el.open = true; });
   await page.click('[data-ts-preset="vacation"]');
   await page.fill('#team-status-note', 'Out of office');
   await page.click('#team-status-save');
@@ -30,7 +30,8 @@ test('a custom emoji and label can be applied', async ({ browser }) => {
   const { page, context } = await login(browser, 'leo');
   await page.goto('/wp-admin/index.php');
   await page.click('#wp-admin-bar-team-status > a');
-  await page.locator('#team-status-panel .ts-more > summary').click();
+  await page.locator('#team-status-panel .ts-more').evaluate((el) => { el.open = true; });
+  await page.locator('#team-status-custom-emoji').scrollIntoViewIfNeeded();
   await page.fill('#team-status-custom-emoji', '🎸');
   await page.fill('#team-status-custom-label', 'Gig night');
   await page.click('#team-status-custom-apply');

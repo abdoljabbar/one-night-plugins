@@ -102,9 +102,13 @@ function add_admin_bar( $wp_admin_bar ): void {
 		return;
 	}
 
-	$status = get_status( get_current_user_id() );
-	$count  = online_count();
-	$title  = '<span class="ts-hub">'
+	$status    = get_status( get_current_user_id() );
+	$count     = online_count();
+	$hub_class = 'ts-hub';
+	if ( is_dnd( get_current_user_id() ) ) {
+		$hub_class .= ' ts-hub-dnd';
+	}
+	$title = '<span class="' . esc_attr( $hub_class ) . '">'
 		. '<span class="ts-hub-mark">'
 		. hub_icon_svg()
 		. '<span class="ts-hub-dot" aria-hidden="true"></span>'
@@ -134,13 +138,15 @@ function add_admin_bar( $wp_admin_bar ): void {
  */
 function render_person_card( array $person ): void {
 	$online = $person['online'] ? '1' : '0';
+	$dnd    = $person['online'] && is_dnd( (int) $person['id'] );
 	?>
 	<div
-		class="ts-card"
+		class="ts-card<?php echo $dnd ? ' ts-dnd' : ''; ?>"
 		data-team-user="<?php echo esc_attr( (string) $person['id'] ); ?>"
 		data-online="<?php echo esc_attr( $online ); ?>"
 		data-ts-name="<?php echo esc_attr( $person['name'] ); ?>"
 		data-ts-role="<?php echo esc_attr( person_role( (int) $person['id'] ) ); ?>"
+		data-ts-dnd="<?php echo $dnd ? '1' : '0'; ?>"
 	>
 		<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $person['id'] ) ); ?>" aria-hidden="true">
 			<?php echo esc_html( initials( $person['name'] ) ); ?>
@@ -151,6 +157,7 @@ function render_person_card( array $person ): void {
 			<span class="ts-card-meta">
 				<span class="team-status-emoji"><?php echo esc_html( $person['emoji'] ); ?></span>
 				<span class="team-status-label"><?php echo esc_html( $person['label'] ); ?></span>
+				<span class="ts-dnd-badge" <?php echo $dnd ? '' : 'hidden'; ?>><?php esc_html_e( 'DND', 'team-status' ); ?></span>
 			</span>
 			<?php
 			$expires = 0;
@@ -288,6 +295,12 @@ function render_panel(): void {
 					<option value="week"><?php esc_html_e( 'This week', 'team-status' ); ?></option>
 				</select>
 			</p>
+			<p class="ts-field ts-dnd-field">
+				<label for="team-status-dnd">
+					<input type="checkbox" id="team-status-dnd" value="1" <?php checked( is_dnd( get_current_user_id() ) ); ?> />
+					<?php esc_html_e( 'Do not disturb', 'team-status' ); ?>
+				</label>
+			</p>
 			<p class="ts-actions">
 				<button type="button" id="team-status-save"><?php esc_html_e( 'Save', 'team-status' ); ?></button>
 			</p>
@@ -386,7 +399,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.4.0';
+	$version = '1.5.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -424,6 +437,10 @@ function enqueue_assets(): void {
 			'people'    => $hues,
 			'now'       => time(),
 			'clocks'    => team_clocks(),
+			'flags'     => team_flags(),
+			'currentId' => get_current_user_id(),
+			'idleAfter' => 5 * MINUTE_IN_SECONDS * 1000,
+			'dndLabel'  => __( 'DND', 'team-status' ),
 		)
 	);
 }
