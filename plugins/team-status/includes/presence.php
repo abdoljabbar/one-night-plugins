@@ -278,7 +278,7 @@ function team_seen(): array {
 
 /**
  * @param int $user_id User ID.
- * @return array{title: string}|array{}
+ * @return array{title: string, id?: int}|array{}
  */
 function screen_for_viewer( int $user_id ): array {
 	$stored  = read_choice( $user_id );
@@ -308,6 +308,7 @@ function screen_for_viewer( int $user_id ): array {
 	}
 
 	return array(
+		'id'    => $post_id,
 		'title' => $title,
 	);
 }

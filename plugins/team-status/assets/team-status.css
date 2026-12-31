@@ -1392,6 +1392,85 @@ body.admin-color-modern #team-status-widget-sort {
 	color: #64748b;
 }
 
+.ts-editor {
+	display: flex;
+	flex-direction: column;
+	gap: 0.65rem;
+	padding: 0.35rem 0 0.8rem;
+}
+
+.ts-editor-online {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+	padding: 0.2rem 0.55rem;
+	border-radius: 999px;
+	background: rgba(34, 197, 94, 0.12);
+	color: #166534;
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.ts-editor-heading {
+	margin: 0.35rem 0 0.25rem;
+	color: #1d2327;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+}
+
+.ts-editor-list,
+.ts-editor-here {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+}
+
+.ts-editor .ts-card {
+	min-block-size: 0;
+	padding: 0.55rem 0.6rem;
+	background: #fff;
+	border: 1px solid #e8edf5;
+	box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+}
+
+.ts-editor-here-card {
+	border-color: color-mix(in srgb, var(--ts-accent) 45%, #e8edf5);
+	box-shadow: 0 0 0 1px color-mix(in srgb, var(--ts-accent) 22%, transparent);
+}
+
+.ts-editor-here-badge {
+	display: inline-flex;
+	margin-block-start: 0.2rem;
+	padding: 0.1rem 0.4rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--ts-accent) 16%, transparent);
+	color: var(--ts-accent);
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.ts-editor-status {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	width: 100%;
+	color: #1d2327;
+	font-size: 12px;
+}
+
+.ts-editor-status-count {
+	font-weight: 700;
+}
+
+.ts-editor-status-here {
+	color: #3c434a;
+}
+
 body.admin-color-fresh {
 	--ts-bar: #1d2327;
 }

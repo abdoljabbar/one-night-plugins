@@ -45,6 +45,7 @@
 	var times = settings.times || {};
 	var seen = settings.seen || {};
 	var weekEvents = Array.isArray(settings.week) ? settings.week.slice() : [];
+	var lastEditorTeam = Array.isArray(settings.roster) ? settings.roster.slice() : [];
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -519,6 +520,12 @@
 			node.textContent = count;
 		});
 		applyUserPills(team);
+		notifyEditor(team);
+	}
+
+	function notifyEditor(team) {
+		lastEditorTeam = team || [];
+		document.dispatchEvent(new CustomEvent('team-status-roster', { detail: lastEditorTeam }));
 	}
 
 	function applyUserPills(team) {
@@ -548,6 +555,16 @@
 			var field = document.getElementById('post_ID');
 			if (field && field.value) {
 				post = parseInt(field.value, 10) || 0;
+			}
+			if (!post && window.wp && wp.data && wp.data.select) {
+				try {
+					var editor = wp.data.select('core/editor');
+					if (editor && editor.getCurrentPostId) {
+						post = parseInt(editor.getCurrentPostId(), 10) || 0;
+					}
+				} catch (err) {
+					post = 0;
+				}
 			}
 			if (!post) {
 				var params = new URLSearchParams(window.location.search);
@@ -1339,5 +1356,196 @@
 		if (sort) {
 			sort.addEventListener('change', apply);
 		}
+	})();
+
+	(function bindBlockEditor() {
+		if (!window.wp || !wp.plugins || !wp.editPost || !wp.element || !wp.plugins.registerPlugin) {
+			return;
+		}
+
+		var el = wp.element.createElement;
+		var useState = wp.element.useState;
+		var useEffect = wp.element.useEffect;
+		var Fragment = wp.element.Fragment;
+		var PluginSidebar = wp.editPost.PluginSidebar;
+		var PluginSidebarMoreMenuItem = wp.editPost.PluginSidebarMoreMenuItem;
+		var PluginPostStatusInfo = wp.editPost.PluginPostStatusInfo;
+
+		function currentPostId() {
+			if (window.wp && wp.data && wp.data.select) {
+				try {
+					var editor = wp.data.select('core/editor');
+					if (editor && editor.getCurrentPostId) {
+						return parseInt(editor.getCurrentPostId(), 10) || 0;
+					}
+				} catch (err) {
+					return 0;
+				}
+			}
+			return 0;
+		}
+
+		function isHere(person) {
+			var screen = screens[String(person.id)] || {};
+			var post = currentPostId();
+			return Boolean(post && screen.id && Number(screen.id) === post);
+		}
+
+		function editorPerson(person) {
+			var chrome = personChrome(person);
+			var flag = flags[String(person.id)] || {};
+			var className = 'ts-card ts-editor-card';
+			if (person.online) {
+				className += ' is-online';
+			}
+			if (flag.dnd && person.online) {
+				className += ' ts-dnd';
+			}
+			if (settings.currentId && Number(person.id) === Number(settings.currentId)) {
+				className += ' ts-you';
+			}
+			if (isHere(person)) {
+				className += ' ts-editor-here-card';
+			}
+
+			var metaKids = [
+				el('span', { key: 'emoji', className: 'team-status-emoji' }, person.emoji || ''),
+				el('span', { key: 'label', className: 'team-status-label' }, person.label || '')
+			];
+			if (flag.dnd && person.online) {
+				metaKids.push(el('span', { key: 'dnd', className: 'ts-dnd-badge' }, settings.dndLabel || 'DND'));
+			}
+
+			var bodyKids = [
+				el(
+					'span',
+					{ key: 'head', className: 'ts-card-head' },
+					el('span', { className: 'team-status-name ts-card-name' }, person.name || ''),
+					settings.currentId && Number(person.id) === Number(settings.currentId)
+						? el('span', { className: 'ts-you-badge' }, settings.youLabel || 'You')
+						: null
+				),
+				el('span', { key: 'meta', className: 'ts-card-meta' }, metaKids)
+			];
+
+			var screen = screens[String(person.id)] || {};
+			if (isHere(person) && Number(person.id) !== Number(settings.currentId)) {
+				bodyKids.push(el('span', { key: 'here', className: 'ts-editor-here-badge' }, settings.editorHere || 'On this post'));
+			} else if (screen.title) {
+				bodyKids.push(
+					el('span', { key: 'editing', className: 'ts-card-editing' }, (settings.editingTemplate || 'Editing %s').replace('%s', screen.title))
+				);
+			}
+
+			return el(
+				'div',
+				{
+					key: String(person.id),
+					className: className,
+					'data-team-user': String(person.id),
+					'data-online': person.online ? '1' : '0'
+				},
+				el(
+					'span',
+					{
+						className: 'ts-avatar',
+						'aria-hidden': 'true',
+						style: { '--ts-hue': String(chrome.hue) }
+					},
+					chrome.initials,
+					el('span', { className: 'ts-presence' })
+				),
+				el('span', { className: 'ts-card-body' }, bodyKids)
+			);
+		}
+
+		function herePeople(team) {
+			var out = [];
+			(team || []).forEach(function (person) {
+				if (isHere(person) && Number(person.id) !== Number(settings.currentId)) {
+					out.push(person);
+				}
+			});
+			return out;
+		}
+
+		function EditorPresence() {
+			var pair = useState(lastEditorTeam);
+			var team = pair[0];
+			var setTeam = pair[1];
+			useEffect(function () {
+				function onTeam(event) {
+					setTeam(event.detail || []);
+				}
+				document.addEventListener('team-status-roster', onTeam);
+				return function () {
+					document.removeEventListener('team-status-roster', onTeam);
+				};
+			}, []);
+
+			var here = herePeople(team);
+			var kids = [
+				el(
+					'p',
+					{ key: 'online', className: 'ts-editor-online' },
+					el('span', { 'data-ts-online-count': '' }, String(onlineCount(team))),
+					' ',
+					settings.editorOnline || 'online'
+				)
+			];
+			if (here.length) {
+				kids.push(el('h3', { key: 'here-h', className: 'ts-editor-heading', id: 'team-status-editor-here-label' }, settings.editorHere || 'On this post'));
+				kids.push(el('div', { key: 'here', id: 'team-status-editor-here', className: 'ts-editor-here' }, here.map(editorPerson)));
+			}
+			kids.push(el('h3', { key: 'all-h', className: 'ts-editor-heading' }, settings.editorAround || 'The team'));
+			kids.push(el('div', { key: 'all', id: 'team-status-editor-list', className: 'ts-editor-list' }, (team || []).map(editorPerson)));
+
+			return el('div', { id: 'team-status-editor', className: 'ts-editor' }, kids);
+		}
+
+		function PostStatusPresence() {
+			var pair = useState(lastEditorTeam);
+			var team = pair[0];
+			var setTeam = pair[1];
+			useEffect(function () {
+				function onTeam(event) {
+					setTeam(event.detail || []);
+				}
+				document.addEventListener('team-status-roster', onTeam);
+				return function () {
+					document.removeEventListener('team-status-roster', onTeam);
+				};
+			}, []);
+			var here = herePeople(team);
+			var names = here.map(function (person) {
+				return person.name;
+			}).join(', ');
+			return el(
+				'div',
+				{ id: 'team-status-editor-status', className: 'ts-editor-status' },
+				el('span', { className: 'ts-editor-status-count' }, String(onlineCount(team)) + ' ' + (settings.editorOnline || 'online')),
+				names ? el('span', { className: 'ts-editor-status-here' }, (settings.editorHere || 'On this post') + ': ' + names) : null
+			);
+		}
+
+		function PluginRoot() {
+			var items = [
+				el(PluginSidebarMoreMenuItem, { key: 'more', target: 'team-status', icon: 'groups' }, settings.editorTitle || 'Team Status'),
+				el(
+					PluginSidebar,
+					{ key: 'side', name: 'team-status', title: settings.editorTitle || 'Team Status', icon: 'groups' },
+					el(EditorPresence)
+				)
+			];
+			if (PluginPostStatusInfo) {
+				items.push(el(PluginPostStatusInfo, { key: 'status' }, el(PostStatusPresence)));
+			}
+			return el(Fragment, null, items);
+		}
+
+		wp.plugins.registerPlugin('team-status', {
+			icon: 'groups',
+			render: PluginRoot
+		});
 	})();
 })();

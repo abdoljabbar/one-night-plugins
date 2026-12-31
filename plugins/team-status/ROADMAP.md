@@ -40,10 +40,11 @@ Shipped on `team-status-pro`:
 - Wider two-column hub with Status and Team tabs on small screens
 - Scheduled statuses inside the existing choice meta, applied when due
 - Weekly team activity timeline in the hub Week tab and on Users → Team
+- Block editor sidebar with live team presence and who is on the same post
 
 Next, if they stay substantial and keep `./check 6` green:
 
-- Emoji reactions or in-panel messages, block-editor presence, or a light/dark toggle
+- Emoji reactions or in-panel messages, or a light/dark toggle
 - Leftover visual polish on the hub after those features
 
 Not planned: front-end display, chat, notifications, a settings jungle, extra database tables.

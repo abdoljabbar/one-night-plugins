@@ -688,13 +688,21 @@ function users_column_content( $output, $column_name, $user_id ) {
 /**
  * Scripts and styles only for participants, and only in wp-admin.
  */
-function enqueue_assets(): void {
+function enqueue_assets( $hook = '' ): void {
 	if ( ! current_user_can( 'edit_posts' ) ) {
 		return;
 	}
 
-	$version = '1.32.0';
+	$version = '1.33.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
+	$hook    = (string) $hook;
+	$deps    = array( 'heartbeat' );
+	if ( 'post.php' === $hook || 'post-new.php' === $hook ) {
+		$deps[] = 'wp-plugins';
+		$deps[] = 'wp-edit-post';
+		$deps[] = 'wp-element';
+		$deps[] = 'wp-data';
+	}
 
 	wp_enqueue_style(
 		'team-status',
@@ -706,7 +714,7 @@ function enqueue_assets(): void {
 	wp_enqueue_script(
 		'team-status',
 		$url . 'team-status.js',
-		array( 'heartbeat' ),
+		$deps,
 		$version,
 		true
 	);
@@ -757,6 +765,11 @@ function enqueue_assets(): void {
 			'idleAfter'       => 5 * MINUTE_IN_SECONDS * 1000,
 			'dndLabel'        => __( 'DND', 'team-status' ),
 			'youLabel'        => __( 'You', 'team-status' ),
+			'roster'          => team(),
+			'editorTitle'     => __( 'Team Status', 'team-status' ),
+			'editorHere'      => __( 'On this post', 'team-status' ),
+			'editorAround'    => __( 'The team', 'team-status' ),
+			'editorOnline'    => __( 'online', 'team-status' ),
 		)
 	);
 }
