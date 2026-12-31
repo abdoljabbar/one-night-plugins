@@ -277,6 +277,61 @@ function team_today(): array {
 }
 
 /**
+ * Minutes past midnight as a 0–100 track percent.
+ *
+ * @param int $mins Minutes.
+ */
+function minutes_percent( int $mins ): float {
+	if ( $mins <= 0 ) {
+		return 0.0;
+	}
+	if ( $mins >= 1440 ) {
+		return 100.0;
+	}
+	return ( $mins / 1440 ) * 100;
+}
+
+/**
+ * The viewer’s day strip: hours, clock, today’s plan, and OOO. Sibling of team().
+ *
+ * @param int $user_id User ID, or 0 for the current user.
+ * @return array{from: string, to: string, off: bool, clock: string, tz: string, plan: array<string, mixed>, ooo: array<string, mixed>}
+ */
+function viewer_day( int $user_id = 0 ): array {
+	$id     = $user_id > 0 ? $user_id : get_current_user_id();
+	$tz     = person_timezone( $id );
+	$row    = array(
+		'from'  => '',
+		'to'    => '',
+		'off'   => person_off_hours( $id ),
+		'clock' => person_clock( $id ),
+		'tz'    => person_timezone_name( $id ),
+		'plan'  => array(),
+		'ooo'   => array(),
+	);
+	$stored = read_choice( $id );
+	if ( ! empty( $stored['work_from'] ) && is_string( $stored['work_from'] ) ) {
+		$row['from'] = (string) $stored['work_from'];
+	}
+	if ( ! empty( $stored['work_to'] ) && is_string( $stored['work_to'] ) ) {
+		$row['to'] = (string) $stored['work_to'];
+	}
+	if ( is_ooo( $id ) ) {
+		$row['ooo'] = current_ooo( $id );
+	}
+	$plan = current_plan( $id );
+	if ( array() !== $plan ) {
+		$today = ( new \DateTimeImmutable( 'today', $tz ) )->format( 'Y-m-d' );
+		$day   = ( new \DateTimeImmutable( '@' . (int) $plan['at'] ) )->setTimezone( $tz )->format( 'Y-m-d' );
+		if ( $today === $day ) {
+			$row['plan'] = $plan;
+		}
+	}
+
+	return $row;
+}
+
+/**
  * Reactions received in the last four hours, keyed by target user id. Sibling of team().
  *
  * @return array<string, array<int, array{id: int, name: string, emoji: string, key: string}>>

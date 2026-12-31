@@ -51,9 +51,9 @@ duration_ok( '0' === minutes_select_value( 0 ), 'no expiry maps to zero' );
 duration_ok( '15' === minutes_select_value( time() + 15 * 60 + 5 ), 'fifteen minutes maps to 15' );
 duration_ok( '60' === minutes_select_value( time() + 60 * 60 + 5 ), 'one hour maps to 60' );
 duration_ok( 'today' === minutes_select_value( time() + $today * 60 ), 'today remaining maps to today' );
-duration_ok( true === set_status( $maya, 'lunch', 'Ninety', 90 ), 'ninety minutes saves' );
+duration_ok( true === set_status( $maya, 'lunch', 'Three hours', 180 ), 'one hundred eighty minutes saves' );
 $got = get_status( $maya );
-duration_ok( 'custom' === minutes_select_value( (int) $got['expires'] ), 'ninety minutes maps to custom' );
+duration_ok( 'custom' === minutes_select_value( (int) $got['expires'] ), 'non-preset minutes map to custom' );
 
 mark_seen( $maya );
 $clocks = team_clocks();

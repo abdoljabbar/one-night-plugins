@@ -725,6 +725,102 @@
 	background: rgba(109, 124, 255, 0.22);
 }
 
+.ts-day {
+	margin: 0 0 0.85rem;
+	padding: 0.7rem 0.75rem 0.55rem;
+	border-radius: 14px;
+	background: rgba(8, 10, 18, 0.38);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#team-status-panel .ts-day-heading,
+.ts-day-heading {
+	margin: 0 0 0.28rem;
+	color: var(--ts-accent-2);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ts-day-caption {
+	margin: 0 0 0.55rem;
+	color: var(--ts-panel-muted);
+	font-size: 12px;
+	line-height: 1.35;
+}
+
+.ts-day-track {
+	position: relative;
+	block-size: 1.35rem;
+	margin: 0 0 0.3rem;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.06);
+	border: 1px solid rgba(255, 255, 255, 0.06);
+	overflow: hidden;
+	direction: ltr;
+}
+
+.ts-day-hours,
+.ts-day-hours-2 {
+	position: absolute;
+	inset-block: 0;
+	border-radius: 999px;
+	background: linear-gradient(90deg, rgba(45, 212, 191, 0.45), rgba(109, 124, 255, 0.4));
+}
+
+.ts-day-hours[hidden],
+.ts-day-hours-2[hidden],
+.ts-day-ooo-band[hidden],
+.ts-day-plan[hidden] {
+	display: none;
+}
+
+.ts-day-ooo-band {
+	position: absolute;
+	inset: 0;
+	background: repeating-linear-gradient(
+		-45deg,
+		rgba(245, 158, 11, 0.18),
+		rgba(245, 158, 11, 0.18) 6px,
+		rgba(245, 158, 11, 0.05) 6px,
+		rgba(245, 158, 11, 0.05) 12px
+	);
+}
+
+.ts-day-now {
+	position: absolute;
+	inset-block: 0;
+	width: 2px;
+	margin-inline-start: -1px;
+	background: #fff;
+	box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.16);
+	z-index: 2;
+}
+
+.ts-day-plan {
+	position: absolute;
+	inset-block-start: 50%;
+	width: 0.7rem;
+	height: 0.7rem;
+	margin: -0.35rem 0 0 -0.35rem;
+	border-radius: 2px;
+	background: #818cf8;
+	transform: rotate(45deg);
+	box-shadow: 0 0 0 2px rgba(12, 16, 28, 0.7);
+	z-index: 3;
+}
+
+.ts-day-scale {
+	display: flex;
+	justify-content: space-between;
+	margin: 0;
+	color: var(--ts-panel-muted);
+	font-size: 10px;
+	font-variant-numeric: tabular-nums;
+	direction: ltr;
+}
+
 #team-status-panel button[data-ts-preset] {
 	display: flex;
 	align-items: center;
@@ -2161,6 +2257,30 @@ body.admin-color-modern .ts-user-pill {
 	background: linear-gradient(135deg, rgba(109, 124, 255, 0.18), rgba(62, 224, 197, 0.12));
 	border-color: rgba(79, 70, 229, 0.45);
 	box-shadow: none;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-day {
+	background: #f8fafc;
+	border-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-day-heading {
+	color: #4338ca;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-day-caption,
+#team-status-panel[data-ts-theme='light'] .ts-day-scale {
+	color: #64748b;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-day-track {
+	background: #e2e8f0;
+	border-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-day-now {
+	background: #0f172a;
+	box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
 }
 
 #team-status-panel[data-ts-theme='light'] .ts-command-list {

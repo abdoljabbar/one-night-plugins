@@ -48,6 +48,7 @@
 	var oooWeek = Array.isArray(settings.oooWeek) ? settings.oooWeek.slice() : [];
 	var planWeek = Array.isArray(settings.planWeek) ? settings.planWeek.slice() : [];
 	var planHoldUntil = 0;
+	var lastPlan = settings.plan && settings.plan.at ? settings.plan : {};
 	var lastEditorTeam = Array.isArray(settings.roster) ? settings.roster.slice() : [];
 	var cheers = settings.cheers || {};
 	var cheersHoldUntil = 0;
@@ -96,6 +97,7 @@
 			node.textContent = text;
 			node.hidden = !text;
 		});
+		paintDay();
 	}
 
 	function editingText(title) {
@@ -184,6 +186,7 @@
 		document.querySelectorAll('.ts-card[data-team-user]').forEach(function (card) {
 			fillWhen(card, times[card.getAttribute('data-team-user')]);
 		});
+		paintDay();
 	}
 
 	function fillSeen(card) {
@@ -394,6 +397,7 @@
 		planWeek = Array.isArray(rows) ? rows.slice() : [];
 		paintWeekPlans(planWeek);
 		paintToday();
+		paintDay();
 	}
 
 	function rememberWeekPlan(plan) {
@@ -415,6 +419,7 @@
 		}
 		paintWeekPlans(planWeek);
 		paintToday();
+		paintDay();
 	}
 
 	function rememberWeekOoo(range) {
@@ -1307,6 +1312,154 @@
 		}
 	}
 
+	function minutesPercent(mins) {
+		if (mins <= 0) {
+			return 0;
+		}
+		if (mins >= 1440) {
+			return 100;
+		}
+		return (mins / 1440) * 100;
+	}
+
+	function viewerTz() {
+		var row = times[String(settings.currentId || '')] || {};
+		return row.tz || settings.siteTz || undefined;
+	}
+
+	function stampParts(unix, tz) {
+		try {
+			var map = {};
+			new Intl.DateTimeFormat('en-CA', {
+				timeZone: tz || undefined,
+				year: 'numeric',
+				month: '2-digit',
+				day: '2-digit',
+				hour: '2-digit',
+				minute: '2-digit',
+				hour12: false
+			}).formatToParts(new Date((unix || 0) * 1000)).forEach(function (part) {
+				map[part.type] = part.value;
+			});
+			var hour = map.hour === '24' ? '00' : map.hour;
+			return {
+				day: map.year + '-' + map.month + '-' + map.day,
+				mins: (parseInt(hour, 10) || 0) * 60 + (parseInt(map.minute, 10) || 0)
+			};
+		} catch (err) {
+			var date = new Date((unix || 0) * 1000);
+			var month = String(date.getMonth() + 1);
+			var day = String(date.getDate());
+			if (month.length < 2) {
+				month = '0' + month;
+			}
+			if (day.length < 2) {
+				day = '0' + day;
+			}
+			return {
+				day: date.getFullYear() + '-' + month + '-' + day,
+				mins: date.getHours() * 60 + date.getMinutes()
+			};
+		}
+	}
+
+	function setDayBand(node, left, width, on) {
+		if (!node) {
+			return;
+		}
+		node.hidden = !on;
+		if (!on) {
+			node.removeAttribute('style');
+			return;
+		}
+		node.style.left = String(left) + '%';
+		node.style.width = String(width) + '%';
+	}
+
+	function setDayMark(node, left, on) {
+		if (!node) {
+			return;
+		}
+		node.hidden = !on;
+		if (on) {
+			node.style.left = String(left) + '%';
+		}
+	}
+
+	function paintDay() {
+		var wrap = document.getElementById('team-status-day');
+		if (!wrap) {
+			return;
+		}
+		var mine = String(settings.currentId || '');
+		var row = times[mine] || {};
+		var caption = document.getElementById('team-status-day-caption');
+		var hours1 = document.getElementById('team-status-day-hours');
+		var hours2 = document.getElementById('team-status-day-hours-2');
+		var oooBand = document.getElementById('team-status-day-ooo');
+		var planMark = document.getElementById('team-status-day-plan');
+		var nowMark = document.getElementById('team-status-day-now');
+		var from = parseHHMM(row.from);
+		var to = parseHHMM(row.to);
+		var out = Boolean(ooo[mine]);
+		var bits = [];
+		if (out) {
+			bits.push(settings.oooLabel || 'OOO');
+		} else if (from < 0 || to < 0) {
+			bits.push(settings.dayNoHours || 'No hours set');
+		} else if (isOffHours(row)) {
+			bits.push(settings.offHoursLabel || 'Off hours');
+		} else {
+			bits.push(settings.dayInHours || 'In hours');
+		}
+
+		if (from < 0 || to < 0) {
+			setDayBand(hours1, 0, 0, false);
+			setDayBand(hours2, 0, 0, false);
+		} else if (from === to) {
+			setDayBand(hours1, 0, 100, true);
+			setDayBand(hours2, 0, 0, false);
+		} else if (from < to) {
+			setDayBand(hours1, minutesPercent(from), minutesPercent(to - from), true);
+			setDayBand(hours2, 0, 0, false);
+		} else {
+			setDayBand(hours1, minutesPercent(from), minutesPercent(1440 - from), true);
+			setDayBand(hours2, 0, minutesPercent(to), true);
+		}
+
+		if (oooBand) {
+			oooBand.hidden = !out;
+		}
+
+		var plan = lastPlan && lastPlan.at ? lastPlan : null;
+		var tz = viewerTz();
+		var nowParts = stampParts(Math.floor(serverNow() / 1000), tz);
+		if (plan) {
+			var planParts = stampParts(plan.at, tz);
+			if (planParts.day !== nowParts.day) {
+				plan = null;
+			} else {
+				var when = formatPlanWhen(plan.at);
+				var name = ((plan.emoji || '') + ' ' + (plan.label || '')).trim();
+				if (name) {
+					bits.push(when ? name + ' at ' + when : name);
+				}
+			}
+			setDayMark(planMark, plan ? minutesPercent(planParts.mins) : 0, Boolean(plan));
+		} else {
+			setDayMark(planMark, 0, false);
+		}
+
+		if (caption) {
+			caption.textContent = bits.join(' · ');
+		}
+		var clockMins = parseHHMM(liveClock(row));
+		if (clockMins < 0) {
+			clockMins = nowParts.mins;
+		}
+		setDayMark(nowMark, minutesPercent(clockMins), true);
+	}
+
 	function todayKey() {
 		return settings.siteToday || weekDayKey(Math.floor(serverNow() / 1000));
 	}
@@ -1411,6 +1564,7 @@
 		});
 		applyCovers();
 		paintToday();
+		paintDay();
 	}
 
 	function paintPlan(plan) {
@@ -1421,11 +1575,13 @@
 			return;
 		}
 		if (!plan || !plan.at) {
+			lastPlan = {};
 			summary.textContent = '';
 			summary.hidden = true;
 			if (clearBtn) {
 				clearBtn.hidden = true;
 			}
+			paintDay();
 			return;
 		}
 		var when = '';
@@ -1444,6 +1600,8 @@
 		if (wrap) {
 			wrap.open = true;
 		}
+		lastPlan = plan;
+		paintDay();
 	}
 
 	function postStatus(body) {

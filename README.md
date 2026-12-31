@@ -37,7 +37,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
   <img src="plugins/team-status/docs/team-page.png" alt="Users → Team grid with local time, DND, last seen, You, and the week board" width="720">
 </p>
 
-- **Admin-bar hub** with a live presence dot, online count, a type-to-find status switcher, and a wider two-column glass panel (Status / Team / Week tabs) that follows the WordPress admin colour scheme
+- **Admin-bar hub** with a live presence dot, online count, a type-to-find status switcher, a Your day strip, and a wider two-column glass panel (Status / Team / Week tabs) that follows the WordPress admin colour scheme
 - **This week** — a seven-day activity board plus a Today briefing of who is online, out, and scheduled, in the hub and on Users → Team
 - **Block editor** — a Team Status sidebar so you can see who is around (and who is on the same post) while writing; the Posts and Pages lists show the same “here” presence
 - **Reactions** — a short emoji cheer on a teammate’s card, without turning the hub into chat
@@ -132,6 +132,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.44.0** — Your day strip: hours, now, today’s schedule, and out of office
 - **1.43.0** — Type to find a status in the hub
 - **1.42.0** — Today briefing: who is online, out of office, and scheduled
 - **1.41.0** — See who is on a post from the Posts and Pages lists

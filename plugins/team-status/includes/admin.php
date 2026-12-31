@@ -286,6 +286,85 @@ function render_cheer_controls( array $person, bool $is_you ): void {
 }
 
 /**
+ * Personal 24-hour strip for the hub Status pane. JS refills with textContent.
+ */
+function render_day_strip(): void {
+	$day        = viewer_day();
+	$from_mins  = parse_hhmm( $day['from'] );
+	$to_mins    = parse_hhmm( $day['to'] );
+	$clock_mins = parse_hhmm( $day['clock'] );
+	$bits       = array();
+	if ( $day['ooo'] ) {
+		$bits[] = __( 'OOO', 'team-status' );
+	} elseif ( $from_mins < 0 || $to_mins < 0 ) {
+		$bits[] = __( 'No hours set', 'team-status' );
+	} elseif ( $day['off'] ) {
+		$bits[] = __( 'Off hours', 'team-status' );
+	} else {
+		$bits[] = __( 'In hours', 'team-status' );
+	}
+	if ( $day['plan'] ) {
+		$bits[] = sprintf(
+			/* translators: 1: status label, 2: time */
+			__( '%1$s at %2$s', 'team-status' ),
+			trim( $day['plan']['emoji'] . ' ' . $day['plan']['label'] ),
+			wp_date( 'H:i', (int) $day['plan']['at'] )
+		);
+	}
+	$hours_hidden = ( $from_mins < 0 || $to_mins < 0 );
+	$hours_style  = '';
+	$hours2_style = '';
+	$hours2_on    = false;
+	if ( ! $hours_hidden ) {
+		if ( $from_mins === $to_mins ) {
+			$hours_style = 'left:0;width:100%;';
+		} elseif ( $from_mins < $to_mins ) {
+			$hours_style = sprintf(
+				'left:%.4f%%;width:%.4f%%;',
+				minutes_percent( $from_mins ),
+				minutes_percent( $to_mins - $from_mins )
+			);
+		} else {
+			$hours_style  = sprintf(
+				'left:%.4f%%;width:%.4f%%;',
+				minutes_percent( $from_mins ),
+				minutes_percent( 1440 - $from_mins )
+			);
+			$hours2_style = sprintf(
+				'left:0;width:%.4f%%;',
+				minutes_percent( $to_mins )
+			);
+			$hours2_on    = true;
+		}
+	}
+	$now_style  = sprintf( 'left:%.4f%%;', minutes_percent( $clock_mins < 0 ? 0 : $clock_mins ) );
+	$plan_on    = false;
+	$plan_style = '';
+	if ( $day['plan'] ) {
+		$plan_on    = true;
+		$plan_stamp = ( new \DateTimeImmutable( '@' . (int) $day['plan']['at'] ) )->setTimezone( person_timezone( get_current_user_id() ) );
+		$plan_mins  = ( (int) $plan_stamp->format( 'G' ) * 60 ) + (int) $plan_stamp->format( 'i' );
+		$plan_style = sprintf( 'left:%.4f%%;', minutes_percent( $plan_mins ) );
+	}
+	?>
+	<section class="ts-day" id="team-status-day" aria-labelledby="team-status-day-label">
+		<h3 class="ts-day-heading" id="team-status-day-label"><?php esc_html_e( 'Your day', 'team-status' ); ?></h3>
+		<p class="ts-day-caption" id="team-status-day-caption"><?php echo esc_html( implode( ' · ', $bits ) ); ?></p>
+		<div class="ts-day-track" role="presentation">
+			<span class="ts-day-hours" id="team-status-day-hours"<?php echo $hours_hidden ? ' hidden' : ''; ?><?php echo $hours_style ? ' style="' . esc_attr( $hours_style ) . '"' : ''; ?>></span>
+			<span class="ts-day-hours ts-day-hours-2" id="team-status-day-hours-2"<?php echo $hours2_on ? '' : ' hidden'; ?><?php echo $hours2_style ? ' style="' . esc_attr( $hours2_style ) . '"' : ''; ?>></span>
+			<span class="ts-day-ooo-band" id="team-status-day-ooo"<?php echo $day['ooo'] ? '' : ' hidden'; ?>></span>
+			<span class="ts-day-plan" id="team-status-day-plan"<?php echo $plan_on ? '' : ' hidden'; ?><?php echo $plan_style ? ' style="' . esc_attr( $plan_style ) . '"' : ''; ?>></span>
+			<span class="ts-day-now" id="team-status-day-now" style="<?php echo esc_attr( $now_style ); ?>"></span>
+		</div>
+		<p class="ts-day-scale" aria-hidden="true">
+			<span>00</span><span>06</span><span>12</span><span>18</span><span>24</span>
+		</p>
+	</section>
+	<?php
+}
+
+/**
  * Today’s briefing. Hub and Team page share the markup; JS refills with textContent.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -525,6 +604,7 @@ function render_panel(): void {
 				/>
 				<ul id="team-status-command-list" class="ts-command-list" hidden role="listbox" aria-label="<?php esc_attr_e( 'Matching statuses', 'team-status' ); ?>"></ul>
 			</p>
+			<?php render_day_strip(); ?>
 			<div class="team-status-choices">
 				<?php foreach ( statuses() as $key => $info ) : ?>
 					<button
@@ -1033,7 +1113,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.43.0';
+	$version = '1.44.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1107,6 +1187,8 @@ function enqueue_assets( $hook = '' ): void {
 			'siteToday'       => ( new \DateTimeImmutable( 'today', wp_timezone() ) )->format( 'Y-m-d' ),
 			'seen'            => team_seen(),
 			'offHoursLabel'   => __( 'Off hours', 'team-status' ),
+			'dayInHours'      => __( 'In hours', 'team-status' ),
+			'dayNoHours'      => __( 'No hours set', 'team-status' ),
 			'currentId'       => get_current_user_id(),
 			'idleAfter'       => 5 * MINUTE_IN_SECONDS * 1000,
 			'dndLabel'        => __( 'DND', 'team-status' ),
