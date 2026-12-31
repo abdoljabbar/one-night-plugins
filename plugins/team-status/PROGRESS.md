@@ -35,3 +35,9 @@
 بنر، اسکرین‌شات، `demo.gif`، `blueprint.json` و README با دکمهٔ Playground اضافه شد؛ جاب zip در `check.yml` هم هست.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `9ca56a9`
+
+## تاریخچه وضعیت
+
+هشت وضعیت اخیر داخل همان `_team_status_choice` ذخیره می‌شود؛ در هاب با کلیک برمی‌گردد. `get_status` همان پنج کلید ماند.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `bf455b9`
