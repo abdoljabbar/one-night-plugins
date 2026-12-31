@@ -245,3 +245,9 @@
 `users.png` بج DND مایا را نشان می‌دهد و `dashboard.png` کنترل `Online first` ویجت را؛ `demo.gif` زیر ۵ مگ ماند.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `5c75827`
+
+## آخرین حضور در ستون Users
+
+آفلاین‌ها زیر پیل `.ts-user-seen` می‌گیرند؛ برچسب ذخیره‌شده Offline نمی‌شود و شکل `team()` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `0e6e20e`
