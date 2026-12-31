@@ -1851,6 +1851,71 @@
 				planList.hidden = !planList.firstChild;
 			}
 		});
+		paintUpcoming();
+	}
+
+	function formatUpcomingWhen(at) {
+		var stamp = (at || 0) * 1000;
+		if (!stamp) {
+			return '';
+		}
+		try {
+			return new Date(stamp).toLocaleString(undefined, {
+				weekday: 'short',
+				hour: '2-digit',
+				minute: '2-digit',
+				hour12: false,
+				timeZone: settings.siteTz || undefined
+			});
+		} catch (err) {
+			return formatPlanWhen(at);
+		}
+	}
+
+	function paintUpcoming() {
+		var wraps = document.querySelectorAll('.ts-upcoming');
+		if (!wraps.length) {
+			return;
+		}
+		var now = Math.floor(Date.now() / 1000);
+		var days = settings.weekDays || [];
+		var rows = (planWeek || []).filter(function (row) {
+			if (!row || !row.at || row.at < now) {
+				return false;
+			}
+			var day = row.day || weekDayKey(row.at);
+			return days.indexOf(day) !== -1;
+		}).sort(function (left, right) {
+			return (left.at || 0) - (right.at || 0);
+		});
+		wraps.forEach(function (wrap) {
+			var list = wrap.querySelector('.ts-upcoming-list');
+			var empty = wrap.querySelector('.ts-upcoming-empty');
+			if (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+				rows.forEach(function (row) {
+					var li = document.createElement('li');
+					li.className = 'ts-upcoming-row';
+					li.setAttribute('data-team-user', String(row.id || ''));
+					appendText(li, 'ts-week-who', row.name || '');
+					appendText(li, 'ts-plan-badge', settings.planWeekLabel || 'Scheduled');
+					appendText(li, 'team-status-emoji', row.emoji || '');
+					appendText(li, 'team-status-label', row.label || '');
+					var when = formatUpcomingWhen(row.at);
+					if (when) {
+						appendText(li, 'ts-upcoming-when', when);
+					}
+					paintRepeatBadge(li, row.repeat);
+					list.appendChild(li);
+				});
+				list.hidden = !list.firstChild;
+			}
+			if (empty) {
+				empty.hidden = rows.length > 0;
+			}
+		});
 	}
 
 	function applyOoo(map, fromHeartbeat) {

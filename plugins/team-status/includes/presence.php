@@ -224,6 +224,59 @@ function team_week_plans(): array {
 }
 
 /**
+ * Future scheduled statuses on the current calendar week, earliest first. Sibling of team().
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function team_upcoming(): array {
+	$days = week_day_keys();
+	if ( array() === $days ) {
+		return array();
+	}
+
+	$start = $days[0];
+	$end   = $days[ count( $days ) - 1 ];
+	$now   = time();
+	$rows  = array();
+	foreach ( team() as $person ) {
+		$id = (int) $person['id'];
+		foreach ( upcoming_plans( $id ) as $plan ) {
+			$at = (int) $plan['at'];
+			if ( $at <= $now ) {
+				continue;
+			}
+			$day = wp_date( 'Y-m-d', $at );
+			if ( $day < $start || $day > $end ) {
+				continue;
+			}
+			$row = array(
+				'id'    => $id,
+				'name'  => (string) $person['name'],
+				'key'   => (string) $plan['key'],
+				'emoji' => (string) $plan['emoji'],
+				'label' => (string) $plan['label'],
+				'note'  => (string) $plan['note'],
+				'at'    => $at,
+				'day'   => $day,
+			);
+			if ( ! empty( $plan['repeat'] ) ) {
+				$row['repeat'] = (string) $plan['repeat'];
+			}
+			$rows[] = $row;
+		}
+	}
+
+	usort(
+		$rows,
+		static function ( $left, $right ) {
+			return (int) $left['at'] <=> (int) $right['at'];
+		}
+	);
+
+	return $rows;
+}
+
+/**
  * Today’s online count, out of office, and scheduled statuses. Sibling of team().
  *
  * @return array{online: int, ooo: array<int, array<string, string>>, plans: array<int, array<string, mixed>>}

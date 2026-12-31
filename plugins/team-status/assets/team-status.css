@@ -439,6 +439,67 @@
 	font-size: 11px;
 }
 
+.ts-upcoming {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	margin: 0.65rem 0 0.85rem;
+	padding: 0.75rem 0.85rem;
+	border-radius: 14px;
+	background: rgba(8, 10, 18, 0.38);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#team-status-panel .ts-upcoming-heading,
+.ts-upcoming-heading {
+	margin: 0;
+	color: var(--ts-accent-2);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ts-upcoming-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ts-upcoming-list[hidden],
+.ts-upcoming-empty[hidden] {
+	display: none;
+}
+
+.ts-upcoming-row {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.2rem 0.35rem;
+	max-inline-size: 100%;
+	padding: 0.35rem 0.5rem;
+	border-radius: 10px;
+	background: rgba(129, 140, 248, 0.16);
+	border-inline-start: 3px solid #818cf8;
+	font-size: 12px;
+	line-height: 1.3;
+}
+
+.ts-upcoming-when {
+	color: var(--ts-panel-muted);
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+}
+
+.ts-upcoming-empty {
+	margin: 0;
+	color: var(--ts-panel-muted);
+	font-size: 12px;
+}
+
 .ts-week-ooo .ts-week-who {
 	flex: 1 1 100%;
 }
@@ -2123,6 +2184,24 @@ body.admin-color-modern #team-status-widget-sort {
 	color: #64748b;
 }
 
+.ts-page .ts-upcoming {
+	background: #f8fafc;
+	border-color: #e2e8f0;
+}
+
+.ts-page .ts-upcoming-heading {
+	color: #4338ca;
+}
+
+.ts-page .ts-upcoming-row {
+	background: #eef2ff;
+}
+
+.ts-page .ts-upcoming-when,
+.ts-page .ts-upcoming-empty {
+	color: #64748b;
+}
+
 .ts-page .ts-plan-badge {
 	background: #e0e7ff;
 	color: #3730a3;
@@ -2642,6 +2721,24 @@ body.admin-color-modern .ts-user-pill {
 
 #team-status-panel[data-ts-theme='light'] .ts-today-plan {
 	background: #eef2ff;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-upcoming {
+	background: #f8fafc;
+	border-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-upcoming-heading {
+	color: #4338ca;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-upcoming-row {
+	background: #eef2ff;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-upcoming-when,
+#team-status-panel[data-ts-theme='light'] .ts-upcoming-empty {
+	color: #64748b;
 }
 
 #team-status-panel[data-ts-theme='light'] .ts-plan-badge {

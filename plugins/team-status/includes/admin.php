@@ -415,6 +415,39 @@ function render_team_days( string $wrap_id ): void {
 }
 
 /**
+ * Chronological upcoming schedules for this week. Hub Team pane and Team page share the markup.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_upcoming( string $wrap_id ): void {
+	$rows       = team_upcoming();
+	$heading_id = $wrap_id . '-label';
+	?>
+	<aside class="ts-upcoming" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-upcoming-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Coming up', 'team-status' ); ?></h3>
+		<ul class="ts-upcoming-list"<?php echo $rows ? '' : ' hidden'; ?>>
+			<?php foreach ( $rows as $row ) : ?>
+				<li class="ts-upcoming-row" data-team-user="<?php echo esc_attr( (string) $row['id'] ); ?>">
+					<span class="ts-week-who"><?php echo esc_html( $row['name'] ); ?></span>
+					<span class="ts-plan-badge"><?php esc_html_e( 'Scheduled', 'team-status' ); ?></span>
+					<span class="team-status-emoji"><?php echo esc_html( $row['emoji'] ); ?></span>
+					<span class="team-status-label"><?php echo esc_html( $row['label'] ); ?></span>
+					<span class="ts-upcoming-when"><?php echo esc_html( wp_date( 'D H:i', (int) $row['at'] ) ); ?></span>
+					<?php
+					$repeat_text = repeat_label( isset( $row['repeat'] ) ? (string) $row['repeat'] : '' );
+					if ( '' !== $repeat_text ) {
+						echo '<span class="ts-repeat-badge">' . esc_html( $repeat_text ) . '</span>';
+					}
+					?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p class="ts-upcoming-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'Nothing scheduled this week.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
  * Today’s briefing. Hub and Team page share the markup; JS refills with textContent.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -999,6 +1032,7 @@ function render_panel(): void {
 				</select>
 			</div>
 			<?php render_status_chips( 'team-status-hub-chips' ); ?>
+			<?php render_upcoming( 'team-status-hub-next' ); ?>
 			<div class="team-status-list ts-panel-list">
 				<?php foreach ( $people as $person ) : ?>
 					<?php render_person_card( $person ); ?>
@@ -1202,7 +1236,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.48.0';
+	$version = '1.49.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1362,6 +1396,7 @@ function render_team_page(): void {
 			</select>
 		</div>
 		<?php render_status_chips( 'team-status-page-chips' ); ?>
+		<?php render_upcoming( 'team-status-page-next' ); ?>
 		<div id="team-status-grid" class="ts-grid">
 			<?php foreach ( $people as $person ) : ?>
 				<?php render_person_card( $person ); ?>
