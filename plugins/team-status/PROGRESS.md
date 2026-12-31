@@ -149,3 +149,9 @@
 `Enter` در `#team-status-note` وضعیت را ذخیره می‌کند؛ فیلتر و دکمهٔ ذخیره دست‌نخورده ماندند.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `0b79b61`
+
+## شمارش یادداشت
+
+`#team-status-note-count` طول زنده را تا سقف `۶۰` نشان می‌دهد؛ `maxlength` و شمار `data-team-status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `fac5a1b`
