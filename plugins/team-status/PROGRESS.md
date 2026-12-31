@@ -131,3 +131,9 @@
 `screenshot-1.png` تا `screenshot-3.png` در `.wordpress-org` با بخش Screenshots در `readme.txt` جور است.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `8ab1c16`
+
+## حلقهٔ فوکوس کیبورد
+
+دکمه‌های هاب دیگر `outline: none` ندارند؛ `prefers-reduced-motion` کل پنل را می‌پوشاند.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `4b2bc64`
