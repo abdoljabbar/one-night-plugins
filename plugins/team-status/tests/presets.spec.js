@@ -1,15 +1,5 @@
 const { test, expect } = require('../../../tools/node_modules/@playwright/test');
-
-async function login(browser, user) {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await page.goto('/wp-login.php');
-  await page.fill('#user_login', user);
-  await page.fill('#user_pass', 'vibe');
-  await page.click('#wp-submit');
-  await page.waitForURL(/wp-admin/);
-  return { context, page };
-}
+const { login } = require('./login');
 
 test('extra presets save without adding locked status buttons', async ({ browser }) => {
   const { page, context } = await login(browser, 'maya');

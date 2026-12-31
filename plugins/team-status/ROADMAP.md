@@ -11,6 +11,7 @@ Shipped on `team-status-pro`:
 - Who’s editing what, for online colleagues
 - Optional timezone and working hours, with local time on each card
 - Hub polish: duration select remembers the remaining window, panel stays on top, focus moves into the first status
+- Last seen on offline cards
 
 Next, if they stay light and keep `./check 6` green:
 

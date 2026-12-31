@@ -413,6 +413,9 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 	if ( ! empty( $previous['work_to'] ) && is_string( $previous['work_to'] ) ) {
 		$record['work_to'] = $previous['work_to'];
 	}
+	if ( ! empty( $previous['last'] ) ) {
+		$record['last'] = absint( $previous['last'] );
+	}
 
 	update_user_meta( $user_id, META_CHOICE, $record );
 

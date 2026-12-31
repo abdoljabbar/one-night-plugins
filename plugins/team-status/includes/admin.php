@@ -199,6 +199,12 @@ function render_person_card( array $person ): void {
 			} else {
 				echo '<span class="ts-card-editing" hidden></span>';
 			}
+			$seen_text = ( '1' !== $online ) ? seen_label( last_seen_stamp( (int) $person['id'] ) ) : '';
+			if ( '' !== $seen_text ) {
+				echo '<span class="ts-card-seen">' . esc_html( $seen_text ) . '</span>';
+			} else {
+				echo '<span class="ts-card-seen" hidden></span>';
+			}
 			?>
 			<span class="ts-countdown" data-ts-countdown data-ts-expires="<?php echo esc_attr( (string) $expires ); ?>" hidden></span>
 		</span>
@@ -491,7 +497,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.8.1';
+	$version = '1.9.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -537,6 +543,7 @@ function enqueue_assets(): void {
 			'editingTemplate' => __( 'Editing %s', 'team-status' ),
 			'times'           => team_times(),
 			'siteTz'          => wp_timezone()->getName(),
+			'seen'            => team_seen(),
 			'offHoursLabel'   => __( 'Off hours', 'team-status' ),
 			'currentId'       => get_current_user_id(),
 			'idleAfter'       => 5 * MINUTE_IN_SECONDS * 1000,

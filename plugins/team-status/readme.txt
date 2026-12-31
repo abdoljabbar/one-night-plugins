@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.8.1
+Stable tag: 1.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,7 +29,7 @@ More presets (deep work, writing, on call, meeting, commuting, vacation, out sic
 
 A person can add a one-line note (up to 60 characters) and an optional duration: 15 minutes, 30 minutes, 1 hour, 2 hours, 4 hours, until the end of today, or until the end of this week. A countdown shows on the hub chip and on each card. Checking Do not disturb puts a DND badge on that person without changing their status. After five minutes idle the status becomes Away and restores on the next mouse move.
 
-Offline people are shown as Offline; their chosen status and note stay hidden until they return.
+Offline people are shown as Offline; their chosen status and note stay hidden until they return. The card still shows when they were last seen.
 
 Someone is online when they were last seen at most 180 seconds ago. Heartbeat in a background tab slows down, so a shorter window would flicker. Logging out makes the person offline immediately.
 
@@ -66,6 +66,9 @@ Alt+Shift+S opens and closes the hub.
 3. Status pills on the Users screen.
 
 == Changelog ==
+
+= 1.9.0 =
+* Offline cards show when that person was last seen.
 
 = 1.8.1 =
 * The duration dropdown keeps the remaining window after reload, and the hub panel stays on top with keyboard focus.

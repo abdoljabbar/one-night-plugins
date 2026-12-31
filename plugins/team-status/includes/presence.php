@@ -172,6 +172,55 @@ function team_times(): array {
 }
 
 /**
+ * Last-seen unix time: heartbeat stamp, or the logout time stored in choice.
+ *
+ * @param int $user_id User ID.
+ */
+function last_seen_stamp( int $user_id ): int {
+	$seen = (int) get_user_meta( $user_id, META_SEEN, true );
+	if ( $seen > 0 ) {
+		return $seen;
+	}
+
+	$stored = read_choice( $user_id );
+	return isset( $stored['last'] ) ? absint( $stored['last'] ) : 0;
+}
+
+/**
+ * @param int $stamp Unix time.
+ */
+function seen_label( int $stamp ): string {
+	if ( $stamp <= 0 ) {
+		return '';
+	}
+
+	return sprintf(
+		/* translators: %s: human time difference, e.g. 5 minutes */
+		__( 'Last seen %s ago', 'team-status' ),
+		human_time_diff( $stamp )
+	);
+}
+
+/**
+ * Last-seen phrases for offline teammates. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<string, string>
+ */
+function team_seen(): array {
+	$seen = array();
+	foreach ( team() as $person ) {
+		if ( $person['online'] ) {
+			continue;
+		}
+		$label = seen_label( last_seen_stamp( (int) $person['id'] ) );
+		if ( '' !== $label ) {
+			$seen[ (string) $person['id'] ] = $label;
+		}
+	}
+	return $seen;
+}
+
+/**
  * @param int $user_id User ID.
  * @return array{title: string}|array{}
  */
@@ -245,6 +294,7 @@ function heartbeat_received( $response, $data ) {
 		'history' => status_history( get_current_user_id() ),
 		'screens' => team_screens(),
 		'times'   => team_times(),
+		'seen'    => team_seen(),
 	);
 	return $response;
 }
@@ -255,7 +305,18 @@ function heartbeat_received( $response, $data ) {
  * @param int $user_id User ID WordPress is logging out.
  */
 function mark_offline_on_logout( $user_id ): void {
-	delete_user_meta( (int) $user_id, META_SEEN );
+	$id     = (int) $user_id;
+	$stored = read_choice( $id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+	$stored['last'] = time();
+	update_user_meta( $id, META_CHOICE, $stored );
+	delete_user_meta( $id, META_SEEN );
 }
 
 add_action( 'admin_init', __NAMESPACE__ . '\\mark_seen_on_admin' );

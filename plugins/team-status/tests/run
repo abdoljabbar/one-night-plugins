@@ -19,6 +19,7 @@ done
 
 if [[ -f "$here/playwright.config.js" ]]; then
 	echo "playwright"
+	timeout --foreground -k 2 10 curl -fsS -o /dev/null "http://127.0.0.1:8947/wp-login.php" || true
 	if ! (cd "$root/tools" && npx playwright test --config="$here/playwright.config.js"); then
 		failed=1
 	fi

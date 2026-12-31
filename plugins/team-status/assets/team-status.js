@@ -43,6 +43,7 @@
 	var flags = settings.flags || {};
 	var screens = settings.screens || {};
 	var times = settings.times || {};
+	var seen = settings.seen || {};
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -163,6 +164,27 @@
 		});
 	}
 
+	function fillSeen(card) {
+		if (!card) {
+			return;
+		}
+		var node = card.querySelector('.ts-card-seen');
+		if (!node) {
+			return;
+		}
+		var online = card.getAttribute('data-online') === '1';
+		var label = seen[card.getAttribute('data-team-user')] || '';
+		node.textContent = online ? '' : label;
+		node.hidden = online || !label;
+	}
+
+	function applySeen(map) {
+		seen = map || {};
+		document.querySelectorAll('.ts-card[data-team-user]').forEach(function (card) {
+			fillSeen(card);
+		});
+	}
+
 	function applyScreens(map) {
 		screens = map || {};
 		document.querySelectorAll('.ts-card[data-team-user]').forEach(function (card) {
@@ -237,6 +259,8 @@
 		var editing = appendText(body, 'ts-card-editing', '');
 		fillEditing(editing, screens[String(person.id)]);
 
+		appendText(body, 'ts-card-seen', '');
+
 		var countdown = document.createElement('span');
 		countdown.className = 'ts-countdown';
 		countdown.setAttribute('data-ts-countdown', '');
@@ -247,6 +271,7 @@
 
 		row.appendChild(avatar);
 		row.appendChild(body);
+		fillSeen(row);
 		return row;
 	}
 
@@ -331,6 +356,7 @@
 				applyClocks(response.team_status.clocks || {});
 				applyScreens(response.team_status.screens || {});
 				applyTimes(response.team_status.times || {});
+				applySeen(response.team_status.seen || {});
 				if (response.team_status.history) {
 					paintHistory(response.team_status.history);
 				}
@@ -486,6 +512,7 @@
 	paintClocks();
 	setInterval(paintClocks, 15000);
 	applyTimes(times);
+	applySeen(seen);
 	setInterval(function () {
 		applyTimes(times);
 	}, 30000);

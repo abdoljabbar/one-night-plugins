@@ -540,6 +540,19 @@
 	display: none;
 }
 
+.ts-card-seen {
+	color: var(--ts-muted);
+	font-size: 11px;
+}
+
+#team-status-panel .ts-card-seen {
+	color: var(--ts-panel-muted);
+}
+
+.ts-card-seen[hidden] {
+	display: none;
+}
+
 .ts-card-when {
 	display: flex;
 	flex-wrap: wrap;
