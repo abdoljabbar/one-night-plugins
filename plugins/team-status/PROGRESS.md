@@ -167,3 +167,9 @@
 `#team-status-close` پنل را می‌بندد و فوکوس را به چیپ ادمین‌بار برمی‌گرداند؛ `Escape` و شمار `data-team-status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `42f54a6`
+
+## اسکرین‌شات تازه
+
+`hub-panel.png` و `screenshot-1.png` لینک `Skip to the team` و دکمهٔ بستن را نشان می‌دهند؛ `demo.gif` زیر ۵ مگ ماند.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `f0f4009`
