@@ -203,3 +203,9 @@
 `#team-status-widget-filter` فهرست ویجت را مثل هاب فیلتر می‌کند؛ `#team-status-filter` و `#team-status-search` تکرار نشدند.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `4604f3e`
+
+## اسکرین‌شات ویجت
+
+`dashboard.png` فیلتر ویجت را نشان می‌دهد؛ `demo.gif` زیر ۵ مگ ماند.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `2f7d152`
