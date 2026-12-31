@@ -359,3 +359,9 @@
 `#team-status-hub-days` و `#team-status-page-days` برای هر نفر یک خط ۲۴ساعته از ساعت کار، مرخصی و برنامهٔ امروز می‌کشند؛ از `times` / `ooo` / `planWeek` است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `a1dd307`
+
+## صف برنامه
+
+بعد از برنامهٔ بعدی می‌شود تا ۳ وضعیت دیگر را در `#team-status-queue` صف کرد؛ `POST /queue` داخل همان `_team_status_choice` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `e9b7a4c`
