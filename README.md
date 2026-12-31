@@ -102,6 +102,8 @@ Phases 4 and 5 also run the Playwright tests in `acceptance/browser.spec.js`. Ph
 
 **Does it call home?** No. No telemetry, no Gravatar, no front end.
 
+**What is in the live demo?** Maya is in deep work with DND, a Tehran clock, and a post she is editing. Leo is on lunch but already offline, so last seen shows.
+
 ## Roadmap
 
 See [`plugins/team-status/ROADMAP.md`](plugins/team-status/ROADMAP.md).

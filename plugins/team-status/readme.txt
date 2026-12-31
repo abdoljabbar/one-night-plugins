@@ -59,6 +59,10 @@ At most 50 users with `edit_posts`.
 
 Alt+Shift+S opens and closes the hub.
 
+= What does the Playground demo include? =
+
+Demo teammates: Maya in deep work with DND, working hours, and a post she is editing; Leo on lunch but already offline so last seen is visible.
+
 == Screenshots ==
 
 1. The glass hub in the admin bar — pick a status, add a note, set a duration, and see who is around.

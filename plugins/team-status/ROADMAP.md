@@ -20,6 +20,7 @@ Shipped on `team-status-pro`:
 - GitHub README contributing and changelog sections
 - Your own card stays first in every team list
 - Escape clears the hub team filter before closing the panel
+- Playground blueprint seeds DND, hours, last seen, and who is editing
 
 Next, if they stay light and keep `./check 6` green:
 
