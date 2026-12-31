@@ -423,6 +423,104 @@
     });
   }
 
+  function formatAltCount(missing, scanned) {
+    var tpl = strings.altCount || '%1$s of the last %2$s images are missing alternative text.';
+    return tpl.replace('%1$s', String(missing)).replace('%2$s', String(scanned));
+  }
+
+  function bindAltRow(row) {
+    var btn = row.querySelector('[data-pt-alt-save]');
+    if (!btn || btn.getAttribute('data-pt-bound') === '1') {
+      return;
+    }
+    btn.setAttribute('data-pt-bound', '1');
+    btn.addEventListener('click', function () {
+      var id = parseInt(row.getAttribute('data-pt-alt'), 10) || 0;
+      var input = row.querySelector('[data-pt-alt-input]');
+      var alt = input ? String(input.value || '').trim() : '';
+      if (!alt) {
+        setText($('pt-alt-count'), strings.altNeed || '');
+        return;
+      }
+      rest('/alt', { id: id, alt: alt }).then(function () {
+        loadAlts();
+      }).catch(function (err) {
+        setText($('pt-alt-count'), err.message);
+      });
+    });
+  }
+
+  function renderAlts(data) {
+    var list = $('pt-alt-list');
+    if (!list) {
+      return;
+    }
+    var missing = data && data.missing ? data.missing : 0;
+    var scanned = data && data.scanned ? data.scanned : 0;
+    setText($('pt-alt-count'), formatAltCount(missing, scanned));
+    list.textContent = '';
+    var items = (data && data.items) || [];
+    if (!items.length) {
+      var empty = document.createElement('p');
+      empty.id = 'pt-alt-empty';
+      empty.className = 'pt-out';
+      empty.textContent = strings.noAlt || '';
+      list.appendChild(empty);
+      return;
+    }
+    items.forEach(function (item) {
+      var row = document.createElement('div');
+      row.className = 'pt-alt-row';
+      row.setAttribute('data-pt-alt', String(item.id));
+      if (item.thumb) {
+        var img = document.createElement('img');
+        img.src = item.thumb;
+        img.alt = '';
+        img.width = 48;
+        img.height = 48;
+        row.appendChild(img);
+      }
+      var meta = document.createElement('div');
+      meta.className = 'pt-alt-meta';
+      var title = document.createElement('strong');
+      title.textContent = item.title || ('#' + item.id);
+      meta.appendChild(title);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.href = item.edit;
+        link.textContent = strings.openMedia || '';
+        meta.appendChild(link);
+      }
+      row.appendChild(meta);
+      var label = document.createElement('label');
+      var input = document.createElement('input');
+      input.type = 'text';
+      input.setAttribute('data-pt-alt-input', '1');
+      input.autocomplete = 'off';
+      label.appendChild(input);
+      row.appendChild(label);
+      var save = document.createElement('button');
+      save.type = 'button';
+      save.className = 'pt-btn pt-btn-accent';
+      save.setAttribute('data-pt-alt-save', '1');
+      save.textContent = strings.saveAlt || '';
+      row.appendChild(save);
+      list.appendChild(row);
+      bindAltRow(row);
+    });
+  }
+
+  function loadAlts() {
+    if (!$('pt-alt-list')) {
+      return;
+    }
+    rest('/alts').then(renderAlts).catch(function (err) {
+      setText($('pt-alt-count'), err.message);
+    });
+  }
+
+  document.querySelectorAll('.pt-alt-row').forEach(bindAltRow);
+
   document.querySelectorAll('[data-pt-filter]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var group = btn.getAttribute('data-pt-filter');

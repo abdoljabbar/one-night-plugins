@@ -234,3 +234,97 @@ function sideload_url( $url ) {
 		'bytes' => (int) $written,
 	);
 }
+
+/**
+ * Alternative text stored on an image attachment.
+ *
+ * @param int $attachment_id Attachment.
+ */
+function image_alt( int $attachment_id ): string {
+	$alt = get_post_meta( $attachment_id, '_wp_attachment_image_alt', true );
+	if ( ! is_string( $alt ) ) {
+		return '';
+	}
+	return trim( $alt );
+}
+
+/**
+ * Recent images whose alt is empty. Scans a bounded window so the toolbox stays fast.
+ *
+ * @param int $limit Rows to return.
+ * @return array{items: list<array{id: int, title: string, thumb: string, edit: string}>, missing: int, scanned: int}
+ */
+function missing_alt_images( int $limit = 12 ): array {
+	$limit   = max( 1, min( 40, $limit ) );
+	$query   = new \WP_Query(
+		array(
+			'post_type'              => 'attachment',
+			'post_status'            => 'inherit',
+			'post_mime_type'         => 'image',
+			'posts_per_page'         => 80,
+			'orderby'                => 'date',
+			'order'                  => 'DESC',
+			'fields'                 => 'ids',
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$items   = array();
+	$missing = 0;
+	$ids     = is_array( $query->posts ) ? $query->posts : array();
+	foreach ( $ids as $attachment_id ) {
+		$attachment_id = (int) $attachment_id;
+		if ( $attachment_id <= 0 || ! wp_attachment_is_image( $attachment_id ) ) {
+			continue;
+		}
+		if ( ! current_user_can( 'edit_post', $attachment_id ) ) {
+			continue;
+		}
+		if ( '' !== image_alt( $attachment_id ) ) {
+			continue;
+		}
+		++$missing;
+		if ( count( $items ) >= $limit ) {
+			continue;
+		}
+		$thumb   = wp_get_attachment_image_url( $attachment_id, 'thumbnail' );
+		$edit    = get_edit_post_link( $attachment_id, 'raw' );
+		$items[] = array(
+			'id'    => $attachment_id,
+			'title' => get_the_title( $attachment_id ),
+			'thumb' => is_string( $thumb ) ? $thumb : '',
+			'edit'  => is_string( $edit ) ? $edit : '',
+		);
+	}
+	return array(
+		'items'   => $items,
+		'missing' => $missing,
+		'scanned' => count( $ids ),
+	);
+}
+
+/**
+ * Write or clear `_wp_attachment_image_alt`.
+ *
+ * @param int    $attachment_id Attachment.
+ * @param string $alt           New alternative text.
+ * @return array{id: int, alt: string}|\WP_Error
+ */
+function save_image_alt( int $attachment_id, string $alt ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	if ( ! wp_attachment_is_image( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$alt = sanitize_text_field( $alt );
+	if ( '' === $alt ) {
+		delete_post_meta( $attachment_id, '_wp_attachment_image_alt' );
+	} else {
+		update_post_meta( $attachment_id, '_wp_attachment_image_alt', $alt );
+	}
+	return array(
+		'id'  => $attachment_id,
+		'alt' => $alt,
+	);
+}

@@ -110,6 +110,36 @@ function register_routes(): void {
 			'permission_callback' => __NAMESPACE__ . '\\can_manage',
 		)
 	);
+	register_rest_route(
+		REST_NS,
+		'/alts',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_alts',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/alt',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_alt',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'id'  => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'alt' => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+		)
+	);
 }
 
 /**
@@ -198,4 +228,23 @@ function rest_slug( \WP_REST_Request $request ) {
  */
 function rest_cron() {
 	return rest_ensure_response( array( 'events' => cron_events() ) );
+}
+
+/**
+ * @return \WP_REST_Response
+ */
+function rest_alts() {
+	return rest_ensure_response( missing_alt_images( 12 ) );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_alt( \WP_REST_Request $request ) {
+	$result = save_image_alt( (int) $request->get_param( 'id' ), (string) $request->get_param( 'alt' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
 }

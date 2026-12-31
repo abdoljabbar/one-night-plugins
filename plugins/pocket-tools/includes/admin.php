@@ -54,11 +54,17 @@ function enqueue_admin( string $hook ): void {
 			'nonce'   => wp_create_nonce( 'wp_rest' ),
 			'canCron' => can_manage(),
 			'strings' => array(
-				'copied'  => __( 'Copied', 'pocket-tools' ),
-				'failed'  => __( 'That did not work.', 'pocket-tools' ),
-				'pick'    => __( 'Choose image', 'pocket-tools' ),
-				'done'    => __( 'Saved to the Media Library', 'pocket-tools' ),
-				'emptyQr' => __( 'Type something to encode.', 'pocket-tools' ),
+				'copied'    => __( 'Copied', 'pocket-tools' ),
+				'failed'    => __( 'That did not work.', 'pocket-tools' ),
+				'pick'      => __( 'Choose image', 'pocket-tools' ),
+				'done'      => __( 'Saved to the Media Library', 'pocket-tools' ),
+				'emptyQr'   => __( 'Type something to encode.', 'pocket-tools' ),
+				'saveAlt'   => __( 'Save alt', 'pocket-tools' ),
+				'saved'     => __( 'Saved', 'pocket-tools' ),
+				'noAlt'     => __( 'Every recent image already has alternative text. Nice.', 'pocket-tools' ),
+				'altNeed'   => __( 'Write a short description first.', 'pocket-tools' ),
+				'openMedia' => __( 'Open in Media', 'pocket-tools' ),
+				'altCount'  => __( '%1$s of the last %2$s images are missing alternative text.', 'pocket-tools' ),
 			),
 		)
 	);
@@ -92,6 +98,7 @@ function render_page(): void {
 				<?php render_compress_card(); ?>
 				<?php render_webp_card(); ?>
 				<?php render_sideload_card(); ?>
+				<?php render_alt_card(); ?>
 				<?php render_qr_card(); ?>
 				<?php render_chart_card(); ?>
 				<?php render_color_card(); ?>
@@ -168,6 +175,55 @@ function render_sideload_card(): void {
 		</label>
 		<button type="button" class="pt-btn pt-btn-accent" id="pt-sideload-go"><?php esc_html_e( 'Sideload', 'pocket-tools' ); ?></button>
 		<p class="pt-out" id="pt-sideload-out" role="status"></p>
+	</section>
+	<?php
+}
+
+/**
+ * Images missing alternative text, with an inline save field.
+ */
+function render_alt_card(): void {
+	$report = missing_alt_images( 12 );
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="alt" data-pt-group="media" id="pt-alt">
+		<h2><?php esc_html_e( 'Alt text clinic', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Recent images whose alternative text is empty. Saving writes the same field the Media Library uses — nothing extra is stored.', 'pocket-tools' ); ?></p>
+		<p id="pt-alt-count" class="pt-out">
+			<?php
+			echo esc_html(
+				sprintf(
+					/* translators: 1: images missing alt, 2: images scanned */
+					__( '%1$s of the last %2$s images are missing alternative text.', 'pocket-tools' ),
+					number_format_i18n( (int) $report['missing'] ),
+					number_format_i18n( (int) $report['scanned'] )
+				)
+			);
+			?>
+		</p>
+		<div id="pt-alt-list">
+			<?php if ( ! $report['items'] ) : ?>
+				<p id="pt-alt-empty" class="pt-out"><?php esc_html_e( 'Every recent image already has alternative text. Nice.', 'pocket-tools' ); ?></p>
+			<?php else : ?>
+				<?php foreach ( $report['items'] as $item ) : ?>
+					<div class="pt-alt-row" data-pt-alt="<?php echo esc_attr( (string) $item['id'] ); ?>">
+						<?php if ( $item['thumb'] ) : ?>
+							<img src="<?php echo esc_url( $item['thumb'] ); ?>" alt="" width="48" height="48">
+						<?php endif; ?>
+						<div class="pt-alt-meta">
+							<strong><?php echo esc_html( $item['title'] ); ?></strong>
+							<?php if ( $item['edit'] ) : ?>
+								<a href="<?php echo esc_url( $item['edit'] ); ?>"><?php esc_html_e( 'Open in Media', 'pocket-tools' ); ?></a>
+							<?php endif; ?>
+						</div>
+						<label>
+							<span class="screen-reader-text"><?php esc_html_e( 'Alternative text', 'pocket-tools' ); ?></span>
+							<input type="text" data-pt-alt-input autocomplete="off" placeholder="<?php esc_attr_e( 'Describe the image', 'pocket-tools' ); ?>">
+						</label>
+						<button type="button" class="pt-btn pt-btn-accent" data-pt-alt-save><?php esc_html_e( 'Save alt', 'pocket-tools' ); ?></button>
+					</div>
+				<?php endforeach; ?>
+			<?php endif; ?>
+		</div>
 	</section>
 	<?php
 }

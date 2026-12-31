@@ -9,6 +9,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('[data-pt-tool="compress"]')).toBeVisible();
   await expect(page.locator('[data-pt-tool="webp"]')).toBeVisible();
   await expect(page.locator('[data-pt-tool="sideload"]')).toBeVisible();
+  await expect(page.locator('#pt-alt')).toBeVisible();
   await expect(page.locator('[data-pt-tool="qr"]')).toBeVisible();
   await expect(page.locator('[data-pt-tool="chart"]')).toBeVisible();
   await expect(page.locator('#pt-cron')).toBeVisible();
@@ -59,6 +60,17 @@ test('slug uses WordPress sanitize_title', async ({ browser }) => {
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
   await page.fill('#pt-slug-in', 'Hello World');
   await expect(page.locator('#pt-slug-out')).toHaveText('hello-world');
+  await context.close();
+});
+
+test('the alt clinic lists a silent image and saves text', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  const row = page.locator('.pt-alt-row', { hasText: 'Pocket Tools Silent Image' });
+  await expect(row).toBeVisible();
+  await row.locator('[data-pt-alt-input]').fill('A tiny test pixel');
+  await row.locator('[data-pt-alt-save]').click();
+  await expect(page.locator('.pt-alt-row', { hasText: 'Pocket Tools Silent Image' })).toHaveCount(0);
   await context.close();
 });
 

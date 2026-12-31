@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,6 +18,7 @@ Server tools:
 
 * Compress an image from the Media Library through `WP_Image_Editor`
 * Convert an image to WebP
+* Alt text clinic for recent images missing alternative text
 * Sideload a public http(s) URL (size and MIME limits, private hosts refused)
 * QR codes from a bundled encoder (no external API)
 * Slug tester using `sanitize_title`
@@ -49,6 +50,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 1.1.0 =
+* Alt text clinic: scan recent images, write `_wp_attachment_image_alt` inline.
 
 = 1.0.0 =
 * First release.

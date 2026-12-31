@@ -9,8 +9,8 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 | Folder and main file | `plugins/pocket-tools/pocket-tools.php` |
 | Namespace / text domain | `OneNight\PocketTools` / `pocket-tools` |
 | Where | Tools → Pocket Tools |
-| Who sees the page | `upload_files`. Cron list also needs `manage_options`. Sideload needs `upload_files`. |
-| Server tools | Image compress, WebP, sideload, QR matrix, slug, cron |
+| Who sees the page | `upload_files`. Cron list also needs `manage_options`. Sideload and alt clinic need `upload_files`. Saving alt also needs `edit_post` on the attachment. |
+| Server tools | Image compress, WebP, sideload, QR matrix, slug, cron, alt clinic |
 | Browser tools | Colour, regex, Base64, hash, JSON, CSV chart |
 | Sideload | `wp_safe_remote_get`, public http(s) only, 2 MB, image/PDF MIME, no credentials in the URL |
 | QR | Bundled byte-mode encoder, versions 1–6, EC level M, no external API |
@@ -25,3 +25,4 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 4. Browser tools (colour, regex, Base64, hash, JSON, chart).
 5. Cron viewer.
 6. readme, tests, screenshot.
+7. Alt text clinic: list recent images with empty `_wp_attachment_image_alt` and write that field inline.

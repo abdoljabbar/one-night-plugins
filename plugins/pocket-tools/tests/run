@@ -28,6 +28,11 @@ for file in "$here"/test-*.php; do
 	fi
 done
 
+echo "seed"
+if ! "$root/sandbox" wp eval-file "$here/seed.php"; then
+	failed=1
+fi
+
 if [[ -f "$here/playwright.config.js" ]]; then
 	echo "playwright"
 	timeout --foreground -k 2 10 curl -fsS -o /dev/null "http://127.0.0.1:${ONE_NIGHT_PORT}/wp-login.php" || true

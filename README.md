@@ -90,6 +90,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\ScrollMeter`, text domain `scroll-m
 A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with a capability check and a nonce. Nothing is stored except the media you choose to keep.
 
 - Compress and WebP through `WP_Image_Editor`
+- Alt text clinic for recent images missing alternative text
 - QR codes from a bundled encoder — no external API
 - CSV → SVG chart, with SVG and PNG download
 - Sideload a public http(s) URL into the Media Library (`wp_safe_remote_get`, size/MIME limits, private hosts refused)

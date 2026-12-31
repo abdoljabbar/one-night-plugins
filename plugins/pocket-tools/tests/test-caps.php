@@ -40,6 +40,7 @@ ob_start();
 render_page();
 $editor = ob_get_clean();
 cap_ok( false !== strpos( $editor, 'id="pocket-tools-app"' ), 'editor markup' );
+cap_ok( false !== strpos( $editor, 'id="pt-alt"' ), 'editor sees alt clinic' );
 cap_ok( false === strpos( $editor, 'id="pt-cron"' ), 'editor has no cron card' );
 
 wp_set_current_user( (int) $leo->ID );

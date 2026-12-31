@@ -90,9 +90,39 @@ media_ok( is_array( $side ) && $side['id'] > 0, 'sideload id' );
 $blocked = sideload_url( 'http://127.0.0.1/x.png' );
 media_ok( is_wp_error( $blocked ), 'sideload refuses loopback' );
 
+$silent_upload = wp_upload_bits( 'pt-silent-test.png', null, $png );
+media_ok( empty( $silent_upload['error'] ), 'uploaded silent pixel' );
+$silent        = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Pocket Tools Silent Image',
+		'post_status'    => 'inherit',
+	),
+	$silent_upload['file']
+);
+media_ok( $silent > 0, 'silent image id' );
+media_ok( '' === image_alt( (int) $silent ), 'starts without alt' );
+$clinic     = missing_alt_images( 40 );
+$clinic_ids = array();
+foreach ( $clinic['items'] as $row ) {
+	$clinic_ids[] = (int) $row['id'];
+}
+media_ok( in_array( (int) $silent, $clinic_ids, true ), 'clinic lists a blank alt' );
+$saved_alt = save_image_alt( (int) $silent, 'A red pixel for tests' );
+media_ok( ! is_wp_error( $saved_alt ), 'alt save works' );
+media_ok( 'A red pixel for tests' === image_alt( (int) $silent ), 'alt meta written' );
+$after_alt = missing_alt_images( 40 );
+$after_ids = array();
+foreach ( $after_alt['items'] as $row ) {
+	$after_ids[] = (int) $row['id'];
+}
+media_ok( ! in_array( (int) $silent, $after_ids, true ), 'filled alt leaves the clinic' );
+
 wp_set_current_user( 0 );
 $guest = sideload_url( 'https://example.com/pt.png' );
 media_ok( is_wp_error( $guest ), 'guest cannot sideload' );
+$guest_alt = save_image_alt( (int) $silent, 'nope' );
+media_ok( is_wp_error( $guest_alt ), 'guest cannot save alt' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";
