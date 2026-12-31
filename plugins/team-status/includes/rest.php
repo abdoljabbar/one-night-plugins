@@ -62,6 +62,11 @@ function register_routes(): void {
 					'default'           => '',
 					'sanitize_callback' => 'sanitize_text_field',
 				),
+				'until'        => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => 'sanitize_key',
+				),
 			),
 		)
 	);
@@ -84,11 +89,16 @@ function rest_get_team() {
  */
 function rest_post_status( \WP_REST_Request $request ) {
 	$user_id = get_current_user_id();
-	$saved   = set_status(
+	$minutes = (int) $request->get_param( 'minutes' );
+	$until   = (string) $request->get_param( 'until' );
+	if ( 'today' === $until || 'week' === $until ) {
+		$minutes = minutes_until_label( $until );
+	}
+	$saved = set_status(
 		$user_id,
 		(string) $request->get_param( 'status' ),
 		(string) $request->get_param( 'note' ),
-		(int) $request->get_param( 'minutes' ),
+		$minutes,
 		(string) $request->get_param( 'custom_emoji' ),
 		(string) $request->get_param( 'custom_label' )
 	);

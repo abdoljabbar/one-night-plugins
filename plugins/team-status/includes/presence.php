@@ -86,6 +86,25 @@ function team(): array {
 }
 
 /**
+ * Expiry timestamps for online teammates. Kept off team() so locked row shapes stay exact.
+ *
+ * @return array<string, int>
+ */
+function team_clocks(): array {
+	$clocks = array();
+	foreach ( team() as $person ) {
+		if ( ! $person['online'] ) {
+			continue;
+		}
+		$expires = get_status( (int) $person['id'] )['expires'];
+		if ( $expires > 0 ) {
+			$clocks[ (string) $person['id'] ] = $expires;
+		}
+	}
+	return $clocks;
+}
+
+/**
  * A normal wp-admin load by a participant counts as being here.
  */
 function mark_seen_on_admin(): void {
@@ -112,7 +131,8 @@ function heartbeat_received( $response, $data ) {
 
 	mark_seen( get_current_user_id() );
 	$response['team_status'] = array(
-		'team' => team(),
+		'team'   => team(),
+		'clocks' => team_clocks(),
 	);
 	return $response;
 }

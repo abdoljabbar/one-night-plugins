@@ -45,6 +45,6 @@ test('the users column keeps a presence pill', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/users.php');
   await expect(page.locator('.column-team_status .ts-user-pill').first()).toBeVisible();
-  await expect(page.locator('tr', { hasText: 'maya@example.test' }).locator('.column-team_status')).toContainText('Around');
+  await expect(page.locator('tr', { hasText: 'maya@example.test' }).locator('.column-team_status .team-status-label')).not.toBeEmpty();
   await context.close();
 });

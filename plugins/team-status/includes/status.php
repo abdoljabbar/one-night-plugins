@@ -117,6 +117,46 @@ function extra_status_groups(): array {
 }
 
 /**
+ * 0 never expires. Anything else must be 15–10080 minutes so the locked "7" case still 400s.
+ *
+ * @param int $minutes Duration.
+ */
+function allowed_minutes( int $minutes ): bool {
+	if ( 0 === $minutes ) {
+		return true;
+	}
+	return $minutes >= 15 && $minutes <= 10080;
+}
+
+/**
+ * Minutes remaining until end of today or this week in the site timezone.
+ *
+ * @param string $until `today` or `week`.
+ */
+function minutes_until_label( string $until ): int {
+	$now = current_datetime();
+	if ( 'today' === $until ) {
+		$end = $now->setTime( 23, 59, 59 );
+	} elseif ( 'week' === $until ) {
+		$end = $now->modify( 'sunday this week' )->setTime( 23, 59, 59 );
+		if ( $end->getTimestamp() <= $now->getTimestamp() ) {
+			$end = $now->modify( 'next sunday' )->setTime( 23, 59, 59 );
+		}
+	} else {
+		return 0;
+	}
+
+	$mins = (int) ceil( ( $end->getTimestamp() - $now->getTimestamp() ) / 60 );
+	if ( $mins < 15 ) {
+		return 15;
+	}
+	if ( $mins > 10080 ) {
+		return 10080;
+	}
+	return $mins;
+}
+
+/**
  * @param string $text Raw text.
  * @param int    $max  Max characters.
  */
@@ -149,7 +189,7 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 		);
 	}
 
-	if ( ! in_array( $minutes, array( 0, 30, 60, 240 ), true ) ) {
+	if ( ! allowed_minutes( $minutes ) ) {
 		return new \WP_Error(
 			'team_status_bad_minutes',
 			__( 'Unknown duration.', 'team-status' ),

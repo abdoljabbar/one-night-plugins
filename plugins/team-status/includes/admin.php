@@ -92,6 +92,7 @@ function add_admin_bar( $wp_admin_bar ): void {
 		. '</span>'
 		. '<span class="ts-hub-count" data-ts-online-count>' . esc_html( (string) $count ) . '</span>'
 		. '<span class="ts-hub-status">' . esc_html( $status['emoji'] . ' ' . $status['label'] ) . '</span>'
+		. '<span class="ts-hub-clock" data-ts-countdown data-ts-expires="' . esc_attr( (string) $status['expires'] ) . '" hidden></span>'
 		. '</span>';
 
 	$wp_admin_bar->add_node(
@@ -130,11 +131,18 @@ function render_person_card( array $person ): void {
 				<span class="team-status-emoji"><?php echo esc_html( $person['emoji'] ); ?></span>
 				<span class="team-status-label"><?php echo esc_html( $person['label'] ); ?></span>
 			</span>
+			<?php
+			$expires = 0;
+			if ( $person['online'] ) {
+				$expires = get_status( (int) $person['id'] )['expires'];
+			}
+			?>
 			<?php if ( '' !== $person['note'] ) : ?>
 				<span class="team-status-note ts-card-note"><?php echo esc_html( $person['note'] ); ?></span>
 			<?php else : ?>
 				<span class="team-status-note ts-card-note" hidden></span>
 			<?php endif; ?>
+			<span class="ts-countdown" data-ts-countdown data-ts-expires="<?php echo esc_attr( (string) $expires ); ?>" hidden></span>
 		</span>
 	</div>
 	<?php
@@ -250,9 +258,13 @@ function render_panel(): void {
 				<label for="team-status-minutes"><?php esc_html_e( 'Keep this status for', 'team-status' ); ?></label>
 				<select id="team-status-minutes">
 					<option value="0"><?php esc_html_e( 'Does not expire', 'team-status' ); ?></option>
+					<option value="15"><?php esc_html_e( '15 minutes', 'team-status' ); ?></option>
 					<option value="30"><?php esc_html_e( '30 minutes', 'team-status' ); ?></option>
 					<option value="60"><?php esc_html_e( '1 hour', 'team-status' ); ?></option>
+					<option value="120"><?php esc_html_e( '2 hours', 'team-status' ); ?></option>
 					<option value="240"><?php esc_html_e( '4 hours', 'team-status' ); ?></option>
+					<option value="today"><?php esc_html_e( 'Rest of today', 'team-status' ); ?></option>
+					<option value="week"><?php esc_html_e( 'This week', 'team-status' ); ?></option>
 				</select>
 			</p>
 			<p class="ts-actions">
@@ -352,7 +364,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.2.0';
+	$version = '1.3.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
@@ -387,6 +399,8 @@ function enqueue_assets(): void {
 			'saved'     => __( 'Status saved.', 'team-status' ),
 			'failed'    => __( 'Could not save status.', 'team-status' ),
 			'people'    => $hues,
+			'now'       => time(),
+			'clocks'    => team_clocks(),
 		)
 	);
 }
