@@ -1,0 +1,4 @@
+tools/vendor/
+tools/node_modules/
+tools/test-results/
+*.zip

@@ -1,0 +1,64 @@
+#!/usr/bin/env bash
+# ./check <phase>: contract, code quality, then acceptance tests for phases 1..<phase>.
+set -uo pipefail
+cd "$(dirname "$0")"
+
+phase="${1:-}"
+[[ "$phase" =~ ^[1-6]$ ]] || { echo "Usage: ./check {1-6}" >&2; exit 2; }
+plugin=plugins/team-status
+failed=0
+step() {
+    local name=$1; shift
+    if "$@"; then echo "ok    $name"; else echo "FAIL  $name"; failed=1; fi
+}
+
+contract() {
+    local changed
+    changed=$({ git diff --name-only contract --; git ls-files --others --exclude-standard; } |
+        grep -vE '^(plugins/team-status/|README\.md$|\.github/workflows/check\.yml$)')
+    [[ -z "$changed" ]] || { echo "Outside the allowed files:"; echo "$changed"; return 1; }
+}
+syntax() {
+    local file bad=0
+    while IFS= read -r file; do php -l "$file" >/dev/null || bad=1; done < <(find "$plugin" -name '*.php')
+    return "$bad"
+}
+standard() {
+    [[ -x tools/vendor/bin/phpcs ]] || (cd tools && timeout -k 2 180 composer install --quiet --no-interaction 2>/dev/null)
+    php -d error_reporting=8191 tools/vendor/bin/phpcs --standard=tools/phpcs.xml "$plugin"
+}
+browser() {
+    [[ -d tools/node_modules ]] || (cd tools && timeout -k 2 180 npm ci --silent)
+    (cd tools && PHASE="$phase" npx playwright test)
+}
+clean_log() {
+    local log; log=$(./sandbox log)
+    [[ ! -s "$log" ]] || ! grep -n 'team-status' "$log"
+}
+delivery() {
+    local file bad=0
+    for file in README.md .github/workflows/check.yml "$plugin/readme.txt" "$plugin/uninstall.php"; do
+        [[ -s "$file" ]] || { echo "Missing: $file"; bad=1; }
+    done
+    grep -qi 'token' README.md 2>/dev/null || { echo "README.md must say why this exists"; bad=1; }
+    [[ -z "$(git log --format=%ae | grep -v 'users.noreply.github.com$')" ]] || { echo "Private email in history"; bad=1; }
+    return "$bad"
+}
+
+step 'contract' contract
+[[ -f "$plugin/team-status.php" ]] || { echo "FAIL  $plugin/team-status.php does not exist"; exit 1; }
+step 'PHP syntax' syntax
+step 'coding standard' standard
+./sandbox up >/dev/null || exit 1
+: >"$(./sandbox log)"
+./sandbox wp plugin activate team-status >/dev/null 2>&1
+step 'plugin is active' ./sandbox wp plugin is-active team-status
+for n in 1 2 3 5; do
+    (( n <= phase )) && step "phase $n" ./sandbox wp eval-file "$PWD/acceptance/phase-$n.php"
+done
+(( phase >= 4 )) && step 'browser' browser
+(( phase >= 6 )) && step 'delivery files' delivery
+step 'no PHP warnings from the plugin' clean_log
+
+(( failed == 0 )) && echo "PHASE $phase PASSED" || echo "PHASE $phase FAILED"
+exit "$failed"

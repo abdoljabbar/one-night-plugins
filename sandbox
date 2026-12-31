@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+# Disposable WordPress for One Night Plugins. Lives outside the repo, binds to localhost only.
+set -euo pipefail
+
+repo=$(cd "$(dirname "$0")" && pwd)
+runtime="${ONE_NIGHT_RUNTIME:-$HOME/.cache/one-night-sandbox}"
+port="${ONE_NIGHT_PORT:-8947}"
+url="http://127.0.0.1:$port"
+lampp=/opt/lampp
+socket="$runtime/db.sock"
+wp_dir="$runtime/wp"
+
+sql() { "$lampp/bin/mariadb" --no-defaults --protocol=socket --socket="$socket" --user=root "$@"; }
+wpc() { php -d error_reporting=8191 -d display_errors=stderr "$(command -v wp)" --path="$wp_dir" "$@" 2> >(grep -vE 'ssh2|Deprecated: .*phar://|^$' >&2); }
+db_ready() { "$lampp/bin/mariadb-admin" --no-defaults --protocol=socket --socket="$socket" --user=root ping >/dev/null 2>&1; }
+web_ready() { curl -s -o /dev/null --max-time 5 "$url/wp-login.php"; }
+
+start_db() {
+    db_ready && return
+    if [[ ! -d "$runtime/db/mysql" ]]; then
+        mkdir -p "$runtime/db"
+        "$lampp/bin/mysql_install_db" --no-defaults --basedir="$lampp" --datadir="$runtime/db" \
+            --auth-root-authentication-method=normal >"$runtime/db-install.log" 2>&1
+    fi
+    setsid nohup "$lampp/sbin/mysqld" --no-defaults --basedir="$lampp" --datadir="$runtime/db" \
+        --socket="$socket" --pid-file="$runtime/db.pid" --skip-networking \
+        --log-error="$runtime/db.log" </dev/null >/dev/null 2>&1 &
+    for _ in $(seq 100); do db_ready && return; sleep 0.1; done
+    echo "Database did not start. See $runtime/db.log" >&2
+    return 1
+}
+
+install_wp() {
+    [[ -f "$wp_dir/wp-config.php" ]] && return
+    mkdir -p "$wp_dir"
+    if [[ ! -f "$runtime/wordpress.zip" ]]; then
+        curl -fsSL --connect-timeout 8 --max-time 120 -o "$runtime/wordpress.zip.part" https://wordpress.org/latest.zip
+        mv "$runtime/wordpress.zip.part" "$runtime/wordpress.zip"
+    fi
+    unzip -q -o "$runtime/wordpress.zip" -d "$runtime/unzipped"
+    cp -a "$runtime/unzipped/wordpress/." "$wp_dir/"
+    rm -rf "$runtime/unzipped"
+    sql -e 'CREATE DATABASE IF NOT EXISTS one_night CHARACTER SET utf8mb4'
+    wpc config create --dbname=one_night --dbuser=root --dbpass= --dbhost="localhost:$socket" \
+        --skip-check --extra-php <<'PHP'
+define( 'WP_ENVIRONMENT_TYPE', 'local' );
+define( 'WP_DEBUG', true );
+define( 'WP_DEBUG_LOG', true );
+define( 'WP_DEBUG_DISPLAY', false );
+define( 'DISABLE_WP_CRON', true );
+define( 'AUTOMATIC_UPDATER_DISABLED', true );
+define( 'WP_HTTP_BLOCK_EXTERNAL', true );
+PHP
+    wpc core install --url="$url" --title='One Night Plugins' --admin_user=jabbar \
+        --admin_password=vibe --admin_email=jabbar@example.test --skip-email
+    wpc user create maya maya@example.test --role=editor --user_pass=vibe --display_name='Maya'
+    wpc user create leo leo@example.test --role=author --user_pass=vibe --display_name='Leo'
+    wpc user create sam sam@example.test --role=subscriber --user_pass=vibe --display_name='Sam'
+}
+
+link_plugins() {
+    local dir name
+    for dir in "$repo"/plugins/*/; do
+        [[ -d "$dir" ]] || continue
+        name=$(basename "$dir")
+        ln -sfn "${dir%/}" "$wp_dir/wp-content/plugins/$name"
+    done
+}
+
+start_web() {
+    web_ready && return
+    setsid nohup php -S "127.0.0.1:$port" -t "$wp_dir" \
+        </dev/null >"$runtime/php.log" 2>&1 &
+    echo "$!" >"$runtime/php.pid"
+    for _ in $(seq 50); do web_ready && return; sleep 0.2; done
+    echo "PHP server did not start. See $runtime/php.log" >&2
+    return 1
+}
+
+up() {
+    mkdir -p "$runtime"
+    chmod 700 "$runtime"
+    start_db
+    install_wp
+    link_plugins
+    start_web
+    printf 'Ready: %s/wp-admin/\nUsers: jabbar (admin), maya (editor), leo (author), sam (subscriber). Password: vibe\n' "$url"
+}
+
+down() {
+    if [[ -s "$runtime/php.pid" ]]; then
+        local pid
+        pid=$(<"$runtime/php.pid")
+        if tr '\0' '\n' <"/proc/$pid/cmdline" 2>/dev/null | grep -Fxq "$wp_dir"; then
+            kill -- "-$pid" 2>/dev/null || kill "$pid"
+        fi
+        rm -f "$runtime/php.pid"
+    fi
+    if db_ready; then
+        "$lampp/bin/mariadb-admin" --no-defaults --protocol=socket --socket="$socket" --user=root shutdown
+    fi
+}
+
+case "${1:-}" in
+    up) up ;;
+    down) down ;;
+    wp) shift; wpc "$@" ;;
+    url) echo "$url" ;;
+    log) echo "$wp_dir/wp-content/debug.log" ;;
+    *) echo "Usage: ./sandbox {up|down|wp <args>|url|log}" >&2; exit 2 ;;
+esac
