@@ -54,9 +54,78 @@
 
 .pk-toolbar {
 	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.8rem;
 	margin-block-end: 1rem;
+}
+
+.pk-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+	margin-block-end: 0.85rem;
+}
+
+.pk-chip {
+	appearance: none;
+	border: 1px solid var(--pk-line);
+	background: rgba(255, 255, 255, 0.04);
+	color: var(--pk-muted);
+	border-radius: 999px;
+	padding: 0.35rem 0.8rem;
+	font-weight: 700;
+	cursor: pointer;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.pk-chip span {
+	color: var(--pk-accent-2);
+	font-variant-numeric: tabular-nums;
+}
+
+.pk-chip.is-on {
+	background: rgba(251, 113, 133, 0.18);
+	color: #fff;
+	border-color: rgba(251, 113, 133, 0.45);
+}
+
+.pk-author-filter {
+	display: grid;
+	gap: 0.25rem;
+	color: var(--pk-muted);
+	font-size: 0.8rem;
+	font-weight: 700;
+	max-width: 16rem;
+}
+
+.pk-author-filter select {
+	padding: 0.4rem 0.6rem;
+	border-radius: 10px;
+	border: 1px solid var(--pk-line);
+	background: rgba(0, 0, 0, 0.28);
+	color: var(--pk-ink);
+}
+
+.pk-author {
+	margin: 0 0 0.35rem;
+	color: var(--pk-muted);
+	font-size: 0.85rem;
+}
+
+.column-promise_keeper {
+	width: 7.5rem;
+}
+
+.pk-col {
+	font-weight: 700;
+	color: #b32d2e;
+}
+
+.pk-col-empty {
+	color: #8c8f94;
 }
 
 .pk-card {
@@ -93,6 +162,8 @@
 }
 
 .pk-btn:focus-visible,
+.pk-chip:focus-visible,
+.pk-author-filter select:focus-visible,
 .pk-card textarea:focus-visible {
 	outline: 2px solid var(--pk-accent-2);
 	outline-offset: 2px;

@@ -13,6 +13,14 @@ Finds forgotten “coming soon” promises in posts and pages, then jokes about 
 | Storage | Option `promise_keeper_phrases`, option `promise_keeper_index`, post meta `_promise_keeper_state` |
 | Actions | kept / dismiss / snooze (7 days) |
 | Editor | Block editor sidebar + classic meta box |
+| Extra | Age buckets, author filter, CSV export, Posts/Pages column, rescan on `save_post` |
 | Dependencies | None |
 
 Default phrases include English and Persian: coming soon, next week, part 2 is on the way, stay tuned, به‌زودی, هفته‌ی بعد, قسمت دوم در راه است, منتظر باشید.
+
+## Phases
+
+1. Phrases, scan, index, actions.
+2. Admin report, widget, editor sidebar.
+3. readme, tests, screenshot.
+4. Age buckets, author filter, CSV, Posts/Pages column, rescan on save.

@@ -15,7 +15,7 @@ if ( is_array( $old ) ) {
 		wp_delete_post( (int) $pid, true );
 	}
 }
-foreach ( array( 'The great sequel', 'قسمت بعد', 'The sequel' ) as $title ) {
+foreach ( array( 'The great sequel', 'قسمت بعد', 'The sequel', 'Hot take coming soon' ) as $title ) {
 	$found = get_posts(
 		array(
 			'post_type'   => array( 'post', 'page' ),
@@ -29,6 +29,11 @@ foreach ( array( 'The great sequel', 'قسمت بعد', 'The sequel' ) as $title
 	}
 }
 wipe();
+
+$jabbar = get_user_by( 'login', 'jabbar' );
+if ( $jabbar instanceof \WP_User ) {
+	wp_set_current_user( (int) $jabbar->ID );
+}
 
 $en = wp_insert_post(
 	array(
@@ -50,9 +55,23 @@ $fa = wp_insert_post(
 		'post_date_gmt' => '2021-01-01 09:00:00',
 	)
 );
+$maya = get_user_by( 'login', 'maya' );
+$now  = wp_insert_post(
+	array(
+		'post_title'   => 'Hot take coming soon',
+		'post_status'  => 'publish',
+		'post_content' => 'A hot take is coming soon, we swear.',
+		'post_name'    => 'hot-take-coming-soon',
+		'post_author'  => $maya instanceof \WP_User ? (int) $maya->ID : 0,
+	)
+);
 
-update_option( 'promise_keeper_seed', array( (int) $en, (int) $fa ), false );
-scan_batch( 0 );
+update_option( 'promise_keeper_seed', array( (int) $en, (int) $fa, (int) $now ), false );
+$after = 0;
+do {
+	$batch = scan_batch( $after );
+	$after = (int) $batch['after'];
+} while ( empty( $batch['done'] ) );
 
-echo 'SEED OK ' . (int) $en . ' ' . (int) $fa . "\n";
+echo 'SEED OK ' . (int) $en . ' ' . (int) $fa . ' ' . (int) $now . "\n";
 echo 'open ' . count( open_promises() ) . "\n";

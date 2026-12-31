@@ -57,6 +57,44 @@
     });
   }
 
+  var ageFilter = 'all';
+  var authorFilter = 'all';
+
+  function applyFilters() {
+    var visible = 0;
+    document.querySelectorAll('.pk-row').forEach(function (row) {
+      var ageOk = 'all' === ageFilter || row.getAttribute('data-pk-age') === ageFilter;
+      var authorOk = 'all' === authorFilter || row.getAttribute('data-pk-author') === authorFilter;
+      var show = ageOk && authorOk;
+      row.hidden = !show;
+      if (show) {
+        visible += 1;
+      }
+    });
+    var empty = document.getElementById('pk-filter-empty');
+    if (empty) {
+      empty.hidden = visible !== 0;
+    }
+  }
+
+  document.querySelectorAll('[data-pk-age-filter]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      ageFilter = btn.getAttribute('data-pk-age-filter') || 'all';
+      document.querySelectorAll('[data-pk-age-filter]').forEach(function (other) {
+        other.classList.toggle('is-on', other === btn);
+      });
+      applyFilters();
+    });
+  });
+
+  var authorSelect = document.getElementById('pk-author');
+  if (authorSelect) {
+    authorSelect.addEventListener('change', function () {
+      authorFilter = authorSelect.value || 'all';
+      applyFilters();
+    });
+  }
+
   document.querySelectorAll('[data-pk-do]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var row = btn.closest('.pk-row');

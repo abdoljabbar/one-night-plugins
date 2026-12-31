@@ -36,7 +36,13 @@ render_page();
 $html = ob_get_clean();
 admin_ok( false !== strpos( $html, 'id="promise-keeper-app"' ), 'app shell' );
 admin_ok( false !== strpos( $html, 'id="pk-scan"' ), 'scan button' );
+admin_ok( false !== strpos( $html, 'id="pk-csv"' ), 'csv export' );
+admin_ok( false !== strpos( csv_line( array( 'a', 'b,c' ) ), '"b,c"' ), 'csv quotes commas' );
+admin_ok( false !== strpos( $html, 'id="pk-ages"' ), 'age filters' );
 admin_ok( false !== strpos( $html, 'id="pk-phrases"' ), 'phrase list' );
+
+$columns = posts_columns( array( 'title' => 'Title' ) );
+admin_ok( isset( $columns['promise_keeper'] ), 'posts column registered' );
 
 wp_set_current_user( (int) $maya->ID );
 admin_ok( can_view(), 'editor can view' );

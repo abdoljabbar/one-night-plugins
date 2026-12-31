@@ -111,8 +111,10 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\PocketTools`, text domain `pocket-t
 
 A slightly rude editorial assistant. It scans posts and pages for “coming soon”, “next week”, “part 2 is on the way”, “stay tuned”, and Persian cousins like «به‌زودی» and «منتظر باشید», then tells you: **You made this promise 3 years ago.**
 
-- Batch scan so a large archive does not time out
+- Batch scan so a large archive does not time out; saving a post rescans that post
 - Highlighted sentence, post link, mark kept / snooze / dismiss
+- Age buckets, author filter, and a CSV of the open list
+- Promises column on Posts and Pages
 - Editable phrase list
 - Dashboard widget of the oldest broken promises
 - Block editor sidebar (and a classic meta box) while you write

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Promise Keeper
  * Description:       Finds forgotten “coming soon” promises in your posts and reminds you how long ago you made them.
- * Version:           1.0.0
+ * Version:           1.1.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\PromiseKeeper;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE    = __FILE__;
-const VERSION        = '1.0.0';
+const VERSION        = '1.1.0';
 const REST_NS        = 'promise-keeper/v1';
 const OPTION_PHRASES = 'promise_keeper_phrases';
 const OPTION_INDEX   = 'promise_keeper_index';
@@ -43,7 +43,13 @@ add_action( 'init', __NAMESPACE__ . '\\load_textdomain' );
 add_action( 'rest_api_init', __NAMESPACE__ . '\\register_routes' );
 add_action( 'admin_menu', __NAMESPACE__ . '\\register_menu' );
 add_action( 'admin_init', __NAMESPACE__ . '\\handle_settings' );
+add_action( 'admin_init', __NAMESPACE__ . '\\handle_csv' );
 add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_admin' );
 add_action( 'enqueue_block_editor_assets', __NAMESPACE__ . '\\enqueue_editor' );
 add_action( 'add_meta_boxes', __NAMESPACE__ . '\\register_metabox' );
 add_action( 'wp_dashboard_setup', __NAMESPACE__ . '\\register_widget' );
+add_action( 'save_post', __NAMESPACE__ . '\\scan_saved_post', 20, 3 );
+add_filter( 'manage_post_posts_columns', __NAMESPACE__ . '\\posts_columns' );
+add_action( 'manage_post_posts_custom_column', __NAMESPACE__ . '\\posts_column', 10, 2 );
+add_filter( 'manage_page_posts_columns', __NAMESPACE__ . '\\posts_columns' );
+add_action( 'manage_page_posts_custom_column', __NAMESPACE__ . '\\posts_column', 10, 2 );

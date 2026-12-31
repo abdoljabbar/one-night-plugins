@@ -137,6 +137,40 @@ function find_promises( string $html, array $phrases ): array {
 }
 
 /**
+ * fresh < 30 days, aging < 1 year, ancient after that.
+ *
+ * @param int $when Post date GMT as Unix time.
+ */
+function age_bucket( int $when ): string {
+	if ( $when <= 0 ) {
+		return 'aging';
+	}
+	$days = (int) floor( max( 0, time() - $when ) / DAY_IN_SECONDS );
+	if ( $days < 30 ) {
+		return 'fresh';
+	}
+	if ( $days < 365 ) {
+		return 'aging';
+	}
+	return 'ancient';
+}
+
+/**
+ * Label for an age bucket.
+ *
+ * @param string $bucket fresh, aging or ancient.
+ */
+function age_bucket_label( string $bucket ): string {
+	if ( 'fresh' === $bucket ) {
+		return __( 'This month', 'promise-keeper' );
+	}
+	if ( 'ancient' === $bucket ) {
+		return __( 'Ancient', 'promise-keeper' );
+	}
+	return __( 'This year', 'promise-keeper' );
+}
+
+/**
  * Witty age line from a Unix timestamp.
  *
  * @param int $when Post date GMT as Unix time.

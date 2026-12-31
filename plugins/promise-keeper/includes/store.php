@@ -168,6 +168,149 @@ function open_promises( int $limit = 50 ): array {
 }
 
 /**
+ * Author id and display name for an index row.
+ *
+ * @param array<string, mixed> $row Index row.
+ * @return array{id: int, name: string}
+ */
+function row_author( array $row ): array {
+	$id = isset( $row['author'] ) ? (int) $row['author'] : 0;
+	if ( $id <= 0 ) {
+		$post = get_post( (int) $row['post_id'] );
+		$id   = $post instanceof \WP_Post ? (int) $post->post_author : 0;
+	}
+	$name = isset( $row['author_name'] ) ? trim( (string) $row['author_name'] ) : '';
+	if ( '' === $name && $id > 0 ) {
+		$name = (string) get_the_author_meta( 'display_name', $id );
+	}
+	return array(
+		'id'   => $id,
+		'name' => $name,
+	);
+}
+
+/**
+ * Distinct authors on the current open list.
+ *
+ * @param list<array<string, mixed>> $rows Open rows.
+ * @return array<int, string> Author id => name.
+ */
+function authors_in_rows( array $rows ): array {
+	$out = array();
+	foreach ( $rows as $row ) {
+		$author = row_author( $row );
+		if ( $author['id'] <= 0 ) {
+			continue;
+		}
+		$out[ $author['id'] ] = '' !== $author['name'] ? $author['name'] : (string) $author['id'];
+	}
+	asort( $out, SORT_NATURAL | SORT_FLAG_CASE );
+	return $out;
+}
+
+/**
+ * @param list<array<string, mixed>> $rows Open rows.
+ * @return array{fresh: int, aging: int, ancient: int}
+ */
+function age_counts( array $rows ): array {
+	$counts = array(
+		'fresh'   => 0,
+		'aging'   => 0,
+		'ancient' => 0,
+	);
+	foreach ( $rows as $row ) {
+		$bucket = age_bucket( (int) $row['when'] );
+		if ( isset( $counts[ $bucket ] ) ) {
+			++$counts[ $bucket ];
+		}
+	}
+	return $counts;
+}
+
+/**
+ * Open findings for one post.
+ *
+ * @param int $post_id Post.
+ */
+function open_count_for_post( int $post_id ): int {
+	$n = 0;
+	foreach ( open_promises( 200 ) as $row ) {
+		if ( (int) $row['post_id'] === $post_id ) {
+			++$n;
+		}
+	}
+	return $n;
+}
+
+/**
+ * Rebuild index rows for one post. Drafts drop off the board.
+ *
+ * @param \WP_Post $post Post.
+ * @return list<array<string, mixed>>
+ */
+function index_post( \WP_Post $post ): array {
+	$id = (int) $post->ID;
+	index_remove_post( $id );
+	if ( ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
+		return array();
+	}
+	if ( 'publish' !== $post->post_status ) {
+		return array();
+	}
+	$hits        = find_promises( (string) $post->post_content, phrases() );
+	$state       = post_state( $id );
+	$when        = (int) get_post_time( 'U', true, $post );
+	$author      = (int) $post->post_author;
+	$author_name = (string) get_the_author_meta( 'display_name', $author );
+	$items       = array();
+	foreach ( $hits as $hit ) {
+		$hash  = $hit['hash'];
+		$row   = isset( $state[ $hash ] ) ? $state[ $hash ] : array(
+			'status' => 'open',
+			'snooze' => 0,
+		);
+		$entry = array(
+			'post_id'     => $id,
+			'title'       => get_the_title( $post ),
+			'url'         => (string) get_permalink( $post ),
+			'edit'        => (string) get_edit_post_link( $post->ID, 'raw' ),
+			'phrase'      => $hit['phrase'],
+			'sentence'    => $hit['sentence'],
+			'hash'        => $hash,
+			'when'        => $when,
+			'status'      => $row['status'],
+			'snooze'      => $row['snooze'],
+			'author'      => $author,
+			'author_name' => $author_name,
+		);
+		index_upsert( $entry );
+		$items[] = $entry;
+	}
+	return $items;
+}
+
+/**
+ * Keep the report in sync when someone publishes or edits a post.
+ *
+ * @param int      $post_id Post ID.
+ * @param \WP_Post $post    Post.
+ * @param bool     $update  Whether this is an existing post.
+ */
+function scan_saved_post( $post_id, $post, $update ): void {
+	unset( $update );
+	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+		return;
+	}
+	if ( wp_is_post_revision( $post_id ) ) {
+		return;
+	}
+	if ( ! $post instanceof \WP_Post ) {
+		return;
+	}
+	index_post( $post );
+}
+
+/**
  * Scan the next batch of posts. after=0 starts a fresh index.
  *
  * @param int $after Last post ID from the previous batch.
@@ -201,40 +344,18 @@ function scan_batch( int $after ): array {
 	);
 	remove_filter( 'posts_where', $where );
 
-	$phrases = phrases();
-	$found   = 0;
-	$items   = array();
-	$last    = $after;
+	$found = 0;
+	$items = array();
+	$last  = $after;
 	foreach ( $query->posts as $post ) {
 		if ( ! $post instanceof \WP_Post ) {
 			continue;
 		}
-		$last = (int) $post->ID;
-		index_remove_post( $last );
-		$hits  = find_promises( (string) $post->post_content, $phrases );
-		$state = post_state( $last );
-		$when  = (int) get_post_time( 'U', true, $post );
+		$last   = (int) $post->ID;
+		$hits   = index_post( $post );
+		$found += count( $hits );
 		foreach ( $hits as $hit ) {
-			$hash  = $hit['hash'];
-			$row   = isset( $state[ $hash ] ) ? $state[ $hash ] : array(
-				'status' => 'open',
-				'snooze' => 0,
-			);
-			$entry = array(
-				'post_id'  => $last,
-				'title'    => get_the_title( $post ),
-				'url'      => (string) get_permalink( $post ),
-				'edit'     => (string) get_edit_post_link( $post->ID, 'raw' ),
-				'phrase'   => $hit['phrase'],
-				'sentence' => $hit['sentence'],
-				'hash'     => $hash,
-				'when'     => $when,
-				'status'   => $row['status'],
-				'snooze'   => $row['snooze'],
-			);
-			index_upsert( $entry );
-			++$found;
-			$items[] = $entry;
+			$items[] = $hit;
 		}
 	}
 	$done = count( $query->posts ) < BATCH;

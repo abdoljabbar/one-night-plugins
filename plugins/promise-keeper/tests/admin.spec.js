@@ -9,10 +9,32 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('.pk-row')).not.toHaveCount(0);
   await expect(page.locator('#promise-keeper-app')).toContainText(/year|month|day/i);
   await expect(page.locator('.pk-sentence mark')).not.toHaveCount(0);
+  await expect(page.locator('#pk-ages')).toBeVisible();
+  await expect(page.locator('#pk-csv')).toHaveAttribute('href', /promise_keeper_csv/);
   await expect(page.locator('#pk-phrases')).toBeVisible();
   await page.locator('#promise-keeper-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
   });
+  await context.close();
+});
+
+test('age chips hide promises that are not that old', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await page.click('[data-pk-age-filter="ancient"]');
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' }).first()).toBeVisible();
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' })).toHaveCount(0);
+  await page.click('[data-pk-age-filter="fresh"]');
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' }).first()).toBeVisible();
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' })).toHaveCount(0);
+  await context.close();
+});
+
+test('the posts list shows a Promises column', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/edit.php');
+  await expect(page.locator('thead th#promise_keeper')).toBeVisible();
+  await expect(page.locator('[data-pk-col]').first()).toBeVisible();
   await context.close();
 });
 

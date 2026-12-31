@@ -4,7 +4,7 @@ Tags: editorial, content, reminders, dashboard, writing
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.0.0
+Stable tag: 1.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,7 +21,7 @@ The report is deliberately a little mean:
 * A link to the post
 * Mark kept, snooze for a week, or dismiss
 
-The scan runs in batches of 12 so a large archive does not time out. The phrase list is editable. The block editor has a sidebar warning while you write; classic editor gets a meta box. A dashboard widget lists the oldest open promises.
+The scan runs in batches of 12 so a large archive does not time out. Saving a post rescans that post. The phrase list is editable. The block editor has a sidebar warning while you write; classic editor gets a meta box. A dashboard widget lists the oldest open promises. Filter the report by age or author, export CSV, and see an open-promise count on Posts and Pages.
 
 == Installation ==
 
@@ -30,6 +30,12 @@ The scan runs in batches of 12 so a large archive does not time out. The phrase 
 3. Open **Promises** in wp-admin and run a scan.
 
 == Changelog ==
+
+= 1.1.0 =
+* Age buckets and author filter on the report.
+* CSV export of open promises.
+* Promises column on Posts and Pages.
+* Rescan a post when it is saved.
 
 = 1.0.0 =
 * First release.

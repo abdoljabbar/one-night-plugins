@@ -39,8 +39,27 @@ $id = wp_insert_post(
 );
 store_ok( $id > 0, 'published a promise' );
 
-$batch = scan_batch( 0 );
-store_ok( $batch['found'] >= 1, 'scan found a promise' );
+store_ok( 'ancient' === age_bucket( strtotime( '2019-06-01 UTC' ) ), '2019 is ancient' );
+store_ok( 'fresh' === age_bucket( time() ), 'now is fresh' );
+
+$fresh_id = wp_insert_post(
+	array(
+		'post_title'   => 'Just posted coming soon',
+		'post_status'  => 'publish',
+		'post_content' => 'This is coming soon.',
+	)
+);
+store_ok( $fresh_id > 0, 'published a fresh promise' );
+store_ok( open_count_for_post( (int) $fresh_id ) >= 1, 'save_post indexes a new post' );
+
+$after = 0;
+$found = 0;
+do {
+	$batch = scan_batch( $after );
+	$after = (int) $batch['after'];
+	$found += (int) $batch['found'];
+} while ( empty( $batch['done'] ) );
+store_ok( $found >= 1, 'scan found a promise' );
 
 /**
  * @param list<array<string, mixed>> $rows Index.
@@ -88,6 +107,7 @@ $guest = apply_action( $post, $hash, 'dismiss' );
 store_ok( is_wp_error( $guest ), 'guest cannot act' );
 
 wp_delete_post( (int) $id, true );
+wp_delete_post( (int) $fresh_id, true );
 wipe();
 
 $failed = (int) $GLOBALS['promise_keeper_test_failures'];
