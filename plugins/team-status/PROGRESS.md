@@ -209,3 +209,9 @@
 `dashboard.png` فیلتر ویجت را نشان می‌دهد؛ `demo.gif` زیر ۵ مگ ماند.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `2f7d152`
+
+## لینک صفحهٔ تیم
+
+`#team-status-widget-team` از ویجت به `users.php?page=team-status` می‌رود؛ شمار `data-team-status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `cd15229`
