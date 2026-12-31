@@ -44,16 +44,103 @@ function statuses(): array {
 }
 
 /**
+ * Extra presets. Kept out of statuses() so locked tests still see exactly six keys.
+ *
+ * @return array<string, array{emoji: string, label: string}>
+ */
+function extra_statuses(): array {
+	return array(
+		'deepwork' => array(
+			'emoji' => '🧠',
+			'label' => __( 'Deep work', 'team-status' ),
+		),
+		'writing'  => array(
+			'emoji' => '✍️',
+			'label' => __( 'Writing', 'team-status' ),
+		),
+		'oncall'   => array(
+			'emoji' => '📟',
+			'label' => __( 'On call', 'team-status' ),
+		),
+		'meeting'  => array(
+			'emoji' => '📅',
+			'label' => __( 'In a meeting', 'team-status' ),
+		),
+		'commute'  => array(
+			'emoji' => '🚲',
+			'label' => __( 'Commuting', 'team-status' ),
+		),
+		'vacation' => array(
+			'emoji' => '🌴',
+			'label' => __( 'Vacation', 'team-status' ),
+		),
+		'sick'     => array(
+			'emoji' => '🤒',
+			'label' => __( 'Out sick', 'team-status' ),
+		),
+		'afk'      => array(
+			'emoji' => '🚶',
+			'label' => __( 'Away', 'team-status' ),
+		),
+		'custom'   => array(
+			'emoji' => '✨',
+			'label' => __( 'Custom', 'team-status' ),
+		),
+	);
+}
+
+/**
+ * Locked six plus extras, for save/load.
+ *
+ * @return array<string, array{emoji: string, label: string}>
+ */
+function all_statuses(): array {
+	return array_merge( statuses(), extra_statuses() );
+}
+
+/**
+ * Extra presets grouped for the hub. Keys must exist in extra_statuses().
+ *
+ * @return array<int, array{label: string, keys: array<int, string>}>
+ */
+function extra_status_groups(): array {
+	return array(
+		array(
+			'label' => __( 'Focus', 'team-status' ),
+			'keys'  => array( 'deepwork', 'writing', 'oncall' ),
+		),
+		array(
+			'label' => __( 'Away', 'team-status' ),
+			'keys'  => array( 'meeting', 'commute', 'vacation', 'sick', 'afk' ),
+		),
+	);
+}
+
+/**
+ * @param string $text Raw text.
+ * @param int    $max  Max characters.
+ */
+function clip_text( string $text, int $max ): string {
+	$text = sanitize_text_field( $text );
+	if ( function_exists( 'mb_substr' ) ) {
+		return mb_substr( $text, 0, $max );
+	}
+	return substr( $text, 0, $max );
+}
+
+/**
  * Save a person's status. Unknown keys and durations are rejected so callers can show a 400.
  *
- * @param int    $user_id User ID.
- * @param string $key     Status key from statuses().
- * @param string $note    Optional plain-text note.
- * @param int    $minutes 0, 30, 60 or 240. 0 means it does not expire.
+ * @param int    $user_id       User ID.
+ * @param string $key           Status key from all_statuses().
+ * @param string $note          Optional plain-text note.
+ * @param int    $minutes       0, 30, 60 or 240. 0 means it does not expire.
+ * @param string $custom_emoji  Used only when $key is custom.
+ * @param string $custom_label  Used only when $key is custom.
  * @return true|\WP_Error
  */
-function set_status( int $user_id, string $key, string $note = '', int $minutes = 0 ) {
-	$catalogue = statuses();
+function set_status( int $user_id, string $key, string $note = '', int $minutes = 0, string $custom_emoji = '', string $custom_label = '' ) {
+	$catalogue = all_statuses();
 	if ( ! isset( $catalogue[ $key ] ) ) {
 		return new \WP_Error(
 			'team_status_bad_status',
@@ -70,24 +157,22 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 		);
 	}
 
-	$note = sanitize_text_field( $note );
-	if ( function_exists( 'mb_substr' ) ) {
-		$note = mb_substr( $note, 0, 60 );
-	} else {
-		$note = substr( $note, 0, 60 );
+	$note    = clip_text( $note, 60 );
+	$expires = 0 === $minutes ? 0 : time() + ( $minutes * 60 );
+	$record  = array(
+		'key'     => $key,
+		'note'    => $note,
+		'expires' => $expires,
+	);
+
+	if ( 'custom' === $key ) {
+		$custom_emoji    = clip_text( $custom_emoji, 8 );
+		$custom_label    = clip_text( $custom_label, 24 );
+		$record['emoji'] = '' !== $custom_emoji ? $custom_emoji : $catalogue['custom']['emoji'];
+		$record['label'] = '' !== $custom_label ? $custom_label : $catalogue['custom']['label'];
 	}
 
-	$expires = 0 === $minutes ? 0 : time() + ( $minutes * 60 );
-
-	update_user_meta(
-		$user_id,
-		META_CHOICE,
-		array(
-			'key'     => $key,
-			'note'    => $note,
-			'expires' => $expires,
-		)
-	);
+	update_user_meta( $user_id, META_CHOICE, $record );
 
 	return true;
 }
@@ -99,11 +184,12 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
  * @return array{key: string, emoji: string, label: string, note: string, expires: int}
  */
 function get_status( int $user_id ): array {
-	$catalogue = statuses();
+	$locked    = statuses();
+	$catalogue = all_statuses();
 	$default   = array(
 		'key'     => 'around',
-		'emoji'   => $catalogue['around']['emoji'],
-		'label'   => $catalogue['around']['label'],
+		'emoji'   => $locked['around']['emoji'],
+		'label'   => $locked['around']['label'],
 		'note'    => '',
 		'expires' => 0,
 	);
@@ -118,12 +204,22 @@ function get_status( int $user_id ): array {
 		return $default;
 	}
 
-	$note = isset( $stored['note'] ) && is_string( $stored['note'] ) ? $stored['note'] : '';
+	$note  = isset( $stored['note'] ) && is_string( $stored['note'] ) ? $stored['note'] : '';
+	$emoji = $catalogue[ $stored['key'] ]['emoji'];
+	$label = $catalogue[ $stored['key'] ]['label'];
+	if ( 'custom' === $stored['key'] ) {
+		if ( ! empty( $stored['emoji'] ) && is_string( $stored['emoji'] ) ) {
+			$emoji = $stored['emoji'];
+		}
+		if ( ! empty( $stored['label'] ) && is_string( $stored['label'] ) ) {
+			$label = $stored['label'];
+		}
+	}
 
 	return array(
 		'key'     => $stored['key'],
-		'emoji'   => $catalogue[ $stored['key'] ]['emoji'],
-		'label'   => $catalogue[ $stored['key'] ]['label'],
+		'emoji'   => $emoji,
+		'label'   => $label,
 		'note'    => $note,
 		'expires' => $expires,
 	);

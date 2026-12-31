@@ -269,6 +269,98 @@
 	font-weight: 600;
 }
 
+#team-status-panel button[data-ts-preset] {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0.45rem 0.55rem;
+	background: rgba(255, 255, 255, 0.05);
+	color: inherit;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-radius: 12px;
+	cursor: pointer;
+	text-align: start;
+}
+
+#team-status-panel button[data-ts-preset]:hover,
+#team-status-panel button[data-ts-preset]:focus-visible {
+	border-color: rgba(109, 124, 255, 0.7);
+	outline: none;
+}
+
+#team-status-panel button[data-ts-preset][aria-pressed='true'] {
+	background: linear-gradient(135deg, rgba(109, 124, 255, 0.35), rgba(62, 224, 197, 0.16));
+	border-color: rgba(167, 180, 255, 0.9);
+}
+
+.ts-more {
+	margin: 0 0 0.75rem;
+	padding: 0.55rem 0.65rem;
+	border-radius: 12px;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	background: rgba(0, 0, 0, 0.12);
+}
+
+.ts-more > summary {
+	cursor: pointer;
+	font-size: 12px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--ts-panel-muted);
+}
+
+.ts-group-label {
+	margin: 0.65rem 0 0.35rem;
+	color: var(--ts-accent-2);
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ts-extra-choices {
+	margin-block-end: 0.15rem;
+}
+
+.ts-custom-row {
+	display: flex;
+	gap: 0.35rem;
+}
+
+#team-status-custom-emoji {
+	inline-size: 3.2rem;
+	max-inline-size: 3.2rem;
+	text-align: center;
+}
+
+#team-status-custom-label {
+	flex: 1 1 auto;
+	min-inline-size: 0;
+}
+
+#team-status-custom-emoji,
+#team-status-custom-label {
+	box-sizing: border-box;
+	padding: 0.45rem 0.5rem;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	border-radius: 10px;
+	background: rgba(8, 10, 18, 0.45);
+	color: #fff;
+}
+
+#team-status-custom-apply {
+	margin: 0;
+	padding: 0.45rem 0.7rem;
+	border: 0;
+	border-radius: 10px;
+	background: rgba(109, 124, 255, 0.35);
+	color: #fff;
+	font-weight: 700;
+	cursor: pointer;
+}
+
 .ts-field {
 	margin: 0 0 0.65rem;
 }

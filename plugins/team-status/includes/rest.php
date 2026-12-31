@@ -38,19 +38,29 @@ function register_routes(): void {
 			'callback'            => __NAMESPACE__ . '\\rest_post_status',
 			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
 			'args'                => array(
-				'status'  => array(
+				'status'       => array(
 					'required'          => true,
 					'type'              => 'string',
 					'sanitize_callback' => 'sanitize_key',
 				),
-				'note'    => array(
+				'note'         => array(
 					'type'              => 'string',
 					'default'           => '',
 					'sanitize_callback' => 'sanitize_text_field',
 				),
-				'minutes' => array(
+				'minutes'      => array(
 					'type'    => 'integer',
 					'default' => 0,
+				),
+				'custom_emoji' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'custom_label' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => 'sanitize_text_field',
 				),
 			),
 		)
@@ -78,7 +88,9 @@ function rest_post_status( \WP_REST_Request $request ) {
 		$user_id,
 		(string) $request->get_param( 'status' ),
 		(string) $request->get_param( 'note' ),
-		(int) $request->get_param( 'minutes' )
+		(int) $request->get_param( 'minutes' ),
+		(string) $request->get_param( 'custom_emoji' ),
+		(string) $request->get_param( 'custom_label' )
 	);
 	if ( is_wp_error( $saved ) ) {
 		return $saved;

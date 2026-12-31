@@ -124,7 +124,9 @@
 	var minutesInput = document.getElementById('team-status-minutes');
 	var saveButton = document.getElementById('team-status-save');
 	var message = document.getElementById('team-status-message');
-	var choiceButtons = panel.querySelectorAll('[data-team-status]');
+	var choiceButtons = panel.querySelectorAll('[data-team-status], [data-ts-preset]');
+	var customEmojiInput = document.getElementById('team-status-custom-emoji');
+	var customLabelInput = document.getElementById('team-status-custom-label');
 	var statusLabel = link.querySelector('.ts-hub-status');
 
 	link.setAttribute('aria-expanded', 'false');
@@ -146,6 +148,10 @@
 	}
 
 	function selectedKey() {
+		var extra = panel.querySelector('[data-ts-preset][aria-pressed="true"]');
+		if (extra) {
+			return extra.getAttribute('data-ts-preset');
+		}
 		var pressed = panel.querySelector('[data-team-status][aria-pressed="true"]');
 		return pressed ? pressed.getAttribute('data-team-status') : 'around';
 	}
@@ -206,7 +212,9 @@
 		var body = {
 			status: selectedKey(),
 			note: noteInput.value,
-			minutes: parseInt(minutesInput.value, 10) || 0
+			minutes: parseInt(minutesInput.value, 10) || 0,
+			custom_emoji: customEmojiInput ? customEmojiInput.value : '',
+			custom_label: customLabelInput ? customLabelInput.value : ''
 		};
 
 		fetch(settings.statusUrl, {

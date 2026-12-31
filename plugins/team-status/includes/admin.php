@@ -180,6 +180,62 @@ function render_panel(): void {
 					</button>
 				<?php endforeach; ?>
 			</div>
+			<?php
+			$extras = extra_statuses();
+			$custom = $extras['custom'];
+			if ( 'custom' === $current['key'] ) {
+				$custom['emoji'] = $current['emoji'];
+				$custom['label'] = $current['label'];
+			}
+			?>
+			<details class="ts-more"<?php echo isset( $extras[ $current['key'] ] ) ? ' open' : ''; ?>>
+				<summary><?php esc_html_e( 'More statuses', 'team-status' ); ?></summary>
+				<?php foreach ( extra_status_groups() as $group ) : ?>
+					<p class="ts-group-label"><?php echo esc_html( $group['label'] ); ?></p>
+					<div class="team-status-choices ts-extra-choices">
+						<?php foreach ( $group['keys'] as $key ) : ?>
+							<?php if ( ! isset( $extras[ $key ] ) ) : ?>
+								<?php continue; ?>
+							<?php endif; ?>
+							<button
+								type="button"
+								data-ts-preset="<?php echo esc_attr( $key ); ?>"
+								aria-pressed="<?php echo $key === $current['key'] ? 'true' : 'false'; ?>"
+							>
+								<span class="ts-choice-emoji" aria-hidden="true"><?php echo esc_html( $extras[ $key ]['emoji'] ); ?></span>
+								<span class="ts-choice-label"><?php echo esc_html( $extras[ $key ]['label'] ); ?></span>
+							</button>
+						<?php endforeach; ?>
+					</div>
+				<?php endforeach; ?>
+				<p class="ts-field ts-custom">
+					<label for="team-status-custom-emoji"><?php esc_html_e( 'Custom status', 'team-status' ); ?></label>
+					<span class="ts-custom-row">
+						<input
+							type="text"
+							id="team-status-custom-emoji"
+							maxlength="8"
+							value="<?php echo esc_attr( $custom['emoji'] ); ?>"
+							aria-label="<?php esc_attr_e( 'Custom emoji', 'team-status' ); ?>"
+						/>
+						<input
+							type="text"
+							id="team-status-custom-label"
+							maxlength="24"
+							value="<?php echo 'custom' === $current['key'] ? esc_attr( $custom['label'] ) : ''; ?>"
+							placeholder="<?php esc_attr_e( 'Your own label', 'team-status' ); ?>"
+						/>
+						<button
+							type="button"
+							id="team-status-custom-apply"
+							data-ts-preset="custom"
+							aria-pressed="<?php echo 'custom' === $current['key'] ? 'true' : 'false'; ?>"
+						>
+							<?php esc_html_e( 'Use', 'team-status' ); ?>
+						</button>
+					</span>
+				</p>
+			</details>
 			<p class="ts-field">
 				<label for="team-status-note"><?php esc_html_e( 'Note', 'team-status' ); ?></label>
 				<input
@@ -296,7 +352,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.1.0';
+	$version = '1.2.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
