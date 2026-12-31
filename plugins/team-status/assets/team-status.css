@@ -486,6 +486,23 @@
 	font-size: 12px;
 }
 
+#team-status-panel .ts-hub-more {
+	margin: 0.55rem 0 0;
+}
+
+#team-status-hub-team {
+	color: var(--ts-accent-2);
+	font-size: 12px;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+#team-status-hub-team:hover,
+#team-status-hub-team:focus-visible {
+	color: #fff;
+	text-decoration: underline;
+}
+
 #team-status-panel button:focus-visible,
 #team-status-panel a:focus-visible,
 #team-status-panel input:focus-visible,

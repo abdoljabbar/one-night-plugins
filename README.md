@@ -123,6 +123,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.26.0** — Hub team list links to the Team page
 - **1.25.0** — Dashboard widget links to the Team page
 - **1.24.0** — Filter the dashboard widget team list
 - **1.23.0** — Copy the current status from the hub

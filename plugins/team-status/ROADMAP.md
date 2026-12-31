@@ -33,6 +33,7 @@ Shipped on `team-status-pro`:
 - Copy current status (emoji, label, note) from the hub
 - Dashboard widget team filter, without reusing hub or Team page ids
 - Dashboard widget link through to Users → Team
+- Hub team list link through to Users → Team
 
 Next, if they stay light and keep `./check 6` green:
 

@@ -57,6 +57,20 @@ test('the hub team list can be sorted without moving locked status buttons', asy
   await context.close();
 });
 
+test('the hub opens the Team page without adding locked status buttons', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/index.php');
+  await page.click('#wp-admin-bar-team-status > a');
+  await expect(page.locator('#team-status-hub-team')).toBeVisible();
+  await expect(page.locator('#team-status-hub-team')).toHaveAttribute('href', /users\.php\?page=team-status/);
+  await expect(page.locator('#team-status-widget-team')).toHaveCount(1);
+  await page.click('#team-status-hub-team');
+  await expect(page).toHaveURL(/users\.php\?page=team-status/);
+  await expect(page.locator('#team-status-grid .ts-card')).not.toHaveCount(0);
+  await expect(page.locator('[data-team-status]')).toHaveCount(6);
+  await context.close();
+});
+
 test('Escape clears the hub filter before closing the panel', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/index.php');

@@ -466,6 +466,11 @@ function render_panel(): void {
 				<?php endforeach; ?>
 			</div>
 			<p id="team-status-panel-empty" class="ts-empty" role="status" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
+			<p class="ts-hub-more">
+				<a id="team-status-hub-team" href="<?php echo esc_url( admin_url( 'users.php?page=team-status' ) ); ?>">
+					<?php esc_html_e( 'Open the Team page', 'team-status' ); ?>
+				</a>
+			</p>
 		</section>
 	</div>
 	<?php
@@ -564,7 +569,7 @@ function enqueue_assets(): void {
 		return;
 	}
 
-	$version = '1.25.0';
+	$version = '1.26.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 
 	wp_enqueue_style(
