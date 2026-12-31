@@ -24,3 +24,4 @@ const ONLINE_AFTER = 180;
 require_once __DIR__ . '/includes/status.php';
 require_once __DIR__ . '/includes/presence.php';
 require_once __DIR__ . '/includes/rest.php';
+require_once __DIR__ . '/includes/admin.php';
