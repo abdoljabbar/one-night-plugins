@@ -10,7 +10,7 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 | Namespace / text domain | `OneNight\PocketTools` / `pocket-tools` |
 | Where | Tools → Pocket Tools |
 | Who sees the page | `upload_files`. Cron list also needs `manage_options`. Sideload and alt clinic need `upload_files`. Saving alt also needs `edit_post` on the attachment. |
-| Server tools | Image compress, WebP, sideload, QR matrix, slug, cron, alt clinic, site pulse, line diff |
+| Server tools | Image compress, WebP, sideload, QR matrix, slug, cron, alt clinic, site pulse, line diff, timestamp lab |
 | Browser tools | Colour, regex, Base64, hash, JSON, CSV chart |
 | Sideload | `wp_safe_remote_get`, public http(s) only, 2 MB, image/PDF MIME, no credentials in the URL |
 | QR | Bundled byte-mode encoder, versions 1–6, EC level M, no external API |
@@ -28,3 +28,4 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 7. Alt text clinic: list recent images with empty `_wp_attachment_image_alt` and write that field inline.
 8. Site pulse: autoload sizes, transients, rewrite count, cron count (manage_options, read-only).
 9. Line diff: LCS compare of two drafts, nothing stored, textContent only.
+10. Timestamp lab: unix / site timezone / RFC 3339, nothing stored.

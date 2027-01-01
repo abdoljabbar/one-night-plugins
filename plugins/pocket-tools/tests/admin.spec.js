@@ -15,6 +15,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-pulse')).toBeVisible();
   await expect(page.locator('#pt-cron')).toBeVisible();
   await expect(page.locator('#pt-diff')).toBeVisible();
+  await expect(page.locator('#pt-clock')).toBeVisible();
   await page.fill('#pt-qr-text', 'https://one-night.example/pocket');
   await page.click('#pt-qr-go');
   await expect(page.locator('#pt-qr-out svg')).toBeVisible();
@@ -73,6 +74,15 @@ test('the alt clinic lists a silent image and saves text', async ({ browser }) =
   await row.locator('[data-pt-alt-input]').fill('A tiny test pixel');
   await row.locator('[data-pt-alt-save]').click();
   await expect(page.locator('.pt-alt-row', { hasText: 'Pocket Tools Silent Image' })).toHaveCount(0);
+  await context.close();
+});
+
+test('timestamp lab converts unix seconds', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await page.fill('#pt-clock-in', '1609459200');
+  await page.click('#pt-clock-go');
+  await expect(page.locator('#pt-clock-out [data-pt-clock="utc"]')).toHaveText('2021-01-01 00:00:00');
   await context.close();
 });
 

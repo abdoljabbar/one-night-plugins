@@ -54,19 +54,25 @@ function enqueue_admin( string $hook ): void {
 			'nonce'   => wp_create_nonce( 'wp_rest' ),
 			'canCron' => can_manage(),
 			'strings' => array(
-				'copied'    => __( 'Copied', 'pocket-tools' ),
-				'failed'    => __( 'That did not work.', 'pocket-tools' ),
-				'pick'      => __( 'Choose image', 'pocket-tools' ),
-				'done'      => __( 'Saved to the Media Library', 'pocket-tools' ),
-				'emptyQr'   => __( 'Type something to encode.', 'pocket-tools' ),
-				'saveAlt'   => __( 'Save alt', 'pocket-tools' ),
-				'saved'     => __( 'Saved', 'pocket-tools' ),
-				'noAlt'     => __( 'Every recent image already has alternative text. Nice.', 'pocket-tools' ),
-				'altNeed'   => __( 'Write a short description first.', 'pocket-tools' ),
-				'openMedia' => __( 'Open in Media', 'pocket-tools' ),
-				'altCount'  => __( '%1$s of the last %2$s images are missing alternative text.', 'pocket-tools' ),
-				'diffStats' => __( '%1$s added, %2$s removed, %3$s unchanged.', 'pocket-tools' ),
-				'diffTrunc' => __( 'Stopped at 400 lines so the compare stays snappy.', 'pocket-tools' ),
+				'copied'     => __( 'Copied', 'pocket-tools' ),
+				'failed'     => __( 'That did not work.', 'pocket-tools' ),
+				'pick'       => __( 'Choose image', 'pocket-tools' ),
+				'done'       => __( 'Saved to the Media Library', 'pocket-tools' ),
+				'emptyQr'    => __( 'Type something to encode.', 'pocket-tools' ),
+				'saveAlt'    => __( 'Save alt', 'pocket-tools' ),
+				'saved'      => __( 'Saved', 'pocket-tools' ),
+				'noAlt'      => __( 'Every recent image already has alternative text. Nice.', 'pocket-tools' ),
+				'altNeed'    => __( 'Write a short description first.', 'pocket-tools' ),
+				'openMedia'  => __( 'Open in Media', 'pocket-tools' ),
+				'altCount'   => __( '%1$s of the last %2$s images are missing alternative text.', 'pocket-tools' ),
+				'diffStats'  => __( '%1$s added, %2$s removed, %3$s unchanged.', 'pocket-tools' ),
+				'diffTrunc'  => __( 'Stopped at 400 lines so the compare stays snappy.', 'pocket-tools' ),
+				'clockUnix'  => __( 'Unix', 'pocket-tools' ),
+				'clockLocal' => __( 'Site time', 'pocket-tools' ),
+				'clockUtc'   => __( 'UTC', 'pocket-tools' ),
+				'clockRfc'   => __( 'RFC 3339', 'pocket-tools' ),
+				'clockRel'   => __( 'Relative', 'pocket-tools' ),
+				'clockTz'    => __( 'Timezone', 'pocket-tools' ),
 			),
 		)
 	);
@@ -113,6 +119,7 @@ function render_page(): void {
 				<?php render_hash_card(); ?>
 				<?php render_json_card(); ?>
 				<?php render_diff_card(); ?>
+				<?php render_clock_card(); ?>
 				<?php if ( can_manage() ) : ?>
 					<?php render_pulse_card(); ?>
 					<?php render_cron_card(); ?>
@@ -411,6 +418,28 @@ function render_diff_card(): void {
 		<button type="button" class="pt-btn pt-btn-accent" id="pt-diff-go"><?php esc_html_e( 'Compare', 'pocket-tools' ); ?></button>
 		<p id="pt-diff-stats" class="pt-out" role="status"></p>
 		<ol id="pt-diff-out" class="pt-diff-out"></ol>
+	</section>
+	<?php
+}
+
+/**
+ * Unix / site-local clock. Nothing is stored.
+ */
+function render_clock_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="clock" data-pt-group="text" id="pt-clock">
+		<h2><?php esc_html_e( 'Timestamp lab', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Unix seconds, milliseconds, or a datetime in the site timezone. Nothing is stored.', 'pocket-tools' ); ?></p>
+		<label>
+			<span><?php esc_html_e( 'When', 'pocket-tools' ); ?></span>
+			<input id="pt-clock-in" type="text" autocomplete="off" placeholder="1609459200">
+		</label>
+		<div class="pt-row">
+			<button type="button" class="pt-btn pt-btn-accent" id="pt-clock-go"><?php esc_html_e( 'Convert', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-clock-now"><?php esc_html_e( 'Now', 'pocket-tools' ); ?></button>
+		</div>
+		<p id="pt-clock-status" class="pt-out" role="status"></p>
+		<dl id="pt-clock-out" class="pt-clock-out"></dl>
 	</section>
 	<?php
 }

@@ -240,6 +240,27 @@
 	color: var(--pt-muted);
 }
 
+.pt-clock-out {
+	margin: 0.75rem 0 0;
+	display: grid;
+	grid-template-columns: 7.5rem 1fr;
+	gap: 0.25rem 0.8rem;
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 0.82rem;
+}
+
+.pt-clock-out dt {
+	margin: 0;
+	color: var(--pt-muted);
+	font-weight: 700;
+}
+
+.pt-clock-out dd {
+	margin: 0;
+	color: #fff;
+	word-break: break-word;
+}
+
 @media (max-width: 782px) {
 	.pt-diff-pair {
 		grid-template-columns: 1fr;

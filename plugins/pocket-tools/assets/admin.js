@@ -470,6 +470,60 @@
     });
   }
 
+  function renderClock(data) {
+    var box = $('pt-clock-out');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var labels = {
+      unix: strings.clockUnix || 'Unix',
+      local: strings.clockLocal || 'Site time',
+      utc: strings.clockUtc || 'UTC',
+      rfc3339: strings.clockRfc || 'RFC 3339',
+      relative: strings.clockRel || 'Relative',
+      tz: strings.clockTz || 'Timezone'
+    };
+    ['unix', 'local', 'utc', 'rfc3339', 'relative', 'tz'].forEach(function (key) {
+      if (!Object.prototype.hasOwnProperty.call(data, key)) {
+        return;
+      }
+      var dt = document.createElement('dt');
+      dt.textContent = labels[key] || key;
+      var dd = document.createElement('dd');
+      dd.setAttribute('data-pt-clock', key);
+      dd.textContent = String(data[key]);
+      box.appendChild(dt);
+      box.appendChild(dd);
+    });
+  }
+
+  function runClock(value) {
+    setText($('pt-clock-status'), '…');
+    rest('/clock', { value: value || '' }).then(function (data) {
+      setText($('pt-clock-status'), '');
+      renderClock(data);
+    }).catch(function (err) {
+      setText($('pt-clock-status'), err.message);
+    });
+  }
+
+  var clockGo = $('pt-clock-go');
+  if (clockGo) {
+    clockGo.addEventListener('click', function () {
+      runClock($('pt-clock-in') ? $('pt-clock-in').value : '');
+    });
+  }
+  var clockNow = $('pt-clock-now');
+  if (clockNow) {
+    clockNow.addEventListener('click', function () {
+      if ($('pt-clock-in')) {
+        $('pt-clock-in').value = '';
+      }
+      runClock('');
+    });
+  }
+
   function formatAltCount(missing, scanned) {
     var tpl = strings.altCount || '%1$s of the last %2$s images are missing alternative text.';
     return tpl.replace('%1$s', String(missing)).replace('%2$s', String(scanned));
