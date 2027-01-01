@@ -1,6 +1,6 @@
 <?php
 /**
- * Optional kept notice on published posts and pages. Off by default.
+ * Optional kept and owed notices on published posts and pages. Off by default.
  *
  * @package OneNight\PromiseKeeper
  */
@@ -16,7 +16,8 @@ function enqueue_front(): void {
 	if ( is_admin() ) {
 		return;
 	}
-	if ( empty( settings()['notice'] ) ) {
+	$settings = settings();
+	if ( empty( $settings['notice'] ) && empty( $settings['owed'] ) ) {
 		return;
 	}
 	if ( ! is_singular( array( 'post', 'page' ) ) ) {
@@ -53,5 +54,37 @@ function filter_kept_notice( $content ) {
 	if ( '' === $note ) {
 		return $content;
 	}
+	return $note . $content;
+}
+
+/**
+ * Prepend the owed notice. No sentence, no visitor data.
+ *
+ * @param string $content Post content.
+ */
+function filter_owed_notice( $content ) {
+	static $done = array();
+	if ( ! is_string( $content ) ) {
+		return $content;
+	}
+	if ( empty( settings()['owed'] ) ) {
+		return $content;
+	}
+	if ( ! is_singular( array( 'post', 'page' ) ) ) {
+		return $content;
+	}
+	$post = get_post();
+	if ( ! $post instanceof \WP_Post ) {
+		return $content;
+	}
+	$post_id = (int) $post->ID;
+	if ( isset( $done[ $post_id ] ) ) {
+		return $content;
+	}
+	$note = owed_notice_markup( $post_id );
+	if ( '' === $note ) {
+		return $content;
+	}
+	$done[ $post_id ] = true;
 	return $note . $content;
 }

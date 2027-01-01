@@ -40,6 +40,7 @@ function handle_settings(): void {
 	save_settings(
 		array(
 			'notice' => ! empty( $_POST['promise_keeper_notice'] ),
+			'owed'   => ! empty( $_POST['promise_keeper_owed'] ),
 		)
 	);
 	wp_safe_redirect(
@@ -492,6 +493,10 @@ function render_page(): void {
 						<label class="pk-switch" for="pk-kept-notice">
 							<input id="pk-kept-notice" name="promise_keeper_notice" type="checkbox" value="1" <?php checked( settings()['notice'] ); ?>>
 							<span><?php esc_html_e( 'Show a kept notice on published posts and pages. Off by default. It never quotes the promise.', 'promise-keeper' ); ?></span>
+						</label>
+						<label class="pk-switch" for="pk-owed-notice">
+							<input id="pk-owed-notice" name="promise_keeper_owed" type="checkbox" value="1" <?php checked( settings()['owed'] ); ?>>
+							<span><?php esc_html_e( 'Show an owed notice on published posts and pages that still have open promises. Off by default. It never quotes the promise.', 'promise-keeper' ); ?></span>
 						</label>
 						<button class="pk-btn pk-btn-accent" type="submit" name="promise_keeper_save" value="1"><?php esc_html_e( 'Save phrases', 'promise-keeper' ); ?></button>
 					</form>

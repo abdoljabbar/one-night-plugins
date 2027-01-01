@@ -83,6 +83,7 @@ admin_ok( false !== strpos( $html, 'id="pk-plot-note"' ), 'scatter note' );
 admin_ok( false !== strpos( $html, 'data-pk-type-filter="page"' ), 'page type chip' );
 admin_ok( false !== strpos( $html, 'id="pk-phrases"' ), 'phrase list' );
 admin_ok( false !== strpos( $html, 'id="pk-kept-notice"' ), 'kept notice setting' );
+admin_ok( false !== strpos( $html, 'id="pk-owed-notice"' ), 'owed notice setting' );
 ob_start();
 render_row(
 	array(
@@ -115,6 +116,7 @@ $editor = ob_get_clean();
 admin_ok( false !== strpos( $editor, 'id="promise-keeper-app"' ), 'editor page' );
 admin_ok( false === strpos( $editor, 'id="pk-phrases"' ), 'editor has no phrase form' );
 admin_ok( false === strpos( $editor, 'id="pk-kept-notice"' ), 'editor has no kept notice setting' );
+admin_ok( false === strpos( $editor, 'id="pk-owed-notice"' ), 'editor has no owed notice setting' );
 
 wp_set_current_user( (int) $sam->ID );
 admin_ok( ! can_view(), 'subscriber is out' );

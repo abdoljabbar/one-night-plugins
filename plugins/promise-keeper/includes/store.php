@@ -2339,7 +2339,7 @@ function wipe(): void {
 }
 
 /**
- * @return array{notice: bool}
+ * @return array{notice: bool, owed: bool}
  */
 function settings(): array {
 	$saved = get_option( OPTION_SETTINGS, array() );
@@ -2348,16 +2348,19 @@ function settings(): array {
 	}
 	return array(
 		'notice' => ! empty( $saved['notice'] ),
+		'owed'   => ! empty( $saved['owed'] ),
 	);
 }
 
 /**
- * @param array{notice?: bool} $next Settings to keep.
- * @return array{notice: bool}
+ * @param array{notice?: bool, owed?: bool} $next Settings to keep.
+ * @return array{notice: bool, owed: bool}
  */
 function save_settings( array $next ): array {
-	$out = array(
-		'notice' => ! empty( $next['notice'] ),
+	$prev = settings();
+	$out  = array(
+		'notice' => array_key_exists( 'notice', $next ) ? ! empty( $next['notice'] ) : $prev['notice'],
+		'owed'   => array_key_exists( 'owed', $next ) ? ! empty( $next['owed'] ) : $prev['owed'],
 	);
 	update_option( OPTION_SETTINGS, $out, false );
 	return $out;
@@ -2421,4 +2424,63 @@ function kept_notice_markup( int $post_id ): string {
 		);
 	}
 	return '<aside id="pk-kept-note" class="pk-kept-note" data-pk-kept="' . esc_attr( (string) $info['n'] ) . '">' . esc_html( $line ) . '</aside>';
+}
+
+/**
+ * Open findings on one post. Counts and age only — no sentence copy for the front.
+ *
+ * @param int $post_id Post.
+ * @return array{n: int, when: int}
+ */
+function owed_on_post( int $post_id ): array {
+	$n    = 0;
+	$when = 0;
+	if ( $post_id <= 0 ) {
+		return array(
+			'n'    => 0,
+			'when' => 0,
+		);
+	}
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		if ( (int) $row['post_id'] !== $post_id ) {
+			continue;
+		}
+		$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
+		if ( 'open' !== $status ) {
+			continue;
+		}
+		++$n;
+		$stamp = isset( $row['when'] ) ? (int) $row['when'] : 0;
+		if ( $stamp > 0 && ( 0 === $when || $stamp < $when ) ) {
+			$when = $stamp;
+		}
+	}
+	return array(
+		'n'    => $n,
+		'when' => $when,
+	);
+}
+
+/**
+ * Public owed notice. Escapes every text node. Never quotes the promise sentence.
+ *
+ * @param int $post_id Post.
+ */
+function owed_notice_markup( int $post_id ): string {
+	$info = owed_on_post( $post_id );
+	if ( $info['n'] < 1 ) {
+		return '';
+	}
+	$line = sprintf(
+		/* translators: %s: how many promises are still open */
+		_n( 'This post still owes %s promise.', 'This post still owes %s promises.', $info['n'], 'promise-keeper' ),
+		number_format_i18n( $info['n'] )
+	);
+	if ( $info['when'] > 0 ) {
+		$line .= ' ' . age_line( $info['when'] );
+	}
+	return '<aside id="pk-owed-note" class="pk-owed-note" data-pk-owed="' . esc_attr( (string) $info['n'] ) . '">' . esc_html( $line ) . '</aside>';
 }

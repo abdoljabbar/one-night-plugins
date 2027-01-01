@@ -100,6 +100,16 @@ function pk_mine( array $rows, int $post_id ): array {
 
 $mine = pk_mine( open_promises(), (int) $id );
 store_ok( count( $mine ) >= 1, 'open list' );
+store_ok( false === settings()['owed'], 'owed notice off by default' );
+$owed_info = owed_on_post( (int) $id );
+store_ok( $owed_info['n'] >= 1, 'owed_on_post counts the open promise' );
+$owed = owed_notice_markup( (int) $id );
+store_ok( false !== strpos( $owed, 'id="pk-owed-note"' ), 'owed notice markup' );
+store_ok( false === strpos( strtolower( $owed ), 'part 2 is on the way' ), 'owed notice does not quote the promise' );
+save_settings( array( 'owed' => true ) );
+store_ok( true === settings()['owed'], 'owed notice can turn on' );
+save_settings( array( 'owed' => false ) );
+store_ok( false === settings()['owed'], 'owed notice can turn off' );
 store_ok( 'post' === row_type( $mine[0] ), 'post type on index' );
 store_ok( ancient_open_count() >= 1, 'ancient open count' );
 $tally = debt_tally();

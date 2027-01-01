@@ -1,4 +1,5 @@
-.pk-kept-note {
+.pk-kept-note,
+.pk-owed-note {
 	box-sizing: border-box;
 	margin: 0 0 1.25rem;
 	padding: 0.85rem 1rem;
@@ -8,4 +9,9 @@
 	border-radius: 16px;
 	font-size: 0.95rem;
 	line-height: 1.45;
+}
+
+.pk-owed-note {
+	background: linear-gradient(135deg, #2a1810, #160d12);
+	border-color: rgba(251, 191, 36, 0.4);
 }

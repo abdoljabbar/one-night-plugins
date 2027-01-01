@@ -18,6 +18,8 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-oldest')).toContainText('The great sequel');
   await expect(page.locator('#pk-kept-notice')).toBeVisible();
   await expect(page.locator('#pk-kept-notice')).not.toBeChecked();
+  await expect(page.locator('#pk-owed-notice')).toBeVisible();
+  await expect(page.locator('#pk-owed-notice')).not.toBeChecked();
   await expect(page.locator('#pk-remind-card')).toBeVisible();
   await expect(page.locator('#pk-remind-card [data-pk-remind-id]').first()).toBeVisible();
   await expect(page.locator('#pk-debt')).toBeVisible();
@@ -349,6 +351,47 @@ test('kept hides a row without a reload failure', async ({ browser }) => {
   await context.close();
 });
 
+test('turning owed notice on names the open count without quoting the sentence', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await page.click('[data-pk-status-filter="kept"]');
+  await expect(page.locator('#pk-archive')).toBeVisible();
+  const hashes = await page
+    .locator('#pk-archive .pk-row:not([hidden])', { hasText: 'The great sequel' })
+    .evaluateAll((els) => els.map((el) => el.getAttribute('data-pk-hash')).filter(Boolean));
+  for (const hash of hashes) {
+    const row = page.locator('#pk-archive .pk-row[data-pk-hash="' + hash + '"]');
+    await row.locator('[data-pk-do="reopen"]').click();
+    await expect(row).toBeHidden();
+  }
+  await page.click('[data-pk-status-filter="open"]');
+  await page.check('#pk-owed-notice');
+  await page.locator('#pk-settings button[name="promise_keeper_save"]').click();
+  await expect(page.locator('.pk-flash')).toBeVisible();
+  await expect(page.locator('#pk-owed-notice')).toBeChecked();
+  await context.close();
+
+  const guest = await browser.newContext();
+  const view = await guest.newPage();
+  const res = await view.request.get('/index.php?rest_route=/wp/v2/posts&slug=the-great-sequel');
+  const posts = await res.json();
+  if (!Array.isArray(posts) || !posts[0] || !posts[0].link) {
+    throw new Error('seed post missing');
+  }
+  await view.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  await expect(view.locator('#pk-owed-note')).toBeVisible();
+  await expect(view.locator('#pk-owed-note')).toHaveText(/owes/i);
+  await expect(view.locator('#pk-owed-note')).not.toHaveText(/part 2 is on the way/i);
+  await guest.close();
+
+  const reset = await login(browser, 'jabbar');
+  await reset.page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await reset.page.uncheck('#pk-owed-notice');
+  await reset.page.locator('#pk-settings button[name="promise_keeper_save"]').click();
+  await expect(reset.page.locator('.pk-flash')).toBeVisible();
+  await reset.context.close();
+});
+
 test('the dashboard widget links to the report', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/index.php');
@@ -363,6 +406,7 @@ test('an editor can view the report but not the phrase list', async ({ browser }
   await expect(page.locator('#promise-keeper-app')).toBeVisible();
   await expect(page.locator('#pk-phrases')).toHaveCount(0);
   await expect(page.locator('#pk-kept-notice')).toHaveCount(0);
+  await expect(page.locator('#pk-owed-notice')).toHaveCount(0);
   await context.close();
 });
 
