@@ -389,3 +389,9 @@
 `#team-status-profile` کارت حضور را روی `profile.php` و `user-edit.php` نشان می‌دهد؛ وضعیت ذخیره‌شده، ساعت کار و OOO از همان `_team_status_choice` است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `f3eccc3`
+
+## محل کار
+
+`#team-status-place` با `data-ts-place` محل کار را روی کارت‌ها و ستون Users نشان می‌دهد؛ کلید `place` داخل `_team_status_choice` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `40aa1d6`
