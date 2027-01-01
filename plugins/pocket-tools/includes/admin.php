@@ -184,6 +184,12 @@ function enqueue_admin( string $hook ): void {
 				'pinPosts'      => __( '%1$s recent posts you can edit.', 'pocket-tools' ),
 				'pinOpen'       => __( 'Open in Media', 'pocket-tools' ),
 				'pinEdit'       => __( 'Edit', 'pocket-tools' ),
+				'placeNeed'     => __( 'Choose an image and a post first.', 'pocket-tools' ),
+				'placeNone'     => __( 'No images or posts in the last twenty.', 'pocket-tools' ),
+				'placeImages'   => __( '%1$s recent images in the last %2$s.', 'pocket-tools' ),
+				'placePosts'    => __( '%1$s recent posts you can edit.', 'pocket-tools' ),
+				'placeOpen'     => __( 'Open in Media', 'pocket-tools' ),
+				'placeEdit'     => __( 'Edit', 'pocket-tools' ),
 				'star'          => __( 'Favorite this tool', 'pocket-tools' ),
 				'paletteEmpty'  => __( 'No tool matches that.', 'pocket-tools' ),
 				'emptyFav'      => __( 'Star a tool, then this shelf fills.', 'pocket-tools' ),
@@ -282,6 +288,7 @@ function render_page(): void {
 				<?php render_replace_card(); ?>
 				<?php render_recipe_card(); ?>
 				<?php render_pin_card(); ?>
+				<?php render_place_card(); ?>
 				<?php render_alt_card(); ?>
 				<?php render_qr_card(); ?>
 				<?php render_chart_card(); ?>
@@ -1374,6 +1381,81 @@ function render_pin_card(): void {
 			<?php endforeach; ?>
 		</ul>
 		<p id="pt-pin-note" class="pt-out" role="status"></p>
+	</section>
+	<?php
+}
+
+/**
+ * Place a library image into a post you can edit.
+ */
+function render_place_card(): void {
+	$images = size_preview();
+	if ( is_wp_error( $images ) ) {
+		$images = array(
+			'items'   => array(),
+			'scanned' => 0,
+		);
+	}
+	$posts = pin_posts();
+	if ( is_wp_error( $posts ) ) {
+		$posts = array(
+			'items'   => array(),
+			'scanned' => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="place" data-pt-group="media" id="pt-place">
+		<h2><?php esc_html_e( 'Place in a post', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Pick a library image and a post you can edit. Preview shows the figure as text. Place appends it. Undo restores the previous content.', 'pocket-tools' ); ?></p>
+		<p id="pt-place-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $images['items'] ) || empty( $posts['items'] ) ) {
+				esc_html_e( 'No images or posts in the last twenty.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: listed images, 2: images scanned */
+						__( '%1$s recent images in the last %2$s.', 'pocket-tools' ),
+						number_format_i18n( count( $images['items'] ) ),
+						number_format_i18n( (int) $images['scanned'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-place-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-place-pick"><?php esc_html_e( 'Choose image', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-place-preview" disabled><?php esc_html_e( 'Preview', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn pt-btn-accent" id="pt-place-go" disabled><?php esc_html_e( 'Place', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-place-undo" disabled><?php esc_html_e( 'Undo place', 'pocket-tools' ); ?></button>
+		</div>
+		<ul id="pt-place-images" class="pt-sizes-list">
+			<?php foreach ( $images['items'] as $item ) : ?>
+				<li>
+					<?php if ( $item['thumb'] ) : ?>
+						<img src="<?php echo esc_url( $item['thumb'] ); ?>" alt="" width="48" height="48">
+					<?php endif; ?>
+					<button type="button" data-pt-place-image="<?php echo esc_attr( (string) $item['id'] ); ?>">
+						<?php echo esc_html( $item['title'] ); ?>
+					</button>
+					<?php if ( $item['edit'] ) : ?>
+						<a href="<?php echo esc_url( $item['edit'] ); ?>"><?php esc_html_e( 'Open in Media', 'pocket-tools' ); ?></a>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<ul id="pt-place-posts" class="pt-sizes-list">
+			<?php foreach ( $posts['items'] as $item ) : ?>
+				<li>
+					<button type="button" data-pt-place-post="<?php echo esc_attr( (string) $item['id'] ); ?>">
+						<?php echo esc_html( $item['title'] ); ?>
+					</button>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p id="pt-place-copy" class="pt-out" hidden></p>
+		<p id="pt-place-note" class="pt-out" role="status"></p>
 	</section>
 	<?php
 }

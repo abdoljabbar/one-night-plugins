@@ -657,4 +657,31 @@ if ( $pin_post <= 0 ) {
 	exit( 1 );
 }
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . ' ' . (int) $pin_post . "\n";
+$place_title = 'Pocket Tools Place Target';
+$old_place   = get_posts(
+	array(
+		'post_type'      => array( 'post', 'page' ),
+		'post_status'    => 'any',
+		'posts_per_page' => 20,
+		's'              => $place_title,
+	)
+);
+foreach ( $old_place as $old ) {
+	if ( 0 === strpos( get_the_title( $old ), $place_title ) ) {
+		wp_delete_post( (int) $old->ID, true );
+	}
+}
+$place_post = wp_insert_post(
+	array(
+		'post_title'   => $place_title,
+		'post_status'  => 'publish',
+		'post_content' => 'A post waiting for a picture in the content.',
+		'post_name'    => 'pocket-tools-place-target',
+	)
+);
+if ( $place_post <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . ' ' . (int) $pin_post . ' ' . (int) $place_post . "\n";

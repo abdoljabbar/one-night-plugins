@@ -2301,6 +2301,226 @@
 
   syncPinButtons();
 
+  var placeImage = 0;
+  var placePost = 0;
+  var placeReady = false;
+  var placeSaved = 0;
+
+  function syncPlaceButtons() {
+    if ($('pt-place-preview')) {
+      $('pt-place-preview').disabled = !(placeImage && placePost);
+    }
+    if ($('pt-place-go')) {
+      $('pt-place-go').disabled = !placeReady;
+    }
+    if ($('pt-place-undo')) {
+      $('pt-place-undo').disabled = placeSaved <= 0;
+    }
+  }
+
+  function markPlaceImage(id) {
+    var box = $('pt-place-images');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-place-image]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pt-place-image') === String(id));
+    });
+  }
+
+  function markPlacePost(id) {
+    var box = $('pt-place-posts');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-place-post]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pt-place-post') === String(id));
+    });
+  }
+
+  function pickPlaceImage(id) {
+    placeImage = id;
+    placeReady = false;
+    placeSaved = 0;
+    markPlaceImage(id);
+    syncPlaceButtons();
+  }
+
+  function pickPlacePost(id) {
+    placePost = id;
+    placeReady = false;
+    placeSaved = 0;
+    markPlacePost(id);
+    syncPlaceButtons();
+  }
+
+  function renderPlaceImages(data) {
+    var box = $('pt-place-images');
+    var status = $('pt-place-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = (data && data.items) || [];
+    if (!items.length) {
+      setText(status, strings.placeNone || '');
+    } else {
+      var tpl = strings.placeImages || '%1$s recent images in the last %2$s.';
+      setText(status, tpl.replace('%1$s', String(items.length)).replace('%2$s', String(data.scanned || items.length)));
+    }
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-place-image', String(item.id || ''));
+      btn.textContent = item.title || '';
+      li.appendChild(btn);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.href = item.edit;
+        link.textContent = strings.placeOpen || 'Open in Media';
+        li.appendChild(link);
+      }
+      box.appendChild(li);
+    });
+  }
+
+  function renderPlacePosts(data) {
+    var box = $('pt-place-posts');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = (data && data.items) || [];
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-place-post', String(item.id || ''));
+      btn.textContent = item.title || '';
+      li.appendChild(btn);
+      box.appendChild(li);
+    });
+  }
+
+  var placeImages = $('pt-place-images');
+  if (placeImages) {
+    placeImages.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-place-image]');
+      if (!btn || !placeImages.contains(btn)) {
+        return;
+      }
+      pickPlaceImage(parseInt(btn.getAttribute('data-pt-place-image') || '0', 10));
+    });
+  }
+
+  var placePosts = $('pt-place-posts');
+  if (placePosts) {
+    placePosts.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-place-post]');
+      if (!btn || !placePosts.contains(btn)) {
+        return;
+      }
+      pickPlacePost(parseInt(btn.getAttribute('data-pt-place-post') || '0', 10));
+    });
+  }
+
+  var placePick = $('pt-place-pick');
+  if (placePick) {
+    placePick.addEventListener('click', function () {
+      pickImage(function (id) {
+        pickPlaceImage(id);
+      });
+    });
+  }
+
+  var placeScan = $('pt-place-scan');
+  if (placeScan) {
+    placeScan.addEventListener('click', function () {
+      setText($('pt-place-status'), '…');
+      Promise.all([rest('/place-images'), rest('/place-posts')]).then(function (rows) {
+        renderPlaceImages(rows[0]);
+        renderPlacePosts(rows[1]);
+        placeImage = 0;
+        placePost = 0;
+        placeReady = false;
+        placeSaved = 0;
+        syncPlaceButtons();
+      }).catch(function (err) {
+        setText($('pt-place-status'), err.message);
+      });
+    });
+  }
+
+  var placePreview = $('pt-place-preview');
+  if (placePreview) {
+    placePreview.addEventListener('click', function () {
+      if (!placeImage || !placePost) {
+        setText($('pt-place-note'), strings.placeNeed || '');
+        return;
+      }
+      setText($('pt-place-note'), '…');
+      rest('/place-preview', { image: placeImage, post: placePost }).then(function (data) {
+        setText($('pt-place-note'), data.note || '');
+        setText($('pt-place-copy'), data.copy || '');
+        var copy = $('pt-place-copy');
+        if (copy) {
+          copy.hidden = !(data.copy || '');
+        }
+        placeReady = !data.same;
+        syncPlaceButtons();
+      }).catch(function (err) {
+        placeReady = false;
+        setText($('pt-place-note'), err.message);
+        syncPlaceButtons();
+      });
+    });
+  }
+
+  var placeGo = $('pt-place-go');
+  if (placeGo) {
+    placeGo.addEventListener('click', function () {
+      if (!placeImage || !placePost || !placeReady) {
+        setText($('pt-place-note'), strings.placeNeed || '');
+        return;
+      }
+      setText($('pt-place-note'), '…');
+      rest('/place', { image: placeImage, post: placePost }).then(function (data) {
+        setText($('pt-place-note'), data.note || '');
+        setText($('pt-place-copy'), data.copy || '');
+        placeSaved = parseInt(data.post, 10) || 0;
+        placeReady = false;
+        syncPlaceButtons();
+      }).catch(function (err) {
+        setText($('pt-place-note'), err.message);
+      });
+    });
+  }
+
+  var placeUndo = $('pt-place-undo');
+  if (placeUndo) {
+    placeUndo.addEventListener('click', function () {
+      if (placeSaved <= 0) {
+        return;
+      }
+      setText($('pt-place-note'), '…');
+      rest('/place-undo', { post: placeSaved }).then(function (data) {
+        setText($('pt-place-note'), data.note || '');
+        var copy = $('pt-place-copy');
+        if (copy) {
+          copy.hidden = true;
+        }
+        placeSaved = 0;
+        placeReady = false;
+        syncPlaceButtons();
+      }).catch(function (err) {
+        setText($('pt-place-note'), err.message);
+      });
+    });
+  }
+
+  syncPlaceButtons();
+
   var sideloadGo = $('pt-sideload-go');
   if (sideloadGo) {
     sideloadGo.addEventListener('click', function () {

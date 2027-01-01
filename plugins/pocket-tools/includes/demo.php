@@ -67,6 +67,13 @@ function seed_playground(): array {
 		if ( $id > 0 ) {
 			update_post_meta( $rev, '_thumbnail_id', $id );
 		}
+		wp_insert_post(
+			array(
+				'post_title'   => 'Playground place target',
+				'post_status'  => 'publish',
+				'post_content' => 'A quiet post waiting for a picture.',
+			)
+		);
 	}
 
 	return array(
