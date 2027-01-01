@@ -443,3 +443,9 @@
 `#team-status-standup` خط روزانه را در همان `_team_status_choice` نگه می‌دارد؛ با عوض شدن وضعیت پاک نمی‌شود، روز بعد خالی می‌شود، و نوار `#team-status-hub-standup` است. شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `d61825c`
+
+## کمک لازم دارم
+
+`#team-status-help` پرچم را در همان `_team_status_choice` نگه می‌دارد؛ نشان `.ts-help-badge` و نوار `#team-status-hub-help` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `561938c`
