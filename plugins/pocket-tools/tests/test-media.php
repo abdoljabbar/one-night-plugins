@@ -156,6 +156,47 @@ foreach ( $after_alt['items'] as $row ) {
 }
 media_ok( ! in_array( (int) $silent, $after_ids, true ), 'filled alt leaves the clinic' );
 
+$fp_a = attachment_fingerprint( (int) $id );
+$fp_b = attachment_fingerprint( (int) $id_two );
+media_ok( '' !== $fp_a && $fp_a === $fp_b, 'same bytes same hash' );
+$png_red     = base64_decode( 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP4z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', true );
+$upload_red  = wp_upload_bits( 'pt-red.png', null, is_string( $png_red ) ? $png_red : $png );
+media_ok( empty( $upload_red['error'] ), 'uploaded a red pixel' );
+$id_red      = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'red pixel',
+		'post_status'    => 'inherit',
+	),
+	$upload_red['file']
+);
+media_ok( $id_red > 0, 'red attachment id' );
+wp_update_attachment_metadata( $id_red, wp_generate_attachment_metadata( $id_red, $upload_red['file'] ) );
+$fp_red = attachment_fingerprint( (int) $id_red );
+media_ok( '' !== $fp_red && $fp_red !== $fp_a, 'different bytes different hash' );
+
+$dups = duplicate_groups();
+media_ok( ! is_wp_error( $dups ), 'dup scan runs' );
+$twin_ids = array();
+$red_alone = true;
+foreach ( $dups['groups'] as $group ) {
+	$gids = array();
+	foreach ( $group['items'] as $item ) {
+		$gids[]     = (int) $item['id'];
+		$twin_ids[] = (int) $item['id'];
+	}
+	if ( in_array( (int) $id_red, $gids, true ) && count( $gids ) < 2 ) {
+		$red_alone = false;
+	}
+}
+media_ok( in_array( (int) $id, $twin_ids, true ) && in_array( (int) $id_two, $twin_ids, true ), 'identical originals share a group' );
+media_ok( $red_alone, 'unique file is not a singleton group' );
+
+$dup_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/duplicates' );
+$dup_rest = rest_do_request( $dup_req );
+media_ok( 200 === $dup_rest->get_status(), 'editor can list duplicates' );
+media_ok( count( $dup_rest->get_data()['groups'] ) >= 1, 'rest returns a group' );
+
 wp_set_current_user( 0 );
 $guest = sideload_url( 'https://example.com/pt.png' );
 media_ok( is_wp_error( $guest ), 'guest cannot sideload' );
@@ -165,6 +206,10 @@ $guest_batch = batch_images( array( (int) $id ), 'compress', 40 );
 media_ok( is_wp_error( $guest_batch ), 'guest cannot batch' );
 $guest_rest = rest_do_request( $request );
 media_ok( 401 === $guest_rest->get_status() || 403 === $guest_rest->get_status(), 'guest cannot hit batch route' );
+$guest_dup = duplicate_groups();
+media_ok( is_wp_error( $guest_dup ), 'guest cannot scan duplicates' );
+$guest_dup_rest = rest_do_request( $dup_req );
+media_ok( 401 === $guest_dup_rest->get_status() || 403 === $guest_dup_rest->get_status(), 'guest cannot hit duplicates route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

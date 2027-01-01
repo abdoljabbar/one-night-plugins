@@ -197,6 +197,69 @@
     });
   }
 
+  function renderDups(data) {
+    var box = $('pt-dup-out');
+    var status = $('pt-dup-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var groups = data.groups || [];
+    if (!groups.length) {
+      setText(status, strings.dupNone || '');
+      return;
+    }
+    var tpl = strings.dupCount || '%1$s duplicate groups in the last %2$s images.';
+    setText(status, tpl.replace('%1$s', String(groups.length)).replace('%2$s', String(data.scanned || 0)));
+    groups.forEach(function (group) {
+      var section = document.createElement('section');
+      section.className = 'pt-dup-group';
+      section.setAttribute('data-pt-dup', group.hash || '');
+      var meta = document.createElement('p');
+      meta.className = 'pt-dup-meta';
+      var sizeTpl = strings.dupBytes || '%s each';
+      meta.textContent = sizeTpl.replace('%s', String(group.bytes || 0) + ' B');
+      section.appendChild(meta);
+      var list = document.createElement('ul');
+      (group.items || []).forEach(function (item) {
+        var li = document.createElement('li');
+        li.setAttribute('data-pt-dup-id', String(item.id || ''));
+        if (item.thumb) {
+          var img = document.createElement('img');
+          img.setAttribute('src', item.thumb);
+          img.setAttribute('alt', '');
+          img.setAttribute('width', '48');
+          img.setAttribute('height', '48');
+          li.appendChild(img);
+        }
+        var name = document.createElement('strong');
+        name.textContent = item.title || ('#' + String(item.id || ''));
+        li.appendChild(name);
+        if (item.edit) {
+          var link = document.createElement('a');
+          link.setAttribute('href', item.edit);
+          link.textContent = strings.dupOpen || 'Open in Media';
+          li.appendChild(link);
+        }
+        list.appendChild(li);
+      });
+      section.appendChild(list);
+      box.appendChild(section);
+    });
+  }
+
+  var dupScan = $('pt-dup-scan');
+  if (dupScan) {
+    dupScan.addEventListener('click', function () {
+      setText($('pt-dup-status'), '…');
+      rest('/duplicates').then(function (data) {
+        renderDups(data);
+      }).catch(function (err) {
+        setText($('pt-dup-status'), err.message);
+      });
+    });
+  }
+
   var sideloadGo = $('pt-sideload-go');
   if (sideloadGo) {
     sideloadGo.addEventListener('click', function () {

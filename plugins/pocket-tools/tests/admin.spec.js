@@ -9,6 +9,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('[data-pt-tool="compress"]')).toBeVisible();
   await expect(page.locator('[data-pt-tool="webp"]')).toBeVisible();
   await expect(page.locator('#pt-batch')).toBeVisible();
+  await expect(page.locator('#pt-dup')).toBeVisible();
   await expect(page.locator('[data-pt-tool="sideload"]')).toBeVisible();
   await expect(page.locator('#pt-alt')).toBeVisible();
   await expect(page.locator('[data-pt-tool="qr"]')).toBeVisible();
@@ -41,6 +42,16 @@ test('batch images asks for a selection before running', async ({ browser }) => 
   });
   await page.click('#pt-batch-compress');
   await expect(page.locator('#pt-batch-status')).toContainText(/choose at least one image/i);
+  await context.close();
+});
+
+test('duplicate scan reports without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await expect(page.locator('#pt-dup')).toBeVisible();
+  await page.click('#pt-dup-scan');
+  await expect(page.locator('#pt-dup-status')).not.toHaveText('…');
+  await expect(page.locator('#pt-dup-status')).toHaveText(/.+/);
   await context.close();
 });
 

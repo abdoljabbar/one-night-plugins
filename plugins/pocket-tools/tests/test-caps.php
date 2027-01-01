@@ -48,6 +48,7 @@ cap_ok( false !== strpos( $editor, 'id="pt-rewrite"' ), 'editor sees permalink l
 cap_ok( false !== strpos( $editor, 'id="pt-kses"' ), 'editor sees kses lab' );
 cap_ok( false !== strpos( $editor, 'id="pt-email"' ), 'editor sees email lab' );
 cap_ok( false !== strpos( $editor, 'id="pt-batch"' ), 'editor sees batch images' );
+cap_ok( false !== strpos( $editor, 'id="pt-dup"' ), 'editor sees duplicate finder' );
 cap_ok( false === strpos( $editor, 'id="pt-cron"' ), 'editor has no cron card' );
 cap_ok( false === strpos( $editor, 'id="pt-pulse"' ), 'editor has no pulse card' );
 

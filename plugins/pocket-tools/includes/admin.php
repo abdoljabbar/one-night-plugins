@@ -103,6 +103,10 @@ function enqueue_admin( string $hook ): void {
 				'batchOk'    => __( 'Saved', 'pocket-tools' ),
 				'batchFail'  => __( 'Failed', 'pocket-tools' ),
 				'batchCount' => __( '%1$s saved, %2$s failed.', 'pocket-tools' ),
+				'dupNone'    => __( 'No duplicate files in the last forty images.', 'pocket-tools' ),
+				'dupCount'   => __( '%1$s duplicate groups in the last %2$s images.', 'pocket-tools' ),
+				'dupBytes'   => __( '%s each', 'pocket-tools' ),
+				'dupOpen'    => __( 'Open in Media', 'pocket-tools' ),
 			),
 		)
 	);
@@ -139,6 +143,7 @@ function render_page(): void {
 				<?php render_compress_card(); ?>
 				<?php render_webp_card(); ?>
 				<?php render_batch_card(); ?>
+				<?php render_dup_card(); ?>
 				<?php render_sideload_card(); ?>
 				<?php render_alt_card(); ?>
 				<?php render_qr_card(); ?>
@@ -229,6 +234,72 @@ function render_batch_card(): void {
 		</div>
 		<p id="pt-batch-status" class="pt-out" role="status"></p>
 		<ol id="pt-batch-out" class="pt-batch-out"></ol>
+	</section>
+	<?php
+}
+
+/**
+ * Identical files in the recent library. Preview only.
+ */
+function render_dup_card(): void {
+	$report = duplicate_groups();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'groups'  => array(),
+			'scanned' => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="duplicates" data-pt-group="media" id="pt-dup">
+		<h2><?php esc_html_e( 'Duplicate images', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Same bytes in the original file, among the last forty images you can edit. Nothing is deleted.', 'pocket-tools' ); ?></p>
+		<p id="pt-dup-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $report['groups'] ) ) {
+				esc_html_e( 'No duplicate files in the last forty images.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: duplicate groups, 2: images scanned */
+						__( '%1$s duplicate groups in the last %2$s images.', 'pocket-tools' ),
+						number_format_i18n( count( $report['groups'] ) ),
+						number_format_i18n( (int) $report['scanned'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<button type="button" class="pt-btn" id="pt-dup-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+		<div id="pt-dup-out" class="pt-dup-out">
+			<?php foreach ( $report['groups'] as $group ) : ?>
+				<section class="pt-dup-group" data-pt-dup="<?php echo esc_attr( (string) $group['hash'] ); ?>">
+					<p class="pt-dup-meta">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: %s: file size in bytes */
+								__( '%s each', 'pocket-tools' ),
+								size_format( (int) $group['bytes'] )
+							)
+						);
+						?>
+					</p>
+					<ul>
+						<?php foreach ( $group['items'] as $item ) : ?>
+							<li data-pt-dup-id="<?php echo esc_attr( (string) $item['id'] ); ?>">
+								<?php if ( $item['thumb'] ) : ?>
+									<img src="<?php echo esc_url( $item['thumb'] ); ?>" alt="" width="48" height="48">
+								<?php endif; ?>
+								<strong><?php echo esc_html( $item['title'] ); ?></strong>
+								<?php if ( $item['edit'] ) : ?>
+									<a href="<?php echo esc_url( $item['edit'] ); ?>"><?php esc_html_e( 'Open in Media', 'pocket-tools' ); ?></a>
+								<?php endif; ?>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				</section>
+			<?php endforeach; ?>
+		</div>
 	</section>
 	<?php
 }

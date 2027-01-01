@@ -400,3 +400,96 @@ function save_image_alt( int $attachment_id, string $alt ) {
 		'alt' => $alt,
 	);
 }
+
+/**
+ * MD5 of the original file. Empty when the user cannot edit it or the file is missing.
+ *
+ * @param int $attachment_id Attachment.
+ */
+function attachment_fingerprint( int $attachment_id ): string {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return '';
+	}
+	$file = get_attached_file( $attachment_id );
+	if ( ! is_string( $file ) || ! is_readable( $file ) ) {
+		return '';
+	}
+	$hash = md5_file( $file );
+	return is_string( $hash ) ? $hash : '';
+}
+
+/**
+ * One row in a duplicate group.
+ *
+ * @param int $attachment_id Attachment.
+ * @return array{id: int, title: string, thumb: string, edit: string, bytes: int}
+ */
+function duplicate_item( int $attachment_id ): array {
+	$file  = get_attached_file( $attachment_id );
+	$bytes = ( is_string( $file ) && is_readable( $file ) ) ? (int) filesize( $file ) : 0;
+	$thumb = wp_get_attachment_image_url( $attachment_id, 'thumbnail' );
+	$edit  = get_edit_post_link( $attachment_id, 'raw' );
+	return array(
+		'id'    => $attachment_id,
+		'title' => get_the_title( $attachment_id ),
+		'thumb' => is_string( $thumb ) ? $thumb : '',
+		'edit'  => is_string( $edit ) ? $edit : '',
+		'bytes' => $bytes,
+	);
+}
+
+/**
+ * Recent images that share the same file bytes. Preview only — nothing is deleted.
+ *
+ * @return array{groups: list<array{hash: string, bytes: int, n: int, items: list<array{id: int, title: string, thumb: string, edit: string, bytes: int}>}>, scanned: int}|\WP_Error
+ */
+function duplicate_groups() {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => 'attachment',
+			'post_status'            => 'inherit',
+			'post_mime_type'         => 'image',
+			'posts_per_page'         => DUP_SCAN,
+			'orderby'                => 'ID',
+			'order'                  => 'DESC',
+			'fields'                 => 'ids',
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$ids   = is_array( $query->posts ) ? $query->posts : array();
+	$by    = array();
+	foreach ( $ids as $attachment_id ) {
+		$attachment_id = (int) $attachment_id;
+		$hash          = attachment_fingerprint( $attachment_id );
+		if ( '' === $hash ) {
+			continue;
+		}
+		if ( ! isset( $by[ $hash ] ) ) {
+			$by[ $hash ] = array();
+		}
+		$by[ $hash ][] = duplicate_item( $attachment_id );
+	}
+	$groups = array();
+	foreach ( $by as $hash => $items ) {
+		if ( count( $items ) < 2 ) {
+			continue;
+		}
+		$groups[] = array(
+			'hash'  => $hash,
+			'bytes' => (int) $items[0]['bytes'],
+			'n'     => count( $items ),
+			'items' => $items,
+		);
+		if ( count( $groups ) >= DUP_GROUPS ) {
+			break;
+		}
+	}
+	return array(
+		'groups'  => $groups,
+		'scanned' => count( $ids ),
+	);
+}

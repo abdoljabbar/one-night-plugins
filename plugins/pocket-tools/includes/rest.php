@@ -79,6 +79,15 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/duplicates',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_duplicates',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/sideload',
 		array(
 			'methods'             => 'POST',
@@ -326,6 +335,19 @@ function rest_batch_images( \WP_REST_Request $request ) {
 		(string) $request->get_param( 'op' ),
 		(int) $request->get_param( 'quality' )
 	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_duplicates( \WP_REST_Request $request ) {
+	unset( $request );
+	$result = duplicate_groups();
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

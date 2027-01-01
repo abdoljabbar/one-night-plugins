@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.9.0
+Stable tag: 2.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,6 +19,7 @@ Server tools:
 * Compress an image from the Media Library through `WP_Image_Editor`
 * Convert an image to WebP
 * Batch compress or convert up to eight images; originals stay
+* Duplicate image finder: same original bytes, preview only, nothing deleted
 * Alt text clinic for recent images missing alternative text
 * Sideload a public http(s) URL (size and MIME limits, private hosts refused)
 * QR codes from a bundled encoder (no external API)
@@ -58,6 +59,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 2.0.0 =
+* Duplicate images: find identical files among the last forty images you can edit. Preview only.
 
 = 1.9.0 =
 * Batch images: compress or convert up to eight Media Library images at once. Originals stay.

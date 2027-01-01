@@ -185,6 +185,61 @@
 	margin: 0.2rem 0;
 }
 
+.pt-dup-out {
+	display: grid;
+	gap: 0.85rem;
+	margin-top: 0.75rem;
+}
+
+.pt-dup-group {
+	padding: 0.7rem 0.8rem;
+	border-radius: 12px;
+	border: 1px solid var(--pt-line);
+	background: rgba(0, 0, 0, 0.22);
+}
+
+.pt-dup-meta {
+	margin: 0 0 0.45rem;
+	color: var(--pt-muted);
+	font-size: 0.82rem;
+}
+
+.pt-dup-group ul {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 0.45rem;
+}
+
+.pt-dup-group li {
+	display: grid;
+	grid-template-columns: 48px minmax(0, 1fr) auto;
+	gap: 0.65rem;
+	align-items: center;
+}
+
+.pt-dup-group img {
+	width: 48px;
+	height: 48px;
+	object-fit: cover;
+	border-radius: 10px;
+	background: #000;
+}
+
+.pt-dup-group strong {
+	color: #fff;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pt-dup-group a {
+	color: var(--pt-accent);
+	font-size: 0.8rem;
+	text-decoration: none;
+}
+
 .pt-pre {
 	padding: 0.55rem 0.65rem;
 	border-radius: 10px;
