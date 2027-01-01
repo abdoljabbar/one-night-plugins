@@ -449,3 +449,9 @@
 `#team-status-help` پرچم را در همان `_team_status_choice` نگه می‌دارد؛ نشان `.ts-help-badge` و نوار `#team-status-hub-help` است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `561938c`
+
+## روتین
+
+`#team-status-routines` تا سه ترکیب وضعیت و مدت و `DND` را در همان `_team_status_choice` نگه می‌دارد؛ دکمه‌ها `data-ts-routine` هستند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `c4de72a`
