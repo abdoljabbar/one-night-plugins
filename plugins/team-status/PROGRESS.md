@@ -515,3 +515,9 @@
 نوار `#team-status-hub-rooms` اتاق‌های نام‌دار را در option سایت نگه می‌دارد؛ کارت‌ها نشان `.ts-room-badge` می‌گیرند و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `d09e700`
+
+## اسکادها
+
+چیپ‌های `#team-status-hub-squads` اسکاد را داخل `_team_status_choice` نگه می‌دارند؛ کارت‌ها نشان `.ts-squad-badge` می‌گیرند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `14ed35d`
