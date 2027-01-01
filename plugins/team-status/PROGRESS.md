@@ -551,3 +551,9 @@
 هاب و `Users → Team` اول فهرست افراد را نشان می‌دهند؛ بوردها در `#team-status-hub-now` / `-together` / `-around` می‌مانند و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `c9db4ea`
+
+## تحویل‌کار
+
+فیلد `#team-status-ooo-handover` نوت را داخل `ooo` در `_team_status_choice` نگه می‌دارد؛ پوشش‌دهنده آن را در `#team-status-covering` می‌بیند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `daa8a55`
