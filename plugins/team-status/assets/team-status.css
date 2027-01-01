@@ -2697,6 +2697,7 @@
 }
 
 .ts-panel-theme {
+	position: relative;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -2704,6 +2705,7 @@
 	block-size: 1.75rem;
 	margin: 0;
 	padding: 0;
+	overflow: hidden;
 	color: inherit;
 	background: rgba(255, 255, 255, 0.08);
 	border: 1px solid rgba(255, 255, 255, 0.14);

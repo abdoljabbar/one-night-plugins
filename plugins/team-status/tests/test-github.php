@@ -73,6 +73,15 @@ github_ok( false !== strpos( $seed, 'seed_demo_week' ), 'blueprint seeds a week 
 github_ok( false !== strpos( $readme_txt, '== Screenshots ==' ), 'readme.txt has Screenshots' );
 github_ok( false !== strpos( $root_txt, '## Contributing' ), 'root README has Contributing' );
 github_ok( false !== strpos( $root_txt, '## Changelog' ), 'root README has Changelog' );
+$plugin_md  = $dir . '/README.md';
+$plugin_txt = '';
+if ( is_readable( $plugin_md ) ) {
+	$plugin_txt = (string) file_get_contents( $plugin_md ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local plugin README.
+}
+github_ok( '' !== $plugin_txt, 'plugin README exists' );
+github_ok( false !== strpos( $plugin_txt, 'src="docs/banner.png"' ), 'plugin README uses the local banner' );
+github_ok( false !== strpos( $plugin_txt, 'Try it live' ), 'plugin README has a Playground button' );
+github_ok( false !== strpos( $plugin_txt, '## Test results' ), 'plugin README has test results' );
 github_ok( is_readable( $banner ) && filesize( $banner ) > 1000, 'banner.png exists' );
 github_ok( is_readable( $gif ) && filesize( $gif ) > 1000 && filesize( $gif ) < 5 * 1024 * 1024, 'demo.gif under 5 MB' );
 foreach ( array( 'hub.png', 'hub-panel.png', 'hub-week.png', 'dashboard.png', 'team-page.png', 'users.png' ) as $shot ) {

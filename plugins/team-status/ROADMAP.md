@@ -93,9 +93,11 @@ Shipped on `team-status-pro`:
 - Clearer Week pane: the week board first, then Now / Together / Around boards, without hiding a feature
 - Driving a post: claim the post you are finishing and hand it off to a teammate, inside the existing choice meta
 - Get started: a first-run guide for status, hours, and where you work, inside the existing choice meta
+- 2.0.0 wrap: plugin README, subscriber REST checks, and a theme toggle that cannot show both icons
 
 Next, if they stay substantial and keep `./check 6` green:
 
+- Refresh banner, screenshots, GIF, and Playground demo once
 - Leftover visual polish on the hub after those features
 
 Not planned: front-end display, chat, notifications, a settings jungle, extra database tables.

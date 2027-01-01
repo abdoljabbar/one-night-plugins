@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
 </p>
 
-This collection was vibe-coded in one night to burn leftover AI tokens. It is a sandbox and a handful of small WordPress plugins, not a product. **Team Status** is the one that grew a real UI.
+This collection was vibe-coded in one night to burn leftover AI tokens. It is a sandbox and a handful of small WordPress plugins, not a product. **Team Status** is the one that grew a real UI. The full plugin page lives in [`plugins/team-status/README.md`](plugins/team-status/README.md).
 
 See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a team page — without a settings screen or a new database table.
 
@@ -160,6 +160,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **2.0.0** — Release wrap: plugin page, subscriber REST checks, and a single theme icon
 - **1.84.0** — Get started: a first-run guide for status, hours, and where you work
 - **1.83.0** — Driving a post: claim it, then hand it off to a teammate
 - **1.82.0** — Clearer Week pane: the week board first, then grouped extras
