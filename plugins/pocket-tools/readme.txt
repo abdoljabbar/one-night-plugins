@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 3.9.0
+Stable tag: 4.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -79,6 +79,10 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 4.0.0 =
+* Bench dashboard: a stronger hero with tool counts, sticky tabs that stay above the cards, and an empty Favorites shelf.
+* Plugin GitHub page with banner, screenshots, a demo GIF, and a Playground button.
 
 = 3.9.0 =
 * Image recipe: stack rotate, flip, grayscale, and JPEG on one library image. Preview is a dry-run. Save writes one copy. Undo trashes that copy. Original stays.

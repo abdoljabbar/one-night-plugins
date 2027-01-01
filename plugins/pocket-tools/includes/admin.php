@@ -180,6 +180,8 @@ function enqueue_admin( string $hook ): void {
 				'recipeOpen'    => __( 'Open in Media', 'pocket-tools' ),
 				'star'          => __( 'Favorite this tool', 'pocket-tools' ),
 				'paletteEmpty'  => __( 'No tool matches that.', 'pocket-tools' ),
+				'emptyFav'      => __( 'Star a tool, then this shelf fills.', 'pocket-tools' ),
+				'emptyShelf'    => __( 'Nothing on this shelf. Try All.', 'pocket-tools' ),
 			),
 		)
 	);
@@ -249,6 +251,7 @@ function render_page(): void {
 				</div>
 				<button type="button" class="pt-btn" id="pt-palette-open"><?php esc_html_e( 'Jump to a tool', 'pocket-tools' ); ?></button>
 			</header>
+			<?php render_hero(); ?>
 			<?php render_tab_nav(); ?>
 			<div class="pt-grid">
 				<?php render_compress_card(); ?>
@@ -293,6 +296,7 @@ function render_page(): void {
 					<?php render_cron_card(); ?>
 				<?php endif; ?>
 			</div>
+			<p id="pt-empty" class="pt-empty" hidden role="status"><?php esc_html_e( 'Star a tool, then this shelf fills.', 'pocket-tools' ); ?></p>
 			<div id="pt-palette" class="pt-palette" hidden>
 				<div class="pt-palette-panel" role="dialog" aria-modal="true" aria-labelledby="pt-palette-title">
 					<p id="pt-palette-title" class="pt-kicker"><?php esc_html_e( 'Jump to a tool', 'pocket-tools' ); ?></p>
@@ -305,6 +309,47 @@ function render_page(): void {
 			</div>
 		</div>
 	</div>
+	<?php
+}
+
+/**
+ * Bench totals for the hero. Counts come from the catalog the user can see.
+ */
+function render_hero(): void {
+	$counts  = tool_counts();
+	$shelves = array(
+		'media' => __( 'Media', 'pocket-tools' ),
+		'text'  => __( 'Text', 'pocket-tools' ),
+		'fun'   => __( 'Make', 'pocket-tools' ),
+	);
+	if ( can_manage() ) {
+		$shelves['site'] = __( 'Site', 'pocket-tools' );
+	}
+	?>
+	<section class="pt-hero" id="pt-hero" aria-label="<?php esc_attr_e( 'Toolbox size', 'pocket-tools' ); ?>">
+		<div class="pt-hero-main">
+			<p class="pt-label"><?php esc_html_e( 'Tools on this site', 'pocket-tools' ); ?></p>
+			<p id="pt-bench-total" class="pt-total"><?php echo esc_html( number_format_i18n( (int) $counts['all'] ) ); ?></p>
+			<p class="pt-sub"><?php esc_html_e( 'No outbound APIs. Media you save stays in the library.', 'pocket-tools' ); ?></p>
+			<ul class="pt-shelves" id="pt-shelves">
+				<?php
+				$first = true;
+				foreach ( $shelves as $key => $label ) {
+					echo '<li><button type="button" class="pt-shelf' . ( $first ? ' is-on' : '' ) . '" data-pt-shelf="' . esc_attr( $key ) . '">';
+					echo '<strong>' . esc_html( number_format_i18n( (int) $counts[ $key ] ) ) . '</strong>';
+					echo '<span>' . esc_html( $label ) . '</span>';
+					echo '</button></li>';
+					$first = false;
+				}
+				?>
+			</ul>
+		</div>
+		<button type="button" class="pt-hero-side" id="pt-hero-jump">
+			<span class="pt-label"><?php esc_html_e( 'Command palette', 'pocket-tools' ); ?></span>
+			<span class="pt-jump-word"><?php esc_html_e( 'Jump', 'pocket-tools' ); ?></span>
+			<span class="pt-sub"><?php esc_html_e( 'Type a tool name. Stars stay on your account.', 'pocket-tools' ); ?></span>
+		</button>
+	</section>
 	<?php
 }
 

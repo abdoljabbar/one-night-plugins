@@ -240,6 +240,29 @@ function tools_payload(): array {
 }
 
 /**
+ * How many tools the current user can see, by shelf. Totals only.
+ *
+ * @return array{media: int, text: int, fun: int, site: int, all: int}
+ */
+function tool_counts(): array {
+	$out = array(
+		'media' => 0,
+		'text'  => 0,
+		'fun'   => 0,
+		'site'  => 0,
+		'all'   => 0,
+	);
+	foreach ( tools_catalog() as $item ) {
+		$group = (string) $item['group'];
+		if ( isset( $out[ $group ] ) ) {
+			++$out[ $group ];
+		}
+		++$out['all'];
+	}
+	return $out;
+}
+
+/**
  * Keep only slugs the current user can see.
  *
  * @param mixed $value Raw list.

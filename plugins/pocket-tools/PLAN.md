@@ -54,3 +54,4 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 33. Replace file: swap the original bytes of an existing image. The attachment ID stays. Images only, 2 MB, `edit_post`.
 34. Revision compare: two stored copies of a post the user can `edit_post`. Same LCS engine as the paste diff. Nothing extra is stored.
 35. Image recipe: pick one library image, toggle rotate / flip / grayscale / JPEG in order, dry-run preview (temp files only), save one copy, undo by trashing that copy. Original stays.
+36. Bench dashboard: a stronger hero with catalog counts, sticky tabs that do not cover cards, an empty Favorites shelf, reduced-motion, and a plugin GitHub page at `README.md`.

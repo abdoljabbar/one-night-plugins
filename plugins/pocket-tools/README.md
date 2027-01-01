@@ -1,0 +1,63 @@
+# Pocket Tools
+
+<p align="center">
+  <img src="docs/banner.svg" alt="Pocket Tools — a dark toolbox in wp-admin" width="100%">
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/WordPress-6.4%2B-21759b" alt="WordPress 6.4+">
+  <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4" alt="PHP 7.4+">
+  <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
+  <img src="https://img.shields.io/badge/version-4.0.0-f5a623" alt="4.0.0">
+</p>
+
+A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with a capability check and a nonce. Media you save stays in the library. Favorite tools live in your user meta.
+
+<p align="center">
+  <a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/new-plugins/plugins/pocket-tools/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Pocket Tools in your browser"></a>
+</p>
+
+<p align="center">
+  <img src="docs/demo.gif" alt="Pocket Tools bench, Make tab, and text tools" width="720">
+</p>
+
+## Screenshots
+
+| Bench dashboard | Make |
+| --- | --- |
+| <img src="docs/dashboard.png" alt="Hero with tool counts and the Media shelf" width="360"> | <img src="docs/make.png" alt="QR and chart tools on the Make tab" width="360"> |
+
+| Text | Phone |
+| --- | --- |
+| <img src="docs/text.png" alt="Line diff and other text labs" width="360"> | <img src="docs/mobile.png" alt="Pocket Tools dashboard on a narrow viewport" width="360"> |
+
+## Features
+
+- Bench dashboard: a strong hero with catalog counts, sticky tabs that stay above the cards, a polished empty Favorites shelf, and reduced-motion
+- Tabbed toolbox (Media, Text, Make, Favorites, All, Site) so every card stays reachable; Media opens first
+- Command palette with per-user stars
+- Compress, WebP, or batch-compress/WebP up to eight images through `WP_Image_Editor` (originals stay)
+- Duplicate finder, unused cleanup, missing originals, where-used, heaviest files, colour sampler, generated sizes, rebuild, JPEG ladder
+- Copy as JPEG, grayscale, crop and resize, rotate and flip, strip camera metadata
+- Paste an image, replace a library file, and a multi-step image recipe with preview and undo
+- QR from a bundled encoder, CSV → SVG chart, sideload a public URL (`wp_safe_remote_get`)
+- Colour, slug, regex, Base64, SHA-256, JSON, line diff, revision compare, timestamp / URL / permalink / KSES / email labs, cron, and Site pulse
+
+## Install
+
+1. Copy `plugins/pocket-tools` into `wp-content/plugins`.
+2. Activate **Pocket Tools**.
+3. Open **Tools → Pocket Tools**.
+
+```
+./sandbox wp plugin activate pocket-tools
+plugins/pocket-tools/tests/run
+```
+
+PHP 7.4, WordPress 6.4+, namespace `OneNight\PocketTools`, text domain `pocket-tools`.
+
+## Tests
+
+Plugin PHP tests run through `./sandbox wp eval-file`. Browser tests use Playwright against the isolated sandbox on port `8948`. phpcs uses `plugins/pocket-tools/phpcs.xml`.
+
+Playground demo data is seed-only (`seed_playground()` from `blueprint.json`). It never runs on a normal install.
