@@ -213,3 +213,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `02d9727`
+
+## میز کار و صفحهٔ گیت‌هاب
+
+هیرو `#pt-hero` شمار ابزار را نشان می‌دهد، قفسه‌ها تب را عوض می‌کنند، علاقه‌مندی خالی `#pt-empty` دارد، و `plugins/pocket-tools/README.md` صفحهٔ گیت‌هاب است. نسخه `4.0.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `a728bbc`

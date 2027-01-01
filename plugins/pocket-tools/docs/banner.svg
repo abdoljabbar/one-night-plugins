@@ -3,15 +3,25 @@
   <desc id="pt-banner-desc">A dark toolbox in wp-admin.</desc>
   <defs>
     <linearGradient id="pt-sky" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1a1430"/>
-      <stop offset="1" stop-color="#0c101c"/>
+      <stop offset="0" stop-color="#241834"/>
+      <stop offset="1" stop-color="#0c0a14"/>
+    </linearGradient>
+    <linearGradient id="pt-gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f5a623"/>
+      <stop offset="1" stop-color="#7c5cff"/>
     </linearGradient>
   </defs>
   <rect width="1544" height="500" fill="url(#pt-sky)"/>
-  <rect x="1180" y="70" width="280" height="180" rx="28" fill="rgba(167,139,250,0.22)" stroke="rgba(255,255,255,0.12)"/>
-  <rect x="1220" y="250" width="220" height="140" rx="24" fill="rgba(52,211,153,0.18)" stroke="rgba(255,255,255,0.1)"/>
-  <rect x="1080" y="300" width="160" height="120" rx="22" fill="rgba(251,191,36,0.16)" stroke="rgba(255,255,255,0.1)"/>
-  <text x="80" y="150" fill="#a78bfa" font-family="Georgia, serif" font-size="28" letter-spacing="8">ONE NIGHT PLUGINS</text>
-  <text x="80" y="250" fill="#eef2ff" font-family="Georgia, serif" font-size="92" font-weight="700">Pocket Tools</text>
-  <text x="80" y="330" fill="#94a3b8" font-family="Georgia, serif" font-size="32">Compress, crop, QR, and a command palette.</text>
+  <circle cx="1320" cy="-20" r="260" fill="rgba(245,166,35,0.16)"/>
+  <circle cx="1080" cy="480" r="200" fill="rgba(124,92,255,0.18)"/>
+  <rect x="1180" y="78" width="280" height="170" rx="28" fill="rgba(167,139,250,0.22)" stroke="rgba(255,255,255,0.12)"/>
+  <rect x="1228" y="268" width="210" height="128" rx="24" fill="rgba(245,166,35,0.16)" stroke="rgba(255,255,255,0.1)"/>
+  <rect x="1072" y="312" width="150" height="110" rx="22" fill="rgba(124,92,255,0.2)" stroke="rgba(255,255,255,0.1)"/>
+  <rect x="1210" y="108" width="220" height="14" rx="7" fill="url(#pt-gold)" opacity="0.85"/>
+  <rect x="1210" y="138" width="160" height="10" rx="5" fill="rgba(255,255,255,0.28)"/>
+  <rect x="1210" y="164" width="188" height="10" rx="5" fill="rgba(255,255,255,0.16)"/>
+  <text x="80" y="132" fill="#f5a623" font-family="Georgia, serif" font-size="26" letter-spacing="8">ONE NIGHT PLUGINS</text>
+  <text x="80" y="242" fill="#eef2ff" font-family="Georgia, serif" font-size="92" font-weight="700">Pocket Tools</text>
+  <text x="80" y="322" fill="#94a3b8" font-family="Georgia, serif" font-size="32">Compress, crop, QR, and a command palette.</text>
+  <text x="80" y="392" fill="#a78bfa" font-family="Georgia, serif" font-size="22" letter-spacing="3">NO OUTBOUND APIS · MEDIA STAYS HERE</text>
 </svg>

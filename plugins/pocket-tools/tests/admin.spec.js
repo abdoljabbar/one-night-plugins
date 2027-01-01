@@ -7,10 +7,42 @@ async function openPtTab(page, tab) {
   await expect(page.locator('#pt-tabs [data-pt-filter="' + tab + '"]')).toHaveClass(/is-on/);
 }
 
+async function shotApp(page, file, target) {
+  if (target) {
+    await page.locator(target).scrollIntoViewIfNeeded();
+  } else {
+    await page.locator('#pocket-tools-app').evaluate(function (node) {
+      node.scrollIntoView({ block: 'start' });
+    });
+  }
+  const box = await page.locator('#pocket-tools-app').boundingBox();
+  const bar = await page.locator('#wpadminbar').boundingBox();
+  const view = page.viewportSize();
+  if (!box || !view) {
+    return;
+  }
+  const minY = bar ? bar.y + bar.height : 0;
+  const top = Math.max(minY, box.y, 0);
+  await page.screenshot({
+    path: file,
+    animations: 'disabled',
+    clip: {
+      x: Math.max(0, box.x),
+      y: top,
+      width: Math.min(box.width, view.width - Math.max(0, box.x)),
+      height: Math.min(box.height, view.height - top - 8),
+    },
+  });
+}
+
 test('the toolbox shows media, text and make tools', async ({ browser }) => {
+  test.setTimeout(120000);
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
   await expect(page.locator('#pocket-tools-app')).toBeVisible();
+  await expect(page.locator('#pt-hero')).toBeVisible();
+  await expect(page.locator('#pt-bench-total')).not.toHaveText('');
+  await expect(page.locator('#pt-shelves [data-pt-shelf="media"]')).toHaveClass(/is-on/);
   await expect(page.locator('#pt-tabs')).toBeVisible();
   await expect(page.locator('#pt-tabs [data-pt-filter="media"]')).toHaveClass(/is-on/);
   await expect(page.locator('[data-pt-tool="compress"]')).toBeVisible();
@@ -56,10 +88,33 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await openPtTab(page, 'site');
   await expect(page.locator('#pt-pulse')).toBeVisible();
   await expect(page.locator('#pt-cron')).toBeVisible();
+  for (let i = 0; i < 24; i++) {
+    const star = page.locator('[data-pt-star].is-on').first();
+    if ((await star.count()) < 1) {
+      break;
+    }
+    const slug = await star.getAttribute('data-pt-star');
+    await star.click();
+    if (slug) {
+      await expect(page.locator('[data-pt-star="' + slug + '"]')).not.toHaveClass(/is-on/);
+    }
+  }
+  await openPtTab(page, 'fav');
+  await expect(page.locator('#pt-empty')).toBeVisible();
+  await expect(page.locator('#pt-empty')).toContainText(/star a tool/i);
+  await page.locator('#pt-shelves [data-pt-shelf="fun"]').click();
+  await expect(page.locator('#pt-tabs [data-pt-filter="fun"]')).toHaveClass(/is-on/);
+  await expect(page.locator('[data-pt-tool="qr"]')).toBeVisible();
   await openPtTab(page, 'media');
-  await page.locator('#pocket-tools-app').screenshot({
-    path: path.join(__dirname, '../docs/dashboard.png'),
-  });
+  await expect(page.locator('#pt-empty')).toBeHidden();
+  await shotApp(page, path.join(__dirname, '../docs/dashboard.png'));
+  await openPtTab(page, 'fun');
+  await shotApp(page, path.join(__dirname, '../docs/make.png'), '[data-pt-tool="qr"]');
+  await openPtTab(page, 'text');
+  await shotApp(page, path.join(__dirname, '../docs/text.png'), '#pt-diff');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPtTab(page, 'media');
+  await shotApp(page, path.join(__dirname, '../docs/mobile.png'));
   await context.close();
 });
 

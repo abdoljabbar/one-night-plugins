@@ -40,6 +40,13 @@ ob_start();
 render_page();
 $editor = ob_get_clean();
 cap_ok( false !== strpos( $editor, 'id="pocket-tools-app"' ), 'editor markup' );
+cap_ok( false !== strpos( $editor, 'id="pt-hero"' ), 'hero bench' );
+cap_ok( false !== strpos( $editor, 'id="pt-bench-total"' ), 'hero total' );
+cap_ok( false !== strpos( $editor, 'id="pt-shelves"' ), 'hero shelves' );
+cap_ok( false !== strpos( $editor, 'id="pt-empty"' ), 'empty shelf' );
+$hero_at = strpos( $editor, 'id="pt-hero"' );
+$tabs_at = strpos( $editor, 'id="pt-tabs"' );
+cap_ok( false !== $hero_at && false !== $tabs_at && $hero_at < $tabs_at, 'hero sits above the tabs' );
 cap_ok( false !== strpos( $editor, 'id="pt-tabs"' ), 'tab strip' );
 cap_ok( false !== strpos( $editor, 'data-pt-filter="media"' ), 'media tab' );
 cap_ok( false !== strpos( $editor, 'data-pt-filter="text"' ), 'text tab' );
@@ -82,6 +89,13 @@ wp_set_current_user( (int) $sam->ID );
 cap_ok( ! can_view_page(), 'subscriber is out' );
 
 wp_set_current_user( (int) $jabbar->ID );
+$readme = dirname( __DIR__ ) . '/README.md';
+cap_ok( is_readable( $readme ), 'plugin github page exists' );
+
+$counts = tool_counts();
+cap_ok( (int) $counts['all'] > 0, 'catalog has a total' );
+cap_ok( (int) $counts['media'] > 0, 'media shelf has tools' );
+
 $blueprint = dirname( __DIR__ ) . '/blueprint.json';
 cap_ok( is_readable( $blueprint ), 'playground blueprint exists' );
 $blueprint_json = json_decode( (string) file_get_contents( $blueprint ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local plugin file.
