@@ -186,6 +186,19 @@
 		};
 	}
 	var lastOverlap = asOverlap(settings.overlap);
+	function asHolidays(list) {
+		var next = [];
+		(Array.isArray(list) ? list : []).forEach(function (day) {
+			var value = String(day || '');
+			if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+				next.push(value);
+			}
+		});
+		next.sort();
+		return next;
+	}
+	var lastHolidays = asHolidays(settings.holidays);
+	var holidayHoldUntil = 0;
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -874,6 +887,77 @@
 			at: Math.floor(Date.now() / 1000)
 		});
 		paintWeek(weekEvents);
+	}
+
+	function paintHolidayMarks() {
+		var set = {};
+		lastHolidays.forEach(function (day) {
+			set[day] = true;
+		});
+		document.querySelectorAll('.ts-week-day[data-ts-day], .ts-month-day[data-ts-day]').forEach(function (col) {
+			var day = col.getAttribute('data-ts-day') || '';
+			var on = Boolean(set[day]);
+			if (on) {
+				col.classList.add('is-holiday');
+			} else {
+				col.classList.remove('is-holiday');
+			}
+			var mark = col.querySelector('.ts-week-holiday, .ts-month-holiday');
+			if (!mark) {
+				return;
+			}
+			if (on) {
+				mark.removeAttribute('hidden');
+			} else {
+				mark.setAttribute('hidden', '');
+			}
+		});
+	}
+
+	function paintHolidays() {
+		paintHolidayMarks();
+		var wraps = document.querySelectorAll('.ts-holidays');
+		if (!wraps.length) {
+			return;
+		}
+		wraps.forEach(function (wrap) {
+			var list = wrap.querySelector('.ts-holidays-list');
+			var empty = wrap.querySelector('.ts-holidays-empty');
+			if (!list) {
+				return;
+			}
+			while (list.firstChild) {
+				list.removeChild(list.firstChild);
+			}
+			lastHolidays.forEach(function (day) {
+				var li = document.createElement('li');
+				var btn = document.createElement('button');
+				li.className = 'ts-holiday-chip';
+				li.setAttribute('data-ts-day', day);
+				appendText(li, 'ts-holiday-day', day);
+				btn.type = 'button';
+				btn.className = 'ts-holiday-clear';
+				btn.setAttribute('data-ts-day', day);
+				btn.textContent = settings.holidayRemove || 'Remove';
+				li.appendChild(btn);
+				list.appendChild(li);
+			});
+			list.hidden = lastHolidays.length < 1;
+			if (empty) {
+				empty.hidden = lastHolidays.length > 0;
+				if (lastHolidays.length < 1) {
+					empty.textContent = settings.holidayEmpty || '';
+				}
+			}
+		});
+	}
+
+	function applyHolidays(list, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < holidayHoldUntil) {
+			return;
+		}
+		lastHolidays = asHolidays(list);
+		paintHolidays();
 	}
 
 	function paintWeek(events) {
@@ -1960,6 +2044,7 @@
 		paintWorld();
 		paintFree();
 		paintOverlap();
+		paintHolidays();
 		paintHelp();
 		paintBacks();
 		paintPairs();
@@ -2056,6 +2141,9 @@
 				}
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'overlap')) {
 					lastOverlap = asOverlap(response.team_status.overlap);
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'holidays')) {
+					applyHolidays(response.team_status.holidays, true);
 				}
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
@@ -4701,6 +4789,111 @@
 			btn.addEventListener('click', downloadCalendar);
 		}
 	});
+
+	function postHoliday(day) {
+		if (!settings.holidaysUrl || !day) {
+			return;
+		}
+		holidayHoldUntil = Date.now() + 8000;
+		fetch(settings.holidaysUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ day: day })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					return { ok: response.ok, data: data };
+				});
+			})
+			.then(function (result) {
+				var message = document.getElementById('team-status-message');
+				if (!result.ok || !result.data || !result.data.holidays) {
+					if (message) {
+						message.textContent = settings.holidayFailed || 'Could not save the holiday.';
+					}
+					return;
+				}
+				applyHolidays(result.data.holidays);
+				if (Object.prototype.hasOwnProperty.call(result.data, 'overlap')) {
+					lastOverlap = asOverlap(result.data.overlap);
+					paintOverlap();
+				}
+				if (message) {
+					message.textContent = settings.holidaySaved || 'Team holiday saved.';
+				}
+			})
+			.catch(function () {
+				var message = document.getElementById('team-status-message');
+				if (message) {
+					message.textContent = settings.holidayFailed || 'Could not save the holiday.';
+				}
+			});
+	}
+
+	function removeHoliday(day) {
+		if (!settings.holidaysUrl || !day) {
+			return;
+		}
+		holidayHoldUntil = Date.now() + 8000;
+		fetch(settings.holidaysUrl + '?day=' + encodeURIComponent(day), {
+			method: 'DELETE',
+			credentials: 'same-origin',
+			headers: {
+				'X-WP-Nonce': settings.nonce
+			}
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					return { ok: response.ok, data: data };
+				});
+			})
+			.then(function (result) {
+				var message = document.getElementById('team-status-message');
+				if (!result.ok || !result.data || !result.data.holidays) {
+					if (message) {
+						message.textContent = settings.holidayFailed || 'Could not save the holiday.';
+					}
+					return;
+				}
+				applyHolidays(result.data.holidays);
+				if (Object.prototype.hasOwnProperty.call(result.data, 'overlap')) {
+					lastOverlap = asOverlap(result.data.overlap);
+					paintOverlap();
+				}
+				if (message) {
+					message.textContent = settings.holidayCleared || 'Team holiday removed.';
+				}
+			})
+			.catch(function () {
+				var message = document.getElementById('team-status-message');
+				if (message) {
+					message.textContent = settings.holidayFailed || 'Could not save the holiday.';
+				}
+			});
+	}
+
+	document.querySelectorAll('.ts-holidays').forEach(function (wrap) {
+		wrap.addEventListener('click', function (event) {
+			var btn = event.target.closest ? event.target.closest('.ts-holiday-clear') : null;
+			if (!btn || !wrap.contains(btn)) {
+				return;
+			}
+			event.preventDefault();
+			removeHoliday(btn.getAttribute('data-ts-day') || '');
+		});
+		var add = wrap.querySelector('.ts-holiday-add');
+		var input = wrap.querySelector('.ts-holiday-day-input');
+		if (add) {
+			add.addEventListener('click', function () {
+				postHoliday(input ? input.value : '');
+			});
+		}
+	});
+	paintHolidays();
 
 	(function bindBlockEditor() {
 		if (!window.wp || !wp.plugins || !wp.editPost || !wp.element || !wp.plugins.registerPlugin) {

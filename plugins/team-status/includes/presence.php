@@ -899,6 +899,9 @@ function team_overlap(): array {
 		'count'     => 0,
 		'people'    => array(),
 	);
+	if ( is_holiday() ) {
+		return $empty;
+	}
 	$w     = (int) ( new \DateTimeImmutable( 'now', wp_timezone() ) )->format( 'w' );
 	$start = 0;
 	$end   = 1440;
@@ -1078,11 +1081,26 @@ function calendar_events(): array {
 		}
 	}
 
+	foreach ( holidays() as $day ) {
+		$from = parse_day( $day );
+		if ( ! $from ) {
+			continue;
+		}
+		$events[] = ical_event(
+			'holiday-' . $from->format( 'Ymd' ) . '@team-status',
+			$stamp,
+			'DTSTART;VALUE=DATE:' . $from->format( 'Ymd' ),
+			'DTEND;VALUE=DATE:' . $from->modify( '+1 day' )->format( 'Ymd' ),
+			__( 'Team holiday', 'team-status' ),
+			''
+		);
+	}
+
 	return $events;
 }
 
 /**
- * iCalendar document of the team’s out-of-office and scheduled statuses.
+ * iCalendar document of the team’s out-of-office, holidays, and scheduled statuses.
  */
 function calendar_ics(): string {
 	$lines = array(
@@ -1322,6 +1340,7 @@ function heartbeat_received( $response, $data ) {
 		'routines'   => (object) routines_payload( get_current_user_id() ),
 		'backs'      => (object) team_backs(),
 		'overlap'    => (object) team_overlap(),
+		'holidays'   => holidays(),
 	);
 	return $response;
 }

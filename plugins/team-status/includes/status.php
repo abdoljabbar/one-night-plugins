@@ -2482,6 +2482,128 @@ function site_day(): string {
 }
 
 /**
+ * Team-wide holiday dates as Y-m-d. Site option, not user meta.
+ *
+ * @return array<int, string>
+ */
+function holidays(): array {
+	$raw = get_option( OPTION_HOLIDAYS, array() );
+	if ( ! is_array( $raw ) ) {
+		return array();
+	}
+
+	$out = array();
+	foreach ( $raw as $day ) {
+		$parsed = parse_day( is_string( $day ) ? $day : '' );
+		if ( ! $parsed ) {
+			continue;
+		}
+		$key         = $parsed->format( 'Y-m-d' );
+		$out[ $key ] = $key;
+	}
+	ksort( $out );
+
+	return array_values( $out );
+}
+
+/**
+ * Whether that calendar day is a team holiday. Empty day means today.
+ *
+ * @param string $day Y-m-d or empty.
+ */
+function is_holiday( string $day = '' ): bool {
+	if ( '' === $day ) {
+		$day = site_day();
+	}
+
+	return in_array( $day, holidays(), true );
+}
+
+/**
+ * Add a shared team holiday. Kept off _team_status_choice.
+ *
+ * @param string $day Y-m-d.
+ * @return true|\WP_Error
+ */
+function add_holiday( string $day ) {
+	$parsed = parse_day( $day );
+	if ( ! $parsed ) {
+		return new \WP_Error(
+			'team_status_bad_holiday',
+			__( 'Choose a valid date.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$today = parse_day( site_day() );
+	if ( ! $today ) {
+		return new \WP_Error(
+			'team_status_bad_holiday',
+			__( 'Choose a valid date.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$min = $today->modify( '-2 years' );
+	$max = $today->modify( '+2 years' );
+	if ( $parsed < $min || $parsed > $max ) {
+		return new \WP_Error(
+			'team_status_bad_holiday',
+			__( 'Choose a date within two years.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$key  = $parsed->format( 'Y-m-d' );
+	$days = holidays();
+	if ( in_array( $key, $days, true ) ) {
+		return true;
+	}
+	if ( count( $days ) >= HOLIDAY_MAX ) {
+		return new \WP_Error(
+			'team_status_bad_holiday',
+			__( 'Too many team holidays.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$days[] = $key;
+	sort( $days );
+	update_option( OPTION_HOLIDAYS, $days, false );
+
+	return true;
+}
+
+/**
+ * Remove a shared team holiday.
+ *
+ * @param string $day Y-m-d.
+ * @return true|\WP_Error
+ */
+function remove_holiday( string $day ) {
+	$parsed = parse_day( $day );
+	if ( ! $parsed ) {
+		return new \WP_Error(
+			'team_status_bad_holiday',
+			__( 'Choose a valid date.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$key  = $parsed->format( 'Y-m-d' );
+	$days = holidays();
+	$next = array();
+	foreach ( $days as $item ) {
+		if ( $key !== $item ) {
+			$next[] = $item;
+		}
+	}
+	update_option( OPTION_HOLIDAYS, $next, false );
+
+	return true;
+}
+
+/**
  * Today's focus line. Empty when unset or left from a previous day.
  *
  * @param int $user_id User ID.

@@ -856,6 +856,42 @@ function render_calendar_button( string $button_id ): void {
 }
 
 /**
+ * Shared team holidays. Hub Week pane and Team page use distinct ids.
+ *
+ * @param string $wrap_id Element id for the strip.
+ * @param string $day_id  Date input id, unique per surface.
+ * @param string $add_id  Add button id, unique per surface.
+ */
+function render_holidays( string $wrap_id, string $day_id, string $add_id ): void {
+	$days       = holidays();
+	$heading_id = $wrap_id . '-label';
+	$has        = array() !== $days;
+	?>
+	<aside class="ts-holidays" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-holidays-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Team holidays', 'team-status' ); ?></h3>
+		<ul class="ts-holidays-list"<?php echo $has ? '' : ' hidden'; ?>>
+			<?php foreach ( $days as $day ) : ?>
+				<li class="ts-holiday-chip" data-ts-day="<?php echo esc_attr( $day ); ?>">
+					<span class="ts-holiday-day"><?php echo esc_html( $day ); ?></span>
+					<button type="button" class="ts-holiday-clear" data-ts-day="<?php echo esc_attr( $day ); ?>">
+						<?php esc_html_e( 'Remove', 'team-status' ); ?>
+					</button>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p class="ts-holidays-empty"<?php echo $has ? ' hidden' : ''; ?>><?php esc_html_e( 'No team holidays.', 'team-status' ); ?></p>
+		<div class="ts-holidays-form">
+			<label class="screen-reader-text" for="<?php echo esc_attr( $day_id ); ?>"><?php esc_html_e( 'Holiday date', 'team-status' ); ?></label>
+			<input type="date" class="ts-holiday-day-input" id="<?php echo esc_attr( $day_id ); ?>" />
+			<button type="button" class="ts-holiday-add" id="<?php echo esc_attr( $add_id ); ?>">
+				<?php esc_html_e( 'Add holiday', 'team-status' ); ?>
+			</button>
+		</div>
+	</aside>
+	<?php
+}
+
+/**
  * Seven-day activity board. Hub and Team page share the markup; JS refills with textContent.
  *
  * @param string $board_id Element id, unique per surface.
@@ -883,14 +919,23 @@ function render_week_board( string $board_id ): void {
 		<div class="ts-week-days">
 			<?php foreach ( $days as $day ) : ?>
 				<?php
-				$stamp    = ( new \DateTimeImmutable( $day . ' 12:00:00', $tz ) )->getTimestamp();
-				$is_today = $day === $today;
+				$stamp      = ( new \DateTimeImmutable( $day . ' 12:00:00', $tz ) )->getTimestamp();
+				$is_today   = $day === $today;
+				$is_holiday = is_holiday( $day );
+				$classes    = 'ts-week-day';
+				if ( $is_today ) {
+					$classes .= ' is-today';
+				}
+				if ( $is_holiday ) {
+					$classes .= ' is-holiday';
+				}
 				?>
-				<div class="ts-week-day<?php echo $is_today ? ' is-today' : ''; ?>" data-ts-day="<?php echo esc_attr( $day ); ?>">
+				<div class="<?php echo esc_attr( $classes ); ?>" data-ts-day="<?php echo esc_attr( $day ); ?>">
 					<p class="ts-week-label">
 						<span class="ts-week-dow"><?php echo esc_html( wp_date( 'D', $stamp ) ); ?></span>
 						<span class="ts-week-num"><?php echo esc_html( wp_date( 'j', $stamp ) ); ?></span>
 					</p>
+					<span class="ts-week-holiday"<?php echo $is_holiday ? '' : ' hidden'; ?>><?php esc_html_e( 'Holiday', 'team-status' ); ?></span>
 					<ol class="ts-week-hours-list" aria-label="<?php echo esc_attr__( 'Working hours', 'team-status' ); ?>">
 						<?php foreach ( $hours_rows as $hours_row ) : ?>
 							<?php
@@ -1000,10 +1045,11 @@ function render_month_board( string $wrap_id ): void {
 		<div class="ts-month-days" dir="ltr">
 			<?php foreach ( $cells as $cell ) : ?>
 				<?php
-				$day      = (string) $cell['day'];
-				$stamp    = ( new \DateTimeImmutable( $day . ' 12:00:00', $tz ) )->getTimestamp();
-				$in_month = ! empty( $cell['in'] );
-				$classes  = 'ts-month-day';
+				$day        = (string) $cell['day'];
+				$stamp      = ( new \DateTimeImmutable( $day . ' 12:00:00', $tz ) )->getTimestamp();
+				$in_month   = ! empty( $cell['in'] );
+				$is_holiday = is_holiday( $day );
+				$classes    = 'ts-month-day';
 				if ( $in_month ) {
 					$classes .= ' is-in';
 				} else {
@@ -1012,9 +1058,13 @@ function render_month_board( string $wrap_id ): void {
 				if ( $today === $day ) {
 					$classes .= ' is-today';
 				}
+				if ( $is_holiday ) {
+					$classes .= ' is-holiday';
+				}
 				?>
 				<div class="<?php echo esc_attr( $classes ); ?>" data-ts-day="<?php echo esc_attr( $day ); ?>">
 					<p class="ts-month-num"><?php echo esc_html( wp_date( 'j', $stamp ) ); ?></p>
+					<span class="ts-month-holiday"<?php echo $is_holiday ? '' : ' hidden'; ?>><?php esc_html_e( 'Holiday', 'team-status' ); ?></span>
 					<ol class="ts-month-ooo-list" aria-label="<?php echo esc_attr__( 'Out of office', 'team-status' ); ?>">
 						<?php foreach ( $ooo_rows as $row ) : ?>
 							<?php if ( ooo_covers_day( $row, $day ) ) : ?>
@@ -1592,6 +1642,7 @@ function render_panel(): void {
 			<?php render_team_days( 'team-status-hub-days' ); ?>
 			<h3 id="team-status-week-label"><?php esc_html_e( 'This week', 'team-status' ); ?></h3>
 			<?php render_calendar_button( 'team-status-hub-ics' ); ?>
+			<?php render_holidays( 'team-status-hub-holidays', 'team-status-hub-holiday-day', 'team-status-hub-holiday-add' ); ?>
 			<?php render_week_board( 'team-status-hub-week' ); ?>
 			<?php render_month_board( 'team-status-hub-month' ); ?>
 		</section>
@@ -1811,7 +1862,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.66.0';
+	$version = '1.67.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1981,6 +2032,13 @@ function enqueue_assets( $hook = '' ): void {
 			'calendarUrl'     => rest_url( 'team-status/v1/calendar' ),
 			'calendarSaved'   => __( 'Calendar downloaded.', 'team-status' ),
 			'calendarFailed'  => __( 'Could not download the calendar.', 'team-status' ),
+			'holidaysUrl'     => rest_url( 'team-status/v1/holidays' ),
+			'holidays'        => holidays(),
+			'holidaySaved'    => __( 'Team holiday saved.', 'team-status' ),
+			'holidayCleared'  => __( 'Team holiday removed.', 'team-status' ),
+			'holidayFailed'   => __( 'Could not save the holiday.', 'team-status' ),
+			'holidayRemove'   => __( 'Remove', 'team-status' ),
+			'holidayEmpty'    => __( 'No team holidays.', 'team-status' ),
 		)
 	);
 }
@@ -2047,6 +2105,7 @@ function render_team_page(): void {
 			<?php render_team_days( 'team-status-page-days' ); ?>
 			<h2 id="team-status-week-heading"><?php esc_html_e( 'This week', 'team-status' ); ?></h2>
 			<?php render_calendar_button( 'team-status-ics' ); ?>
+			<?php render_holidays( 'team-status-page-holidays', 'team-status-page-holiday-day', 'team-status-page-holiday-add' ); ?>
 			<?php render_week_board( 'team-status-week' ); ?>
 			<?php render_month_board( 'team-status-page-month' ); ?>
 		</section>

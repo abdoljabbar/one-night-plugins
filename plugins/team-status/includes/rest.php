@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, GET /calendar, plan, queue, cheer, theme, ooo, place, pair, standup, help, scene, routine, hours-days and POST /status under team-status/v1.
+ * Register GET /team, GET /history, GET /calendar, plan, queue, cheer, theme, ooo, place, pair, standup, help, scene, routine, hours-days, holidays and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -341,6 +341,37 @@ function register_routes(): void {
 
 	register_rest_route(
 		'team-status/v1',
+		'/holidays',
+		array(
+			array(
+				'methods'             => 'POST',
+				'callback'            => __NAMESPACE__ . '\\rest_post_holiday',
+				'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+				'args'                => array(
+					'day' => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+				),
+			),
+			array(
+				'methods'             => 'DELETE',
+				'callback'            => __NAMESPACE__ . '\\rest_delete_holiday',
+				'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+				'args'                => array(
+					'day' => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
 		'/hours-days',
 		array(
 			'methods'             => 'POST',
@@ -503,6 +534,42 @@ function rest_get_calendar() {
 	apply_due_standups();
 	return array(
 		'ics' => calendar_ics(),
+	);
+}
+
+/**
+ * Add a team holiday. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_holiday( \WP_REST_Request $request ) {
+	$saved = add_holiday( (string) $request->get_param( 'day' ) );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'holidays' => holidays(),
+		'overlap'  => (object) team_overlap(),
+	);
+}
+
+/**
+ * Remove a team holiday. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_delete_holiday( \WP_REST_Request $request ) {
+	$saved = remove_holiday( (string) $request->get_param( 'day' ) );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'holidays' => holidays(),
+		'overlap'  => (object) team_overlap(),
 	);
 }
 

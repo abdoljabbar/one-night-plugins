@@ -39,6 +39,7 @@ function overlap_has( array $people, int $id ): bool {
 
 delete_metadata( 'user', 0, '_team_status_choice', '', true );
 delete_metadata( 'user', 0, '_team_status_seen', '', true );
+delete_option( OPTION_HOLIDAYS );
 
 $maya   = (int) get_user_by( 'login', 'maya' )->ID;
 $jabbar = (int) get_user_by( 'login', 'jabbar' )->ID;
