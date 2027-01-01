@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 4.8.0
+Stable tag: 5.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -41,12 +41,8 @@ Server tools:
 * Paste an image from a drop, file pick, or clipboard. Images only, 2 MB, no remote fetch
 * Replace file: swap the original bytes of an existing image. The attachment ID stays
 * Image recipe: stack rotate, flip, grayscale, and JPEG, preview, save one copy, undo that copy. Originals stay
-* Pin to a post: preview, set a library image as the featured image, undo restores the previous one
-* Place in a post: preview the figure as text, append it to the content, undo restores the previous content
-* Swap the picture: preview the new figure as text, replace the first image in the post, undo restores the previous content
-* Content auditor: missing in-content alt, empty links, empty excerpts, and a missing featured image. Preview selected local fixes, apply them, undo. Never fetches URLs.
-* Heading outline: lift a late start, close skipped levels, and collapse extra heading 1s. Preview, apply, undo.
-* Internal stitch: hubs beside unlinked posts, preview a mention, append a title link, undo. Same-site links only.
+* Picture stage: pin, place, or swap a library image on a post you can edit. Preview first. Undo restores the previous featured image or content.
+* Copy desk: content auditor, heading outline, and internal stitch on one Text tab. Preview, apply, undo. Never fetches URLs.
 * Site pantry: leftover transients as jars. Preview, empty, undo. Core update caches stay. Administrators only.
 * QR codes from a bundled encoder (no external API)
 * Slug tester using `sanitize_title`
@@ -87,6 +83,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 5.0.0 =
+* Copy desk: auditor, heading outline, and stitch sit together on the Text tab. Picture stage groups pin, place, and swap. First-run steps on the bench. Same preview and undo. No new tool.
 
 = 4.8.0 =
 * Site pantry: leftover transients as jars, preview emptying the ones you pick, toss them, undo restores the previous values. Core update caches stay. Administrators only.

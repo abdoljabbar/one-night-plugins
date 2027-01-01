@@ -31,6 +31,7 @@ wp_set_current_user( (int) $jabbar->ID );
 ob_start();
 render_page();
 $html = ob_get_clean();
+outline_ok( false !== strpos( $html, 'id="pt-copy-desk"' ), 'copy desk wraps the outline' );
 outline_ok( false !== strpos( $html, 'id="pt-outline"' ), 'outline card' );
 
 $body = '<h3>Quiet start</h3><p>A quiet paragraph for the outline.</p><h5>Too deep</h5>';

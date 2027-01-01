@@ -1,4 +1,4 @@
-# Pocket Tools
+# Pocket Tools 🧰
 
 <p align="center">
   <img src="docs/banner.svg" alt="Pocket Tools — a dark toolbox in wp-admin" width="100%">
@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/WordPress-6.4%2B-21759b" alt="WordPress 6.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4" alt="PHP 7.4+">
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
-  <img src="https://img.shields.io/badge/version-4.8.0-f5a623" alt="4.8.0">
+  <img src="https://img.shields.io/badge/version-5.0.0-f5a623" alt="5.0.0">
 </p>
 
 A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with a capability check and a nonce. Media you save stays in the library. Favorite tools live in your user meta.
@@ -27,9 +27,13 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 | --- | --- |
 | <img src="docs/dashboard.png" alt="Hero with tool counts and the Media shelf" width="360"> | <img src="docs/make.png" alt="QR and chart tools on the Make tab" width="360"> |
 
-| Text | Phone |
+| Copy desk | Phone |
 | --- | --- |
-| <img src="docs/text.png" alt="Internal stitch desk on the Text tab" width="360"> | <img src="docs/mobile.png" alt="Pocket Tools dashboard on a narrow viewport" width="360"> |
+| <img src="docs/copy-desk.png" alt="Copy desk with auditor, outline, and stitch" width="360"> | <img src="docs/mobile.png" alt="Pocket Tools dashboard on a narrow viewport" width="360"> |
+
+| Text |
+| --- |
+| <img src="docs/text.png" alt="Internal stitch desk on the Text tab" width="360"> |
 
 | Outline desk | Stitch desk |
 | --- | --- |
@@ -41,17 +45,16 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 
 ## Features
 
-- Bench dashboard: a strong hero with catalog counts, sticky tabs that stay above the cards, a polished empty Favorites shelf, and reduced-motion
+- Bench dashboard: a strong hero with catalog counts, first-run steps, sticky tabs that stay above the cards, a polished empty Favorites shelf, and reduced-motion
 - Tabbed toolbox (Media, Text, Make, Favorites, All, Site) so every card stays reachable; Media opens first
 - Command palette with per-user stars
 - Compress, WebP, or batch-compress/WebP up to eight images through `WP_Image_Editor` (originals stay)
 - Duplicate finder, visual twin studio (compare extras, preview, trash unused copies, undo), unused cleanup, missing originals, where-used, heaviest files, colour sampler, generated sizes, rebuild, JPEG ladder
 - Copy as JPEG, grayscale, crop and resize, rotate and flip, strip camera metadata
-- Paste an image, replace a library file, a multi-step image recipe with preview and undo, pin a library image as the featured image, place a library image into post content, and swap the first picture in a post (preview and undo)
+- Paste an image, replace a library file, a multi-step image recipe with preview and undo
+- Picture stage: pin a library image as the featured image, place it into post content, or swap the first picture in a post (preview and undo)
 - QR from a bundled encoder, CSV → SVG chart, sideload a public URL (`wp_safe_remote_get`)
-- Content-link and SEO auditor: review missing alt, empty links, empty excerpts, and a missing featured image, then fix the selected issues with preview and undo
-- Heading outline desk: review heading chips, lift a late start, close skipped levels, and collapse extra H1s with preview and undo
-- Internal stitch desk: see hubs beside unlinked posts, preview a mention, stitch a title link, and undo. Same-site links only — nothing is fetched
+- Copy desk: content auditor, heading outline, and internal stitch on one Text tab. Preview, apply, undo. Same-site only — nothing is fetched
 - Site pantry: leftover transients as jars, preview, empty, undo. Core update caches stay. Administrators only
 - Colour, slug, regex, Base64, SHA-256, JSON, line diff, revision compare, timestamp / URL / permalink / KSES / email labs, cron, and Site pulse
 

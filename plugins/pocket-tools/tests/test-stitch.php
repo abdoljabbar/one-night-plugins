@@ -31,6 +31,7 @@ wp_set_current_user( (int) $jabbar->ID );
 ob_start();
 render_page();
 $html = ob_get_clean();
+stitch_ok( false !== strpos( $html, 'id="pt-copy-desk"' ), 'copy desk wraps the stitch' );
 stitch_ok( false !== strpos( $html, 'id="pt-stitch"' ), 'stitch card' );
 
 $hub = wp_insert_post(

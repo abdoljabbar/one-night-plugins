@@ -292,6 +292,11 @@ function render_page(): void {
 					<p class="pt-kicker"><?php esc_html_e( 'One Night Plugins', 'pocket-tools' ); ?></p>
 					<h1><?php esc_html_e( 'Pocket Tools', 'pocket-tools' ); ?></h1>
 					<p class="pt-lede"><?php esc_html_e( 'Small tools that stay on this site. No accounts, no outbound APIs, no extra tables.', 'pocket-tools' ); ?></p>
+					<ol class="pt-start" id="pt-start">
+						<li><a href="#pt-stage"><?php esc_html_e( 'Pin, place, or swap a picture', 'pocket-tools' ); ?></a></li>
+						<li><?php esc_html_e( 'Star a tool for later', 'pocket-tools' ); ?></li>
+						<li><a href="#pt-copy-desk"><?php esc_html_e( 'Open the copy desk', 'pocket-tools' ); ?></a></li>
+					</ol>
 				</div>
 				<button type="button" class="pt-btn" id="pt-palette-open"><?php esc_html_e( 'Jump to a tool', 'pocket-tools' ); ?></button>
 			</header>
@@ -320,15 +325,11 @@ function render_page(): void {
 				<?php render_paste_card(); ?>
 				<?php render_replace_card(); ?>
 				<?php render_recipe_card(); ?>
-				<?php render_pin_card(); ?>
-				<?php render_place_card(); ?>
-				<?php render_swap_card(); ?>
+				<?php render_stage(); ?>
 				<?php render_alt_card(); ?>
 				<?php render_qr_card(); ?>
 				<?php render_chart_card(); ?>
-				<?php render_audit_card(); ?>
-				<?php render_outline_card(); ?>
-				<?php render_stitch_card(); ?>
+				<?php render_copy_desk(); ?>
 				<?php render_color_card(); ?>
 				<?php render_slug_card(); ?>
 				<?php render_regex_card(); ?>
@@ -1449,6 +1450,28 @@ function render_recipe_card(): void {
 }
 
 /**
+ * Pin, place, and swap sit on one Media-tab stage.
+ */
+function render_stage(): void {
+	?>
+	<section class="pt-stage" id="pt-stage" data-pt-desk="stage" data-pt-group="media" aria-labelledby="pt-stage-title">
+		<header class="pt-desk-head">
+			<p class="pt-kicker"><?php esc_html_e( 'Picture stage', 'pocket-tools' ); ?></p>
+			<h2 id="pt-stage-title"><?php esc_html_e( 'Pin, place, swap', 'pocket-tools' ); ?></h2>
+			<p class="pt-sub"><?php esc_html_e( 'Put a library image on a post you can edit. Preview first. Undo restores the previous featured image or content.', 'pocket-tools' ); ?></p>
+		</header>
+		<div class="pt-stage-grid">
+			<?php
+			render_pin_card();
+			render_place_card();
+			render_swap_card();
+			?>
+		</div>
+	</section>
+	<?php
+}
+
+/**
  * Pin a library image as the featured image of a post you can edit.
  */
 function render_pin_card(): void {
@@ -1761,6 +1784,28 @@ Apr,240</textarea>
 			<button type="button" class="pt-btn" id="pt-chart-png"><?php esc_html_e( 'Download PNG', 'pocket-tools' ); ?></button>
 		</div>
 		<div id="pt-chart-out" class="pt-chart"></div>
+	</section>
+	<?php
+}
+
+/**
+ * Auditor, outline, and stitch sit on one Text-tab desk.
+ */
+function render_copy_desk(): void {
+	?>
+	<section class="pt-copy-desk" id="pt-copy-desk" data-pt-desk="copy" data-pt-group="text"<?php card_hidden( 'text' ); ?> aria-labelledby="pt-copy-desk-title">
+		<header class="pt-desk-head">
+			<p class="pt-kicker"><?php esc_html_e( 'Copy desk', 'pocket-tools' ); ?></p>
+			<h2 id="pt-copy-desk-title"><?php esc_html_e( 'Audit, outline, stitch', 'pocket-tools' ); ?></h2>
+			<p class="pt-sub"><?php esc_html_e( 'Three local reports on one desk. Preview, apply, undo. Nothing is fetched from the web.', 'pocket-tools' ); ?></p>
+		</header>
+		<div class="pt-copy-desk-grid">
+			<?php
+			render_audit_card();
+			render_outline_card();
+			render_stitch_card();
+			?>
+		</div>
 	</section>
 	<?php
 }

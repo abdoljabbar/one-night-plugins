@@ -4768,6 +4768,15 @@
         shown += 1;
       }
     });
+    document.querySelectorAll('[data-pt-desk]').forEach(function (desk) {
+      var any = false;
+      desk.querySelectorAll('[data-pt-tool]').forEach(function (card) {
+        if (!card.hidden) {
+          any = true;
+        }
+      });
+      desk.hidden = !any;
+    });
     var empty = document.getElementById('pt-empty');
     if (empty) {
       empty.hidden = shown > 0;
@@ -4990,6 +4999,10 @@
     var card = document.querySelector('[data-pt-tool="' + slug + '"]');
     if (card) {
       card.hidden = false;
+      var desk = card.closest('[data-pt-desk]');
+      if (desk) {
+        desk.hidden = false;
+      }
       if (card.scrollIntoView) {
         card.scrollIntoView({ block: 'center' });
       }
@@ -5000,6 +5013,24 @@
     }
     closePalette();
   }
+
+  document.querySelectorAll('#pt-start a[href^="#"]').forEach(function (link) {
+    link.addEventListener('click', function (e) {
+      var id = (link.getAttribute('href') || '').replace('#', '');
+      var target = document.getElementById(id);
+      if (!target) {
+        return;
+      }
+      e.preventDefault();
+      var group = target.getAttribute('data-pt-group') || 'media';
+      showTab(group);
+      writeTabQuery();
+      target.hidden = false;
+      if (target.scrollIntoView) {
+        target.scrollIntoView({ block: 'start' });
+      }
+    });
+  });
 
   if (paletteOpen) {
     paletteOpen.addEventListener('click', openPalette);

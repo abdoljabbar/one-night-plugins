@@ -47,6 +47,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
   await expect(page.locator('#pocket-tools-app')).toBeVisible();
+  await expect(page.locator('#pt-start')).toBeVisible();
   await expect(page.locator('#pt-hero')).toBeVisible();
   await expect(page.locator('#pt-bench-total')).not.toHaveText('');
   await expect(page.locator('#pt-shelves [data-pt-shelf="media"]')).toHaveClass(/is-on/);
@@ -74,6 +75,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-paste')).toBeVisible();
   await expect(page.locator('#pt-replace')).toBeVisible();
   await expect(page.locator('#pt-recipe')).toBeVisible();
+  await expect(page.locator('#pt-stage')).toBeVisible();
   await expect(page.locator('#pt-pin')).toBeVisible();
   await expect(page.locator('#pt-place')).toBeVisible();
   await expect(page.locator('#pt-swap')).toBeVisible();
@@ -89,6 +91,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await page.click('#pt-chart-go');
   await expect(page.locator('#pt-chart-svg-el')).toBeVisible();
   await openPtTab(page, 'text');
+  await expect(page.locator('#pt-copy-desk')).toBeVisible();
   await expect(page.locator('#pt-audit')).toBeVisible();
   await expect(page.locator('#pt-outline')).toBeVisible();
   await expect(page.locator('#pt-stitch')).toBeVisible();
@@ -126,6 +129,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await openPtTab(page, 'fun');
   await shotApp(page, path.join(__dirname, '../docs/make.png'), '[data-pt-tool="qr"]');
   await openPtTab(page, 'text');
+  await shotApp(page, path.join(__dirname, '../docs/copy-desk.png'), '#pt-copy-desk');
   await shotApp(page, path.join(__dirname, '../docs/text.png'), '#pt-stitch');
   await page.setViewportSize({ width: 390, height: 844 });
   await openPtTab(page, 'media');
@@ -671,6 +675,7 @@ test('content auditor previews local fixes then restores them', async ({ browser
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
   await openPtTab(page, 'text');
+  await expect(page.locator('#pt-copy-desk')).toBeVisible();
   await expect(page.locator('#pt-audit')).toBeVisible();
   const row = page.locator('#pt-audit-out [data-pt-audit-id]').filter({ has: page.locator('strong', { hasText: /^Pocket Tools Audit Target$/ }) });
   await expect(row).toBeVisible();
@@ -717,6 +722,7 @@ test('internal stitch previews a mention then restores it', async ({ browser }) 
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
   await openPtTab(page, 'text');
+  await expect(page.locator('#pt-copy-desk')).toBeVisible();
   await expect(page.locator('#pt-stitch')).toBeVisible();
   const hub = page.locator('#pt-stitch-hubs [data-pt-stitch-role="hub"]').filter({ has: page.locator('strong', { hasText: /^Pocket Tools Stitch Hub$/ }) });
   const orphan = page.locator('#pt-stitch-orphans [data-pt-stitch-role="orphan"]').filter({ has: page.locator('strong', { hasText: /^Pocket Tools Stitch Orphan$/ }) });
@@ -790,6 +796,7 @@ test('heading outline previews a lift then restores it', async ({ browser }) => 
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
   await openPtTab(page, 'text');
+  await expect(page.locator('#pt-copy-desk')).toBeVisible();
   await expect(page.locator('#pt-outline')).toBeVisible();
   const row = page.locator('#pt-outline-out [data-pt-outline-id]').filter({ has: page.locator('strong', { hasText: /^Pocket Tools Outline Target$/ }) });
   await expect(row).toBeVisible();

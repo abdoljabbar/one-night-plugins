@@ -31,6 +31,7 @@ wp_set_current_user( (int) $jabbar->ID );
 ob_start();
 render_page();
 $html = ob_get_clean();
+audit_ok( false !== strpos( $html, 'id="pt-copy-desk"' ), 'copy desk wraps the auditor' );
 audit_ok( false !== strpos( $html, 'id="pt-audit"' ), 'audit card' );
 
 load_media_api();
