@@ -569,3 +569,9 @@
 چک‌باکس `#team-status-quiet` بج `.ts-quiet-badge` را بعد از ساعت کار نشان می‌دهد؛ فلگ داخل `_team_status_choice` می‌ماند و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `17a577f`
+
+## چیدمان هفته
+
+هاب و `Users → Team` اول بورد هفته را نشان می‌دهند؛ بوردها در `#team-status-hub-week-now` / `-together` / `-around` می‌مانند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `d26ff5b`
