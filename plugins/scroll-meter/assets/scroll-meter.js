@@ -791,6 +791,13 @@
     return template.replace('%s', a).replace('%s', b).replace('%s', c);
   }
 
+  function fillTwo(template, a, b) {
+    if (template.indexOf('%1$s') !== -1) {
+      return template.replace('%1$s', a).replace('%2$s', b);
+    }
+    return template.replace('%s', a).replace('%s', b);
+  }
+
   function nextPayload() {
     var next = cfg.next && typeof cfg.next === 'object' ? cfg.next : {};
     var url = typeof next.url === 'string' ? next.url : '';
@@ -890,6 +897,676 @@
         links[i].removeAttribute('aria-current');
       }
     }
+    paintHarbour();
+  }
+
+  function harbourWanted() {
+    var ride = ridePayload();
+    return !!(ride.name && ride.stops.length >= 2 && ride.here >= 0);
+  }
+
+  function harbourDockPoints(n) {
+    var out = [];
+    var i;
+    var left = 130;
+    var right = 828;
+    var t;
+    for (i = 0; i < n; i++) {
+      t = 1 === n ? 1 : (i / (n - 1));
+      out.push([left + Math.round((right - left) * t), i === n - 1 ? 1 : 0]);
+    }
+    return out;
+  }
+
+  function harbourRows() {
+    var ride = ridePayload();
+    var stamps = readStamps();
+    var logs = readLantern();
+    var byId = {};
+    var i;
+    for (i = 0; i < logs.length; i++) {
+      byId[String(logs[i].id)] = logs[i];
+    }
+    var out = [];
+    if (!ride.name || ride.stops.length < 2) {
+      return out;
+    }
+    for (i = 0; i < ride.stops.length; i++) {
+      var stop = ride.stops[i];
+      var id = parseInt(stop.id, 10) || 0;
+      if (id < 1) {
+        continue;
+      }
+      var hit = byId[String(id)];
+      out.push({
+        id: id,
+        title: clipLanternTitle(stop.title || (hit ? hit.title : '')),
+        px: hit ? hit.px : 0,
+        lit: !!stamps[String(id)],
+        url: stop.url || (hit ? hit.url : ''),
+        harbour: i === ride.stops.length - 1,
+        station: i + 1
+      });
+    }
+    return out;
+  }
+
+  function harbourProgress() {
+    var rows = harbourRows();
+    var done = 0;
+    var i;
+    for (i = 0; i < rows.length; i++) {
+      if (rows[i].lit) {
+        done += 1;
+      }
+    }
+    return {
+      done: done,
+      need: rows.length,
+      complete: rows.length >= 2 && done >= rows.length
+    };
+  }
+
+  function harbourClose() {
+    var panel = document.getElementById('scroll-meter-harbour-panel');
+    if (panel) {
+      panel.hidden = true;
+    }
+    var btn = document.getElementById('scroll-meter-harbour');
+    if (btn) {
+      btn.setAttribute('aria-expanded', 'false');
+      btn.focus();
+    }
+  }
+
+  function harbourOpen() {
+    lanternClose();
+    var panel = ensureHarbourPanel();
+    if (!panel) {
+      return;
+    }
+    panel.hidden = false;
+    var btn = document.getElementById('scroll-meter-harbour');
+    if (btn) {
+      btn.setAttribute('aria-expanded', 'true');
+    }
+    paintHarbourChart();
+    var close = document.getElementById('scroll-meter-harbour-close');
+    if (close) {
+      close.focus();
+    }
+  }
+
+  function resetHarbourVoyage() {
+    try {
+      if (window.localStorage) {
+        window.localStorage.removeItem(rideStampKey());
+      }
+    } catch (err) {
+      // Private-mode failures must not break the page.
+    }
+    paintRide();
+    paintHarbourChart();
+    paintTicketHarbour();
+  }
+
+  function highlightHarbourDock(id) {
+    var key = String(id);
+    var note = document.getElementById('scroll-meter-harbour-note');
+    var links = document.querySelectorAll('#scroll-meter-harbour-list [data-sm-harbour-dock]');
+    var i;
+    var pick = null;
+    for (i = 0; i < links.length; i++) {
+      if (links[i].getAttribute('data-sm-harbour-dock') === key) {
+        links[i].setAttribute('aria-current', 'true');
+        pick = links[i];
+      } else {
+        links[i].removeAttribute('aria-current');
+      }
+    }
+    var docks = document.querySelectorAll('#scroll-meter-harbour-svg [data-sm-harbour-dock]');
+    for (i = 0; i < docks.length; i++) {
+      if (docks[i].getAttribute('data-sm-harbour-dock') === key) {
+        docks[i].classList.add('is-on');
+      } else {
+        docks[i].classList.remove('is-on');
+      }
+    }
+    if (note && pick) {
+      var label = pick.querySelector('.scroll-meter-harbour-dock-title');
+      note.textContent = label ? label.textContent : '';
+    }
+  }
+
+  function harbourSvgNode(rows, rideName, complete) {
+    var strings = cfg.strings || {};
+    var svg = svgNode('svg', {
+      xmlns: 'http://www.w3.org/2000/svg',
+      id: 'scroll-meter-harbour-svg',
+      viewBox: '0 0 960 420',
+      width: '100%',
+      role: 'img'
+    });
+    var defs = svgNode('defs');
+    var sky = svgNode('linearGradient', { id: 'smHarbourDlSky', x1: '0', y1: '0', x2: '0', y2: '1' });
+    sky.appendChild(svgNode('stop', { offset: '0', 'stop-color': '#10182a' }));
+    sky.appendChild(svgNode('stop', { offset: '1', 'stop-color': '#15284a' }));
+    var water = svgNode('linearGradient', { id: 'smHarbourDlWater', x1: '0', y1: '0', x2: '0', y2: '1' });
+    water.appendChild(svgNode('stop', { offset: '0', 'stop-color': '#12344c' }));
+    water.appendChild(svgNode('stop', { offset: '1', 'stop-color': '#0b1c2e' }));
+    defs.appendChild(sky);
+    defs.appendChild(water);
+    svg.appendChild(defs);
+    svg.appendChild(svgNode('rect', { width: '960', height: '420', rx: '28', fill: 'url(#smHarbourDlSky)' }));
+    svg.appendChild(svgNode('circle', { cx: '88', cy: '78', r: '34', fill: '#e8fbff', 'fill-opacity': '0.16' }));
+    svg.appendChild(svgNode('circle', { cx: '76', cy: '70', r: '26', fill: '#10182a' }));
+    var dust = [
+      [86, 72], [160, 118], [240, 54], [318, 96], [410, 44],
+      [520, 78], [610, 36], [700, 88], [880, 48], [930, 110]
+    ];
+    dust.forEach(function (speck) {
+      svg.appendChild(svgNode('circle', {
+        cx: String(speck[0]),
+        cy: String(speck[1]),
+        r: '1.5',
+        fill: '#e8fbff',
+        'fill-opacity': '0.38'
+      }));
+    });
+    svg.appendChild(svgNode('path', {
+      d: 'M0 292 C 160 276, 320 310, 480 288 S 800 270, 960 300 L 960 420 L 0 420 Z',
+      fill: 'url(#smHarbourDlWater)'
+    }));
+    svg.appendChild(svgNode('path', {
+      d: 'M0 268 C 200 250, 420 278, 640 256 S 860 248, 960 262 L 960 292 L 0 292 Z',
+      fill: '#152238'
+    }));
+    svg.appendChild(svgNode('path', {
+      d: 'M0 304 C 180 322, 360 290, 540 312 S 820 296, 960 320',
+      fill: 'none',
+      stroke: '#2ee6c8',
+      'stroke-width': '2',
+      'stroke-opacity': '0.22'
+    }));
+    svg.appendChild(svgNode('text', {
+      x: '72',
+      y: '44',
+      fill: '#ffd27a',
+      'font-size': '12',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '700',
+      'letter-spacing': '3'
+    }, strings.harbour || 'Night harbour'));
+    svg.appendChild(svgNode('text', {
+      x: '232',
+      y: '46',
+      fill: '#e8fbff',
+      'font-size': '22',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '700'
+    }, rideName || (strings.brand || 'Scroll Meter')));
+    var seats = harbourDockPoints(rows.length);
+    rows.forEach(function (row, i) {
+      if (!seats[i]) {
+        return;
+      }
+      var x = seats[i][0];
+      var isLight = !!seats[i][1] || !!row.harbour;
+      var lamp = row.lit ? '#ffd27a' : '#7f93ad';
+      var glow = row.lit ? '0.55' : '0.12';
+      var g = svgNode('g', { 'data-sm-harbour-dock': String(row.id), 'pointer-events': 'all' });
+      if (row.lit) {
+        g.setAttribute('data-sm-on', '1');
+      }
+      if (isLight) {
+        g.appendChild(svgNode('polygon', {
+          points: '828,118 960,168 960,268',
+          fill: '#ffd27a',
+          'fill-opacity': complete ? '0.28' : (row.lit ? '0.14' : '0.05')
+        }));
+        g.appendChild(svgNode('ellipse', { cx: '828', cy: '278', rx: '58', ry: '20', fill: '#1a2744' }));
+        g.appendChild(svgNode('rect', {
+          x: '812',
+          y: '132',
+          width: '32',
+          height: '138',
+          rx: '4',
+          fill: '#152238',
+          stroke: '#ffb020',
+          'stroke-width': '3'
+        }));
+        g.appendChild(svgNode('rect', {
+          x: '806',
+          y: '118',
+          width: '44',
+          height: '22',
+          rx: '4',
+          fill: '#10182a',
+          stroke: '#ffd27a',
+          'stroke-width': '2'
+        }));
+        g.appendChild(svgNode('circle', {
+          class: 'sm-harbour-lamp',
+          cx: '828',
+          cy: '128',
+          r: '11',
+          fill: lamp,
+          'fill-opacity': glow
+        }));
+        g.appendChild(svgNode('circle', { cx: '828', cy: '128', r: '6', fill: lamp }));
+        g.appendChild(svgNode('text', {
+          x: '828',
+          y: '248',
+          fill: '#ffd27a',
+          'font-size': '12',
+          'font-family': 'system-ui,sans-serif',
+          'font-weight': '800',
+          'text-anchor': 'middle'
+        }, String(row.station || i + 1)));
+      } else {
+        g.appendChild(svgNode('line', {
+          x1: String(x),
+          y1: '268',
+          x2: String(x),
+          y2: '318',
+          stroke: '#2ee6c8',
+          'stroke-width': '4',
+          'stroke-linecap': 'round',
+          'stroke-opacity': '0.45'
+        }));
+        g.appendChild(svgNode('rect', {
+          x: String(x - 18),
+          y: '258',
+          width: '36',
+          height: '12',
+          rx: '3',
+          fill: '#1a2744',
+          stroke: '#2ee6c8',
+          'stroke-width': '2'
+        }));
+        g.appendChild(svgNode('rect', {
+          x: String(x - 3),
+          y: '228',
+          width: '6',
+          height: '32',
+          fill: '#c9d7ea'
+        }));
+        g.appendChild(svgNode('circle', {
+          class: 'sm-harbour-lamp',
+          cx: String(x),
+          cy: '224',
+          r: '9',
+          fill: lamp,
+          'fill-opacity': glow
+        }));
+        g.appendChild(svgNode('circle', { cx: String(x), cy: '224', r: '5', fill: lamp }));
+        g.appendChild(svgNode('text', {
+          x: String(x),
+          y: '254',
+          fill: '#e8fbff',
+          'font-size': '11',
+          'font-family': 'system-ui,sans-serif',
+          'font-weight': '800',
+          'text-anchor': 'middle'
+        }, String(row.station || i + 1)));
+      }
+      g.appendChild(svgNode('text', {
+        x: String(x),
+        y: '348',
+        fill: '#e8fbff',
+        'font-size': '13',
+        'font-family': 'system-ui,sans-serif',
+        'font-weight': '700',
+        'text-anchor': 'middle'
+      }, clipLanternTitle(row.title).slice(0, 16)));
+      g.appendChild(svgNode('text', {
+        x: String(x),
+        y: '368',
+        fill: '#2ee6c8',
+        'font-size': '12',
+        'font-family': 'system-ui,sans-serif',
+        'font-weight': '700',
+        'text-anchor': 'middle'
+      }, row.lit ? formatMeters(row.px) : ''));
+      g.addEventListener('click', function () {
+        highlightHarbourDock(row.id);
+      });
+      svg.appendChild(g);
+    });
+    return svg;
+  }
+
+  function downloadHarbour(kind) {
+    var ride = ridePayload();
+    var rows = harbourRows();
+    var svg = harbourSvgNode(rows, ride.name, harbourProgress().complete);
+    svg.setAttribute('width', '960');
+    svg.setAttribute('height', '420');
+    var xml = new XMLSerializer().serializeToString(svg);
+    if ('png' !== kind) {
+      downloadBlob(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }), 'scroll-meter-harbour.svg');
+      return;
+    }
+    var img = new Image();
+    img.onload = function () {
+      var canvas = document.createElement('canvas');
+      canvas.width = 960;
+      canvas.height = 420;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#10182a';
+      ctx.fillRect(0, 0, 960, 420);
+      ctx.drawImage(img, 0, 0, 960, 420);
+      canvas.toBlob(function (blob) {
+        if (blob) {
+          downloadBlob(blob, 'scroll-meter-harbour.png');
+        }
+      });
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+  }
+
+  function paintHarbourChart() {
+    var frame = document.getElementById('scroll-meter-harbour-frame');
+    var list = document.getElementById('scroll-meter-harbour-list');
+    var empty = document.getElementById('scroll-meter-harbour-empty');
+    var story = document.getElementById('scroll-meter-harbour-story');
+    var title = document.getElementById('scroll-meter-harbour-title');
+    var done = document.getElementById('scroll-meter-harbour-done');
+    var note = document.getElementById('scroll-meter-harbour-note');
+    if (!frame || !list) {
+      return;
+    }
+    var ride = ridePayload();
+    var rows = harbourRows();
+    var prog = harbourProgress();
+    var strings = cfg.strings || {};
+    if (title) {
+      title.textContent = ride.name || (strings.harbour || 'Night harbour');
+    }
+    if (story) {
+      story.textContent = rows.length
+        ? fillTwo(strings.harbourStory || '%s of %s docks lit', String(prog.done), String(prog.need))
+        : '';
+      story.hidden = rows.length < 1;
+    }
+    if (done) {
+      done.textContent = strings.harbourDone || 'You made harbour.';
+      done.hidden = !prog.complete;
+    }
+    if (empty) {
+      empty.textContent = strings.harbourEmpty || 'Stamp every station of the night ride to make harbour in this browser.';
+      empty.hidden = prog.done > 0;
+    }
+    if (note) {
+      note.textContent = '';
+    }
+    list.textContent = '';
+    rows.forEach(function (row) {
+      var item = document.createElement('li');
+      var link = document.createElement(row.url ? 'a' : 'button');
+      if (!row.url) {
+        link.type = 'button';
+      } else {
+        link.setAttribute('href', row.url);
+        link.setAttribute('rel', 'noopener');
+      }
+      link.setAttribute('data-sm-harbour-dock', String(row.id));
+      if (row.lit) {
+        link.setAttribute('data-sm-on', '1');
+      }
+      var nameEl = document.createElement('span');
+      nameEl.className = 'scroll-meter-harbour-dock-title';
+      nameEl.textContent = row.harbour
+        ? ((strings.harbourLast || 'Harbour') + ' · ' + row.title)
+        : row.title;
+      var distEl = document.createElement('span');
+      distEl.className = 'scroll-meter-harbour-dock-dist';
+      distEl.textContent = row.lit ? formatMeters(row.px) : '';
+      link.appendChild(nameEl);
+      link.appendChild(distEl);
+      link.addEventListener('click', function (ev) {
+        if (row.url && row.id === (parseInt(cfg.postId, 10) || 0)) {
+          ev.preventDefault();
+        }
+        highlightHarbourDock(row.id);
+      });
+      item.appendChild(link);
+      list.appendChild(item);
+    });
+    var old = document.getElementById('scroll-meter-harbour-svg');
+    if (old && old.parentNode) {
+      old.parentNode.removeChild(old);
+    }
+    frame.appendChild(harbourSvgNode(rows, ride.name, prog.complete));
+  }
+
+  function ensureHarbourPanel() {
+    var el = document.getElementById('scroll-meter-harbour-panel');
+    if (el) {
+      return el;
+    }
+    if (!harbourWanted()) {
+      return null;
+    }
+    var strings = cfg.strings || {};
+    el = document.createElement('aside');
+    el.id = 'scroll-meter-harbour-panel';
+    el.className = 'scroll-meter-lantern-panel scroll-meter-harbour-panel';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'scroll-meter-harbour-title');
+    el.hidden = true;
+    el.addEventListener('click', function (ev) {
+      if (ev.target === el) {
+        harbourClose();
+      }
+    });
+
+    var card = document.createElement('div');
+    card.className = 'scroll-meter-lantern-card';
+
+    var kicker = document.createElement('p');
+    kicker.className = 'scroll-meter-lantern-kicker';
+    kicker.textContent = strings.harbour || 'Night harbour';
+
+    var name = document.createElement('p');
+    name.id = 'scroll-meter-harbour-title';
+    name.className = 'scroll-meter-lantern-title';
+
+    var story = document.createElement('p');
+    story.id = 'scroll-meter-harbour-story';
+    story.className = 'scroll-meter-lantern-total';
+    story.setAttribute('role', 'status');
+
+    var done = document.createElement('p');
+    done.id = 'scroll-meter-harbour-done';
+    done.className = 'scroll-meter-harbour-done';
+    done.setAttribute('role', 'status');
+    done.hidden = true;
+
+    var frame = document.createElement('div');
+    frame.id = 'scroll-meter-harbour-frame';
+    frame.className = 'scroll-meter-lantern-frame';
+
+    var note = document.createElement('p');
+    note.id = 'scroll-meter-harbour-note';
+    note.className = 'scroll-meter-lantern-note';
+    note.setAttribute('role', 'status');
+
+    var empty = document.createElement('p');
+    empty.id = 'scroll-meter-harbour-empty';
+    empty.className = 'scroll-meter-lantern-empty';
+
+    var list = document.createElement('ol');
+    list.id = 'scroll-meter-harbour-list';
+    list.className = 'scroll-meter-lantern-list';
+
+    var actions = document.createElement('div');
+    actions.className = 'scroll-meter-lantern-actions';
+    var svgBtn = document.createElement('button');
+    svgBtn.type = 'button';
+    svgBtn.id = 'scroll-meter-harbour-svg-dl';
+    svgBtn.textContent = strings.ticketSvg || 'Download SVG';
+    var pngBtn = document.createElement('button');
+    pngBtn.type = 'button';
+    pngBtn.id = 'scroll-meter-harbour-png';
+    pngBtn.textContent = strings.ticketPng || 'Download PNG';
+    var clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.id = 'scroll-meter-harbour-clear';
+    clearBtn.textContent = strings.harbourClear || 'Reset this voyage';
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.id = 'scroll-meter-harbour-close';
+    close.textContent = strings.doneClose || 'Close';
+    svgBtn.addEventListener('click', function () {
+      downloadHarbour('svg');
+    });
+    pngBtn.addEventListener('click', function () {
+      downloadHarbour('png');
+    });
+    clearBtn.addEventListener('click', function () {
+      resetHarbourVoyage();
+    });
+    close.addEventListener('click', function () {
+      harbourClose();
+    });
+    actions.appendChild(svgBtn);
+    actions.appendChild(pngBtn);
+    actions.appendChild(clearBtn);
+    actions.appendChild(close);
+    card.appendChild(kicker);
+    card.appendChild(name);
+    card.appendChild(story);
+    card.appendChild(done);
+    card.appendChild(frame);
+    card.appendChild(note);
+    card.appendChild(empty);
+    card.appendChild(list);
+    card.appendChild(actions);
+    el.appendChild(card);
+    document.body.appendChild(el);
+    if (!document.body.getAttribute('data-sm-harbour-esc')) {
+      document.body.setAttribute('data-sm-harbour-esc', '1');
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') {
+          return;
+        }
+        var harbour = document.getElementById('scroll-meter-harbour-panel');
+        if (harbour && !harbour.hidden) {
+          ev.preventDefault();
+          harbourClose();
+        }
+      });
+    }
+    return el;
+  }
+
+  function ensureHarbourButton() {
+    if (!harbourWanted()) {
+      var leftover = document.getElementById('scroll-meter-harbour');
+      if (leftover && leftover.parentNode) {
+        leftover.parentNode.removeChild(leftover);
+      }
+      return null;
+    }
+    var btn = document.getElementById('scroll-meter-harbour');
+    var ride = document.getElementById('scroll-meter-ride');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'scroll-meter-harbour';
+      btn.className = 'scroll-meter-harbour';
+      btn.setAttribute('aria-haspopup', 'dialog');
+      btn.setAttribute('aria-controls', 'scroll-meter-harbour-panel');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('aria-label', (cfg.strings && cfg.strings.harbour) || 'Night harbour');
+      var glyph = document.createElement('span');
+      glyph.className = 'scroll-meter-harbour-glyph';
+      glyph.setAttribute('aria-hidden', 'true');
+      var count = document.createElement('span');
+      count.id = 'scroll-meter-harbour-count';
+      count.className = 'scroll-meter-harbour-count';
+      btn.appendChild(glyph);
+      btn.appendChild(count);
+      btn.addEventListener('click', function () {
+        var panel = document.getElementById('scroll-meter-harbour-panel');
+        if (panel && !panel.hidden) {
+          harbourClose();
+        } else {
+          harbourOpen();
+        }
+      });
+    }
+    if (ride && btn.parentNode !== ride) {
+      ride.appendChild(btn);
+    } else if (!ride && btn.parentNode !== document.body) {
+      document.body.appendChild(btn);
+    }
+    return btn;
+  }
+
+  function paintHarbour() {
+    if (!harbourWanted()) {
+      var leftover = document.getElementById('scroll-meter-harbour');
+      if (leftover && leftover.parentNode) {
+        leftover.parentNode.removeChild(leftover);
+      }
+      return;
+    }
+    ensureHarbourPanel();
+    var btn = ensureHarbourButton();
+    if (!btn) {
+      return;
+    }
+    var prog = harbourProgress();
+    btn.setAttribute('data-sm-harbour-done', String(prog.done));
+    btn.setAttribute('data-sm-harbour-need', String(prog.need));
+    btn.setAttribute('data-sm-harbour-complete', prog.complete ? '1' : '0');
+    var count = document.getElementById('scroll-meter-harbour-count');
+    if (count) {
+      count.textContent = String(prog.done) + '/' + String(prog.need);
+    }
+    var panel = document.getElementById('scroll-meter-harbour-panel');
+    if (panel && !panel.hidden) {
+      paintHarbourChart();
+    }
+    paintTicketHarbour();
+  }
+
+  function paintTicketHarbour() {
+    var el = document.getElementById('scroll-meter-ticket-harbour');
+    var prog = harbourProgress();
+    if (el) {
+      if (prog.complete) {
+        el.hidden = false;
+        el.textContent = (cfg.strings && cfg.strings.harbourDone) || 'You made harbour.';
+      } else {
+        el.hidden = true;
+        el.textContent = '';
+      }
+    }
+    var actions = document.querySelector('#scroll-meter-ticket .scroll-meter-ticket-actions');
+    if (!actions) {
+      return;
+    }
+    var btn = document.getElementById('scroll-meter-ticket-harbour-open');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'scroll-meter-ticket-harbour-open';
+      btn.textContent = (cfg.strings && cfg.strings.harbourOpen) || 'Open the harbour';
+      btn.addEventListener('click', function () {
+        harbourOpen();
+      });
+      var close = document.getElementById('scroll-meter-done-dismiss');
+      if (close && close.parentNode === actions) {
+        actions.insertBefore(btn, close);
+      } else {
+        actions.appendChild(btn);
+      }
+    }
+    btn.hidden = !prog.complete;
   }
 
   function lanternWanted() {
@@ -1094,6 +1771,7 @@
   }
 
   function lanternOpen() {
+    harbourClose();
     var panel = ensureLanternPanel();
     if (!panel) {
       return;
@@ -1489,6 +2167,12 @@
         if (ev.key !== 'Escape') {
           return;
         }
+        var harbour = document.getElementById('scroll-meter-harbour-panel');
+        if (harbour && !harbour.hidden) {
+          ev.preventDefault();
+          harbourClose();
+          return;
+        }
         var open = document.getElementById('scroll-meter-lantern-panel');
         if (open && !open.hidden) {
           ev.preventDefault();
@@ -1874,6 +2558,10 @@
       rideMeta.id = 'scroll-meter-ticket-ride';
       rideMeta.className = 'scroll-meter-ticket-ride';
       rideMeta.hidden = true;
+      var harbourMeta = document.createElement('p');
+      harbourMeta.id = 'scroll-meter-ticket-harbour';
+      harbourMeta.className = 'scroll-meter-ticket-harbour';
+      harbourMeta.hidden = true;
       var nextLink = document.createElement('a');
       nextLink.id = 'scroll-meter-next-stop';
       nextLink.className = 'scroll-meter-next-stop';
@@ -1913,6 +2601,7 @@
       body.appendChild(joke);
       body.appendChild(mood);
       body.appendChild(rideMeta);
+      body.appendChild(harbourMeta);
       body.appendChild(nextLink);
       body.appendChild(actions);
       pass.appendChild(stub);

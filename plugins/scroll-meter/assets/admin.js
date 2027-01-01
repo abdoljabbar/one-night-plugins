@@ -269,6 +269,7 @@
   var lineNote = document.getElementById('scroll-meter-line-note');
   var rideNote = document.getElementById('scroll-meter-ride-note');
   var skyNote = document.getElementById('scroll-meter-sky-note');
+  var harbourNote = document.getElementById('scroll-meter-harbour-note');
 
   function applyBoardFilters() {
     if (!board) {
@@ -357,6 +358,10 @@
     });
     document.querySelectorAll('#scroll-meter-sky-svg [data-sm-sky-star]').forEach(function (other) {
       var on = 'all' !== plotFilter && other.getAttribute('data-sm-sky-star') === plotFilter;
+      other.classList.toggle('is-on', on);
+    });
+    document.querySelectorAll('#scroll-meter-harbour-svg [data-sm-harbour-dock]').forEach(function (other) {
+      var on = 'all' !== plotFilter && other.getAttribute('data-sm-harbour-dock') === plotFilter;
       other.classList.toggle('is-on', on);
     });
   }
@@ -525,6 +530,9 @@
       if (skyNote) {
         skyNote.textContent = '';
       }
+      if (harbourNote) {
+        harbourNote.textContent = '';
+      }
       if (plotNote) {
         plotNote.textContent = '';
       }
@@ -554,6 +562,45 @@
       paintPlotChips();
       if (skyNote) {
         skyNote.textContent = ( 'all' === plotFilter ) ? '' : (star.getAttribute('data-sm-sky-note') || '');
+      }
+      if (harbourNote) {
+        harbourNote.textContent = '';
+      }
+      if (rideNote) {
+        rideNote.textContent = '';
+      }
+      if (plotNote) {
+        plotNote.textContent = '';
+      }
+      if (silentNote) {
+        silentNote.textContent = '';
+      }
+      if (stickNote) {
+        stickNote.textContent = '';
+      }
+      if (denseNote) {
+        denseNote.textContent = '';
+      }
+      if (labNote) {
+        labNote.textContent = '';
+      }
+      if (lineNote) {
+        lineNote.textContent = '';
+      }
+      applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('#scroll-meter-harbour-svg [data-sm-harbour-dock]').forEach(function (dock) {
+    dock.addEventListener('click', function () {
+      var next = dock.getAttribute('data-sm-harbour-dock') || 'all';
+      plotFilter = (plotFilter === next) ? 'all' : next;
+      paintPlotChips();
+      if (harbourNote) {
+        harbourNote.textContent = ( 'all' === plotFilter ) ? '' : (dock.getAttribute('data-sm-harbour-note') || '');
+      }
+      if (skyNote) {
+        skyNote.textContent = '';
       }
       if (rideNote) {
         rideNote.textContent = '';

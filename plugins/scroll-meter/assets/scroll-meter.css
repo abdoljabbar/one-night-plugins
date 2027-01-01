@@ -394,6 +394,17 @@
 	display: none;
 }
 
+.scroll-meter-ticket-harbour {
+	margin: 0.15rem 0 0;
+	color: #2ee6c8;
+	font-size: 0.9rem;
+	font-weight: 800;
+}
+
+.scroll-meter-ticket-harbour[hidden] {
+	display: none;
+}
+
 .scroll-meter-lantern {
 	appearance: none;
 	display: inline-flex;
@@ -433,6 +444,83 @@
 .scroll-meter-lantern-count {
 	min-inline-size: 0.8rem;
 	font-variant-numeric: tabular-nums;
+}
+
+.scroll-meter-harbour {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+	padding: 0.2rem 0.55rem 0.2rem 0.35rem;
+	border-radius: 999px;
+	border: 1px solid rgba(46, 230, 200, 0.4);
+	background:
+		radial-gradient(circle at 30% 30%, rgba(46, 230, 200, 0.28), transparent 55%),
+		rgba(12, 18, 32, 0.92);
+	color: #2ee6c8;
+	font: 800 0.72rem/1 system-ui, -apple-system, Segoe UI, sans-serif;
+	cursor: pointer;
+}
+
+.scroll-meter-harbour[data-sm-harbour-complete='1'] {
+	border-color: rgba(255, 176, 32, 0.7);
+	background:
+		radial-gradient(circle at 30% 30%, rgba(255, 176, 32, 0.38), transparent 55%),
+		rgba(12, 18, 32, 0.92);
+	color: #ffd27a;
+	box-shadow: 0 0 0 4px rgba(255, 176, 32, 0.18);
+}
+
+.scroll-meter-harbour-glyph {
+	display: block;
+	width: 0.72rem;
+	height: 0.9rem;
+	background: currentColor;
+	clip-path: polygon(42% 0, 58% 0, 72% 18%, 72% 30%, 88% 30%, 88% 100%, 12% 100%, 12% 30%, 28% 30%, 28% 18%);
+	filter: drop-shadow(0 0 6px rgba(46, 230, 200, 0.7));
+}
+
+.scroll-meter-harbour[data-sm-harbour-complete='1'] .scroll-meter-harbour-glyph {
+	filter: drop-shadow(0 0 8px rgba(255, 176, 32, 0.85));
+	animation: scroll-meter-pulse 1.8s ease-in-out infinite;
+}
+
+.scroll-meter-harbour-count {
+	min-inline-size: 1.4rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.scroll-meter-harbour-done {
+	margin: 0.2rem 0 0.55rem;
+	color: #ffd27a;
+	font-size: 1.05rem;
+	font-weight: 800;
+}
+
+.scroll-meter-harbour-done[hidden] {
+	display: none;
+}
+
+#scroll-meter-harbour-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+#scroll-meter-harbour-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+#scroll-meter-harbour-svg [data-sm-harbour-dock] {
+	cursor: pointer;
+}
+
+#scroll-meter-harbour-clear,
+#scroll-meter-harbour-close {
+	background: transparent;
 }
 
 .scroll-meter-lantern-panel {
@@ -818,7 +906,8 @@
 
 	.scroll-meter-atlas-here,
 	.scroll-meter-ride-stop[aria-current='true'] .scroll-meter-ride-num,
-	.scroll-meter-lantern-glyph {
+	.scroll-meter-lantern-glyph,
+	.scroll-meter-harbour[data-sm-harbour-complete='1'] .scroll-meter-harbour-glyph {
 		animation: none;
 	}
 }

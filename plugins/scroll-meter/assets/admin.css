@@ -1016,6 +1016,36 @@
 	stroke: #e8fbff;
 }
 
+.sm-harbour-frame {
+	margin: 0.85rem 0 0;
+	border-radius: 18px;
+	overflow: hidden;
+	background: #10182a;
+	border: 1px solid var(--sm-line);
+}
+
+.sm-harbour-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+#scroll-meter-harbour-svg > rect,
+#scroll-meter-harbour-svg > path,
+#scroll-meter-harbour-svg > circle,
+#scroll-meter-harbour-svg > text {
+	pointer-events: none;
+}
+
+#scroll-meter-harbour-svg [data-sm-harbour-dock] {
+	cursor: pointer;
+	pointer-events: all;
+}
+
+#scroll-meter-harbour-svg [data-sm-harbour-dock].is-on .sm-harbour-lamp {
+	fill: #2ee6c8;
+}
+
 .sm-ride-picks {
 	margin: 0.4rem 0 1rem;
 	padding: 0;

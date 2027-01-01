@@ -117,6 +117,11 @@ test('guests get the tracker and no toast by default', async ({ browser }) => {
   await expect(page.locator('#scroll-meter-lantern')).toBeVisible();
   await expect(page.locator('#scroll-meter-lantern')).toHaveAttribute('data-sm-lantern-count', '0');
   await expect(page.locator('#scroll-meter-lantern-panel')).toBeHidden();
+  await expect(page.locator('#scroll-meter-harbour')).toBeVisible();
+  await expect(page.locator('#scroll-meter-harbour')).toHaveAttribute('data-sm-harbour-done', '0');
+  await expect(page.locator('#scroll-meter-harbour')).toHaveAttribute('data-sm-harbour-need', '3');
+  await expect(page.locator('#scroll-meter-harbour')).toHaveAttribute('data-sm-harbour-complete', '0');
+  await expect(page.locator('#scroll-meter-harbour-panel')).toBeHidden();
   await expect(page.locator('#scroll-meter-progress')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-atlas')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-done')).toHaveCount(0);
@@ -328,6 +333,8 @@ test('a night ride names the stations and stamps this browser at the ending', as
     await expect(view.locator('#scroll-meter-ride [aria-current="true"]')).toHaveAttribute('data-sm-on', '1');
     await expect(view.locator('#scroll-meter-ticket-ride')).toHaveText(/The Night Ride/);
     await expect(view.locator('#scroll-meter-lantern')).toHaveAttribute('data-sm-lantern-count', '1');
+    await expect(view.locator('#scroll-meter-harbour')).toHaveAttribute('data-sm-harbour-done', '1');
+    await expect(view.locator('#scroll-meter-harbour')).toHaveAttribute('data-sm-harbour-complete', '0');
     await view.click('#scroll-meter-lantern');
     await expect(view.locator('#scroll-meter-lantern-panel')).toBeVisible();
     await expect(view.locator('#scroll-meter-lantern-title')).toHaveText('The Night Ride');
@@ -342,6 +349,54 @@ test('a night ride names the stations and stamps this browser at the ending', as
     });
     await view.click('#scroll-meter-lantern-close');
     await expect(view.locator('#scroll-meter-lantern-panel')).toBeHidden();
+  } finally {
+    await guest.close();
+    await setShareFlag(browser, '#scroll-meter-reading', false);
+  }
+});
+
+test('stamping every night-ride station makes harbour in this browser', async ({ browser }) => {
+  await setShareFlag(browser, '#scroll-meter-reading', true);
+  const guest = await browser.newContext({ extraHTTPHeaders: { DNT: '1' } });
+  try {
+    const view = await guest.newPage();
+    await gotoFront(view, await tallPostUrl(view));
+    await waitForMeter(view);
+    await expect(view.locator('#scroll-meter-harbour')).toBeVisible();
+    await expect(view.locator('#scroll-meter-harbour')).toHaveAttribute('data-sm-harbour-complete', '0');
+    await view.evaluate(() => {
+      var ride = window.scrollMeter.ride;
+      var stamps = {};
+      ride.stops.forEach(function (stop, i) {
+        if (i !== ride.here) {
+          stamps[String(stop.id)] = 1;
+        }
+      });
+      window.localStorage.setItem('scroll-meter-ride', JSON.stringify(stamps));
+    });
+    await view.evaluate(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    await expect(view.locator('#scroll-meter-harbour')).toHaveAttribute('data-sm-harbour-done', '2');
+    await view.locator('#scroll-meter-atlas-track [data-sm-atlas-stop="100"]').click();
+    await expect(view.locator('#scroll-meter-harbour')).toHaveAttribute('data-sm-harbour-complete', '1');
+    await expect(view.locator('#scroll-meter-ticket-harbour')).toBeVisible();
+    await expect(view.locator('#scroll-meter-ticket-harbour')).toHaveText(/made harbour/i);
+    await expect(view.locator('#scroll-meter-ticket-harbour-open')).toBeVisible();
+    await view.click('#scroll-meter-harbour');
+    await expect(view.locator('#scroll-meter-harbour-panel')).toBeVisible();
+    await expect(view.locator('#scroll-meter-harbour-done')).toBeVisible();
+    await expect(view.locator('#scroll-meter-harbour-list [data-sm-harbour-dock][data-sm-on="1"]')).toHaveCount(3);
+    await expect(view.locator('#scroll-meter-harbour-svg')).toBeVisible();
+    await expect(view.locator('#scroll-meter-harbour-svg [data-sm-harbour-dock][data-sm-on="1"]').first()).toBeVisible();
+    await expect(view.locator('#scroll-meter-harbour-svg-dl')).toBeVisible();
+    await expect(view.locator('#scroll-meter-harbour-panel script')).toHaveCount(0);
+    await view.screenshot({
+      path: path.join(__dirname, '../docs/harbour.png'),
+      animations: 'disabled',
+    });
+    await view.click('#scroll-meter-harbour-close');
+    await expect(view.locator('#scroll-meter-harbour-panel')).toBeHidden();
   } finally {
     await guest.close();
     await setShareFlag(browser, '#scroll-meter-reading', false);

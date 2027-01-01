@@ -138,6 +138,13 @@ function enqueue_front(): void {
 				'lanternEmpty'    => __( 'Walk to the ending to light a star in this browser.', 'scroll-meter' ),
 				'lanternTotal'    => __( 'This browser walked %s', 'scroll-meter' ),
 				'lanternClear'    => __( 'Forget this sky', 'scroll-meter' ),
+				'harbour'         => __( 'Night harbour', 'scroll-meter' ),
+				'harbourOpen'     => __( 'Open the harbour', 'scroll-meter' ),
+				'harbourEmpty'    => __( 'Stamp every station of the night ride to make harbour in this browser.', 'scroll-meter' ),
+				'harbourStory'    => __( '%1$s of %2$s docks lit', 'scroll-meter' ),
+				'harbourDone'     => __( 'You made harbour.', 'scroll-meter' ),
+				'harbourClear'    => __( 'Reset this voyage', 'scroll-meter' ),
+				'harbourLast'     => __( 'Harbour', 'scroll-meter' ),
 			),
 		)
 	);

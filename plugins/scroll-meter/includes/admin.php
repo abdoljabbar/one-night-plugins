@@ -577,6 +577,19 @@ function render_page(): void {
 				<p class="sm-cal-note" id="scroll-meter-sky-note" role="status"></p>
 			</section>
 
+			<section id="scroll-meter-harbour-card" class="sm-card"<?php pane_attr( 'share' ); ?> aria-labelledby="scroll-meter-harbour-card-title">
+				<h2 id="scroll-meter-harbour-card-title"><?php esc_html_e( 'Night harbour', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-harbour-story"><?php echo esc_html( harbour_story( $ride_rows ) ); ?></p>
+				<?php if ( $ride_rows ) : ?>
+					<div class="sm-share-frame sm-harbour-frame">
+						<?php echo harbour_svg( $ride_rows, (string) $ride['name'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- harbour_svg() escapes every text node. ?>
+					</div>
+				<?php else : ?>
+					<p class="sm-empty"><?php echo esc_html( harbour_story( array() ) ); ?></p>
+				<?php endif; ?>
+				<p class="sm-cal-note" id="scroll-meter-harbour-note" role="status"></p>
+			</section>
+
 			<?php render_depth_card( $row['depth'], (int) $row['hits'], 'scroll-meter-depth' ); ?>
 
 			<section id="scroll-meter-week" class="sm-card"<?php pane_attr( 'overview' ); ?> data-sm-delta="<?php echo esc_attr( (string) $week['delta'] ); ?>" aria-labelledby="scroll-meter-week-title">
@@ -1174,7 +1187,7 @@ function render_page(): void {
 
 				<section id="scroll-meter-ride-form" class="sm-card"<?php pane_attr( 'share' ); ?> aria-labelledby="scroll-meter-ride-form-title">
 					<h2 id="scroll-meter-ride-form-title"><?php esc_html_e( 'Compose the night ride', 'scroll-meter' ); ?></h2>
-					<p class="sm-sub"><?php esc_html_e( 'Name a line of up to eight published posts. Visitors on those pages see the stations. A finish stamps this browser and lights a star in its night sky. The boarding pass uses the next station when no per-post next stop is set.', 'scroll-meter' ); ?></p>
+					<p class="sm-sub"><?php esc_html_e( 'Name a line of up to eight published posts. Visitors on those pages see the stations. A finish stamps this browser, lights a star, and lights a dock. The last station is the harbour. The boarding pass uses the next station when no per-post next stop is set.', 'scroll-meter' ); ?></p>
 					<form method="post" action="">
 						<?php wp_nonce_field( 'scroll_meter_ride' ); ?>
 						<label class="sm-box-lab" for="scroll-meter-ride-name">
@@ -1619,6 +1632,9 @@ function render_metabox( \WP_Post $post ): void {
 						)
 					);
 					?>
+				</p>
+				<p class="sm-box-hits" id="scroll-meter-harbour-meta">
+					<?php echo esc_html( harbour_meta_text( (int) $post->ID ) ); ?>
 				</p>
 			<?php endif; ?>
 			<?php if ( (int) $lab['a_hits'] + (int) $lab['b_hits'] > 0 ) : ?>

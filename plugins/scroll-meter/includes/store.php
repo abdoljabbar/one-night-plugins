@@ -1051,6 +1051,207 @@ function sky_svg( array $rows = array(), string $name = '' ): string {
 }
 
 /**
+ * Last station of a live ride. Zero when there is no harbour yet.
+ */
+function harbour_id(): int {
+	if ( ! ride_is_live() ) {
+		return 0;
+	}
+	$stops = ride_get()['stops'];
+	$n     = count( $stops );
+	if ( $n < 2 ) {
+		return 0;
+	}
+	return (int) $stops[ $n - 1 ];
+}
+
+/**
+ * Dock seats. The last station is always the lighthouse on the right.
+ *
+ * @param int $n How many stations.
+ * @return list<array{0: int, 1: int}> x, lighthouse flag.
+ */
+function harbour_dock_points( int $n ): array {
+	$n = max( 0, min( 8, $n ) );
+	if ( $n < 1 ) {
+		return array();
+	}
+	$out   = array();
+	$left  = 130;
+	$right = 828;
+	for ( $i = 0; $i < $n; $i++ ) {
+		$t     = ( 1 === $n ) ? 1.0 : ( $i / ( $n - 1 ) );
+		$out[] = array( $left + (int) round( ( $right - $left ) * $t ), $i === $n - 1 ? 1 : 0 );
+	}
+	return $out;
+}
+
+/**
+ * @param array{title?: string, index?: int, ending?: int} $item Station.
+ * @param string                                           $name Ride name.
+ * @param bool                                             $is_harbour Last station.
+ */
+function harbour_note( array $item, string $name, bool $is_harbour = false ): string {
+	$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$rate  = number_format_i18n( isset( $item['ending'] ) ? (int) $item['ending'] : 0 );
+	if ( $is_harbour ) {
+		return sprintf(
+			/* translators: 1: ride name, 2: post title, 3: finish percent */
+			__( 'Harbour of %1$s: %2$s. %3$s%% finished. Totals only.', 'scroll-meter' ),
+			$name,
+			$title,
+			$rate
+		);
+	}
+	$n = (int) ( isset( $item['index'] ) ? $item['index'] : 0 ) + 1;
+	return sprintf(
+		/* translators: 1: dock number, 2: ride name, 3: post title, 4: finish percent */
+		__( 'Dock %1$s on %2$s: %3$s. %4$s%% finished. Totals only.', 'scroll-meter' ),
+		number_format_i18n( $n ),
+		$name,
+		$title,
+		$rate
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Stations.
+ */
+function harbour_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No harbour yet. Name a night ride; the last station is the harbour. Stored finish rates, never people.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: 1: how many docks, 2: ride name */
+		_n( '%1$s dock on %2$s. The last station is the harbour. Stored finish rates, never people. Click a dock.', '%1$s docks on %2$s. The last station is the harbour. Stored finish rates, never people. Click a dock.', $n, 'scroll-meter' ),
+		number_format_i18n( $n ),
+		ride_get()['name']
+	);
+}
+
+/**
+ * Line shown on the editor metabox. Ride posts only.
+ *
+ * @param int $post_id Current post.
+ */
+function harbour_meta_text( int $post_id ): string {
+	if ( $post_id <= 0 || ! ride_is_live() ) {
+		return '';
+	}
+	$ride = ride_get();
+	$hid  = harbour_id();
+	if ( $hid < 1 ) {
+		return '';
+	}
+	if ( $post_id === $hid ) {
+		return sprintf(
+			/* translators: %s: ride name */
+			__( 'This post is the harbour of %s. Stamp every station in a browser to light the docks.', 'scroll-meter' ),
+			$ride['name']
+		);
+	}
+	if ( ride_index( $post_id ) < 0 ) {
+		return '';
+	}
+	return sprintf(
+		/* translators: 1: ride name, 2: harbour post title */
+		__( 'The harbour of %1$s is %2$s. Stamp every station in a browser to make harbour.', 'scroll-meter' ),
+		$ride['name'],
+		get_the_title( $hid )
+	);
+}
+
+/**
+ * Harbour chart of stored finish rates. Derived, never a visitor.
+ *
+ * @param list<array{id: int, title: string, px: int, index?: int, ending?: int}> $rows Stations.
+ * @param string                                                                 $name Ride name.
+ */
+function harbour_svg( array $rows = array(), string $name = '' ): string {
+	if ( array() === $rows ) {
+		$rows = ride_board();
+	}
+	if ( '' === $name ) {
+		$name = ride_get()['name'];
+	}
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return '';
+	}
+	$points = harbour_dock_points( $n );
+	$kicker = esc_html__( 'Night harbour', 'scroll-meter' );
+	$title  = esc_html( ticket_text( $name ) );
+	$parts  = array();
+	$dust   = array(
+		array( 86, 72 ),
+		array( 160, 118 ),
+		array( 240, 54 ),
+		array( 318, 96 ),
+		array( 410, 44 ),
+		array( 520, 78 ),
+		array( 610, 36 ),
+		array( 700, 88 ),
+		array( 880, 48 ),
+		array( 930, 110 ),
+	);
+	foreach ( $dust as $speck ) {
+		$parts[] = '<circle cx="' . esc_attr( (string) $speck[0] ) . '" cy="' . esc_attr( (string) $speck[1] ) . '" r="1.5" fill="#e8fbff" fill-opacity="0.38"/>';
+	}
+	$last = $n - 1;
+	foreach ( $rows as $i => $item ) {
+		if ( ! isset( $points[ $i ] ) ) {
+			continue;
+		}
+		$x        = (int) $points[ $i ][0];
+		$is_light = 1 === (int) $points[ $i ][1] || $i === $last;
+		$id       = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		$ending   = isset( $item['ending'] ) ? max( 0, min( 100, (int) $item['ending'] ) ) : 0;
+		$glow     = number_format( 0.12 + ( $ending / 100 ) * 0.55, 2, '.', '' );
+		$lamp     = $ending >= 50 ? '#ffd27a' : '#7f93ad';
+		$label    = esc_html( ride_text( isset( $item['title'] ) ? (string) $item['title'] : '', 16 ) );
+		$rate     = esc_html( number_format_i18n( $ending ) . '%' );
+		$num      = esc_html( (string) ( $i + 1 ) );
+		$note     = harbour_note( $item, $name, $is_light );
+		$x_s      = esc_attr( (string) $x );
+		$parts[]  = '<g data-sm-harbour-dock="' . esc_attr( (string) $id ) . '" data-sm-post="' . esc_attr( (string) $id ) . '" data-sm-harbour-note="' . esc_attr( $note ) . '" pointer-events="all">';
+		if ( $is_light ) {
+			$beam    = number_format( 0.08 + ( $ending / 100 ) * 0.22, 2, '.', '' );
+			$parts[] = '<polygon points="828,118 960,168 960,268" fill="#ffd27a" fill-opacity="' . esc_attr( $beam ) . '" pointer-events="none"/>';
+			$parts[] = '<ellipse cx="828" cy="278" rx="58" ry="20" fill="#1a2744"/>';
+			$parts[] = '<rect x="812" y="132" width="32" height="138" rx="4" fill="#152238" stroke="#ffb020" stroke-width="3"/>';
+			$parts[] = '<rect x="806" y="118" width="44" height="22" rx="4" fill="#10182a" stroke="#ffd27a" stroke-width="2"/>';
+			$parts[] = '<circle class="sm-harbour-lamp" cx="828" cy="128" r="11" fill="' . esc_attr( $lamp ) . '" fill-opacity="' . esc_attr( $glow ) . '"/>';
+			$parts[] = '<circle cx="828" cy="128" r="6" fill="' . esc_attr( $lamp ) . '"/>';
+			$parts[] = '<text x="828" y="248" fill="#ffd27a" font-size="12" font-family="system-ui,sans-serif" font-weight="800" text-anchor="middle">' . $num . '</text>';
+		} else {
+			$parts[] = '<line x1="' . $x_s . '" y1="268" x2="' . $x_s . '" y2="318" stroke="#2ee6c8" stroke-width="4" stroke-linecap="round" stroke-opacity="0.45"/>';
+			$parts[] = '<rect x="' . esc_attr( (string) ( $x - 18 ) ) . '" y="258" width="36" height="12" rx="3" fill="#1a2744" stroke="#2ee6c8" stroke-width="2"/>';
+			$parts[] = '<rect x="' . esc_attr( (string) ( $x - 3 ) ) . '" y="228" width="6" height="32" fill="#c9d7ea"/>';
+			$parts[] = '<circle class="sm-harbour-lamp" cx="' . $x_s . '" cy="224" r="9" fill="' . esc_attr( $lamp ) . '" fill-opacity="' . esc_attr( $glow ) . '"/>';
+			$parts[] = '<circle cx="' . $x_s . '" cy="224" r="5" fill="' . esc_attr( $lamp ) . '"/>';
+			$parts[] = '<text x="' . $x_s . '" y="254" fill="#e8fbff" font-size="11" font-family="system-ui,sans-serif" font-weight="800" text-anchor="middle">' . $num . '</text>';
+		}
+		$parts[] = '<text x="' . $x_s . '" y="348" fill="#e8fbff" font-size="13" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $label . '</text>';
+		$parts[] = '<text x="' . $x_s . '" y="368" fill="#2ee6c8" font-size="12" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $rate . '</text>';
+		$parts[] = '</g>';
+	}
+	return '<svg xmlns="http://www.w3.org/2000/svg" id="scroll-meter-harbour-svg" class="sm-harbour-svg" viewBox="0 0 960 420" width="100%" role="img"><title>'
+		. esc_html__( 'Night harbour of stored finish rates', 'scroll-meter' )
+		. '</title><defs><linearGradient id="smHarbourSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10182a"/><stop offset="1" stop-color="#15284a"/></linearGradient><linearGradient id="smHarbourWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12344c"/><stop offset="1" stop-color="#0b1c2e"/></linearGradient></defs>'
+		. '<rect width="960" height="420" rx="28" fill="url(#smHarbourSky)" pointer-events="none"/>'
+		. '<circle cx="88" cy="78" r="34" fill="#e8fbff" fill-opacity="0.16"/>'
+		. '<circle cx="76" cy="70" r="26" fill="#10182a"/>'
+		. '<path d="M0 292 C 160 276, 320 310, 480 288 S 800 270, 960 300 L 960 420 L 0 420 Z" fill="url(#smHarbourWater)"/>'
+		. '<path d="M0 268 C 200 250, 420 278, 640 256 S 860 248, 960 262 L 960 292 L 0 292 Z" fill="#152238"/>'
+		. '<path d="M0 304 C 180 322, 360 290, 540 312 S 820 296, 960 320" fill="none" stroke="#2ee6c8" stroke-width="2" stroke-opacity="0.22"/>'
+		. '<text x="72" y="44" fill="#ffd27a" font-size="12" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="3">' . $kicker . '</text>'
+		. '<text x="232" y="46" fill="#e8fbff" font-size="22" font-family="system-ui,sans-serif" font-weight="700">' . $title . '</text>'
+		. implode( '', $parts )
+		. '</svg>';
+}
+
+/**
  * Add miles to one arm. Never stores who scrolled.
  *
  * @param int    $post_id Post.
