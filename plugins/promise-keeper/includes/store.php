@@ -996,6 +996,132 @@ function debt_bars( array $pyramid ): string {
 }
 
 /**
+ * Totals for the shareable postcard. Site name is stripped, then escaped on output.
+ *
+ * @param array<string, mixed> $tally Debt numbers. Empty means compute.
+ * @param string               $site  Optional site title for tests.
+ * @return array{site: string, open: int, kept: int, days: int, index: int, label: string, story: string, pyramid: array{fresh: int, aging: int, ancient: int}}
+ */
+function share_payload( array $tally = array(), string $site = '' ): array {
+	if ( array() === $tally ) {
+		$tally = debt_tally();
+	}
+	if ( '' === $site ) {
+		$site = wp_strip_all_tags( (string) get_bloginfo( 'name' ) );
+	}
+	$index = isset( $tally['index'] ) ? (int) $tally['index'] : 0;
+	if ( $index < 0 ) {
+		$index = 0;
+	}
+	if ( $index > 100 ) {
+		$index = 100;
+	}
+	$open    = isset( $tally['open'] ) ? (int) $tally['open'] : 0;
+	$days    = isset( $tally['days'] ) ? (int) $tally['days'] : 0;
+	$pyramid = isset( $tally['pyramid'] ) && is_array( $tally['pyramid'] ) ? $tally['pyramid'] : array();
+	return array(
+		'site'    => $site,
+		'open'    => $open,
+		'kept'    => isset( $tally['kept'] ) ? (int) $tally['kept'] : 0,
+		'days'    => $days,
+		'index'   => $index,
+		'label'   => debt_label( $index ),
+		'story'   => debt_story(
+			array(
+				'open' => $open,
+				'days' => $days,
+			)
+		),
+		'pyramid' => array(
+			'fresh'   => isset( $pyramid['fresh'] ) ? max( 0, (int) $pyramid['fresh'] ) : 0,
+			'aging'   => isset( $pyramid['aging'] ) ? max( 0, (int) $pyramid['aging'] ) : 0,
+			'ancient' => isset( $pyramid['ancient'] ) ? max( 0, (int) $pyramid['ancient'] ) : 0,
+		),
+	);
+}
+
+/**
+ * Left edge of an age bar on the postcard.
+ *
+ * @param string $bucket fresh, aging, or ancient.
+ */
+function share_bar_x( string $bucket ): float {
+	if ( 'aging' === $bucket ) {
+		return 480.0;
+	}
+	if ( 'ancient' === $bucket ) {
+		return 880.0;
+	}
+	return 80.0;
+}
+
+/**
+ * 1200×630 postcard. Text is escaped; bars are numeric. Never quotes a sentence.
+ *
+ * @param array<string, mixed> $payload Card copy.
+ */
+function share_card_svg( array $payload ): string {
+	$site       = esc_html( isset( $payload['site'] ) ? (string) $payload['site'] : '' );
+	$days       = isset( $payload['days'] ) ? (int) $payload['days'] : 0;
+	$index      = isset( $payload['index'] ) ? (int) $payload['index'] : 0;
+	$story      = esc_html( isset( $payload['story'] ) ? (string) $payload['story'] : '' );
+	$kicker     = esc_html__( 'Promise Keeper', 'promise-keeper' );
+	$title      = esc_html__( 'Shareable Promise Keeper card', 'promise-keeper' );
+	$days_txt   = esc_html( number_format_i18n( $days ) );
+	$index_line = esc_html(
+		sprintf(
+			/* translators: 1: kept ratio percent, 2: witty label */
+			__( 'Integrity %1$s · %2$s', 'promise-keeper' ),
+			number_format_i18n( $index ) . '%',
+			isset( $payload['label'] ) ? (string) $payload['label'] : ''
+		)
+	);
+	$x      = 80.0 + ( ( (float) max( 0, min( 100, $index ) ) / 100.0 ) * 1040.0 );
+	$x_attr = esc_attr( (string) round( $x, 1 ) );
+	$run    = esc_attr( (string) round( max( 0.0, $x - 80.0 ), 1 ) );
+	$pyra   = isset( $payload['pyramid'] ) && is_array( $payload['pyramid'] ) ? $payload['pyramid'] : array();
+	$max    = 1;
+	foreach ( array( 'fresh', 'aging', 'ancient' ) as $bucket ) {
+		$n = isset( $pyra[ $bucket ] ) ? (int) $pyra[ $bucket ] : 0;
+		if ( $n > $max ) {
+			$max = $n;
+		}
+	}
+	$bars = '';
+	foreach ( array( 'fresh', 'aging', 'ancient' ) as $bucket ) {
+		$n     = isset( $pyra[ $bucket ] ) ? max( 0, (int) $pyra[ $bucket ] ) : 0;
+		$pct   = timeline_height( $n, $max );
+		$h     = max( 8, (int) round( 88 * $pct / 100 ) );
+		$bx    = share_bar_x( $bucket );
+		$by    = 548 - $h;
+		$fill  = ( 'fresh' === $bucket ) ? '#fbbf24' : ( ( 'ancient' === $bucket ) ? '#fda4af' : '#fb7185' );
+		$bars .= '<g data-pk-share-bar="' . esc_attr( $bucket ) . '">'
+			. '<rect x="' . esc_attr( (string) $bx ) . '" y="' . esc_attr( (string) $by ) . '" width="220" height="' . esc_attr( (string) $h ) . '" rx="10" fill="' . esc_attr( $fill ) . '"/>'
+			. '<text x="' . esc_attr( (string) ( $bx + 10 ) ) . '" y="590" fill="#c9a8b0" font-size="18" font-family="system-ui,sans-serif">'
+			. esc_html( age_bucket_label( $bucket ) . ' · ' . number_format_i18n( $n ) )
+			. '</text></g>';
+	}
+	$svg  = '<svg xmlns="http://www.w3.org/2000/svg" id="pk-share-svg" class="pk-share-svg" viewBox="0 0 1200 630" width="100%" role="img"><title>';
+	$svg .= $title;
+	$svg .= '</title><defs><linearGradient id="pkShareBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#221018"/><stop offset="1" stop-color="#160d12"/></linearGradient>';
+	$svg .= '<linearGradient id="pkShareLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fb7185"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs>';
+	$svg .= '<rect width="1200" height="630" rx="28" fill="url(#pkShareBg)"/>';
+	$svg .= '<text x="80" y="88" fill="#fb7185" font-size="22" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="3">' . $kicker . '</text>';
+	$svg .= '<text x="80" y="150" fill="#fff5f7" font-size="36" font-family="system-ui,sans-serif" font-weight="700">' . $site . '</text>';
+	$svg .= '<text x="80" y="248" fill="#ffffff" font-size="72" font-family="system-ui,sans-serif" font-weight="800">' . $days_txt . '</text>';
+	$svg .= '<text x="80" y="318" fill="#fbbf24" font-size="26" font-family="system-ui,sans-serif" font-weight="650">' . $story . '</text>';
+	$svg .= '<text x="80" y="372" fill="#c9a8b0" font-size="22" font-family="system-ui,sans-serif">' . $index_line . '</text>';
+	$svg .= '<line x1="80" y1="418" x2="1120" y2="418" stroke="rgba(255,255,255,0.16)" stroke-width="6" stroke-linecap="round"/>';
+	$svg .= '<line class="pk-share-run" x1="80" y1="418" x2="' . $x_attr . '" y2="418" stroke="url(#pkShareLine)" stroke-width="6" stroke-linecap="round" stroke-dasharray="' . $run . '" stroke-dashoffset="' . $run . '">';
+	$svg .= '<animate attributeName="stroke-dashoffset" from="' . $run . '" to="0" dur="1.15s" fill="freeze"/>';
+	$svg .= '</line>';
+	$svg .= '<circle class="pk-share-dot" cx="' . $x_attr . '" cy="418" r="12" fill="#fbbf24"/>';
+	$svg .= $bars;
+	$svg .= '</svg>';
+	return $svg;
+}
+
+/**
  * Oldest open promises the current user can still edit.
  *
  * @param int $limit Max rows.

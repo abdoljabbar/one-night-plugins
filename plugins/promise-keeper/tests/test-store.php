@@ -92,6 +92,16 @@ store_ok( $tally['days'] >= 365, 'debt sums years of next-week' );
 store_ok( $tally['pyramid']['ancient'] >= 1, 'debt pyramid has ancient' );
 store_ok( false !== strpos( debt_story( $tally ), (string) $tally['open'] ), 'debt story names the pile' );
 store_ok( false !== strpos( debt_bars( $tally['pyramid'] ), 'data-pk-debt-bar="ancient"' ), 'debt bars mark ancient' );
+$share = share_payload( $tally, 'Test <b>Site</b>' );
+store_ok( 'Test <b>Site</b>' === $share['site'], 'share payload keeps the site name for later escape' );
+store_ok( (int) $share['open'] === (int) $tally['open'], 'share payload keeps the open count' );
+$share_svg = share_card_svg( $share );
+store_ok( false !== strpos( $share_svg, 'id="pk-share-svg"' ), 'share svg has a stable id' );
+store_ok( false === strpos( $share_svg, '<b>' ), 'share svg does not keep raw tags' );
+store_ok( false !== strpos( $share_svg, 'Test &lt;b&gt;Site&lt;/b&gt;' ), 'share svg escapes the site name' );
+store_ok( false !== strpos( $share_svg, 'data-pk-share-bar="ancient"' ), 'share svg marks ancient' );
+store_ok( false === strpos( strtolower( $share_svg ), 'coming soon' ), 'share svg does not quote a promise' );
+store_ok( 80.0 === share_bar_x( 'fresh' ) && 880.0 === share_bar_x( 'ancient' ), 'share bars sit apart' );
 $page_id = wp_insert_post(
 	array(
 		'post_title'   => 'Handbook coming soon',

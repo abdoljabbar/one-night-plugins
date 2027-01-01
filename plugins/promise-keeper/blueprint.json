@@ -2,7 +2,7 @@
   "$schema": "https://playground.wordpress.net/blueprint-schema.json",
   "meta": {
     "title": "Promise Keeper",
-    "description": "Finds forgotten coming-soon promises and jokes about how old they are.",
+    "description": "Finds forgotten coming-soon promises, jokes about how old they are, and shares a totals postcard.",
     "author": "abdoljabbar",
     "categories": [
       "admin",

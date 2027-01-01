@@ -23,6 +23,11 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-debt')).toBeVisible();
   await expect(page.locator('#pk-debt')).toHaveAttribute('data-pk-debt-days', /\d+/);
   await expect(page.locator('#pk-debt [data-pk-debt-bar="ancient"]')).toBeVisible();
+  await expect(page.locator('#pk-share')).toBeVisible();
+  await expect(page.locator('#pk-share-svg')).toBeVisible();
+  await expect(page.locator('#pk-share-svg-dl')).toBeVisible();
+  await expect(page.locator('#pk-share-png')).toBeVisible();
+  await expect(page.locator('#pk-share-svg [data-pk-share-bar="ancient"]')).toBeVisible();
   await page.locator('#pk-debt [data-pk-debt-bar="ancient"]').click();
   await expect(page.locator('#pk-ages [data-pk-age-filter="ancient"]')).toHaveClass(/is-on/);
   await expect(page.locator('#pk-week')).toBeVisible();

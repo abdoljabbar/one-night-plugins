@@ -76,6 +76,21 @@
 	margin-top: 0.85rem;
 }
 
+.pk-share-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin-top: 0.75rem;
+	border-radius: 16px;
+}
+
+.pk-share-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	margin-top: 0.85rem;
+}
+
 .pk-oldest-age {
 	margin: 0 0 0.4rem;
 	color: #fff;

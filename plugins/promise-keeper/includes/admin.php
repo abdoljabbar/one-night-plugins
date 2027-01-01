@@ -236,7 +236,11 @@ function render_page(): void {
 			<?php if ( $saved ) : ?>
 				<p class="pk-flash" role="status"><?php esc_html_e( 'Phrase list saved.', 'promise-keeper' ); ?></p>
 			<?php endif; ?>
-			<?php render_debt_card(); ?>
+			<?php
+			$tally = debt_tally();
+			render_debt_card( $tally );
+			render_share_card( $tally );
+			?>
 			<?php render_reminder_card(); ?>
 			<?php render_week_card(); ?>
 			<section id="pk-oldest" class="pk-card pk-oldest" aria-labelledby="pk-oldest-title">
@@ -680,9 +684,13 @@ function render_reminder_notice(): void {
 
 /**
  * Site-wide overdue days and a clickable age pyramid.
+ *
+ * @param array<string, mixed> $tally Debt numbers. Empty means compute.
  */
-function render_debt_card(): void {
-	$tally = debt_tally();
+function render_debt_card( array $tally = array() ): void {
+	if ( array() === $tally ) {
+		$tally = debt_tally();
+	}
 	echo '<section id="pk-debt" class="pk-card pk-debt" data-pk-debt-open="' . esc_attr( (string) $tally['open'] ) . '" data-pk-debt-days="' . esc_attr( (string) $tally['days'] ) . '" data-pk-debt-index="' . esc_attr( (string) $tally['index'] ) . '" aria-labelledby="pk-debt-title">';
 	echo '<h2 id="pk-debt-title">' . esc_html__( 'The debt clock', 'promise-keeper' ) . '</h2>';
 	echo '<p class="pk-debt-days" id="pk-debt-days">' . esc_html( number_format_i18n( $tally['days'] ) ) . '</p>';
@@ -690,6 +698,25 @@ function render_debt_card(): void {
 	echo '<p class="pk-debt-index" id="pk-debt-index">' . esc_html( (string) $tally['index'] ) . ' · ' . esc_html( debt_label( (int) $tally['index'] ) ) . '</p>';
 	echo debt_bars( $tally['pyramid'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- debt_bars() escapes every text node.
 	echo '</section>';
+}
+
+/**
+ * Shareable postcard of the same totals. Never quotes a sentence.
+ *
+ * @param array<string, mixed> $tally Debt numbers. Empty means compute.
+ */
+function render_share_card( array $tally = array() ): void {
+	if ( array() === $tally ) {
+		$tally = debt_tally();
+	}
+	echo '<section id="pk-share" class="pk-card" aria-labelledby="pk-share-title">';
+	echo '<h2 id="pk-share-title">' . esc_html__( 'Share the shame', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub">' . esc_html__( 'A postcard of the pile. Totals only — never the sentence.', 'promise-keeper' ) . '</p>';
+	echo share_card_svg( share_payload( $tally ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- share_card_svg() escapes every text node.
+	echo '<div class="pk-share-actions">';
+	echo '<button type="button" class="pk-btn" id="pk-share-svg-dl">' . esc_html__( 'Download SVG', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn" id="pk-share-png">' . esc_html__( 'Download PNG', 'promise-keeper' ) . '</button>';
+	echo '</div></section>';
 }
 
 /**
