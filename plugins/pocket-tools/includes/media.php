@@ -1709,3 +1709,55 @@ function size_preview() {
 		'scanned' => count( $ids ),
 	);
 }
+
+/**
+ * @param array{title?: string, sizes?: int} $item Rebuild payload.
+ */
+function rebuild_note( array $item ): string {
+	$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$n     = isset( $item['sizes'] ) ? (int) $item['sizes'] : 0;
+	return sprintf(
+		/* translators: 1: attachment title, 2: size count including the original */
+		_n( '%1$s · rebuilt %2$s size. Original stayed.', '%1$s · rebuilt %2$s sizes. Original stayed.', $n, 'pocket-tools' ),
+		$title,
+		number_format_i18n( max( 1, $n ) )
+	);
+}
+
+/**
+ * Regenerate registered intermediates from the original file. Original stays.
+ *
+ * @param int $attachment_id Attachment.
+ * @return array{id: int, title: string, edit: string, sizes: int, width: int, height: int, note: string}|\WP_Error
+ */
+function rebuild_attachment( int $attachment_id ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that image.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$file = get_attached_file( $attachment_id );
+	if ( ! is_string( $file ) || '' === $file || ! file_exists( $file ) ) {
+		return new \WP_Error( 'pocket_tools_file', __( 'That original is gone from disk.', 'pocket-tools' ), array( 'status' => 404 ) );
+	}
+	load_media_api();
+	$meta = wp_generate_attachment_metadata( $attachment_id, $file );
+	if ( ! is_array( $meta ) ) {
+		return new \WP_Error( 'pocket_tools_rebuild', __( 'WordPress could not rebuild those sizes.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	wp_update_attachment_metadata( $attachment_id, $meta );
+	if ( ! file_exists( $file ) ) {
+		return new \WP_Error( 'pocket_tools_file', __( 'The original left the disk. That should not happen.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$inter       = ( isset( $meta['sizes'] ) && is_array( $meta['sizes'] ) ) ? count( $meta['sizes'] ) : 0;
+	$row         = duplicate_item( $attachment_id );
+	$out         = array(
+		'id'     => (int) $row['id'],
+		'title'  => (string) $row['title'],
+		'edit'   => (string) $row['edit'],
+		'sizes'  => $inter + 1,
+		'width'  => isset( $meta['width'] ) ? (int) $meta['width'] : 0,
+		'height' => isset( $meta['height'] ) ? (int) $meta['height'] : 0,
+		'note'   => '',
+	);
+	$out['note'] = rebuild_note( $out );
+	return $out;
+}

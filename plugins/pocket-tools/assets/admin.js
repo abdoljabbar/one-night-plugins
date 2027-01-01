@@ -981,6 +981,124 @@
     });
   }
 
+  var rebuildId = 0;
+
+  function markRebuildRow(id) {
+    var box = $('pt-rebuild-list');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-rebuild-id]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pt-rebuild-id') === String(id));
+    });
+  }
+
+  function runRebuild(id) {
+    if (!id) {
+      setText($('pt-rebuild-status'), strings.rebuildNeed || '');
+      return;
+    }
+    rebuildId = id;
+    if ($('pt-rebuild-go')) {
+      $('pt-rebuild-go').disabled = false;
+    }
+    markRebuildRow(id);
+    setText($('pt-rebuild-note'), '…');
+    rest('/rebuild', { id: id }).then(function (data) {
+      setText($('pt-rebuild-note'), data.note || '');
+    }).catch(function (err) {
+      setText($('pt-rebuild-note'), err.message);
+    });
+  }
+
+  function renderRebuildList(data) {
+    var box = $('pt-rebuild-list');
+    var status = $('pt-rebuild-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = data.items || [];
+    if (!items.length) {
+      setText(status, strings.rebuildNone || '');
+      return;
+    }
+    var tpl = strings.rebuildCount || '%1$s recent images in the last %2$s.';
+    setText(status, tpl.replace('%1$s', String(items.length)).replace('%2$s', String(data.scanned || 0)));
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      if (item.thumb) {
+        var img = document.createElement('img');
+        img.setAttribute('src', item.thumb);
+        img.setAttribute('alt', '');
+        img.setAttribute('width', '48');
+        img.setAttribute('height', '48');
+        li.appendChild(img);
+      }
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-rebuild-id', String(item.id || ''));
+      btn.textContent = item.title || ('#' + String(item.id || ''));
+      li.appendChild(btn);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.setAttribute('href', item.edit);
+        link.textContent = strings.rebuildOpen || 'Open in Media';
+        li.appendChild(link);
+      }
+      box.appendChild(li);
+    });
+  }
+
+  var rebuildList = $('pt-rebuild-list');
+  if (rebuildList) {
+    rebuildList.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-rebuild-id]');
+      if (!btn || !rebuildList.contains(btn)) {
+        return;
+      }
+      var id = parseInt(btn.getAttribute('data-pt-rebuild-id') || '0', 10);
+      rebuildId = id;
+      if ($('pt-rebuild-go')) {
+        $('pt-rebuild-go').disabled = false;
+      }
+      markRebuildRow(id);
+      setText($('pt-rebuild-status'), '#' + id);
+    });
+  }
+
+  var rebuildPick = $('pt-rebuild-pick');
+  if (rebuildPick) {
+    rebuildPick.addEventListener('click', function () {
+      pickImage(function (id) {
+        rebuildId = id;
+        if ($('pt-rebuild-go')) {
+          $('pt-rebuild-go').disabled = false;
+        }
+        setText($('pt-rebuild-status'), '#' + id);
+      });
+    });
+  }
+
+  var rebuildGo = $('pt-rebuild-go');
+  if (rebuildGo) {
+    rebuildGo.addEventListener('click', function () {
+      runRebuild(rebuildId);
+    });
+  }
+
+  var rebuildScan = $('pt-rebuild-scan');
+  if (rebuildScan) {
+    rebuildScan.addEventListener('click', function () {
+      setText($('pt-rebuild-status'), '…');
+      rest('/rebuild-list').then(function (data) {
+        renderRebuildList(data);
+      }).catch(function (err) {
+        setText($('pt-rebuild-status'), err.message);
+      });
+    });
+  }
+
   var whereId = 0;
 
   function whereKindLabel(kind) {

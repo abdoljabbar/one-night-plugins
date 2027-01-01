@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 3.0.0
+Stable tag: 3.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,6 +26,7 @@ Server tools:
 * Heaviest files: original bytes among recent images, preview only
 * Colour sampler: downsample a recent image and show the common hex buckets; originals stay
 * Generated sizes: original plus WordPress intermediates, preview only
+* Rebuild sizes: regenerate WordPress intermediates from the original; originals stay
 * Crop and resize: write a copy at a new size or crop box; originals stay
 * Rotate and flip: write a turned or mirrored copy; originals stay
 * Strip camera metadata: re-encode a copy so EXIF does not come along; originals stay
@@ -69,6 +70,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 3.1.0 =
+* Rebuild sizes: regenerate WordPress intermediates from the original. Original stays.
 
 = 3.0.0 =
 * Generated sizes: original plus registered intermediates among recent images. Click a size. Nothing is edited.

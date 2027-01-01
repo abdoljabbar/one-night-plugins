@@ -16,6 +16,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-weight')).toBeVisible();
   await expect(page.locator('#pt-swatch')).toBeVisible();
   await expect(page.locator('#pt-sizes')).toBeVisible();
+  await expect(page.locator('#pt-rebuild')).toBeVisible();
   await expect(page.locator('#pt-reshape')).toBeVisible();
   await expect(page.locator('#pt-rotate')).toBeVisible();
   await expect(page.locator('#pt-exif')).toBeVisible();
@@ -154,6 +155,19 @@ test('generated sizes list the original without injecting html', async ({ browse
   await original.click();
   await expect(page.locator('#pt-sizes-note')).toContainText('Original');
   await expect(original).toHaveClass(/is-on/);
+  await context.close();
+});
+
+test('rebuild sizes names the original without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await expect(page.locator('#pt-rebuild')).toBeVisible();
+  const row = page.locator('#pt-rebuild [data-pt-rebuild-id]', { hasText: 'Pocket Tools Rebuild Shot' });
+  await expect(row).toBeVisible();
+  await row.click();
+  await page.locator('#pt-rebuild-go').click();
+  await expect(page.locator('#pt-rebuild-note')).toContainText('Original stayed');
+  await expect(row).toHaveClass(/is-on/);
   await context.close();
 });
 

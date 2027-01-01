@@ -110,6 +110,7 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 - Heaviest files: original bytes among recent images, preview only
 - Colour sampler: downsample a recent image and show the common hex buckets; originals stay
 - Generated sizes: original plus WordPress intermediates, preview only
+- Rebuild sizes: regenerate WordPress intermediates from the original; originals stay
 - Crop and resize: write a copy at a new size or crop box; originals stay
 - Rotate and flip: write a turned or mirrored copy; originals stay
 - Strip camera metadata: re-encode a copy so EXIF does not come along; originals stay

@@ -66,6 +66,11 @@ function tools_catalog(): array {
 			'group' => 'media',
 			'cap'   => 'upload',
 		),
+		'rebuild'    => array(
+			'label' => __( 'Rebuild sizes', 'pocket-tools' ),
+			'group' => 'media',
+			'cap'   => 'upload',
+		),
 		'reshape'    => array(
 			'label' => __( 'Crop & resize', 'pocket-tools' ),
 			'group' => 'media',

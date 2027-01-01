@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Pocket Tools
- * Description:       A small toolbox in wp-admin: compress, batch compress, WebP, crop and resize, rotate and flip, metadata strip, duplicate finder, unused media cleanup, missing-file finder, where-used lookup, heaviest files, colour sampler, generated sizes inspector, alt text, QR, charts, sideload, site pulse, line diff, timestamps, URLs, permalinks, KSES, email, a command palette, and a few text utilities.
- * Version:           3.0.0
+ * Description:       A small toolbox in wp-admin: compress, batch compress, WebP, crop and resize, rotate and flip, metadata strip, duplicate finder, unused media cleanup, missing-file finder, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, alt text, QR, charts, sideload, site pulse, line diff, timestamps, URLs, permalinks, KSES, email, a command palette, and a few text utilities.
+ * Version:           3.1.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\PocketTools;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE  = __FILE__;
-const VERSION      = '3.0.0';
+const VERSION      = '3.1.0';
 const REST_NS      = 'pocket-tools/v1';
 const SIDELOAD_MAX = 2097152;
 const BATCH_MAX    = 8;

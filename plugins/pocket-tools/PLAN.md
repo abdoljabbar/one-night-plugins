@@ -10,7 +10,7 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 | Namespace / text domain | `OneNight\PocketTools` / `pocket-tools` |
 | Where | Tools → Pocket Tools |
 | Who sees the page | `upload_files`. Cron list also needs `manage_options`. Sideload and alt clinic need `upload_files`. Saving alt also needs `edit_post` on the attachment. Favorites are per user. |
-| Server tools | Image compress, WebP, batch compress/WebP, crop and resize, rotate and flip, EXIF strip, duplicate image finder, unused image cleanup, missing original files, where-used lookup, heaviest files, colour sampler, generated sizes inspector, sideload, QR matrix, slug, cron, alt clinic, site pulse, line diff, timestamp lab, URL lab, permalink lab, KSES lab, email lab |
+| Server tools | Image compress, WebP, batch compress/WebP, crop and resize, rotate and flip, EXIF strip, duplicate image finder, unused image cleanup, missing original files, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, sideload, QR matrix, slug, cron, alt clinic, site pulse, line diff, timestamp lab, URL lab, permalink lab, KSES lab, email lab |
 | Browser tools | Colour, regex, Base64, hash, JSON, CSV chart, command palette |
 | Sideload | `wp_safe_remote_get`, public http(s) only, 2 MB, image/PDF MIME, no credentials in the URL |
 | QR | Bundled byte-mode encoder, versions 1–6, EC level M, no external API |
@@ -45,3 +45,4 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 24. Colour sampler: GD downsample of a recent image, up to five hex swatches. Click a chip. Nothing is edited.
 25. Missing originals: last forty images whose original file is gone from disk. Preview only. Nothing is deleted.
 26. Generated sizes: last forty images, list original plus registered intermediates. Click a size. Nothing is edited.
+27. Rebuild intermediates: regenerate WordPress sizes from the original. Original stays.

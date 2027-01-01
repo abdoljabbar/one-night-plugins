@@ -452,6 +452,53 @@ media_ok( 200 === $size_rest->get_status(), 'editor can list sizes over rest' );
 $size_list_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/size-list' );
 $size_list_rest = rest_do_request( $size_list_req );
 media_ok( 200 === $size_list_rest->get_status(), 'editor can list size images' );
+
+media_ok( function_exists( 'imagecreatetruecolor' ), 'gd can paint a rebuild fixture' );
+$rb_im = imagecreatetruecolor( 480, 320 );
+$rb_c  = imagecolorallocate( $rb_im, 40, 120, 80 );
+imagefill( $rb_im, 0, 0, $rb_c );
+ob_start();
+imagepng( $rb_im );
+$rb_png = ob_get_clean();
+imagedestroy( $rb_im );
+media_ok( is_string( $rb_png ) && '' !== $rb_png, 'painted a 480×320 png' );
+$rb_bits = wp_upload_bits( 'pt-rebuild.png', null, $rb_png );
+media_ok( empty( $rb_bits['error'] ), 'uploaded the rebuild fixture' );
+$rb_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Pocket Tools Rebuild Shot',
+		'post_status'    => 'inherit',
+	),
+	$rb_bits['file']
+);
+media_ok( $rb_id > 0, 'rebuild attachment id' );
+wp_update_attachment_metadata( (int) $rb_id, wp_generate_attachment_metadata( (int) $rb_id, $rb_bits['file'] ) );
+media_ok( is_wp_error( rebuild_attachment( 0 ) ), 'empty rebuild is rejected' );
+$rebuilt = rebuild_attachment( (int) $rb_id );
+media_ok( ! is_wp_error( $rebuilt ), 'rebuild run' );
+media_ok( is_array( $rebuilt ) && (int) $rebuilt['sizes'] >= 1, 'rebuild counts sizes' );
+media_ok( is_array( $rebuilt ) && 480 === (int) $rebuilt['width'] && 320 === (int) $rebuilt['height'], 'rebuild keeps 480×320' );
+media_ok( file_exists( $rb_bits['file'] ), 'original rebuild file stays on disk' );
+media_ok( is_array( $rebuilt ) && false !== strpos( (string) $rebuilt['note'], 'Pocket Tools Rebuild Shot' ), 'rebuild note names the file' );
+media_ok( is_array( $rebuilt ) && false !== strpos( (string) $rebuilt['note'], 'Original stayed' ), 'rebuild note keeps the original' );
+$rb_listed = 0;
+$preview_rb = size_preview();
+if ( is_array( $preview_rb ) ) {
+	foreach ( $preview_rb['items'] as $row ) {
+		if ( (int) $row['id'] === (int) $rb_id ) {
+			$rb_listed = 1;
+		}
+	}
+}
+media_ok( 1 === $rb_listed, 'rebuild shot is on the board' );
+$rb_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/rebuild' );
+$rb_req->set_param( 'id', (int) $rb_id );
+$rb_rest = rest_do_request( $rb_req );
+media_ok( 200 === $rb_rest->get_status(), 'editor can rebuild over rest' );
+$rb_list_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/rebuild-list' );
+$rb_list_rest = rest_do_request( $rb_list_req );
+media_ok( 200 === $rb_list_rest->get_status(), 'editor can list rebuild images' );
 media_ok( is_wp_error( sample_attachment( 0 ) ), 'empty sample is rejected' );
 $swatch_listed = 0;
 $preview_swatch = swatch_preview();
@@ -654,6 +701,12 @@ $guest_size_list = size_preview();
 media_ok( is_wp_error( $guest_size_list ), 'guest cannot list size images' );
 $guest_size_list_rest = rest_do_request( $size_list_req );
 media_ok( 401 === $guest_size_list_rest->get_status() || 403 === $guest_size_list_rest->get_status(), 'guest cannot hit size-list route' );
+$guest_rebuild = rebuild_attachment( (int) $rb_id );
+media_ok( is_wp_error( $guest_rebuild ), 'guest cannot rebuild sizes' );
+$guest_rebuild_rest = rest_do_request( $rb_req );
+media_ok( 401 === $guest_rebuild_rest->get_status() || 403 === $guest_rebuild_rest->get_status(), 'guest cannot hit rebuild route' );
+$guest_rebuild_list_rest = rest_do_request( $rb_list_req );
+media_ok( 401 === $guest_rebuild_list_rest->get_status() || 403 === $guest_rebuild_list_rest->get_status(), 'guest cannot hit rebuild-list route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

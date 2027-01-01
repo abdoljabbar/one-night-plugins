@@ -165,6 +165,31 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/rebuild-list',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_rebuild_list',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/rebuild',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_rebuild',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/where-list',
 		array(
 			'methods'             => 'GET',
@@ -703,6 +728,29 @@ function rest_size_list() {
  */
 function rest_sizes( \WP_REST_Request $request ) {
 	$result = attachment_sizes( (int) $request->get_param( 'id' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_rebuild_list() {
+	$result = size_preview();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_rebuild( \WP_REST_Request $request ) {
+	$result = rebuild_attachment( (int) $request->get_param( 'id' ) );
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}
