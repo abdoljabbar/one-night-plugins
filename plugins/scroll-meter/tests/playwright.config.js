@@ -8,7 +8,7 @@ module.exports = defineConfig({
   timeout: 60000,
   reporter: 'line',
   use: {
-    baseURL: 'http://127.0.0.1:8948',
+    baseURL: 'http://127.0.0.1:' + (process.env.ONE_NIGHT_PORT || '8950'),
     channel: 'chrome',
     screenshot: 'only-on-failure',
   },

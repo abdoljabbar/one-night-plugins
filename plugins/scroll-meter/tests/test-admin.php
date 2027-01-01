@@ -170,6 +170,8 @@ admin_ok( false !== strpos( $box, 'id="scroll-meter-lab-a"' ), 'metabox version 
 admin_ok( false !== strpos( $box, 'id="scroll-meter-lab-b"' ), 'metabox version B' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-note-25"' ), 'metabox quarter note' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-note-100"' ), 'metabox ending note' );
+admin_ok( false !== strpos( $box, 'id="scroll-meter-drop"' ), 'metabox drop atlas' );
+admin_ok( false !== strpos( $box, 'data-sm-drop-band="100"' ), 'metabox drop ending band' );
 admin_ok( false !== strpos( $html, 'data-sm-skip="pause"' ), 'pause skip row' );
 
 wp_set_current_user( (int) $maya->ID );

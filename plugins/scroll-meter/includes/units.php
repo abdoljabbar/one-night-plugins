@@ -108,6 +108,89 @@ function landmarks(): array {
 }
 
 /**
+ * Landmarks for the front-end recap. Labels are translated here, then drawn with textContent.
+ *
+ * @return list<array{meters: float, kind: string, label: string}>
+ */
+function landmark_front(): array {
+	$out = array();
+	foreach ( landmarks() as $item ) {
+		$out[] = array(
+			'meters' => (float) $item['meters'],
+			'kind'   => isset( $item['kind'] ) ? (string) $item['kind'] : 'height',
+			'label'  => (string) $item['label'],
+		);
+	}
+	return $out;
+}
+
+/**
+ * One visitor's session versus a landmark. Not the site-wide joke.
+ *
+ * @param float $meters Session metres on this page.
+ * @param array{meters: float, label: string, kind?: string} $landmark Landmark.
+ */
+function session_line( float $meters, array $landmark ): string {
+	$height = (float) $landmark['meters'];
+	$label  = (string) $landmark['label'];
+	$kind   = isset( $landmark['kind'] ) ? (string) $landmark['kind'] : 'height';
+	if ( $height <= 0.0 ) {
+		return '';
+	}
+	$times = max( 0.0, $meters ) / $height;
+	if ( $times >= 1.0 ) {
+		if ( 'distance' === $kind ) {
+			return sprintf(
+				/* translators: 1: named distance, 2: how many times */
+				__( 'You scrolled %1$s %2$s×', 'scroll-meter' ),
+				$label,
+				number_format_i18n( $times, 1 )
+			);
+		}
+		return sprintf(
+			/* translators: 1: landmark name, 2: how many times */
+			__( 'You scrolled the height of the %1$s %2$s×', 'scroll-meter' ),
+			$label,
+			number_format_i18n( $times, 1 )
+		);
+	}
+	$percent = (int) round( $times * 100 );
+	if ( 'distance' === $kind ) {
+		return sprintf(
+			/* translators: 1: percent, 2: named distance */
+			__( 'You are %1$s%% of %2$s', 'scroll-meter' ),
+			number_format_i18n( $percent ),
+			$label
+		);
+	}
+	return sprintf(
+		/* translators: 1: percent, 2: landmark name */
+		__( 'You are %1$s%% of the way to the top of the %2$s', 'scroll-meter' ),
+		number_format_i18n( $percent ),
+		$label
+	);
+}
+
+/**
+ * Punchiest unlocked session joke, or an Eiffel percent.
+ *
+ * @param float $meters Session metres.
+ */
+function session_headline( float $meters ): string {
+	$line = '';
+	foreach ( landmarks() as $item ) {
+		if ( $meters >= (float) $item['meters'] ) {
+			$line = session_line( $meters, $item );
+		}
+	}
+	if ( '' !== $line ) {
+		return $line;
+	}
+	$marks = landmarks();
+	return session_line( $meters, $marks['eiffel'] );
+}
+
+/**
  * @param float $meters Site-wide total.
  * @param array{meters: float, label: string, kind?: string} $landmark Landmark.
  */

@@ -688,6 +688,47 @@ function heat_strip_svg( array $rates ): string {
 }
 
 /**
+ * Vertical page silhouette for the editor. Band width is the finish rate, never a person.
+ *
+ * @param array<int, int> $rates heat_rates() output.
+ */
+function drop_atlas_svg( array $rates ): string {
+	$title = esc_html__( 'Where this page goes cold', 'scroll-meter' );
+	$svg   = '<svg xmlns="http://www.w3.org/2000/svg" id="scroll-meter-drop-svg" class="sm-drop-svg" viewBox="0 0 88 248" width="88" height="248" role="img"><title>' . $title . '</title>';
+	$svg  .= '<rect x="0.5" y="0.5" width="87" height="247" rx="14" fill="#0c1220" stroke="rgba(255,255,255,0.14)"/>';
+	$svg  .= '<path d="M62 0.5 L87.5 22 L62 22 Z" fill="rgba(46,230,200,0.2)"/>';
+	$y     = 28.0;
+	foreach ( depth_steps() as $step ) {
+		$rate = isset( $rates[ $step ] ) ? (int) $rates[ $step ] : 0;
+		$w    = 12.0 + ( 54.0 * ( $rate / 100.0 ) );
+		$svg .= '<rect data-sm-drop-band="' . esc_attr( (string) $step ) . '" x="10" y="' . esc_attr( (string) round( $y, 1 ) ) . '" width="' . esc_attr( (string) round( $w, 1 ) ) . '" height="44" rx="8" fill="' . esc_attr( heat_color( $rate ) ) . '"/>';
+		$y   += 52.0;
+	}
+	return $svg . '</svg>';
+}
+
+/**
+ * Metabox atlas plus the heat story. Totals only.
+ * HTML bars, not SVG: Gutenberg's sidebar parser drops inline SVG in metaboxes.
+ *
+ * @param array<int, int> $rates heat_rates() output.
+ */
+function drop_atlas_html( array $rates ): string {
+	$label = esc_attr__( 'Where readers leave this page', 'scroll-meter' );
+	$html  = '<div id="scroll-meter-drop" class="sm-drop" aria-label="' . $label . '">';
+	$html .= '<div class="sm-drop-page">';
+	foreach ( depth_steps() as $step ) {
+		$band  = isset( $rates[ $step ] ) ? (int) $rates[ $step ] : 0;
+		$wide  = 18 + (int) round( 82 * ( $band / 100.0 ) );
+		$html .= '<span data-sm-drop-band="' . esc_attr( (string) $step ) . '" data-sm-drop-rate="' . esc_attr( (string) $band ) . '" style="width:' . esc_attr( (string) $wide ) . '%;background:' . esc_attr( heat_color( $band ) ) . '"></span>';
+	}
+	$html .= '</div>';
+	$html .= '<p id="scroll-meter-drop-note">' . esc_html( heat_story( $rates ) ) . '</p>';
+	$html .= '</div>';
+	return $html;
+}
+
+/**
  * @param int $post_id Post.
  * @return array<int, int>
  */

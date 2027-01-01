@@ -216,6 +216,14 @@ function seed_playground(): array {
 	);
 	$row['lengths']      = $lengths;
 	update_option( OPTION_STATE, $row, false );
+	save_settings(
+		array(
+			'toast'    => false,
+			'progress' => true,
+			'tall'     => false,
+			'badge'    => true,
+		)
+	);
 
 	return array(
 		'post_id'   => $post_id,

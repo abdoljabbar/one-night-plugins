@@ -36,7 +36,7 @@ Four polished WordPress plugins for people who live in wp-admin: live team prese
     <td align="center" valign="top" width="50%">
       <a href="plugins/scroll-meter/README.md"><img src="plugins/scroll-meter/docs/banner.svg" alt="Scroll Meter" width="100%"></a>
       <h3><a href="plugins/scroll-meter/README.md">Scroll Meter</a></h3>
-      <p>How far visitors actually travel down the page, in real metres, with mile notes at reading depths.</p>
+      <p>How far visitors actually travel down the page, in real metres, with a page map and a finish-line recap.</p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/scroll-meter/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Scroll Meter live"></a></p>
     </td>
   </tr>
@@ -44,13 +44,13 @@ Four polished WordPress plugins for people who live in wp-admin: live team prese
     <td align="center" valign="top" width="50%">
       <a href="plugins/pocket-tools/README.md"><img src="plugins/pocket-tools/docs/banner.svg" alt="Pocket Tools" width="100%"></a>
       <h3><a href="plugins/pocket-tools/README.md">Pocket Tools</a></h3>
-      <p>A dark toolbox under Tools: bench dashboard, command palette, media batch jobs, QR, charts, image recipes with undo, pin a library image to a post, and text labs.</p>
+      <p>A dark toolbox under Tools: bench dashboard, command palette, media batch jobs, QR, charts, image recipes with undo, pin or place a library image in a post, and text labs.</p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/pocket-tools/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Pocket Tools live"></a></p>
     </td>
     <td align="center" valign="top" width="50%">
       <a href="plugins/promise-keeper/README.md"><img src="plugins/promise-keeper/docs/banner.svg" alt="Promise Keeper" width="100%"></a>
       <h3><a href="plugins/promise-keeper/README.md">Promise Keeper</a></h3>
-      <p>Finds forgotten “coming soon” promises, then a ledger with a debt clock reminds you how old they are.</p>
+      <p>Finds forgotten “coming soon” promises, then a ledger with a debt clock, and can point an open promise at the post that kept it.</p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/promise-keeper/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Promise Keeper live"></a></p>
     </td>
   </tr>
@@ -138,9 +138,9 @@ Each plugin keeps its own history in `plugins/<slug>/readme.txt`. Recent:
 
 - **Collection** — GitHub home is a four-plugin landing page with a look-inside strip
 - **Team Status 2.0.0** — plugin page, subscriber REST checks, a single theme icon, refreshed screenshots
-- **Scroll Meter 4.1.0** — mile notes at 25/50/75/100, still no extra beacon
-- **Pocket Tools 4.1.0** — pin a library image to a post, with preview and undo
-- **Promise Keeper 4.0.0** — ledger dashboard with a debt-clock hero and GitHub page
+- **Scroll Meter 4.2.0** — page map, remaining-time estimate, and a finish-line recap
+- **Pocket Tools 4.2.0** — place a library image into post content, with preview and undo
+- **Promise Keeper 4.1.0** — point an open promise at the post that kept it
 
 ## License
 

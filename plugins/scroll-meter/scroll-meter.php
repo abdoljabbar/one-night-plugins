@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Scroll Meter
- * Description:       Measures how far visitors scroll, in real meters, jokes about how interested they must be, and can compare two leads on one post without storing who read which.
- * Version:           4.1.0
+ * Description:       Measures how far visitors scroll, in real meters, maps the page as they go, jokes about how interested they must be, and can compare two leads on one post without storing who read which.
+ * Version:           4.2.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\ScrollMeter;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE     = __FILE__;
-const VERSION         = '4.1.0';
+const VERSION         = '4.2.0';
 const OPTION_STATE    = 'scroll_meter_state';
 const OPTION_SETTINGS = 'scroll_meter_settings';
 const META_PX         = '_scroll_meter_px';

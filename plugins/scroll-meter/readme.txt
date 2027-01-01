@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 4.1.0
+Stable tag: 4.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ Scroll Meter converts CSS pixels into centimetres using the CSS reference pixel 
 
 The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they are. It is a joke with a dashboard, not a surveillance product.
 
-The dashboard is split into Overview, Calendars, Posts, and Share tabs so the boards stay reachable without a mile of scrolling. Site-wide totals, the leaderboard, and reading heat stay under the tabs on every screen.
+The dashboard is split into Overview, Calendars, Posts, and Share tabs so the boards stay reachable without a mile of scrolling. Site-wide totals, the leaderboard, and reading heat stay under the tabs on every screen. The optional reading companion is now a page map: remaining metres, a local time estimate, heading jumps, and a finish-line recap of this visit. Editors see a matching drop-off silhouette on the post.
 
 What it stores:
 
@@ -56,7 +56,7 @@ Only if an administrator turns it on. It is off by default.
 
 = Is there a reading progress bar? =
 
-Yes, optionally, on single posts and pages. It is local UI, off by default, and does not send an extra beacon. It also shows remaining metres, depth ticks, a continue button that remembers the last place in this browser only, and jumps for the headings on the page. Heading titles never leave the browser. Do Not Track still skips measurement, but the local bar still draws.
+Yes, optionally, on single posts and pages. It is local UI, off by default, and does not send an extra beacon. It draws a page map with remaining metres, a local remaining-time estimate, depth ticks, a continue button that remembers the last place in this browser only, jumps for the headings on the page, and a finish-line recap of this visit. Heading titles never leave the browser. Do Not Track still skips measurement, but the local map still draws.
 
 = Can a page say how tall it is? =
 
@@ -75,6 +75,10 @@ Yes. The editor metabox has a pause checkbox. That post sends no beacon. Distinc
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 4.2.0 =
+* Page atlas: a visitor page map with remaining metres, a local remaining-time estimate, clickable depth stops, and a finish-line recap of this visit. Local UI, no extra beacon, still draws with Do Not Track.
+* Editor drop-off atlas: a page silhouette of stored depth rates on the metabox. Totals only.
 
 = 4.1.0 =
 * Mile notes: write a short line at 25/50/75/100 in the editor. Visitors see the deepest reached line on the page. Local copy, no extra beacon, still draws with Do Not Track.

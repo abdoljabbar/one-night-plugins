@@ -327,6 +327,11 @@ store_ok( false !== strpos( cal_note( $cal_days[29] ), $cal_today ), 'calendar n
 $svg = heat_strip_svg( heat_rates( empty_depth(), 0 ) );
 store_ok( false !== strpos( $svg, 'data-sm-heat-band="25"' ), 'heat svg marks the glance band' );
 store_ok( false !== strpos( $svg, 'data-sm-heat-band="100"' ), 'heat svg marks the ending band' );
+$drop_svg = drop_atlas_svg( $rates );
+store_ok( false !== strpos( $drop_svg, 'id="scroll-meter-drop-svg"' ), 'drop atlas has a stable id' );
+store_ok( false !== strpos( $drop_svg, 'data-sm-drop-band="25"' ), 'drop atlas marks the glance band' );
+store_ok( false !== strpos( $drop_svg, 'data-sm-drop-band="100"' ), 'drop atlas marks the ending band' );
+store_ok( false !== strpos( drop_atlas_html( $rates ), 'id="scroll-meter-drop-note"' ), 'drop atlas prints the heat story' );
 
 save_settings( array( 'toast' => true ) );
 store_ok( true === settings()['toast'], 'toast can turn on' );
@@ -487,6 +492,7 @@ store_ok( 30 === count( cal_days( $demo['state']['daily'] ) ), 'playground seed 
 store_ok( 12 === count( year_months( $demo['state']['months'] ) ), 'playground seed fills twelve months' );
 store_ok( (int) $demo['state']['total_px'] > 0, 'playground seed has distance' );
 store_ok( true === post_has_notes( (int) $demo['post_id'] ), 'playground seed has mile notes' );
+store_ok( true === settings()['progress'], 'playground turns the page map on' );
 wp_delete_post( (int) $demo['post_id'], true );
 wp_delete_post( (int) $demo['teaser_id'], true );
 

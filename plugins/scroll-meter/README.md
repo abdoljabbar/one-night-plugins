@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/WordPress-6.4%2B-21759b" alt="WordPress 6.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4" alt="PHP 7.4+">
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
-  <img src="https://img.shields.io/badge/version-4.1.0-2ee6c8" alt="4.1.0">
+  <img src="https://img.shields.io/badge/version-4.2.0-2ee6c8" alt="4.2.0">
 </p>
 
 How far did people actually travel down the page? Scroll Meter converts CSS pixels to centimetres using the CSS reference pixel, adds that up site-wide, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon.
@@ -16,7 +16,7 @@ How far did people actually travel down the page? Scroll Meter converts CSS pixe
 The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they obviously are.
 
 <p align="center">
-  <a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/new-plugins/plugins/scroll-meter/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Scroll Meter in your browser"></a>
+  <a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/scroll-meter/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Scroll Meter in your browser"></a>
 </p>
 
 <p align="center">
@@ -33,14 +33,19 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 | --- | --- |
 | <img src="docs/share.png" alt="Shareable SVG postcard of the site-wide journey" width="360"> | <img src="docs/mobile.png" alt="Scroll Meter dashboard on a narrow viewport" width="360"> |
 
+| Page map |
+| --- |
+| <img src="docs/atlas.png" alt="Visitor page map with remaining metres and depth stops" width="360"> |
+
 ## Features
 
 - REST beacon with a nonce, a rate limit, and no cookies or personal data
 - Administrators, Do Not Track, and Global Privacy Control are skipped; editors can pause the beacon on a single post
 - Night-stage dashboard: a strong hero with a fourteen-day sparkline, sticky tabs that stay above the cards, polished empty states, and reduced-motion
 - Tabbed report (Overview, Calendars, Posts, Share) so every board stays reachable
-- Per-post leaderboard, daily chart, badges, optional “you scrolled 4.2 m” toast, a reading progress bar with remaining metres, a local continue button, and heading jumps
-- Depth histogram, a Scroll column on Posts and Pages, and an editor metabox with a per-post pause, a two-lead reading experiment, and mile notes at 25/50/75/100
+- Per-post leaderboard, daily chart, badges, optional “you scrolled 4.2 m” toast, a page map with remaining metres, a local remaining-time estimate, a finish-line recap, a local continue button, and heading jumps
+- Depth histogram, a Scroll column on Posts and Pages, and an editor metabox with a per-post pause, a two-lead reading experiment, mile notes at 25/50/75/100, and a drop-off atlas of stored depth rates
+- Page atlas: a visitor map of the page with clickable 25/50/75/100 stops. Local UI, `textContent`, no extra beacon
 - Mile notes: four short lines that appear as a visitor crosses each depth. Local copy, `textContent`, no extra beacon
 - Reading experiment: one of two leads per view (`wp_rand`, no cookie); dashboard compares A vs B metres; totals only
 - This week versus last week, hour-of-day chart, daypart mix, CSS-width viewport buckets, weekday heatmap, next-landmark remainder, posts vs pages, a streak, quiet days, a thirty-day calendar, a twelve-month year strip, a category board, a writing-age board, a words-versus-metres scatter, silent posts, a completion funnel, stickiness, density, abandoned reads, finishers, post-author board, quiet-refusal counts, word-count buckets, a days-to-landmark forecast, the next badge, a shareable SVG/PNG postcard, a per-post reading heat map, an animated landmark journey, CSV export, and an admin-bar total

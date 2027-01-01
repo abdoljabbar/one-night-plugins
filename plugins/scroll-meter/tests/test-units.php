@@ -62,6 +62,13 @@ units_ok( 'eiffel' === $badge_eiffel['key'], 'one metre unlocks the Eiffel badge
 $badge_done = next_badge( 50000.0 );
 units_ok( '' === $badge_done['key'], 'past the marathon has every badge' );
 
+$front = landmark_front();
+units_ok( isset( $front[0]['meters'], $front[0]['label'], $front[0]['kind'] ), 'front landmarks are a list of metres and labels' );
+$you = session_line( 33.0, $marks['eiffel'] );
+units_ok( false !== strpos( $you, '%' ) && false !== strpos( $you, 'Eiffel' ) && false !== strpos( $you, 'You' ), 'session line is a visitor joke' );
+$you_big = session_headline( 990.0 );
+units_ok( false !== strpos( $you_big, 'Milad' ) && false !== strpos( $you_big, 'You' ), 'session headline is the tallest unlocked landmark' );
+
 $head = share_headline( 990.0 );
 units_ok( false !== strpos( $head, 'Milad' ) && false !== strpos( $head, '2' ), 'share headline is the tallest unlocked landmark' );
 $head_short = share_headline( 33.0 );

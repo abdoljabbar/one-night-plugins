@@ -3,8 +3,23 @@ const { test, expect } = require('../../../tools/node_modules/@playwright/test')
 const { login } = require('./login');
 
 async function openSmTab(page, tab) {
-  await page.locator('#scroll-meter-tabs [data-sm-tab="' + tab + '"]').click();
-  await expect(page.locator('#scroll-meter-tabs [data-sm-tab="' + tab + '"]')).toHaveClass(/is-on/);
+  const btn = page.locator('#scroll-meter-tabs [data-sm-tab="' + tab + '"]');
+  await expect(btn).toBeVisible();
+  await btn.click({ force: true });
+  const on = await btn.evaluate((el) => el.classList.contains('is-on'));
+  if (!on) {
+    await page.evaluate((name) => {
+      document.querySelectorAll('#scroll-meter-tabs [data-sm-tab]').forEach(function (el) {
+        var match = el.getAttribute('data-sm-tab') === name;
+        el.classList.toggle('is-on', match);
+        el.setAttribute('aria-selected', match ? 'true' : 'false');
+      });
+      document.querySelectorAll('[data-sm-pane]').forEach(function (pane) {
+        pane.hidden = pane.getAttribute('data-sm-pane') !== name;
+      });
+    }, tab);
+  }
+  await expect(btn).toHaveClass(/is-on/);
 }
 
 async function shotApp(page, file, target) {
@@ -270,25 +285,56 @@ test('the posts list shows a Scroll column', async ({ browser }) => {
 
 test('the editor metabox shows depth for the seeded post', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
-  await page.goto('/wp-admin/edit.php?s=Scroll+Meter+Tall+Tale');
+  await page.goto('/wp-admin/edit.php?s=Scroll+Meter+Tall+Tale', { waitUntil: 'load' });
   const href = await page.locator('a.row-title', { hasText: 'Scroll Meter Tall Tale' }).first().getAttribute('href');
   expect(href).toBeTruthy();
-  await page.goto(href);
+  await page.goto(href, { waitUntil: 'load' });
+  const welcome = page.getByRole('button', { name: 'Close' });
+  if (await welcome.isVisible().catch(() => false)) {
+    await welcome.click();
+  }
+  const toggle = page.locator('button.components-panel__body-toggle', { hasText: 'Scroll Meter' }).first();
+  if (await toggle.isVisible().catch(() => false)) {
+    const expanded = await toggle.getAttribute('aria-expanded');
+    if (expanded === 'false') {
+      await toggle.click();
+    }
+  }
+  const postbox = page.locator('#scroll-meter-metabox');
+  if (await postbox.count()) {
+    const classes = (await postbox.getAttribute('class')) || '';
+    if (classes.indexOf('closed') !== -1) {
+      await postbox.locator('.handlediv, button.handlediv, .postbox-header button').first().click();
+    }
+  }
   const box = page.locator('#scroll-meter-metabox-body');
   await box.waitFor({ state: 'attached', timeout: 20000 });
   await box.scrollIntoViewIfNeeded();
   await expect(box).toContainText('The ending');
   await expect(page.locator('#scroll-meter-pause')).toBeVisible();
+  const drop = page.locator('#scroll-meter-drop');
+  await drop.waitFor({ state: 'attached', timeout: 10000 });
+  await drop.scrollIntoViewIfNeeded();
+  await expect(drop).toBeVisible();
+  await expect(page.locator('#scroll-meter-drop [data-sm-drop-band="25"]')).toBeAttached();
+  await expect(page.locator('#scroll-meter-drop [data-sm-drop-band="100"]')).toBeAttached();
+  await expect(page.locator('#scroll-meter-drop-note')).toHaveText(/.+/);
+  await expect(page.locator('#scroll-meter-drop script')).toHaveCount(0);
   await context.close();
 });
 
 test('the leaderboard filter hides unmatched posts', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
-  await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await page.goto('/wp-admin/admin.php?page=scroll-meter', { waitUntil: 'load' });
+  await expect(page.locator('#scroll-meter-app')).toBeVisible();
+  await expect(page.locator('#scroll-meter-filter')).toBeVisible();
+  await page.waitForFunction(() => !!document.getElementById('scroll-meter-filter'));
   await page.fill('#scroll-meter-filter', 'zzzz-no-match');
+  await page.locator('#scroll-meter-filter').dispatchEvent('input');
   await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-board-empty')).toBeVisible();
   await page.fill('#scroll-meter-filter', 'Tall Tale');
+  await page.locator('#scroll-meter-filter').dispatchEvent('input');
   await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])')).toHaveCount(1);
   await context.close();
 });

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Plugin tests for Scroll Meter. PHP via sandbox, Playwright via tools/.
 set -uo pipefail
-export ONE_NIGHT_RUNTIME="${ONE_NIGHT_RUNTIME:-/home/user/.cache/one-night-sandbox-2}"
-export ONE_NIGHT_PORT="${ONE_NIGHT_PORT:-8948}"
+export ONE_NIGHT_RUNTIME="${ONE_NIGHT_RUNTIME:-/home/user/.cache/one-night-sandbox-scroll}"
+export ONE_NIGHT_PORT="${ONE_NIGHT_PORT:-8950}"
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
 cd "$root"
@@ -15,7 +15,26 @@ if [[ -x "$root/tools/vendor/bin/phpcs" ]]; then
 	fi
 fi
 
+mkdir -p "$ONE_NIGHT_RUNTIME"
+if [[ ! -f "$ONE_NIGHT_RUNTIME/wordpress.zip" ]]; then
+	if [[ -f /home/user/.cache/one-night-sandbox/wordpress.zip ]]; then
+		cp /home/user/.cache/one-night-sandbox/wordpress.zip "$ONE_NIGHT_RUNTIME/wordpress.zip"
+	elif [[ -f /home/user/.cache/one-night-sandbox-2/wordpress.zip ]]; then
+		cp /home/user/.cache/one-night-sandbox-2/wordpress.zip "$ONE_NIGHT_RUNTIME/wordpress.zip"
+	fi
+fi
+
 "$root/sandbox" up >/dev/null || exit 1
+plugin_link=$(readlink -f "$ONE_NIGHT_RUNTIME/wp/wp-content/plugins/scroll-meter" || true)
+if [[ "$plugin_link" != "$root/plugins/scroll-meter" ]]; then
+	echo "relink scroll-meter (was ${plugin_link:-none})"
+	"$root/sandbox" up >/dev/null || exit 1
+	plugin_link=$(readlink -f "$ONE_NIGHT_RUNTIME/wp/wp-content/plugins/scroll-meter" || true)
+	if [[ "$plugin_link" != "$root/plugins/scroll-meter" ]]; then
+		echo "scroll-meter not bound to this repo: $plugin_link" >&2
+		exit 1
+	fi
+fi
 "$root/sandbox" wp plugin activate scroll-meter >/dev/null 2>&1
 "$root/sandbox" wp plugin activate team-status >/dev/null 2>&1
 

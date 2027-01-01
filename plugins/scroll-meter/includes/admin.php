@@ -39,7 +39,7 @@ function register_menu(): void {
 }
 
 /**
- * Save the toast, progress, height, and mileage flags. Capability is checked again, not only the menu.
+ * Save the toast, progress (atlas + finish recap), height, and mileage flags. Capability is checked again, not only the menu.
  */
 function handle_settings(): void {
 	if ( ! isset( $_POST['scroll_meter_save'] ) ) {
@@ -1074,7 +1074,7 @@ function render_page(): void {
 						</label>
 						<label class="sm-switch" for="scroll-meter-reading">
 							<input id="scroll-meter-reading" name="scroll_meter_progress" type="checkbox" value="1" <?php checked( $settings['progress'] ); ?>>
-							<span><?php esc_html_e( 'Show a reading progress bar, remaining metres, a local continue button, and jumps for the headings on the page. Off by default. The place is stored in this browser only.', 'scroll-meter' ); ?></span>
+							<span><?php esc_html_e( 'Show a page map, remaining metres, a local continue button, heading jumps, and a finish-line recap. Off by default. The place is stored in this browser only.', 'scroll-meter' ); ?></span>
 						</label>
 						<label class="sm-switch" for="scroll-meter-tall">
 							<input id="scroll-meter-tall" name="scroll_meter_tall" type="checkbox" value="1" <?php checked( $settings['tall'] ); ?>>
@@ -1485,6 +1485,7 @@ function render_metabox( \WP_Post $post ): void {
 				</li>
 			<?php endforeach; ?>
 		</ul>
+		<?php echo drop_atlas_html( heat_rates( $depth, $hits ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- drop_atlas_html() escapes its story and uses plugin colours. ?>
 	</div>
 	<?php
 }

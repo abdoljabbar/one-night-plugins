@@ -21,6 +21,8 @@
   var sending = false;
   var toastTimer = 0;
   var toasted = false;
+  var velSamples = [];
+  var doneDismissed = false;
 
   function docHeight() {
     var el = document.documentElement;
@@ -170,17 +172,204 @@
     el.textContent = template.replace('%s', formatMeters(docHeight()));
   }
 
+  function jumpToRatio(ratio) {
+    var view = window.innerHeight || 0;
+    var total = docHeight() - view;
+    if (total < 0) {
+      total = 0;
+    }
+    if (ratio < 0) {
+      ratio = 0;
+    }
+    if (ratio > 1) {
+      ratio = 1;
+    }
+    var y = Math.ceil(total * ratio);
+    if (y > total) {
+      y = total;
+    }
+    var from = lastY;
+    var delta = Math.abs(y - from);
+    window.scrollTo(0, y);
+    maxY = Math.max(maxY, y);
+    lastY = y;
+    if (delta >= 1) {
+      pending += delta;
+      session += delta;
+    }
+    paintProgress();
+    paintRemain();
+    paintHeads();
+    paintAtlas();
+    paintEta();
+    paintDone();
+    paintMile();
+  }
+
+  function atlasCopy() {
+    var root = document.getElementById('scroll-meter-atlas');
+    if (!root) {
+      return document.body;
+    }
+    return root.querySelector('.scroll-meter-atlas-copy') || root;
+  }
+
+  function ensureAtlas() {
+    if (!cfg.progress) {
+      return null;
+    }
+    var el = document.getElementById('scroll-meter-atlas');
+    if (el) {
+      return el;
+    }
+    el = document.createElement('aside');
+    el.id = 'scroll-meter-atlas';
+    el.className = 'scroll-meter-atlas';
+    el.setAttribute('aria-label', (cfg.strings && cfg.strings.atlas) || 'Page map');
+
+    var kicker = document.createElement('p');
+    kicker.className = 'scroll-meter-atlas-kicker';
+    kicker.textContent = (cfg.strings && cfg.strings.atlas) || 'Page map';
+
+    var body = document.createElement('div');
+    body.className = 'scroll-meter-atlas-body';
+
+    var rail = document.createElement('div');
+    rail.id = 'scroll-meter-atlas-rail';
+    rail.className = 'scroll-meter-atlas-rail';
+
+    var map = document.createElement('div');
+    map.id = 'scroll-meter-atlas-track';
+    map.className = 'scroll-meter-atlas-track';
+    map.setAttribute('role', 'presentation');
+
+    var fill = document.createElement('span');
+    fill.id = 'scroll-meter-atlas-fill';
+    fill.className = 'scroll-meter-atlas-fill';
+    fill.setAttribute('aria-hidden', 'true');
+
+    var view = document.createElement('span');
+    view.id = 'scroll-meter-atlas-view';
+    view.className = 'scroll-meter-atlas-view';
+    view.setAttribute('aria-hidden', 'true');
+
+    var here = document.createElement('span');
+    here.id = 'scroll-meter-atlas-here';
+    here.className = 'scroll-meter-atlas-here';
+    here.setAttribute('aria-hidden', 'true');
+
+    map.appendChild(fill);
+    map.appendChild(view);
+    map.appendChild(here);
+
+    [25, 50, 75, 100].forEach(function (step) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-sm-atlas-stop', String(step));
+      btn.style.insetBlockStart = String(100 === step ? 98 : step) + '%';
+      btn.textContent = String(step);
+      btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        jumpToRatio(100 === step ? 1 : step / 100);
+      });
+      map.appendChild(btn);
+    });
+
+    map.addEventListener('click', function (ev) {
+      if (ev.target && ev.target.getAttribute && ev.target.getAttribute('data-sm-atlas-stop')) {
+        return;
+      }
+      var rect = map.getBoundingClientRect();
+      if (rect.height < 1) {
+        return;
+      }
+      jumpToRatio((ev.clientY - rect.top) / rect.height);
+    });
+
+    rail.appendChild(map);
+
+    var copy = document.createElement('div');
+    copy.className = 'scroll-meter-atlas-copy';
+
+    var eta = document.createElement('p');
+    eta.id = 'scroll-meter-atlas-eta';
+    eta.className = 'scroll-meter-atlas-eta';
+    eta.setAttribute('role', 'status');
+
+    copy.appendChild(eta);
+    body.appendChild(rail);
+    body.appendChild(copy);
+    el.appendChild(kicker);
+    el.appendChild(body);
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function paintAtlas() {
+    if (!cfg.progress) {
+      return;
+    }
+    ensureAtlas();
+    var fill = document.getElementById('scroll-meter-atlas-fill');
+    var view = document.getElementById('scroll-meter-atlas-view');
+    var here = document.getElementById('scroll-meter-atlas-here');
+    var ratio = depth();
+    var pct = Math.round(ratio * 100);
+    if (fill) {
+      fill.style.height = String(pct) + '%';
+    }
+    if (here) {
+      here.style.insetBlockStart = String(pct) + '%';
+    }
+    if (view) {
+      var total = docHeight();
+      var win = window.innerHeight || 0;
+      var y = window.scrollY || window.pageYOffset || 0;
+      if (total < 1) {
+        total = 1;
+      }
+      var top = (y / total) * 100;
+      var h = (win / total) * 100;
+      if (h < 4) {
+        h = 4;
+      }
+      if (top + h > 100) {
+        top = 100 - h;
+      }
+      if (top < 0) {
+        top = 0;
+      }
+      view.style.insetBlockStart = String(top) + '%';
+      view.style.height = String(h) + '%';
+    }
+    var stops = document.querySelectorAll('#scroll-meter-atlas-track [data-sm-atlas-stop]');
+    var i;
+    for (i = 0; i < stops.length; i++) {
+      var step = parseInt(stops[i].getAttribute('data-sm-atlas-stop'), 10);
+      var need = 100 === step ? 0.98 : step / 100;
+      if (ratio >= need) {
+        stops[i].setAttribute('data-sm-on', '1');
+      } else {
+        stops[i].removeAttribute('data-sm-on');
+      }
+    }
+  }
+
   function paintRemain() {
     if (!cfg.progress) {
       return;
     }
+    ensureAtlas();
     var el = document.getElementById('scroll-meter-remain');
     if (!el) {
       el = document.createElement('p');
       el.id = 'scroll-meter-remain';
       el.className = 'scroll-meter-remain';
       el.setAttribute('role', 'status');
-      document.body.appendChild(el);
+      atlasCopy().insertBefore(el, atlasCopy().firstChild);
+    } else if (el.parentNode !== atlasCopy()) {
+      atlasCopy().insertBefore(el, atlasCopy().firstChild);
     }
     var left = remainPx();
     if (left < 12) {
@@ -189,6 +378,66 @@
     }
     var template = (cfg.strings && cfg.strings.remain) || '%s left on this page';
     el.textContent = template.replace('%s', formatMeters(left));
+  }
+
+  function sampleVelocity() {
+    var now = Date.now();
+    var y = window.scrollY || window.pageYOffset || 0;
+    velSamples.push({ t: now, y: y });
+    while (velSamples.length > 1 && now - velSamples[0].t > 4000) {
+      velSamples.shift();
+    }
+  }
+
+  function etaMs() {
+    if (velSamples.length < 2) {
+      return 0;
+    }
+    var a = velSamples[0];
+    var b = velSamples[velSamples.length - 1];
+    var dt = b.t - a.t;
+    var dy = b.y - a.y;
+    if (dt < 400 || dy < 48) {
+      return 0;
+    }
+    var pxPerMs = dy / dt;
+    if (pxPerMs <= 0) {
+      return 0;
+    }
+    return remainPx() / pxPerMs;
+  }
+
+  function paintEta() {
+    if (!cfg.progress) {
+      return;
+    }
+    ensureAtlas();
+    var el = document.getElementById('scroll-meter-atlas-eta');
+    if (!el) {
+      return;
+    }
+    var left = remainPx();
+    if (left < 12) {
+      el.textContent = '';
+      el.hidden = true;
+      return;
+    }
+    el.hidden = false;
+    var ms = etaMs();
+    if (ms < 1000) {
+      el.textContent = (cfg.strings && cfg.strings.etaWait) || 'Keep scrolling to estimate the rest';
+      return;
+    }
+    var label = '';
+    if (ms < 90000) {
+      var secTpl = (cfg.strings && cfg.strings.etaSec) || '%s s';
+      label = secTpl.replace('%s', String(Math.max(1, Math.round(ms / 1000))));
+    } else {
+      var minTpl = (cfg.strings && cfg.strings.etaMin) || '%s min';
+      label = minTpl.replace('%s', String(Math.max(1, Math.round(ms / 60000))));
+    }
+    var template = (cfg.strings && cfg.strings.eta) || 'About %s left';
+    el.textContent = template.replace('%s', label);
   }
 
   var resumeSkipped = false;
@@ -236,6 +485,8 @@
         chip.hidden = true;
         paintProgress();
         paintRemain();
+        paintAtlas();
+        paintEta();
       });
       skip.addEventListener('click', function () {
         resumeSkipped = true;
@@ -280,6 +531,7 @@
     if (!cfg.progress) {
       return;
     }
+    ensureAtlas();
     var items = collectHeads();
     var nav = document.getElementById('scroll-meter-heads');
     if (items.length < 2) {
@@ -294,7 +546,9 @@
       nav.id = 'scroll-meter-heads';
       nav.className = 'scroll-meter-heads';
       nav.setAttribute('aria-label', (cfg.strings && cfg.strings.heads) || 'On this page');
-      document.body.appendChild(nav);
+      atlasCopy().appendChild(nav);
+    } else if (nav.parentNode !== atlasCopy()) {
+      atlasCopy().appendChild(nav);
     }
     nav.textContent = '';
     items.forEach(function (item, i) {
@@ -373,6 +627,140 @@
     var fillEl = bar.querySelector('[data-sm-progress-fill]');
     if (fillEl) {
       fillEl.style.width = String(pct) + '%';
+    }
+    var ticks = bar.querySelectorAll('[data-sm-tick]');
+    var i;
+    for (i = 0; i < ticks.length; i++) {
+      var markAt = parseInt(ticks[i].getAttribute('data-sm-tick'), 10);
+      if (pct >= markAt) {
+        ticks[i].setAttribute('data-sm-on', '1');
+      } else {
+        ticks[i].removeAttribute('data-sm-on');
+      }
+    }
+  }
+
+  function sessionMeters() {
+    return (session * 2.54) / 96 / 100;
+  }
+
+  function replaceTwo(template, a, b) {
+    return template.replace('%s', a).replace('%s', b);
+  }
+
+  function sessionHeadline(meters) {
+    var marks = cfg.marks && cfg.marks.length ? cfg.marks : [];
+    var i;
+    var pick = null;
+    for (i = 0; i < marks.length; i++) {
+      if (meters >= (parseFloat(marks[i].meters) || 0)) {
+        pick = marks[i];
+      }
+    }
+    if (!pick) {
+      pick = marks[0] || { meters: 330, kind: 'height', label: 'Eiffel Tower' };
+    }
+    var height = parseFloat(pick.meters) || 1;
+    var times = meters / height;
+    var label = pick.label || '';
+    var kind = pick.kind || 'height';
+    var strings = cfg.strings || {};
+    if (times >= 1) {
+      if ('distance' === kind) {
+        return replaceTwo(strings.sessionOverDist || 'You scrolled %s %s×', label, times.toFixed(1));
+      }
+      return replaceTwo(strings.sessionOver || 'You scrolled the height of the %s %s×', label, times.toFixed(1));
+    }
+    var percent = String(Math.round(times * 100));
+    if ('distance' === kind) {
+      return replaceTwo(strings.sessionPctDist || 'You are %s%% of %s', percent, label);
+    }
+    return replaceTwo(strings.sessionPct || 'You are %s%% of the way to the top of the %s', percent, label);
+  }
+
+  function interestLabel(meters, ratio) {
+    var score = Math.round(ratio * 55 + Math.min(45, meters * 8));
+    var strings = cfg.strings || {};
+    if (score >= 90) {
+      return strings.moodScholar || 'Scroll scholar';
+    }
+    if (score >= 70) {
+      return strings.moodStop || 'Cannot stop';
+    }
+    if (score >= 45) {
+      return strings.moodHooked || 'Hooked';
+    }
+    if (score >= 20) {
+      return strings.moodCurious || 'Mildly curious';
+    }
+    return strings.moodBrowse || 'Just browsing';
+  }
+
+  function paintDone() {
+    if (!cfg.progress) {
+      return;
+    }
+    var el = document.getElementById('scroll-meter-done');
+    var atEnd = depth() >= 0.98;
+    if (!atEnd) {
+      var viewH = window.innerHeight || 0;
+      var span = docHeight() - viewH;
+      var yNow = window.scrollY || window.pageYOffset || 0;
+      atEnd = span > 0 && (yNow >= span - 2 || maxY >= span - 2);
+    }
+    if (!atEnd || doneDismissed) {
+      if (el) {
+        el.hidden = true;
+      }
+      return;
+    }
+    if (!el) {
+      el = document.createElement('aside');
+      el.id = 'scroll-meter-done';
+      el.className = 'scroll-meter-done';
+      el.setAttribute('role', 'status');
+      var kicker = document.createElement('p');
+      kicker.className = 'scroll-meter-done-kicker';
+      kicker.textContent = (cfg.strings && cfg.strings.ending) || 'You reached the ending.';
+      var walk = document.createElement('p');
+      walk.id = 'scroll-meter-done-walk';
+      walk.className = 'scroll-meter-done-walk';
+      var joke = document.createElement('p');
+      joke.id = 'scroll-meter-done-joke';
+      joke.className = 'scroll-meter-done-joke';
+      var mood = document.createElement('p');
+      mood.id = 'scroll-meter-done-index';
+      mood.className = 'scroll-meter-done-index';
+      var close = document.createElement('button');
+      close.type = 'button';
+      close.id = 'scroll-meter-done-dismiss';
+      close.textContent = (cfg.strings && cfg.strings.doneClose) || 'Close';
+      close.addEventListener('click', function () {
+        doneDismissed = true;
+        el.hidden = true;
+        paintMile();
+      });
+      el.appendChild(kicker);
+      el.appendChild(walk);
+      el.appendChild(joke);
+      el.appendChild(mood);
+      el.appendChild(close);
+      document.body.appendChild(el);
+    }
+    el.hidden = false;
+    var meters = sessionMeters();
+    var walkEl = document.getElementById('scroll-meter-done-walk');
+    if (walkEl) {
+      var walkTpl = (cfg.strings && cfg.strings.doneWalk) || 'This visit walked %s';
+      walkEl.textContent = walkTpl.replace('%s', formatMeters(session));
+    }
+    var jokeEl = document.getElementById('scroll-meter-done-joke');
+    if (jokeEl) {
+      jokeEl.textContent = sessionHeadline(meters);
+    }
+    var moodEl = document.getElementById('scroll-meter-done-index');
+    if (moodEl) {
+      moodEl.textContent = interestLabel(meters, depth());
     }
   }
 
@@ -458,10 +846,14 @@
     if (y > maxY) {
       maxY = y;
     }
+    sampleVelocity();
     paintProgress();
     paintRemain();
     paintResume();
     paintHeads();
+    paintAtlas();
+    paintEta();
+    paintDone();
     paintMile();
     saveResume();
     if (delta < 1) {
@@ -478,17 +870,22 @@
     window.history.scrollRestoration = 'manual';
   }
 
+  paintAtlas();
   paintProgress();
   paintRemain();
   paintResume();
   paintHeads();
   paintTall();
   paintMile();
+  paintEta();
+  paintDone();
   window.addEventListener('resize', function () {
     headsBuilt = false;
     paintTall();
     paintRemain();
     paintHeads();
+    paintAtlas();
+    paintEta();
     paintMile();
   });
 
