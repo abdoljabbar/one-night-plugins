@@ -73,6 +73,14 @@ github_ok( false !== strpos( $seed, 'seed_demo_week' ), 'blueprint seeds a week 
 github_ok( false !== strpos( $readme_txt, '== Screenshots ==' ), 'readme.txt has Screenshots' );
 github_ok( false !== strpos( $root_txt, '## Contributing' ), 'root README has Contributing' );
 github_ok( false !== strpos( $root_txt, '## Changelog' ), 'root README has Changelog' );
+github_ok( false !== strpos( $root_txt, 'leftover AI tokens' ), 'root README says leftover tokens' );
+github_ok( false !== strpos( $root_txt, 'docs/collection-banner.png' ), 'root README uses the collection banner' );
+github_ok( false !== strpos( $root_txt, 'plugins/team-status/README.md' ), 'root README links Team Status' );
+github_ok( false !== strpos( $root_txt, 'plugins/scroll-meter/README.md' ), 'root README links Scroll Meter' );
+github_ok( false !== strpos( $root_txt, 'plugins/pocket-tools/README.md' ), 'root README links Pocket Tools' );
+github_ok( false !== strpos( $root_txt, 'plugins/promise-keeper/README.md' ), 'root README links Promise Keeper' );
+$collection_banner = dirname( $dir, 2 ) . '/docs/collection-banner.png';
+github_ok( is_readable( $collection_banner ) && filesize( $collection_banner ) > 1000, 'collection banner exists' );
 $plugin_md  = $dir . '/README.md';
 $plugin_txt = '';
 if ( is_readable( $plugin_md ) ) {

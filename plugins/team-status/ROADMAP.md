@@ -96,8 +96,9 @@ Shipped on `team-status-pro`:
 - 2.0.0 wrap: plugin README, subscriber REST checks, and a theme toggle that cannot show both icons
 - 2.0.0 screenshots: hub, Team page, Users, and the demo GIF (banner stays the designed 1544×500)
 
-Next, if they stay substantial and keep `./check 6` green:
+Next, if they stay substantial and keep collection verify green:
 
 - Leftover visual polish on the hub after those features
+- Collection home page polish on main
 
 Not planned: front-end display, chat, notifications, a settings jungle, extra database tables.
