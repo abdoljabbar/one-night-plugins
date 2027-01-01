@@ -605,3 +605,9 @@
 `README.md` ریشه چهار کارت پلاگین است؛ `Scroll Meter` و `Pocket Tools` و `Promise Keeper` با ادغام `new-plugins` آمدند. از این به بعد `verify` به‌جای `./check 6`.
 آخرین خط تست: `COLLECTION VERIFY PASSED`
 کامیت: `1db86a5`
+
+## نمای مجموعه
+
+صفحهٔ گیت‌هاب چهار تصویر محصول دارد؛ مسیر ماشین از README برداشته شد و جاب `landing` در `check.yml` فایل‌ها را چک می‌کند.
+آخرین خط تست: `COLLECTION VERIFY PASSED`
+کامیت: `99cfd16`
