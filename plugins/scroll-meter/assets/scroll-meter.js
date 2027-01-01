@@ -59,6 +59,52 @@
     return Math.round(meters * 100) + ' cm';
   }
 
+  function remainPx() {
+    var view = window.innerHeight || 0;
+    var total = docHeight() - view;
+    var y = window.scrollY || window.pageYOffset || 0;
+    var left = total - y;
+    return left > 0 ? left : 0;
+  }
+
+  function resumeKey() {
+    var id = parseInt(cfg.postId, 10) || 0;
+    if (id < 1) {
+      return '';
+    }
+    return 'scroll-meter-resume-' + String(id);
+  }
+
+  function saveResume() {
+    var key = resumeKey();
+    if (!cfg.progress || !key || !window.localStorage) {
+      return;
+    }
+    var y = Math.floor(maxY);
+    if (y < 320) {
+      return;
+    }
+    try {
+      window.localStorage.setItem(key, String(y));
+    } catch (err) {
+      // Quota or private-mode failures must not break the page.
+    }
+  }
+
+  function readResume() {
+    var key = resumeKey();
+    if (!key || !window.localStorage) {
+      return 0;
+    }
+    var n = 0;
+    try {
+      n = parseInt(window.localStorage.getItem(key), 10);
+    } catch (err) {
+      return 0;
+    }
+    return n > 0 ? n : 0;
+  }
+
   function paintTall() {
     if (!cfg.tall) {
       return;
@@ -72,6 +118,86 @@
     }
     var template = (cfg.strings && cfg.strings.tall) || 'This page is %s tall.';
     el.textContent = template.replace('%s', formatMeters(docHeight()));
+  }
+
+  function paintRemain() {
+    if (!cfg.progress) {
+      return;
+    }
+    var el = document.getElementById('scroll-meter-remain');
+    if (!el) {
+      el = document.createElement('p');
+      el.id = 'scroll-meter-remain';
+      el.className = 'scroll-meter-remain';
+      el.setAttribute('role', 'status');
+      document.body.appendChild(el);
+    }
+    var left = remainPx();
+    if (left < 12) {
+      el.textContent = (cfg.strings && cfg.strings.ending) || 'You reached the ending.';
+      return;
+    }
+    var template = (cfg.strings && cfg.strings.remain) || '%s left on this page';
+    el.textContent = template.replace('%s', formatMeters(left));
+  }
+
+  var resumeSkipped = false;
+
+  function paintResume() {
+    if (!cfg.progress || resumeSkipped) {
+      return;
+    }
+    var saved = readResume();
+    var y = window.scrollY || window.pageYOffset || 0;
+    var cap = Math.max(0, docHeight() - (window.innerHeight || 0) - 8);
+    if (saved > cap) {
+      saved = cap;
+    }
+    var chip = document.getElementById('scroll-meter-resume');
+    if (saved < 400 || y > 80 || saved <= y + 200) {
+      if (chip) {
+        chip.hidden = true;
+      }
+      return;
+    }
+    if (!chip) {
+      chip = document.createElement('div');
+      chip.id = 'scroll-meter-resume';
+      chip.className = 'scroll-meter-resume';
+      var note = document.createElement('p');
+      note.id = 'scroll-meter-resume-note';
+      var go = document.createElement('button');
+      go.type = 'button';
+      go.id = 'scroll-meter-resume-go';
+      go.textContent = (cfg.strings && cfg.strings.resumeGo) || 'Continue';
+      var skip = document.createElement('button');
+      skip.type = 'button';
+      skip.id = 'scroll-meter-resume-skip';
+      skip.textContent = (cfg.strings && cfg.strings.resumeSkip) || 'Stay here';
+      chip.appendChild(note);
+      chip.appendChild(go);
+      chip.appendChild(skip);
+      document.body.appendChild(chip);
+      go.addEventListener('click', function () {
+        var target = readResume();
+        window.scrollTo(0, target);
+        maxY = Math.max(maxY, target);
+        lastY = target;
+        chip.hidden = true;
+        paintProgress();
+        paintRemain();
+      });
+      skip.addEventListener('click', function () {
+        resumeSkipped = true;
+        chip.hidden = true;
+      });
+    }
+    chip.hidden = false;
+    var noteEl = document.getElementById('scroll-meter-resume-note');
+    if (noteEl) {
+      var template = (cfg.strings && cfg.strings.resume) || 'Continue from %s';
+      noteEl.textContent = template.replace('%s', formatMeters(saved));
+    }
   }
 
   function paintProgress() {
@@ -91,6 +217,14 @@
       fill.className = 'scroll-meter-progress-fill';
       fill.setAttribute('data-sm-progress-fill', '');
       bar.appendChild(fill);
+      [25, 50, 75, 98].forEach(function (tick) {
+        var mark = document.createElement('span');
+        mark.className = 'scroll-meter-tick';
+        mark.setAttribute('data-sm-tick', String(tick));
+        mark.setAttribute('aria-hidden', 'true');
+        mark.style.insetInlineStart = String(tick) + '%';
+        bar.appendChild(mark);
+      });
       document.body.appendChild(bar);
     }
     var pct = Math.round(depth() * 100);
@@ -183,6 +317,9 @@
       maxY = y;
     }
     paintProgress();
+    paintRemain();
+    paintResume();
+    saveResume();
     if (delta < 1) {
       return;
     }
@@ -193,9 +330,18 @@
     }
   }
 
+  if (cfg.progress && window.history && 'scrollRestoration' in window.history) {
+    window.history.scrollRestoration = 'manual';
+  }
+
   paintProgress();
+  paintRemain();
+  paintResume();
   paintTall();
-  window.addEventListener('resize', paintTall);
+  window.addEventListener('resize', function () {
+    paintTall();
+    paintRemain();
+  });
 
   var ticking = false;
   window.addEventListener(
@@ -219,10 +365,12 @@
 
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') {
+      saveResume();
       send(true);
     }
   });
   window.addEventListener('pagehide', function () {
+    saveResume();
     send(true);
   });
 })();

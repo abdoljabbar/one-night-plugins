@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 3.5.0
+Stable tag: 3.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -54,7 +54,7 @@ Only if an administrator turns it on. It is off by default.
 
 = Is there a reading progress bar? =
 
-Yes, optionally, on single posts and pages. It is local UI, off by default, and does not send an extra beacon. Do Not Track still skips measurement.
+Yes, optionally, on single posts and pages. It is local UI, off by default, and does not send an extra beacon. It also shows remaining metres, depth ticks, and a continue button that remembers the last place in this browser only. Do Not Track still skips measurement, but the local bar still draws.
 
 = Can a page say how tall it is? =
 
@@ -69,6 +69,9 @@ Yes, optionally. It prints the stored pixel total for that post. Off by default.
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 3.6.0 =
+* Reading companion: remaining metres, depth ticks, and a local continue button on the progress bar. Nothing extra is sent to the server.
 
 = 3.5.0 =
 * Tabbed report: Overview, Calendars, Posts, and Share. Every existing card stays. Totals, the leaderboard, and reading heat stay on every tab.

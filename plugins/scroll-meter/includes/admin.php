@@ -1060,7 +1060,7 @@ function render_page(): void {
 						</label>
 						<label class="sm-switch" for="scroll-meter-reading">
 							<input id="scroll-meter-reading" name="scroll_meter_progress" type="checkbox" value="1" <?php checked( $settings['progress'] ); ?>>
-							<span><?php esc_html_e( 'Show a reading progress bar on posts and pages', 'scroll-meter' ); ?></span>
+							<span><?php esc_html_e( 'Show a reading progress bar, remaining metres, and a local continue button. Off by default. The place is stored in this browser only.', 'scroll-meter' ); ?></span>
 						</label>
 						<label class="sm-switch" for="scroll-meter-tall">
 							<input id="scroll-meter-tall" name="scroll_meter_tall" type="checkbox" value="1" <?php checked( $settings['tall'] ); ?>>

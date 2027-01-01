@@ -65,9 +65,14 @@ function enqueue_front(): void {
 			'progress' => $progress,
 			'tall'     => $tall,
 			'strings'  => array(
-				'toast'    => __( 'You scrolled %s', 'scroll-meter' ),
-				'progress' => __( 'Reading progress', 'scroll-meter' ),
-				'tall'     => __( 'This page is %s tall.', 'scroll-meter' ),
+				'toast'      => __( 'You scrolled %s', 'scroll-meter' ),
+				'progress'   => __( 'Reading progress', 'scroll-meter' ),
+				'tall'       => __( 'This page is %s tall.', 'scroll-meter' ),
+				'remain'     => __( '%s left on this page', 'scroll-meter' ),
+				'ending'     => __( 'You reached the ending.', 'scroll-meter' ),
+				'resume'     => __( 'Continue from %s', 'scroll-meter' ),
+				'resumeGo'   => __( 'Continue', 'scroll-meter' ),
+				'resumeSkip' => __( 'Stay here', 'scroll-meter' ),
 			),
 		)
 	);

@@ -15,7 +15,7 @@ Playfully measures how far visitors scroll, in real physical units, and jokes th
 | Storage | Option `scroll_meter_state` (totals, daily buckets, monthly buckets, hour-of-day pings, CSS-width viewport buckets, post/page kinds, weekday buckets, skip counts, post-author totals, post-length buckets, interest running average, depth checkpoints). Option `scroll_meter_settings`. Post meta `_scroll_meter_px`, `_scroll_meter_hits`, `_scroll_meter_depth`. Dayparts are folded from hours, never stored separately. Category totals, writing-age buckets, the words-versus-metres scatter, the silent-posts board, the completion funnel, the metres-per-ping stickiness board, and the metres-per-thousand-words density board are derived on the dashboard, never stored. The post-mileage badge reads existing post meta. No custom table, no cookies, no visitor identity. |
 | Beacon | `POST /scroll-meter/v1/beacon` with a plugin nonce. Rate-limited. Caps pixels per request. |
 | Toast | Off by default. Session distance only, drawn with `textContent`. |
-| Reading progress | Off by default. Singular posts/pages only. Local CSS bar, no extra beacon. |
+| Reading progress | Off by default. Singular posts/pages only. Local CSS bar with depth ticks, remaining metres, and a continue button. The last place is stored in `localStorage` on this browser only. No extra beacon. |
 | Article height | Off by default. Singular posts/pages only. Local document height in CSS meters, no extra beacon. Still draws with Do Not Track because it measures the page, not the visitor. |
 | Post mileage | Off by default. Singular posts/pages only. PHP aside of stored `_scroll_meter_px` totals, no extra beacon, no extra script. Still draws with Do Not Track because it is the archive, not the visitor. |
 | Dependencies | None |
@@ -73,5 +73,6 @@ plugins/scroll-meter/
 29. Stickiness board: metres stored per ping on the last forty scrolled posts. Click a row to filter. Totals only. Never stored.
 30. Density board: metres stored per thousand words on the last forty scrolled posts. Click a row to filter. Totals only. Never stored.
 31. Tab the crowded report: Overview, Calendars, Posts, Share. Every existing card stays. The totals, leaderboard, and reading heat stay on every tab.
+32. Reading companion: remaining metres, depth ticks, and a local continue button on the progress bar. `localStorage` only. No extra beacon.
 
 Done when `plugins/scroll-meter/tests/run` passes and `./check 6` still reports Team Status green aside from the locked contract allowlist.
