@@ -611,3 +611,9 @@
 صفحهٔ گیت‌هاب چهار تصویر محصول دارد؛ مسیر ماشین از README برداشته شد و جاب `landing` در `check.yml` فایل‌ها را چک می‌کند.
 آخرین خط تست: `COLLECTION VERIFY PASSED`
 کامیت: `99cfd16`
+
+## لندینگ تمیز
+
+نوار لینک چهار پلاگین بالای بنر است؛ نصب از زیپ `Actions` است نه Playground؛ `Pocket Tools 4.0.0` از `new-plugins` آمد.
+آخرین خط تست: `COLLECTION VERIFY PASSED`
+کامیت: `9ec658a`
