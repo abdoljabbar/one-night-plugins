@@ -235,3 +235,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify`: `COLLECTION VERIFY PASSED`
 کامیت: `e42cf47`
+
+## مسیر شب
+
+ادمین یک خط نام‌دار تا هشت نوشته می‌چیند (`scroll_meter_ride`). بازدیدکننده روی ایستگاه `#scroll-meter-ride` را می‌بیند، پایان این مرورگر را مهر می‌زند، و بلیط نام ایستگاه را می‌گوید. تابلوی پست‌ها و نقشهٔ Share از متر ذخیره‌شده است نه از آدم‌ها. نسخه `4.4.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `3cb5169`
