@@ -1049,19 +1049,24 @@ function render_you_clusters(): void {
 					<p class="ts-hours-days-lead"><?php esc_html_e( 'Different hours on some days', 'team-status' ); ?></p>
 					<?php
 					for ( $i = 0; $i < 7; $i++ ) {
-						$w       = ( $start_n + $i ) % 7;
-						$slot    = array_key_exists( (string) $w, $stored_days ) ? $stored_days[ (string) $w ] : null;
-						$is_off  = false === $slot;
-						$from_v  = ( is_array( $slot ) && isset( $slot['from'] ) ) ? (string) $slot['from'] : '';
-						$to_v    = ( is_array( $slot ) && isset( $slot['to'] ) ) ? (string) $slot['to'] : '';
-						$on_id   = 'team-status-day-on-' . $w;
-						$from_id = 'team-status-day-from-' . $w;
-						$to_id   = 'team-status-day-to-' . $w;
+						$w        = ( $start_n + $i ) % 7;
+						$slot     = array_key_exists( (string) $w, $stored_days ) ? $stored_days[ (string) $w ] : null;
+						$is_off   = false === $slot;
+						$from_v   = ( is_array( $slot ) && isset( $slot['from'] ) ) ? (string) $slot['from'] : '';
+						$to_v     = ( is_array( $slot ) && isset( $slot['to'] ) ) ? (string) $slot['to'] : '';
+						$on_id    = 'team-status-day-on-' . $w;
+						$from_id  = 'team-status-day-from-' . $w;
+						$to_id    = 'team-status-day-to-' . $w;
+						$day_name = isset( $day_labels[ $w ] ) ? $day_labels[ $w ] : (string) $w;
+						/* translators: %s: weekday name */
+						$from_name = sprintf( __( 'From, %s', 'team-status' ), $day_name );
+						/* translators: %s: weekday name */
+						$to_name = sprintf( __( 'Until, %s', 'team-status' ), $day_name );
 						?>
 						<p class="ts-hours-day" data-ts-w="<?php echo esc_attr( (string) $w ); ?>">
 							<label class="ts-hours-day-on" for="<?php echo esc_attr( $on_id ); ?>">
 								<input type="checkbox" id="<?php echo esc_attr( $on_id ); ?>" <?php checked( ! $is_off ); ?> />
-								<?php echo esc_html( isset( $day_labels[ $w ] ) ? $day_labels[ $w ] : (string) $w ); ?>
+								<?php echo esc_html( $day_name ); ?>
 							</label>
 							<span class="ts-hours-inputs">
 								<input
@@ -1069,6 +1074,7 @@ function render_you_clusters(): void {
 									id="<?php echo esc_attr( $from_id ); ?>"
 									data-ts-day-from="<?php echo esc_attr( (string) $w ); ?>"
 									value="<?php echo esc_attr( $from_v ); ?>"
+									aria-label="<?php echo esc_attr( $from_name ); ?>"
 									<?php disabled( $is_off ); ?>
 								/>
 								<span aria-hidden="true">–</span>
@@ -1077,7 +1083,7 @@ function render_you_clusters(): void {
 									id="<?php echo esc_attr( $to_id ); ?>"
 									data-ts-day-to="<?php echo esc_attr( (string) $w ); ?>"
 									value="<?php echo esc_attr( $to_v ); ?>"
-									aria-label="<?php esc_attr_e( 'Until', 'team-status' ); ?>"
+									aria-label="<?php echo esc_attr( $to_name ); ?>"
 									<?php disabled( $is_off ); ?>
 								/>
 							</span>
@@ -2328,6 +2334,7 @@ function render_panel(): void {
 							maxlength="24"
 							value="<?php echo 'custom' === $current['key'] ? esc_attr( $custom['label'] ) : ''; ?>"
 							placeholder="<?php esc_attr_e( 'Your own label', 'team-status' ); ?>"
+							aria-label="<?php esc_attr_e( 'Custom label', 'team-status' ); ?>"
 						/>
 						<button
 							type="button"

@@ -95,10 +95,11 @@ Shipped on `team-status-pro`:
 - Get started: a first-run guide for status, hours, and where you work, inside the existing choice meta
 - 2.0.0 wrap: plugin README, subscriber REST checks, and a theme toggle that cannot show both icons
 - 2.0.0 screenshots: hub, Team page, Users, and the demo GIF (banner stays the designed 1544×500)
+- 2.0.0 a11y: custom status label and per-weekday hours fields have names
 
 Next, if they stay substantial and keep collection verify green:
 
-- Leftover visual polish on the hub after those features
-- Collection home page polish on main
+- Team Status maintenance on main
+- Merge origin/new-plugins when it is ahead
 
 Not planned: front-end display, chat, notifications, a settings jungle, extra database tables.
