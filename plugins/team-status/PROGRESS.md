@@ -533,3 +533,9 @@
 چیپ‌های `#team-status-hub-skills` مهارت را داخل `_team_status_choice` نگه می‌دارند؛ کارت‌ها نشان `.ts-skill-badge` می‌گیرند و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `8e7a990`
+
+## مسدودکننده‌ها
+
+نوار `#team-status-hub-blocks` تا سه خط را داخل `_team_status_choice` نگه می‌دارد؛ کارت‌ها نشان `.ts-block-badge` می‌گیرند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `8ea2501`
