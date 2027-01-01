@@ -206,3 +206,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `013db37`
+
+## داشبورد دفترکل و صفحهٔ گیت‌هاب
+
+هیرو با ساعت بدهی بالای تب‌ها، تب‌های چسبان بدون پوشش کارت، حالت خالی، حرکت با `prefers-reduced-motion`، و `plugins/promise-keeper/README.md`. نسخه `4.0.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `3f5f9bd`
