@@ -95,7 +95,7 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 - QR codes from a bundled encoder — no external API
 - CSV → SVG chart, with SVG and PNG download
 - Sideload a public http(s) URL into the Media Library (`wp_safe_remote_get`, size/MIME limits, private hosts refused)
-- Colour, slug, regex, Base64, SHA-256, JSON, a read-only cron list, and a Site pulse of autoload weight
+- Colour, slug, regex, Base64, SHA-256, JSON, a line-level diff, a read-only cron list, and a Site pulse of autoload weight
 
 ```
 ./sandbox wp plugin activate pocket-tools

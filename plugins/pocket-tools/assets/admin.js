@@ -423,6 +423,53 @@
     });
   }
 
+  function formatDiffStats(added, removed, same) {
+    var tpl = strings.diffStats || '%1$s added, %2$s removed, %3$s unchanged.';
+    return tpl.replace('%1$s', String(added)).replace('%2$s', String(removed)).replace('%3$s', String(same));
+  }
+
+  function renderDiff(data) {
+    var list = $('pt-diff-out');
+    if (!list) {
+      return;
+    }
+    list.textContent = '';
+    var stats = formatDiffStats(data.added || 0, data.removed || 0, data.same || 0);
+    if (data.truncated) {
+      stats += ' ' + (strings.diffTrunc || '');
+    }
+    setText($('pt-diff-stats'), stats);
+    var rows = data.rows || [];
+    rows.forEach(function (row) {
+      var li = document.createElement('li');
+      var op = row.op || 'same';
+      li.className = 'pt-diff-' + op;
+      li.setAttribute('data-pt-diff', op);
+      var mark = document.createElement('span');
+      mark.className = 'pt-diff-mark';
+      mark.textContent = 'add' === op ? '+' : ( 'del' === op ? '-' : '·' );
+      var text = document.createElement('span');
+      text.className = 'pt-diff-text';
+      text.textContent = row.text || '';
+      li.appendChild(mark);
+      li.appendChild(text);
+      list.appendChild(li);
+    });
+  }
+
+  var diffGo = $('pt-diff-go');
+  if (diffGo) {
+    diffGo.addEventListener('click', function () {
+      var left = $('pt-diff-left') ? $('pt-diff-left').value : '';
+      var right = $('pt-diff-right') ? $('pt-diff-right').value : '';
+      var trim = $('pt-diff-trim') ? $('pt-diff-trim').checked : false;
+      setText($('pt-diff-stats'), '…');
+      rest('/diff', { left: left, right: right, trim: trim }).then(renderDiff).catch(function (err) {
+        setText($('pt-diff-stats'), err.message);
+      });
+    });
+  }
+
   function formatAltCount(missing, scanned) {
     var tpl = strings.altCount || '%1$s of the last %2$s images are missing alternative text.';
     return tpl.replace('%1$s', String(missing)).replace('%2$s', String(scanned));

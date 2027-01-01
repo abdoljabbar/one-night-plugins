@@ -14,6 +14,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('[data-pt-tool="chart"]')).toBeVisible();
   await expect(page.locator('#pt-pulse')).toBeVisible();
   await expect(page.locator('#pt-cron')).toBeVisible();
+  await expect(page.locator('#pt-diff')).toBeVisible();
   await page.fill('#pt-qr-text', 'https://one-night.example/pocket');
   await page.click('#pt-qr-go');
   await expect(page.locator('#pt-qr-out svg')).toBeVisible();
@@ -72,6 +73,18 @@ test('the alt clinic lists a silent image and saves text', async ({ browser }) =
   await row.locator('[data-pt-alt-input]').fill('A tiny test pixel');
   await row.locator('[data-pt-alt-save]').click();
   await expect(page.locator('.pt-alt-row', { hasText: 'Pocket Tools Silent Image' })).toHaveCount(0);
+  await context.close();
+});
+
+test('line diff marks added and removed lines', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await page.fill('#pt-diff-left', 'alpha\nbeta\ngamma');
+  await page.fill('#pt-diff-right', 'alpha\nxray\ngamma');
+  await page.click('#pt-diff-go');
+  await expect(page.locator('#pt-diff-out [data-pt-diff="del"]')).toContainText('beta');
+  await expect(page.locator('#pt-diff-out [data-pt-diff="add"]')).toContainText('xray');
+  await expect(page.locator('#pt-diff-stats')).toContainText(/added/i);
   await context.close();
 });
 

@@ -65,6 +65,8 @@ function enqueue_admin( string $hook ): void {
 				'altNeed'   => __( 'Write a short description first.', 'pocket-tools' ),
 				'openMedia' => __( 'Open in Media', 'pocket-tools' ),
 				'altCount'  => __( '%1$s of the last %2$s images are missing alternative text.', 'pocket-tools' ),
+				'diffStats' => __( '%1$s added, %2$s removed, %3$s unchanged.', 'pocket-tools' ),
+				'diffTrunc' => __( 'Stopped at 400 lines so the compare stays snappy.', 'pocket-tools' ),
 			),
 		)
 	);
@@ -110,6 +112,7 @@ function render_page(): void {
 				<?php render_base64_card(); ?>
 				<?php render_hash_card(); ?>
 				<?php render_json_card(); ?>
+				<?php render_diff_card(); ?>
 				<?php if ( can_manage() ) : ?>
 					<?php render_pulse_card(); ?>
 					<?php render_cron_card(); ?>
@@ -379,6 +382,35 @@ function render_json_card(): void {
 		</label>
 		<button type="button" class="pt-btn pt-btn-accent" id="pt-json-go"><?php esc_html_e( 'Format', 'pocket-tools' ); ?></button>
 		<pre id="pt-json-out" class="pt-pre"></pre>
+	</section>
+	<?php
+}
+
+/**
+ * Line-level compare. The texts never leave this request.
+ */
+function render_diff_card(): void {
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="diff" data-pt-group="text" id="pt-diff">
+		<h2><?php esc_html_e( 'Line diff', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Compare two drafts. Nothing is stored; the result is lines, not HTML.', 'pocket-tools' ); ?></p>
+		<div class="pt-diff-pair">
+			<label>
+				<span><?php esc_html_e( 'Before', 'pocket-tools' ); ?></span>
+				<textarea id="pt-diff-left" rows="8"></textarea>
+			</label>
+			<label>
+				<span><?php esc_html_e( 'After', 'pocket-tools' ); ?></span>
+				<textarea id="pt-diff-right" rows="8"></textarea>
+			</label>
+		</div>
+		<label class="pt-check" for="pt-diff-trim">
+			<input id="pt-diff-trim" type="checkbox" value="1">
+			<?php esc_html_e( 'Ignore trailing spaces', 'pocket-tools' ); ?>
+		</label>
+		<button type="button" class="pt-btn pt-btn-accent" id="pt-diff-go"><?php esc_html_e( 'Compare', 'pocket-tools' ); ?></button>
+		<p id="pt-diff-stats" class="pt-out" role="status"></p>
+		<ol id="pt-diff-out" class="pt-diff-out"></ol>
 	</section>
 	<?php
 }

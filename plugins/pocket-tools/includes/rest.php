@@ -103,6 +103,31 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/diff',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_diff',
+			'permission_callback' => __NAMESPACE__ . '\\can_view_page',
+			'args'                => array(
+				'left'  => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_diff_text',
+				),
+				'right' => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_diff_text',
+				),
+				'trim'  => array(
+					'type'    => 'boolean',
+					'default' => false,
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/cron',
 		array(
 			'methods'             => 'GET',
@@ -219,6 +244,20 @@ function rest_slug( \WP_REST_Request $request ) {
 	return rest_ensure_response(
 		array(
 			'slug' => sanitize_title( (string) $request->get_param( 'text' ) ),
+		)
+	);
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response
+ */
+function rest_diff( \WP_REST_Request $request ) {
+	return rest_ensure_response(
+		line_diff(
+			(string) $request->get_param( 'left' ),
+			(string) $request->get_param( 'right' ),
+			(bool) $request->get_param( 'trim' )
 		)
 	);
 }
