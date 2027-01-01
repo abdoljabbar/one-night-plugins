@@ -32,6 +32,10 @@ store_ok( false === $defaults['toast'], 'toast is off by default' );
 $empty = state();
 store_ok( 0 === $empty['total_px'], 'empty total' );
 store_ok( 0 === site_interest( $empty ), 'empty interest' );
+store_ok( 0 === $empty['skips']['dnt'] && array() === $empty['authors'], 'empty skips and authors' );
+
+$jabbar = get_user_by( 'login', 'jabbar' );
+$aid    = $jabbar instanceof \WP_User ? (int) $jabbar->ID : 0;
 
 $post_id = wp_insert_post(
 	array(
@@ -39,6 +43,7 @@ $post_id = wp_insert_post(
 		'post_status'  => 'publish',
 		'post_content' => 'Hello',
 		'post_type'    => 'post',
+		'post_author'  => $aid,
 	)
 );
 store_ok( $post_id > 0, 'published a post' );
@@ -71,6 +76,7 @@ store_ok( false !== strpos( csv_line( array( 'a', 'b,c' ) ), '"b,c"' ), 'csv quo
 store_ok( 1000 === (int) get_post_meta( $post_id, META_PX, true ), 'post meta pixels' );
 store_ok( 1000 === $row['kinds']['post']['px'] && 1 === $row['kinds']['post']['hits'], 'post kind bucket' );
 store_ok( 1000 === $row['weekdays'][ current_weekday() ]['px'] && 1 === $row['weekdays'][ current_weekday() ]['hits'], 'weekday bucket' );
+store_ok( $aid > 0 && isset( $row['authors'][ $aid ] ) && 1000 === $row['authors'][ $aid ]['px'], 'author bucket' );
 store_ok( 'Monday' === weekday_label( 1 ), 'monday label' );
 store_ok( 1 === $row['depth'][25] && 0 === $row['depth'][50], 'site depth glance only' );
 store_ok( 1 === post_depth( (int) $post_id )[25] && 0 === post_depth( (int) $post_id )[100], 'post depth glance only' );

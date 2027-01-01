@@ -36,6 +36,11 @@ for ( $i = 0; $i < 80; $i++ ) {
 	$content .= '<p>' . esc_html( sprintf( 'Paragraph %d. %s', $i + 1, str_repeat( 'The page keeps going. ', 24 ) ) ) . '</p>';
 }
 
+$jabbar = get_user_by( 'login', 'jabbar' );
+$maya   = get_user_by( 'login', 'maya' );
+$jid    = $jabbar instanceof \WP_User ? (int) $jabbar->ID : 0;
+$mid    = $maya instanceof \WP_User ? (int) $maya->ID : $jid;
+
 $post_id = wp_insert_post(
 	array(
 		'post_title'   => 'Scroll Meter Tall Tale',
@@ -43,6 +48,7 @@ $post_id = wp_insert_post(
 		'post_content' => $content,
 		'post_name'    => 'scroll-meter-tall-tale',
 		'post_type'    => 'post',
+		'post_author'  => $jid,
 	)
 );
 
@@ -58,6 +64,7 @@ $page_id = wp_insert_post(
 		'post_content' => '<p>' . esc_html( str_repeat( 'A shorter page. ', 30 ) ) . '</p>',
 		'post_name'    => 'scroll-meter-about',
 		'post_type'    => 'page',
+		'post_author'  => $jid,
 	)
 );
 
@@ -68,6 +75,7 @@ $tease_id = wp_insert_post(
 		'post_content' => '<p>' . esc_html( str_repeat( 'A hook, then nothing. ', 12 ) ) . '</p>',
 		'post_name'    => 'scroll-meter-teaser',
 		'post_type'    => 'post',
+		'post_author'  => $mid,
 	)
 );
 
@@ -112,6 +120,12 @@ $row['viewports']['tablet'] = array(
 $row['viewports']['desktop'] = array(
 	'px'   => 900000,
 	'hits' => 12,
+);
+$row['skips'] = array(
+	'dnt'   => 6,
+	'gpc'   => 2,
+	'admin' => 14,
+	'empty' => 3,
 );
 update_option( OPTION_STATE, $row, false );
 

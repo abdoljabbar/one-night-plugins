@@ -595,7 +595,157 @@ function engagement_mix( array $depth, int $hits ): array {
 }
 
 /**
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>}
+ * Quiet refusals. Counts only — never who was skipped.
+ *
+ * @return list<string>
+ */
+function skip_keys(): array {
+	return array( 'dnt', 'gpc', 'admin', 'empty' );
+}
+
+/**
+ * @return array<string, int>
+ */
+function empty_skips(): array {
+	$out = array();
+	foreach ( skip_keys() as $key ) {
+		$out[ $key ] = 0;
+	}
+	return $out;
+}
+
+/**
+ * @param mixed $saved Raw option.
+ * @return array<string, int>
+ */
+function sanitize_skips( $saved ): array {
+	$base = empty_skips();
+	if ( ! is_array( $saved ) ) {
+		return $base;
+	}
+	foreach ( array_keys( $base ) as $key ) {
+		if ( isset( $saved[ $key ] ) ) {
+			$base[ $key ] = max( 0, (int) $saved[ $key ] );
+		}
+	}
+	return $base;
+}
+
+/**
+ * @param string $key dnt, gpc, admin, empty.
+ */
+function skip_label( string $key ): string {
+	switch ( $key ) {
+		case 'dnt':
+			return __( 'Do Not Track', 'scroll-meter' );
+		case 'gpc':
+			return __( 'Global Privacy Control', 'scroll-meter' );
+		case 'admin':
+			return __( 'Administrators', 'scroll-meter' );
+		case 'empty':
+			return __( 'Empty pings', 'scroll-meter' );
+		default:
+			return '';
+	}
+}
+
+/**
+ * Count a skipped beacon without storing a visitor.
+ *
+ * @param string $reason dnt, gpc, admin, empty.
+ */
+function note_skip( string $reason ): void {
+	$reason = sanitize_key( $reason );
+	$row    = state();
+	$skips  = sanitize_skips( $row['skips'] );
+	if ( ! isset( $skips[ $reason ] ) ) {
+		return;
+	}
+	++$skips[ $reason ];
+	$row['skips'] = $skips;
+	update_option( OPTION_STATE, $row, false );
+}
+
+/**
+ * Post authors whose writing was scrolled. Not visitor identity.
+ *
+ * @param mixed $saved Raw option.
+ * @return array<int, array{px: int, hits: int, name: string}>
+ */
+function sanitize_authors( $saved ): array {
+	$out = array();
+	if ( ! is_array( $saved ) ) {
+		return $out;
+	}
+	foreach ( $saved as $id => $item ) {
+		$id = absint( $id );
+		if ( $id <= 0 || ! is_array( $item ) ) {
+			continue;
+		}
+		$out[ $id ] = array(
+			'px'   => isset( $item['px'] ) ? max( 0, (int) $item['px'] ) : 0,
+			'hits' => isset( $item['hits'] ) ? max( 0, (int) $item['hits'] ) : 0,
+			'name' => isset( $item['name'] ) ? sanitize_text_field( (string) $item['name'] ) : '',
+		);
+		if ( count( $out ) >= 40 ) {
+			break;
+		}
+	}
+	return $out;
+}
+
+/**
+ * @param array<int, array{px: int, hits: int, name: string}> $authors Board.
+ * @param int                                                 $post_id Post.
+ * @param int                                                 $px      Pixels.
+ * @return array<int, array{px: int, hits: int, name: string}>
+ */
+function bump_author( array $authors, int $post_id, int $px ): array {
+	if ( $post_id <= 0 || ! post_is_public( $post_id ) ) {
+		return $authors;
+	}
+	$post = get_post( $post_id );
+	$aid  = $post instanceof \WP_Post ? (int) $post->post_author : 0;
+	if ( $aid <= 0 ) {
+		return $authors;
+	}
+	if ( ! isset( $authors[ $aid ] ) ) {
+		$authors[ $aid ] = array(
+			'px'   => 0,
+			'hits' => 0,
+			'name' => '',
+		);
+	}
+	$authors[ $aid ]['px']   += $px;
+	$authors[ $aid ]['hits'] += 1;
+	$display                  = (string) get_the_author_meta( 'display_name', $aid );
+	if ( '' !== $display ) {
+		$authors[ $aid ]['name'] = sanitize_text_field( $display );
+	}
+	return $authors;
+}
+
+/**
+ * @param array<int, array{px: int, hits: int, name: string}> $authors Board.
+ * @return list<array{id: int, px: int, hits: int, name: string}>
+ */
+function author_board( array $authors, int $limit = 8 ): array {
+	$rows = array();
+	foreach ( sanitize_authors( $authors ) as $id => $item ) {
+		$item['id'] = (int) $id;
+		$rows[]     = $item;
+	}
+	usort(
+		$rows,
+		static function ( $a, $b ) {
+			return (int) $b['px'] <=> (int) $a['px'];
+		}
+	);
+	return array_slice( $rows, 0, $limit );
+}
+
+/**
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>, skips: array<string, int>, authors: array<int, array{px: int, hits: int, name: string}>}
  */
 function empty_state(): array {
 	return array(
@@ -610,11 +760,13 @@ function empty_state(): array {
 		'viewports'    => empty_viewports(),
 		'kinds'        => empty_kinds(),
 		'weekdays'     => empty_weekdays(),
+		'skips'        => empty_skips(),
+		'authors'      => array(),
 	);
 }
 
 /**
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>}
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>, skips: array<string, int>, authors: array<int, array{px: int, hits: int, name: string}>}
  */
 function state(): array {
 	$saved = get_option( OPTION_STATE, array() );
@@ -654,6 +806,14 @@ function state(): array {
 	if ( isset( $saved['weekdays'] ) ) {
 		$weekdays = sanitize_weekdays( $saved['weekdays'] );
 	}
+	$skips = empty_skips();
+	if ( isset( $saved['skips'] ) ) {
+		$skips = sanitize_skips( $saved['skips'] );
+	}
+	$authors = array();
+	if ( isset( $saved['authors'] ) ) {
+		$authors = sanitize_authors( $saved['authors'] );
+	}
 
 	return array(
 		'total_px'     => isset( $saved['total_px'] ) ? max( 0, (int) $saved['total_px'] ) : 0,
@@ -667,6 +827,8 @@ function state(): array {
 		'viewports'    => $viewports,
 		'kinds'        => $kinds,
 		'weekdays'     => $weekdays,
+		'skips'        => $skips,
+		'authors'      => $authors,
 	);
 }
 
@@ -751,7 +913,7 @@ function clear_rate(): void {
  * @param int    $post_id  Post ID or 0.
  * @param float  $depth    Max depth 0–1.
  * @param string $viewport phone, tablet, desktop, or empty.
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>}
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>, skips: array<string, int>, authors: array<int, array{px: int, hits: int, name: string}>}
  */
 function record( int $px, int $post_id, float $depth, string $viewport = '' ): array {
 	$px              = max( 0, $px );
@@ -795,6 +957,7 @@ function record( int $px, int $post_id, float $depth, string $viewport = '' ): a
 	$row['viewports']    = $viewports;
 	$row['kinds']        = $kinds;
 	$row['weekdays']     = $weekdays;
+	$row['authors']      = bump_author( sanitize_authors( $row['authors'] ), $post_id, $px );
 	update_option( OPTION_STATE, $row, false );
 
 	if ( $post_id > 0 && post_is_public( $post_id ) ) {

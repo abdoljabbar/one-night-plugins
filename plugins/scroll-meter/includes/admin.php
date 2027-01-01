@@ -154,6 +154,28 @@ function handle_csv(): void {
 			)
 		);
 	}
+	foreach ( author_board( $row['authors'], 40 ) as $item ) {
+		echo csv_line( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
+			array(
+				'author',
+				(string) $item['name'],
+				(string) (int) $item['px'],
+				(string) px_to_meters( (float) $item['px'] ),
+				(string) (int) $item['hits'],
+			)
+		);
+	}
+	foreach ( sanitize_skips( $row['skips'] ) as $reason => $n ) {
+		echo csv_line( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
+			array(
+				'skip',
+				(string) $reason,
+				'',
+				'',
+				(string) (int) $n,
+			)
+		);
+	}
 	exit;
 }
 
@@ -317,6 +339,8 @@ function render_page(): void {
 	$kinds     = sanitize_kinds( $row['kinds'] );
 	$weekdays  = sanitize_weekdays( $row['weekdays'] );
 	$left      = abandoned_posts();
+	$writers   = author_board( $row['authors'] );
+	$skips     = sanitize_skips( $row['skips'] );
 	$streak    = scroll_streak( $row['daily'] );
 	$busy      = busiest_day( $row['daily'] );
 	$mix       = engagement_mix( $row['depth'], (int) $row['hits'] );
@@ -548,6 +572,41 @@ function render_page(): void {
 						<?php endforeach; ?>
 					</ol>
 				<?php endif; ?>
+			</section>
+
+			<section id="scroll-meter-authors" class="sm-card" aria-labelledby="scroll-meter-authors-title">
+				<h2 id="scroll-meter-authors-title"><?php esc_html_e( 'Who they scrolled', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub"><?php esc_html_e( 'Post authors, not visitors. The byline of the writing people actually travelled.', 'scroll-meter' ); ?></p>
+				<?php if ( ! $writers ) : ?>
+					<p class="sm-empty"><?php esc_html_e( 'No authored posts have been scrolled yet.', 'scroll-meter' ); ?></p>
+				<?php else : ?>
+					<ul class="sm-depth-list">
+						<?php foreach ( $writers as $item ) : ?>
+							<li data-sm-author="<?php echo esc_attr( (string) $item['id'] ); ?>">
+								<div class="sm-depth-top">
+									<strong><?php echo esc_html( '' !== $item['name'] ? $item['name'] : (string) $item['id'] ); ?></strong>
+									<span><?php echo esc_html( format_px( (float) $item['px'] ) ); ?></span>
+								</div>
+								<?php echo landmark_track( (float) $item['px'], max( 1.0, (float) $row['total_px'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only. ?>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
+			</section>
+
+			<section id="scroll-meter-skips" class="sm-card" aria-labelledby="scroll-meter-skips-title">
+				<h2 id="scroll-meter-skips-title"><?php esc_html_e( 'Quiet refusals', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub"><?php esc_html_e( 'How often the meter stayed silent. Counts only — never who was skipped.', 'scroll-meter' ); ?></p>
+				<ul class="sm-depth-list">
+					<?php foreach ( skip_keys() as $reason ) : ?>
+						<li data-sm-skip="<?php echo esc_attr( $reason ); ?>">
+							<div class="sm-depth-top">
+								<strong><?php echo esc_html( skip_label( $reason ) ); ?></strong>
+								<span><?php echo esc_html( number_format_i18n( (int) $skips[ $reason ] ) ); ?></span>
+							</div>
+						</li>
+					<?php endforeach; ?>
+				</ul>
 			</section>
 
 			<section id="scroll-meter-viewports" class="sm-card" aria-labelledby="scroll-meter-viewports-title">

@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,11 +18,11 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 
 What it stores:
 
-* A site-wide pixel total, a ping count, daily buckets, hour-of-day ping counts, CSS-width viewport buckets (phone/tablet/desktop), post vs page totals, weekday buckets, and depth checkpoints (25/50/75/100)
+* A site-wide pixel total, a ping count, daily buckets, hour-of-day ping counts, CSS-width viewport buckets (phone/tablet/desktop), post vs page totals, weekday buckets, skip counts, post-author totals, and depth checkpoints (25/50/75/100)
 * Per-post pixel totals, ping counts, and depth buckets for the leaderboard, list table, and editor
 * One settings flag for an optional front-end toast (off by default)
 
-What it does not store: names, IPs (only a short HMAC for rate limits), cookies, fingerprints, or form fields.
+What it does not store: visitor names, IPs (only a short HMAC for rate limits), cookies, fingerprints, or form fields. Post authors are counted because they wrote the page, not because they visited.
 
 Administrators are never tracked. Requests that send Do Not Track or Global Privacy Control are ignored. The REST beacon is nonce-protected and rate-limited.
 
@@ -55,6 +55,10 @@ Only if an administrator turns it on. It is off by default.
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 1.6.0 =
+* Post-author board: bylines of writing people actually scrolled, never visitor identity.
+* Quiet refusals: counts of DNT, GPC, admin, and empty pings.
 
 = 1.5.0 =
 * Weekday heatmap in the site timezone (pixels and pings, never people).

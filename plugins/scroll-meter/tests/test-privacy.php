@@ -53,6 +53,7 @@ $admin = sm_privacy_beacon( array( 'px' => 9000, 'nonce' => $nonce ) );
 privacy_ok( 200 === $admin[0], 'admin beacon is a quiet 200' );
 privacy_ok( is_array( $admin[1] ) && ! empty( $admin[1]['skipped'] ), 'admin beacon skipped' );
 privacy_ok( 0 === state()['total_px'], 'admin pixels are not stored' );
+privacy_ok( state()['skips']['admin'] >= 1, 'admin skip counted' );
 
 wp_set_current_user( (int) $maya->ID );
 privacy_ok( false === should_skip_tracking(), 'editor is tracked unless DNT' );
@@ -64,6 +65,7 @@ $nonce = wp_create_nonce( NONCE_ACTION );
 $dnt   = sm_privacy_beacon( array( 'px' => 9000, 'nonce' => $nonce ) );
 privacy_ok( is_array( $dnt[1] ) && ! empty( $dnt[1]['skipped'] ), 'DNT beacon skipped' );
 privacy_ok( 0 === state()['total_px'], 'DNT pixels are not stored' );
+privacy_ok( state()['skips']['dnt'] >= 1, 'DNT skip counted' );
 unset( $_SERVER['HTTP_DNT'] );
 
 $_SERVER['HTTP_SEC_GPC'] = '1';

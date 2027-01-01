@@ -88,6 +88,13 @@ function should_skip_tracking(): bool {
  */
 function rest_beacon( \WP_REST_Request $request ) {
 	if ( should_skip_tracking() ) {
+		$reason = 'admin';
+		if ( isset( $_SERVER['HTTP_DNT'] ) && '1' === (string) $_SERVER['HTTP_DNT'] ) {
+			$reason = 'dnt';
+		} elseif ( isset( $_SERVER['HTTP_SEC_GPC'] ) && '1' === (string) $_SERVER['HTTP_SEC_GPC'] ) {
+			$reason = 'gpc';
+		}
+		note_skip( $reason );
 		return rest_ensure_response(
 			array(
 				'ok'      => true,
@@ -106,6 +113,7 @@ function rest_beacon( \WP_REST_Request $request ) {
 		$depth = 1.0;
 	}
 	if ( $px <= 0 ) {
+		note_skip( 'empty' );
 		return rest_ensure_response(
 			array(
 				'ok'      => true,
