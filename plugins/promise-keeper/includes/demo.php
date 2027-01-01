@@ -46,6 +46,14 @@ function seed_playground(): array {
 		$batch = scan_batch( $after );
 		$after = (int) $batch['after'];
 	} while ( empty( $batch['done'] ) );
+	if ( $id > 0 ) {
+		foreach ( open_promises() as $row ) {
+			if ( (int) $row['post_id'] === $id && ! empty( $row['hash'] ) ) {
+				schedule_follow_up( $id, (string) $row['hash'], plan_min_day() );
+				break;
+			}
+		}
+	}
 	return array(
 		'post_id' => $id,
 	);

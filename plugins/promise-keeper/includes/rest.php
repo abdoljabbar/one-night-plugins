@@ -91,6 +91,32 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/schedule',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_schedule',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'day'     => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_until',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/follow-up',
 		array(
 			'methods'             => 'POST',
@@ -226,6 +252,24 @@ function rest_bulk( \WP_REST_Request $request ) {
 		}
 	}
 	return rest_ensure_response( bulk_actions( $items, $action, (int) $request->get_param( 'days' ) ) );
+}
+
+/**
+ * Schedule a follow-up for a morning on the editorial calendar.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_schedule( \WP_REST_Request $request ) {
+	$result = schedule_follow_up(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' ),
+		(string) $request->get_param( 'day' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
 }
 
 /**

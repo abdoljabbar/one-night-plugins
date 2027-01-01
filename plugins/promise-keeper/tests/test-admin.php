@@ -73,6 +73,10 @@ admin_ok( false !== strpos( $html, 'id="pk-serial"' ), 'repeat offenders' );
 admin_ok( false !== strpos( $html, 'id="pk-years"' ), 'year chips' );
 admin_ok( false !== strpos( $html, 'data-pk-year-filter="all"' ), 'any-year chip' );
 admin_ok( false !== strpos( $html, 'id="pk-waking"' ), 'waking snoozes' );
+admin_ok( false !== strpos( $html, 'id="pk-plan"' ), 'follow-up calendar' );
+admin_ok( false !== strpos( $html, 'id="pk-plan-cal"' ), 'plan grid' );
+admin_ok( false !== strpos( $html, 'data-pk-plan-day="' . (string) wp_date( 'Y-m-d' ) . '"' ), 'plan calendar has today' );
+admin_ok( false !== strpos( $html, 'id="pk-plan-note"' ), 'plan note' );
 admin_ok( false !== strpos( $html, 'id="pk-wake"' ), 'wake calendar' );
 admin_ok( false !== strpos( $html, 'id="pk-wake-cal"' ), 'wake grid' );
 admin_ok( false !== strpos( $html, 'data-pk-wake-day="' . (string) wp_date( 'Y-m-d' ) . '"' ), 'wake calendar has today' );
@@ -115,6 +119,8 @@ render_row(
 );
 $row_html = ob_get_clean();
 admin_ok( false !== strpos( $row_html, 'data-pk-follow-up' ), 'open row can start a follow-up' );
+admin_ok( false !== strpos( $row_html, 'data-pk-plan-go' ), 'open row can schedule a follow-up' );
+admin_ok( false !== strpos( $row_html, 'data-pk-plan-on' ), 'open row has a plan day' );
 admin_ok( false !== strpos( $row_html, 'data-pk-who-select' ), 'open row can assign an editor' );
 
 $columns = posts_columns( array( 'title' => 'Title' ) );

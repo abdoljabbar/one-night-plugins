@@ -498,7 +498,7 @@ function who_markup( array $rows = array() ): string {
  * Public shape of a follow-up post.
  *
  * @param int $id Follow-up post ID.
- * @return array{id: int, edit: string, status: string, title: string}
+ * @return array{id: int, edit: string, status: string, title: string, when: string}
  */
 function follow_payload( int $id ): array {
 	$post = get_post( $id );
@@ -508,7 +508,252 @@ function follow_payload( int $id ): array {
 		'edit'   => $edit,
 		'status' => ( $post instanceof \WP_Post ) ? (string) $post->post_status : '',
 		'title'  => ( $post instanceof \WP_Post ) ? get_the_title( $post ) : '',
+		'when'   => follow_plan_day( $id ),
 	);
+}
+
+/**
+ * First day a follow-up may be scheduled (tomorrow in the site timezone).
+ */
+function plan_min_day(): string {
+	return snooze_min_day();
+}
+
+/**
+ * Last day a follow-up may be scheduled (the end of the thirty-day board).
+ */
+function plan_max_day(): string {
+	return ( new \DateTimeImmutable( 'today', wp_timezone() ) )->modify( '+29 days' )->format( 'Y-m-d' );
+}
+
+/**
+ * Site-timezone day a follow-up is scheduled to publish. Empty unless it is future.
+ *
+ * @param int $follow_id Follow-up post.
+ */
+function follow_plan_day( int $follow_id ): string {
+	$post = get_post( $follow_id );
+	if ( ! $post instanceof \WP_Post || 'future' !== $post->post_status ) {
+		return '';
+	}
+	$when = (int) get_post_time( 'U', true, $post );
+	if ( $when <= 0 ) {
+		return '';
+	}
+	return (string) wp_date( 'Y-m-d', $when );
+}
+
+/**
+ * @param array<string, mixed> $row Index row.
+ */
+function row_plan_day( array $row ): string {
+	$follow = isset( $row['follow'] ) ? absint( $row['follow'] ) : 0;
+	if ( $follow <= 0 ) {
+		return '';
+	}
+	return follow_plan_day( $follow );
+}
+
+/**
+ * Open (or reuse) a follow-up and schedule it for a morning in the site timezone.
+ * Distinct from snooze: the original promise stays open.
+ *
+ * @param int    $post_id Original post.
+ * @param string $hash    Finding hash.
+ * @param string $day     Y-m-d in the site timezone.
+ * @return array{id: int, edit: string, status: string, title: string, when: string}|\WP_Error
+ */
+function schedule_follow_up( int $post_id, string $hash, string $day ) {
+	$day = sanitize_until( $day );
+	if ( '' === $day || $day < plan_min_day() || $day > plan_max_day() ) {
+		return new \WP_Error( 'promise_keeper_plan', __( 'Pick a day on the next thirty-day calendar.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	$created = create_follow_up( $post_id, $hash );
+	if ( is_wp_error( $created ) ) {
+		return $created;
+	}
+	$follow_id = isset( $created['id'] ) ? (int) $created['id'] : 0;
+	$post      = get_post( $follow_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return new \WP_Error( 'promise_keeper_follow', __( 'That follow-up was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	if ( 'publish' === $post->post_status ) {
+		return new \WP_Error( 'promise_keeper_plan', __( 'That follow-up is already published.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	if ( ! current_user_can( 'edit_post', $follow_id ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot schedule that follow-up.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$local = $day . ' 09:00:00';
+	$gmt   = get_gmt_from_date( $local );
+	$saved = wp_update_post(
+		array(
+			'ID'            => $follow_id,
+			'post_status'   => 'future',
+			'post_date'     => $local,
+			'post_date_gmt' => $gmt,
+			'edit_date'     => true,
+		),
+		true
+	);
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+	$fresh = get_post( $follow_id );
+	if ( ! $fresh instanceof \WP_Post || 'future' !== $fresh->post_status ) {
+		return new \WP_Error( 'promise_keeper_plan', __( 'Could not schedule that follow-up.', 'promise-keeper' ), array( 'status' => 500 ) );
+	}
+	return follow_payload( $follow_id );
+}
+
+/**
+ * Heat fill for a plan cell. Distinct from the snooze calendar.
+ *
+ * @param int $level 0–4.
+ */
+function plan_color( int $level ): string {
+	switch ( $level ) {
+		case 4:
+			return '#67e8f9';
+		case 3:
+			return '#22d3ee';
+		case 2:
+			return '#0e7490';
+		case 1:
+			return '#164e63';
+		default:
+			return '#0b1220';
+	}
+}
+
+/**
+ * @param array{day: string, n: int} $cell One day.
+ */
+function plan_note( array $cell ): string {
+	$day = (string) $cell['day'];
+	$n   = (int) $cell['n'];
+	if ( $n <= 0 ) {
+		return sprintf(
+			/* translators: %s: Y-m-d */
+			__( '%s is clear. Nothing is scheduled to publish.', 'promise-keeper' ),
+			$day
+		);
+	}
+	return sprintf(
+		/* translators: 1: Y-m-d, 2: scheduled follow-up count */
+		_n( '%1$s · %2$s follow-up is scheduled.', '%1$s · %2$s follow-ups are scheduled.', $n, 'promise-keeper' ),
+		$day,
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * @param list<array{n: int}> $days Calendar cells.
+ */
+function plan_story( array $days ): string {
+	$busy = 0;
+	$n    = 0;
+	foreach ( $days as $cell ) {
+		$count = (int) $cell['n'];
+		$n    += $count;
+		if ( $count > 0 ) {
+			++$busy;
+		}
+	}
+	if ( $n < 1 ) {
+		return __( 'No follow-ups are scheduled in the next thirty days. Pick a day on an open promise.', 'promise-keeper' );
+	}
+	return sprintf(
+		/* translators: 1: days with a scheduled follow-up */
+		_n( '%s busy day on the editorial calendar. Click a square.', '%s busy days on the editorial calendar. Click a square.', $busy, 'promise-keeper' ),
+		number_format_i18n( $busy )
+	);
+}
+
+/**
+ * Scheduled follow-ups for open promises the current user can edit, next thirty days.
+ *
+ * @param int $now Unix now. 0 means time().
+ * @return list<array{day: string, n: int, dow: int, label: string}>
+ */
+function plan_days( int $now = 0 ): array {
+	$now    = $now > 0 ? $now : time();
+	$keys   = wake_day_keys( PLAN_DAYS, $now );
+	$counts = array_fill_keys( $keys, 0 );
+	foreach ( open_promises( 80 ) as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$origin = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+		if ( $origin <= 0 || ! current_user_can( 'edit_post', $origin ) ) {
+			continue;
+		}
+		$day = row_plan_day( $row );
+		if ( isset( $counts[ $day ] ) ) {
+			++$counts[ $day ];
+		}
+	}
+	$out = array();
+	$tz  = wp_timezone();
+	foreach ( $keys as $key ) {
+		$stamp = ( new \DateTimeImmutable( $key . ' 12:00:00', $tz ) )->getTimestamp();
+		$out[] = array(
+			'day'   => $key,
+			'n'     => (int) $counts[ $key ],
+			'dow'   => (int) wp_date( 'w', $stamp ),
+			'label' => (string) wp_date( 'j', $stamp ),
+		);
+	}
+	return $out;
+}
+
+/**
+ * Grid of the next thirty days. Escapes every text node. Never quotes a sentence.
+ *
+ * @param list<array{day: string, n: int, dow: int, label: string}> $days Cells. Empty means compute.
+ */
+function plan_markup( array $days = array() ): string {
+	if ( array() === $days ) {
+		$days = plan_days();
+	}
+	$max = 0;
+	foreach ( $days as $cell ) {
+		$n = (int) $cell['n'];
+		if ( $n > $max ) {
+			$max = $n;
+		}
+	}
+	$start = (int) get_option( 'start_of_week', 0 );
+	if ( $start < 0 || $start > 6 ) {
+		$start = 0;
+	}
+	$today = (string) wp_date( 'Y-m-d' );
+	$html  = '<div class="pk-cal-weekdays" aria-hidden="true">';
+	for ( $i = 0; $i < 7; $i++ ) {
+		$html .= '<span>' . esc_html( wake_weekday( ( $start + $i ) % 7 ) ) . '</span>';
+	}
+	$html .= '</div><div class="pk-cal" id="pk-plan-cal" role="grid">';
+	$first = isset( $days[0]['dow'] ) ? (int) $days[0]['dow'] : $start;
+	$pad   = ( $first - $start + 7 ) % 7;
+	for ( $p = 0; $p < $pad; $p++ ) {
+		$html .= '<span class="pk-cal-pad" aria-hidden="true"></span>';
+	}
+	foreach ( $days as $cell ) {
+		$level = wake_level( (int) $cell['n'], $max );
+		$note  = plan_note( $cell );
+		$on    = ( $cell['day'] === $today ) ? ' is-on' : '';
+		$html .= sprintf(
+			'<button type="button" class="pk-cal-day%s" data-pk-plan-day="%s" data-pk-plan-n="%s" data-pk-plan-level="%s" data-pk-plan-note="%s" style="background:%s"><span>%s</span></button>',
+			$on,
+			esc_attr( (string) $cell['day'] ),
+			esc_attr( (string) (int) $cell['n'] ),
+			esc_attr( (string) $level ),
+			esc_attr( $note ),
+			esc_attr( plan_color( $level ) ),
+			esc_html( (string) $cell['label'] )
+		);
+	}
+	$html .= '</div>';
+	return $html;
 }
 
 /**

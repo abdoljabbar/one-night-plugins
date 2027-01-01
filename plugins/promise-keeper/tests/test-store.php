@@ -255,6 +255,46 @@ store_ok( 0 === count( pk_mine( open_promises(), (int) $fresh_id ) ), 'publishin
 store_ok( count( pk_mine( promises_by_status( 'kept' ), (int) $fresh_id ) ) >= 1, 'kept after follow-up' );
 store_ok( 0 === open_count_for_post( (int) $follow['id'] ), 'follow-up is not indexed as a new promise' );
 
+$plan_id = wp_insert_post(
+	array(
+		'post_title'   => 'Promise Keeper Plan Note',
+		'post_status'  => 'publish',
+		'post_content' => 'A planned follow-up is coming soon.',
+		'post_date'    => '2020-06-01 09:00:00',
+	)
+);
+store_ok( $plan_id > 0, 'published a plan post' );
+$plan_mine = pk_mine( open_promises(), (int) $plan_id );
+store_ok( count( $plan_mine ) >= 1, 'plan post is open' );
+$hash_plan = $plan_mine[0]['hash'];
+$day_plan  = plan_min_day();
+$planned   = schedule_follow_up( (int) $plan_id, $hash_plan, $day_plan );
+store_ok( ! is_wp_error( $planned ) && (int) $planned['id'] > 0, 'scheduled a follow-up' );
+store_ok( 'future' === $planned['status'], 'scheduled follow-up is future' );
+store_ok( $day_plan === $planned['when'], 'payload names the plan day' );
+$future = get_post( (int) $planned['id'] );
+store_ok( $future instanceof \WP_Post && 'future' === $future->post_status, 'follow-up is scheduled in WordPress' );
+store_ok( count( pk_mine( open_promises(), (int) $plan_id ) ) >= 1, 'scheduling does not keep the promise' );
+$plan_hit = 0;
+foreach ( plan_days() as $cell ) {
+	if ( $day_plan === $cell['day'] && (int) $cell['n'] >= 1 ) {
+		$plan_hit = 1;
+	}
+}
+store_ok( 1 === $plan_hit, 'plan calendar counts the scheduled day' );
+$plan_html = plan_markup( plan_days() );
+store_ok( false !== strpos( $plan_html, 'data-pk-plan-day="' . $day_plan . '"' ), 'plan markup marks the day' );
+store_ok( false === strpos( strtolower( $plan_html ), 'coming soon' ), 'plan calendar does not quote a promise' );
+$past_plan = schedule_follow_up( (int) $plan_id, $hash_plan, '1999-01-01' );
+store_ok( is_wp_error( $past_plan ), 'past plan day is rejected' );
+$plan_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/schedule' );
+$plan_req->set_param( 'post_id', (int) $plan_id );
+$plan_req->set_param( 'hash', $hash_plan );
+$plan_req->set_param( 'day', $day_plan );
+$plan_rest = rest_do_request( $plan_req );
+store_ok( 200 === $plan_rest->get_status(), 'editor can schedule over rest' );
+store_ok( $day_plan === (string) $plan_rest->get_data()['when'], 'rest returns the plan day' );
+
 store_ok( false === settings()['notice'], 'kept notice off by default' );
 $kept = apply_action( $post, $hash, 'kept' );
 store_ok( ! is_wp_error( $kept ) && 'kept' === $kept['status'], 'mark kept' );
@@ -517,6 +557,15 @@ store_ok( array() === plot_points(), 'guest scatter is empty' );
 store_ok( array() === lag_board(), 'guest lag board is empty' );
 store_ok( array() === speed_board(), 'guest speed board is empty' );
 store_ok( array() === who_board(), 'guest who board is empty' );
+$guest_plan_n = 0;
+foreach ( plan_days() as $cell ) {
+	$guest_plan_n += (int) $cell['n'];
+}
+store_ok( 0 === $guest_plan_n, 'guest plan calendar is empty' );
+$guest_plan = schedule_follow_up( (int) $plan_id, $hash_plan, $day_plan );
+store_ok( is_wp_error( $guest_plan ), 'guest cannot schedule a follow-up' );
+$guest_plan_rest = rest_do_request( $plan_req );
+store_ok( 401 === $guest_plan_rest->get_status() || 403 === $guest_plan_rest->get_status(), 'guest cannot hit schedule route' );
 $guest_assign = assign_promise( $post, $hash, (int) $maya->ID );
 store_ok( is_wp_error( $guest_assign ), 'guest cannot assign' );
 $guest_assign_rest = rest_do_request( $assign_req );
@@ -528,8 +577,12 @@ store_ok( 401 === $guest_rest->get_status() || 403 === $guest_rest->get_status()
 
 wp_delete_post( (int) $id, true );
 wp_delete_post( (int) $fresh_id, true );
+wp_delete_post( (int) $plan_id, true );
 if ( ! is_wp_error( $follow ) ) {
 	wp_delete_post( (int) $follow['id'], true );
+}
+if ( ! is_wp_error( $planned ) ) {
+	wp_delete_post( (int) $planned['id'], true );
 }
 wp_delete_post( (int) $later, true );
 wp_delete_post( (int) $page_id, true );

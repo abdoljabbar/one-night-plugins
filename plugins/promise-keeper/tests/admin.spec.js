@@ -43,6 +43,11 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-timeline')).toBeVisible();
   await expect(page.locator('[data-pk-time="2019-03"]')).toBeVisible();
   await expect(page.locator('#pk-waking')).toContainText('Snoozed next week');
+  await expect(page.locator('#pk-plan')).toBeVisible();
+  await expect(page.locator('#pk-plan [data-pk-plan-day]')).toHaveCount(30);
+  await expect(page.locator('#pk-plan-note')).toBeVisible();
+  await expect(page.locator('[data-pk-plan-go]').first()).toBeVisible();
+  await expect(page.locator('[data-pk-plan-on]').first()).toBeVisible();
   await expect(page.locator('#pk-wake')).toBeVisible();
   await expect(page.locator('#pk-wake [data-pk-wake-day]')).toHaveCount(30);
   await expect(page.locator('#pk-wake-note')).toBeVisible();
@@ -195,10 +200,29 @@ test('this week day filters kept promises', async ({ browser }) => {
   await context.close();
 });
 
+test('schedule follow-up lands on the calendar without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const row = page.locator('#pk-list .pk-row', { hasText: 'The great sequel' }).first();
+  await expect(row).toBeVisible();
+  const day = await row.locator('[data-pk-plan-on]').getAttribute('min');
+  await row.locator('[data-pk-plan-on]').fill(day);
+  await row.locator('[data-pk-plan-go]').click();
+  await expect(row.locator('[data-pk-follow-link]')).toBeVisible();
+  await expect(row.locator('[data-pk-follow-note]')).toContainText(/scheduled/i);
+  await expect(row).toHaveAttribute('data-pk-plan', day);
+  await openPkTab(page, 'time');
+  await page.locator('#pk-plan [data-pk-plan-day="' + day + '"]').click();
+  await expect(page.locator('#pk-plan-note')).toContainText(day);
+  await expect(page.locator('#pk-list .pk-row:not([hidden])', { hasText: 'The great sequel' })).toBeVisible();
+  await expect(page.locator('#pk-plan script')).toHaveCount(0);
+  await context.close();
+});
+
 test('write follow-up turns into an edit link', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
-  const row = page.locator('#pk-list .pk-row').first();
+  const row = page.locator('#pk-list .pk-row', { hasText: 'Stay tuned page' });
   await expect(row.locator('[data-pk-follow-up]')).toBeVisible();
   await row.locator('[data-pk-follow-up]').click();
   await expect(row.locator('[data-pk-follow-link]')).toBeVisible();

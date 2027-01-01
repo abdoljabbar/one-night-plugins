@@ -94,6 +94,9 @@ function enqueue_admin( string $hook ): void {
 				'none'       => __( 'Select a promise first.', 'promise-keeper' ),
 				'followEdit' => __( 'Edit follow-up', 'promise-keeper' ),
 				'followFail' => __( 'Could not open a follow-up.', 'promise-keeper' ),
+				'planNeed'   => __( 'Pick a day on the next thirty-day calendar.', 'promise-keeper' ),
+				'planFail'   => __( 'Could not schedule that follow-up.', 'promise-keeper' ),
+				'planDone'   => __( 'Follow-up scheduled.', 'promise-keeper' ),
 			),
 		)
 	);
@@ -304,6 +307,7 @@ function render_page(): void {
 			<?php
 			close_pane();
 			open_pane( 'time' );
+			render_plan_card();
 			render_wake_card();
 			render_kept_card();
 			?>
@@ -612,7 +616,7 @@ function render_row( array $row, string $mode = 'open' ): void {
 		$status = 'open';
 	}
 	?>
-	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-who="<?php echo esc_attr( (string) row_who( $row ) ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>" data-pk-month="<?php echo esc_attr( $month ); ?>" data-pk-acted="<?php echo esc_attr( row_acted_day( $row ) ); ?>" data-pk-wake-on="<?php echo esc_attr( row_wake_day( $row ) ); ?>" data-pk-topics="<?php echo esc_attr( post_topic_attr( $post_id ) ); ?>" data-pk-follow="<?php echo esc_attr( (string) $follow ); ?>" data-pk-lag="<?php echo esc_attr( row_lag_bucket( $row ) ); ?>">
+	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-who="<?php echo esc_attr( (string) row_who( $row ) ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>" data-pk-month="<?php echo esc_attr( $month ); ?>" data-pk-acted="<?php echo esc_attr( row_acted_day( $row ) ); ?>" data-pk-wake-on="<?php echo esc_attr( row_wake_day( $row ) ); ?>" data-pk-plan="<?php echo esc_attr( row_plan_day( $row ) ); ?>" data-pk-topics="<?php echo esc_attr( post_topic_attr( $post_id ) ); ?>" data-pk-follow="<?php echo esc_attr( (string) $follow ); ?>" data-pk-lag="<?php echo esc_attr( row_lag_bucket( $row ) ); ?>">
 		<?php if ( 'open' === $mode ) : ?>
 			<label class="pk-pick">
 				<input type="checkbox" data-pk-pick value="1">
@@ -643,15 +647,26 @@ function render_row( array $row, string $mode = 'open' ): void {
 				</p>
 			<?php endif; ?>
 			<?php if ( $follow_post instanceof \WP_Post ) : ?>
-				<p class="pk-follow-note">
+				<p class="pk-follow-note" data-pk-follow-note>
 					<?php
-					echo esc_html(
-						'publish' === $follow_post->post_status
-							? __( 'Follow-up published.', 'promise-keeper' )
-							: __( 'Follow-up draft waiting.', 'promise-keeper' )
-					);
+					$plan_day = follow_plan_day( (int) $follow_post->ID );
+					if ( 'publish' === $follow_post->post_status ) {
+						esc_html_e( 'Follow-up published.', 'promise-keeper' );
+					} elseif ( '' !== $plan_day ) {
+						echo esc_html(
+							sprintf(
+								/* translators: %s: Y-m-d */
+								__( 'Follow-up scheduled for %s.', 'promise-keeper' ),
+								$plan_day
+							)
+						);
+					} else {
+						esc_html_e( 'Follow-up draft waiting.', 'promise-keeper' );
+					}
 					?>
 				</p>
+			<?php else : ?>
+				<p class="pk-follow-note" data-pk-follow-note hidden></p>
 			<?php endif; ?>
 			<p class="pk-sentence"><?php echo highlight( (string) $row['sentence'], (string) $row['phrase'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- highlight() escapes then wraps <mark>. ?></p>
 		</div>
@@ -672,6 +687,11 @@ function render_row( array $row, string $mode = 'open' ): void {
 				</label>
 				<button type="button" class="pk-btn" data-pk-do="snooze"><?php esc_html_e( 'Snooze', 'promise-keeper' ); ?></button>
 				<button type="button" class="pk-btn" data-pk-do="dismiss"><?php esc_html_e( 'Dismiss', 'promise-keeper' ); ?></button>
+				<label class="pk-until">
+					<span class="screen-reader-text"><?php esc_html_e( 'Schedule follow-up on', 'promise-keeper' ); ?></span>
+					<input type="date" data-pk-plan-on min="<?php echo esc_attr( plan_min_day() ); ?>" max="<?php echo esc_attr( plan_max_day() ); ?>" value="<?php echo esc_attr( $follow_post instanceof \WP_Post ? follow_plan_day( (int) $follow_post->ID ) : '' ); ?>">
+				</label>
+				<button type="button" class="pk-btn" data-pk-plan-go><?php esc_html_e( 'Schedule follow-up', 'promise-keeper' ); ?></button>
 				<?php if ( $follow_post instanceof \WP_Post ) : ?>
 					<a class="pk-btn pk-btn-accent" data-pk-follow-link href="<?php echo esc_url( (string) get_edit_post_link( $follow_post->ID, 'raw' ) ); ?>"><?php esc_html_e( 'Edit follow-up', 'promise-keeper' ); ?></a>
 				<?php else : ?>
@@ -805,6 +825,20 @@ function render_share_card( array $tally = array() ): void {
 	echo '<button type="button" class="pk-btn" id="pk-share-svg-dl">' . esc_html__( 'Download SVG', 'promise-keeper' ) . '</button> ';
 	echo '<button type="button" class="pk-btn" id="pk-share-png">' . esc_html__( 'Download PNG', 'promise-keeper' ) . '</button>';
 	echo '</div></section>';
+}
+
+/**
+ * Next thirty days of scheduled follow-ups. Click a square to filter open promises.
+ */
+function render_plan_card(): void {
+	$days  = plan_days();
+	$story = plan_story( $days );
+	echo '<section id="pk-plan" class="pk-card" aria-labelledby="pk-plan-title">';
+	echo '<h2 id="pk-plan-title">' . esc_html__( 'Follow-up calendar', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub" id="pk-plan-story">' . esc_html( $story ) . '</p>';
+	echo plan_markup( $days ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- plan_markup() escapes every text node.
+	echo '<p class="pk-cal-note" id="pk-plan-note" role="status"></p>';
+	echo '</section>';
 }
 
 /**

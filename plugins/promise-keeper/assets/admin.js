@@ -207,6 +207,7 @@
   var postFilter = 'all';
   var lagFilter = 'all';
   var whoFilter = 'all';
+  var planFilter = 'all';
   var searchNeedle = '';
 
   function queryParam(name) {
@@ -259,6 +260,7 @@
     setParam('pk_lag', lagFilter, 'all');
     setParam('pk_speed', ( 'kept' === statusFilter && 'all' !== authorFilter ) ? authorFilter : 'all', 'all');
     setParam('pk_who', whoFilter, 'all');
+    setParam('pk_plan', planFilter, 'all');
     setParam('pk_tab', currentTab, 'inbox');
     window.history.replaceState({}, '', url.toString());
   }
@@ -297,7 +299,8 @@
       var searchOk = !needle || rowHaystack(row).toLowerCase().indexOf(needle) !== -1;
       var lagOk = 'all' === lagFilter || row.getAttribute('data-pk-lag') === lagFilter;
       var whoOk = 'all' === whoFilter || row.getAttribute('data-pk-who') === whoFilter;
-      var show = statusOk && ageOk && authorOk && phraseOk && typeOk && yearOk && monthOk && actedOk && wakeOk && topicOk && followOk && postOk && lagOk && whoOk && searchOk;
+      var planOk = 'all' === planFilter || row.getAttribute('data-pk-plan') === planFilter;
+      var show = statusOk && ageOk && authorOk && phraseOk && typeOk && yearOk && monthOk && actedOk && wakeOk && topicOk && followOk && postOk && lagOk && whoOk && planOk && searchOk;
       row.hidden = !show;
       if (show) {
         visible += 1;
@@ -436,11 +439,40 @@
     }
   }
 
-  document.querySelectorAll('[data-pk-wake-day]').forEach(function (btn) {
+  function paintPlanNote(btn) {
+    var note = document.getElementById('pk-plan-note');
+    if (note) {
+      note.textContent = btn ? (btn.getAttribute('data-pk-plan-note') || '') : '';
+    }
+  }
+
+  document.querySelectorAll('#pk-plan [data-pk-plan-day]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      planFilter = btn.getAttribute('data-pk-plan-day') || 'all';
+      statusFilter = 'open';
+      wakeFilter = 'all';
+      actedFilter = 'all';
+      clearLagChips();
+      document.querySelectorAll('#pk-plan [data-pk-plan-day]').forEach(function (other) {
+        other.classList.toggle('is-on', other.getAttribute('data-pk-plan-day') === planFilter);
+      });
+      pickChip('data-pk-status-filter', statusFilter);
+      pickChip('data-pk-wake-day', 'all');
+      pickChip('data-pk-week-day', 'all');
+      pickChip('data-pk-kept-day', 'all');
+      paintPlanNote(btn);
+      paintWakeNote(null);
+      paintKeptNote(null);
+      applyFilters();
+    });
+  });
+
+  document.querySelectorAll('#pk-wake [data-pk-wake-day]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       wakeFilter = btn.getAttribute('data-pk-wake-day') || 'all';
       statusFilter = 'snoozed';
       actedFilter = 'all';
+      planFilter = 'all';
       clearLagChips();
       document.querySelectorAll('[data-pk-wake-day]').forEach(function (other) {
         other.classList.toggle('is-on', other.getAttribute('data-pk-wake-day') === wakeFilter);
@@ -448,8 +480,10 @@
       pickChip('data-pk-status-filter', statusFilter);
       pickChip('data-pk-week-day', 'all');
       pickChip('data-pk-kept-day', 'all');
+      pickChip('data-pk-plan-day', 'all');
       paintWakeNote(btn);
       paintKeptNote(null);
+      paintPlanNote(null);
       applyFilters();
     });
   });
@@ -695,6 +729,52 @@
     });
   }
 
+  document.querySelectorAll('[data-pk-plan-go]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var row = btn.closest('.pk-row');
+      if (!row) {
+        return;
+      }
+      var dayInput = row.querySelector('[data-pk-plan-on]');
+      var day = dayInput ? (dayInput.value || '') : '';
+      if (!day) {
+        if (status) {
+          status.textContent = strings.planNeed || '';
+        }
+        return;
+      }
+      rest('/schedule', {
+        post_id: parseInt(row.getAttribute('data-pk-post'), 10),
+        hash: row.getAttribute('data-pk-hash'),
+        day: day
+      }).then(function (data) {
+        row.setAttribute('data-pk-follow', String(data.id || ''));
+        row.setAttribute('data-pk-plan', data.when || day);
+        var note = row.querySelector('[data-pk-follow-note]');
+        if (note) {
+          note.hidden = false;
+          note.textContent = (strings.planDone || 'Follow-up scheduled.') + (data.when ? ' ' + data.when : '');
+        }
+        var old = row.querySelector('[data-pk-follow-up]');
+        if (old && data.edit) {
+          var link = document.createElement('a');
+          link.className = 'pk-btn pk-btn-accent';
+          link.setAttribute('data-pk-follow-link', '');
+          link.setAttribute('href', data.edit || '');
+          link.textContent = strings.followEdit || 'Edit follow-up';
+          old.replaceWith(link);
+        }
+        if (status) {
+          status.textContent = strings.planDone || '';
+        }
+      }).catch(function (err) {
+        if (status) {
+          status.textContent = err.message || strings.planFail || '';
+        }
+      });
+    });
+  });
+
   document.querySelectorAll('[data-pk-follow-up]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var row = btn.closest('.pk-row');
@@ -829,6 +909,13 @@
   if (wakeFilter !== 'all') {
     statusFilter = 'snoozed';
   }
+  planFilter = queryParam('pk_plan') || 'all';
+  if (planFilter !== 'all' && !/^\d{4}-\d{2}-\d{2}$/.test(planFilter)) {
+    planFilter = 'all';
+  }
+  if (planFilter !== 'all') {
+    statusFilter = 'open';
+  }
   topicFilter = queryParam('pk_topic') || 'all';
   if (topicFilter !== 'all' && !/^[a-z0-9-]+$/.test(topicFilter)) {
     topicFilter = 'all';
@@ -863,6 +950,7 @@
   pickChip('data-pk-week-day', actedFilter);
   pickChip('data-pk-kept-day', actedFilter);
   pickChip('data-pk-wake-day', wakeFilter);
+  pickChip('data-pk-plan-day', planFilter);
   pickChip('data-pk-topic', topicFilter);
   pickChip('data-pk-waiting-id', followFilter);
   pickChip('data-pk-plot-id', postFilter);
@@ -890,6 +978,9 @@
     var wakeOn = document.querySelector('[data-pk-wake-day="' + wakeFilter + '"]');
     paintWakeNote(wakeOn);
   }
+  if (planFilter !== 'all') {
+    paintPlanNote(document.querySelector('#pk-plan [data-pk-plan-day="' + planFilter + '"]'));
+  }
   if (phraseFilter !== 'all') {
     pickChip('data-pk-phrase-filter', phraseFilter);
   }
@@ -903,7 +994,7 @@
 
   var tabQuery = allowedValue(queryParam('pk_tab'), tabNames, '');
   if (!tabQuery) {
-    if (queryParam('pk_wake')) {
+    if (queryParam('pk_wake') || queryParam('pk_plan')) {
       tabQuery = 'time';
     } else if (queryParam('pk_lag') || queryParam('pk_speed') || queryParam('pk_topic') || queryParam('pk_follow') || queryParam('pk_post') || queryParam('pk_who')) {
       tabQuery = 'people';
