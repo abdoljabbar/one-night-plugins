@@ -48,6 +48,13 @@ units_ok( false !== strpos( format_meters( 0.4 ), 'cm' ), 'centimetres below a m
 units_ok( false !== strpos( format_meters( 12.5 ), 'm' ), 'meters in the middle' );
 units_ok( false !== strpos( format_meters( 2500.0 ), 'km' ), 'kilometres at scale' );
 
+$next = next_landmark( 0.0 );
+units_ok( 'eiffel' === $next['key'] && abs( $next['remain'] - 330.0 ) < 0.0001, 'zero metres aims at Eiffel' );
+$after_eiffel = next_landmark( 330.0 );
+units_ok( 'milad' === $after_eiffel['key'], 'Eiffel unlocks Milad next' );
+$done = next_landmark( 50000.0 );
+units_ok( '' === $done['key'] && 100 === $done['progress'], 'past the marathon is done' );
+
 $failed = (int) $GLOBALS['scroll_meter_test_failures'];
 echo esc_html( $failed ? 'UNITS PHP FAILED' : 'UNITS PHP PASSED' ) . "\n";
 exit( $failed ? 1 : 0 );

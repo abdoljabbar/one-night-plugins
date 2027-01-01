@@ -144,6 +144,40 @@ function comparison_line( float $meters, array $landmark ): string {
 }
 
 /**
+ * First landmark still ahead of the site total.
+ *
+ * @param float $meters Site-wide metres.
+ * @return array{key: string, label: string, remain: float, progress: int}
+ */
+function next_landmark( float $meters ): array {
+	$meters = max( 0.0, $meters );
+	foreach ( landmarks() as $key => $item ) {
+		$need = (float) $item['meters'];
+		if ( $meters < $need ) {
+			$progress = (int) round( ( $meters / $need ) * 100 );
+			if ( $progress < 0 ) {
+				$progress = 0;
+			}
+			if ( $progress > 99 ) {
+				$progress = 99;
+			}
+			return array(
+				'key'      => (string) $key,
+				'label'    => (string) $item['label'],
+				'remain'   => $need - $meters,
+				'progress' => $progress,
+			);
+		}
+	}
+	return array(
+		'key'      => '',
+		'label'    => '',
+		'remain'   => 0.0,
+		'progress' => 100,
+	);
+}
+
+/**
  * Human distance for a pixel total.
  *
  * @param float $px CSS pixels.

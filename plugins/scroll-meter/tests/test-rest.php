@@ -77,6 +77,18 @@ $header = sm_beacon(
 rest_ok( 200 === $header[0], 'header nonce also works' );
 rest_ok( ( 1200 + PX_PER_REQUEST + 400 ) === state()['total_px'], 'header nonce added pixels' );
 
+clear_rate();
+$phone = sm_beacon(
+	array(
+		'px'    => 300,
+		'vw'    => 375,
+		'nonce' => $nonce,
+	)
+);
+rest_ok( 200 === $phone[0], 'viewport ping' );
+rest_ok( 300 === state()['viewports']['phone']['px'], 'phone pixels from inner width' );
+rest_ok( 0 === state()['viewports']['desktop']['px'], 'desktop untouched by a phone ping' );
+
 wipe();
 
 $failed = (int) $GLOBALS['scroll_meter_test_failures'];

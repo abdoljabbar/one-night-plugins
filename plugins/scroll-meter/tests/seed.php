@@ -55,6 +55,19 @@ for ( $h = 0; $h < 24; $h++ ) {
 	$row['hours'][ $h ] = 2 + ( ( $h * 5 ) % 9 );
 }
 $row['hours'][21] = 28;
+$row['viewports'] = empty_viewports();
+$row['viewports']['phone'] = array(
+	'px'   => 400000,
+	'hits' => 8,
+);
+$row['viewports']['tablet'] = array(
+	'px'   => 220000,
+	'hits' => 4,
+);
+$row['viewports']['desktop'] = array(
+	'px'   => 900000,
+	'hits' => 12,
+);
 update_option( OPTION_STATE, $row, false );
 
 echo 'SEED OK ' . (int) $post_id . "\n";

@@ -121,6 +121,17 @@ function handle_csv(): void {
 			)
 		);
 	}
+	foreach ( sanitize_viewports( $row['viewports'] ) as $bucket => $item ) {
+		echo csv_line( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
+			array(
+				'viewport',
+				(string) $bucket,
+				(string) (int) $item['px'],
+				(string) px_to_meters( (float) $item['px'] ),
+				(string) (int) $item['hits'],
+			)
+		);
+	}
 	exit;
 }
 
@@ -273,14 +284,16 @@ function render_page(): void {
 		wp_die( esc_html__( 'You are not allowed to view Scroll Meter.', 'scroll-meter' ) );
 	}
 
-	$row      = state();
-	$meters   = px_to_meters( (float) $row['total_px'] );
-	$index    = site_interest( $row );
-	$board    = leaderboard();
-	$week     = week_compare( $row['daily'] );
-	$peak     = peak_hour( $row['hours'] );
-	$settings = settings();
-	$saved    = isset( $_GET['scroll_meter_saved'] ) && '1' === $_GET['scroll_meter_saved']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only flag after a verified POST redirect.
+	$row       = state();
+	$meters    = px_to_meters( (float) $row['total_px'] );
+	$index     = site_interest( $row );
+	$board     = leaderboard();
+	$week      = week_compare( $row['daily'] );
+	$peak      = peak_hour( $row['hours'] );
+	$next      = next_landmark( $meters );
+	$viewports = sanitize_viewports( $row['viewports'] );
+	$settings  = settings();
+	$saved     = isset( $_GET['scroll_meter_saved'] ) && '1' === $_GET['scroll_meter_saved']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only flag after a verified POST redirect.
 	?>
 	<div class="wrap" id="scroll-meter-page">
 		<div id="scroll-meter-app" class="sm-app">
@@ -381,6 +394,51 @@ function render_page(): void {
 					?>
 				</p>
 				<?php echo hours_chart_svg( $row['hours'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG from integers. ?>
+			</section>
+
+			<section id="scroll-meter-next" class="sm-card" data-sm-next="<?php echo esc_attr( $next['key'] ); ?>" aria-labelledby="scroll-meter-next-title">
+				<h2 id="scroll-meter-next-title"><?php esc_html_e( 'Next landmark', 'scroll-meter' ); ?></h2>
+				<?php if ( '' === $next['key'] ) : ?>
+					<p class="sm-sub"><?php esc_html_e( 'They passed every landmark. Time to invent a taller mountain.', 'scroll-meter' ); ?></p>
+				<?php else : ?>
+					<p class="sm-next-line">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: remaining distance, 2: landmark name */
+								__( 'Still %1$s short of the %2$s.', 'scroll-meter' ),
+								format_meters( $next['remain'] ),
+								$next['label']
+							)
+						);
+						?>
+					</p>
+					<?php
+					$marks = landmarks();
+					$goal  = isset( $marks[ $next['key'] ] ) ? (float) $marks[ $next['key'] ]['meters'] : 0.0;
+					echo landmark_track( $meters, $goal ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only.
+					?>
+				<?php endif; ?>
+			</section>
+
+			<section id="scroll-meter-viewports" class="sm-card" aria-labelledby="scroll-meter-viewports-title">
+				<h2 id="scroll-meter-viewports-title"><?php esc_html_e( 'Where the thumbs live', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub"><?php esc_html_e( 'CSS innerWidth buckets only. No user-agent, no device model.', 'scroll-meter' ); ?></p>
+				<ul class="sm-depth-list">
+					<?php foreach ( viewport_keys() as $bucket ) : ?>
+						<?php
+						$share = viewport_share( $viewports, $bucket );
+						$item  = $viewports[ $bucket ];
+						?>
+						<li data-sm-viewport="<?php echo esc_attr( $bucket ); ?>">
+							<div class="sm-depth-top">
+								<strong><?php echo esc_html( viewport_label( $bucket ) ); ?></strong>
+								<span><?php echo esc_html( format_px( (float) $item['px'] ) ); ?> · <?php echo esc_html( number_format_i18n( $share ) ); ?>%</span>
+							</div>
+							<?php echo landmark_track( (float) $share, 100.0 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only. ?>
+						</li>
+					<?php endforeach; ?>
+				</ul>
 			</section>
 
 			<div class="sm-grid">

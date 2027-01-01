@@ -51,6 +51,8 @@ admin_ok( false !== strpos( $html, 'id="scroll-meter-board"' ), 'board' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-depth"' ), 'depth histogram' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-week"' ), 'week comparison' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-hours"' ), 'hour chart' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-next"' ), 'next landmark' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-viewports"' ), 'viewport buckets' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-csv"' ), 'csv export' );
 admin_ok( false !== strpos( $html, 'data-sm-depth="100"' ), 'ending checkpoint' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-toast"' ), 'toast setting for admin' );

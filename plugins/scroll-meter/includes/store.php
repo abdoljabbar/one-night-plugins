@@ -249,7 +249,109 @@ function week_compare( array $daily ): array {
 }
 
 /**
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>}
+ * CSS-width buckets. innerWidth only — never a user-agent string.
+ *
+ * @return list<string>
+ */
+function viewport_keys(): array {
+	return array( 'phone', 'tablet', 'desktop' );
+}
+
+/**
+ * @return array<string, array{px: int, hits: int}>
+ */
+function empty_viewports(): array {
+	$out = array();
+	foreach ( viewport_keys() as $key ) {
+		$out[ $key ] = array(
+			'px'   => 0,
+			'hits' => 0,
+		);
+	}
+	return $out;
+}
+
+/**
+ * @param mixed $saved Raw option.
+ * @return array<string, array{px: int, hits: int}>
+ */
+function sanitize_viewports( $saved ): array {
+	$base = empty_viewports();
+	if ( ! is_array( $saved ) ) {
+		return $base;
+	}
+	foreach ( array_keys( $base ) as $key ) {
+		if ( ! isset( $saved[ $key ] ) || ! is_array( $saved[ $key ] ) ) {
+			continue;
+		}
+		$base[ $key ]['px']   = isset( $saved[ $key ]['px'] ) ? max( 0, (int) $saved[ $key ]['px'] ) : 0;
+		$base[ $key ]['hits'] = isset( $saved[ $key ]['hits'] ) ? max( 0, (int) $saved[ $key ]['hits'] ) : 0;
+	}
+	return $base;
+}
+
+/**
+ * Map a CSS innerWidth to a coarse bucket. Zero or unknown stays empty.
+ *
+ * @param int $width CSS pixels.
+ */
+function viewport_from_width( int $width ): string {
+	if ( $width <= 0 ) {
+		return '';
+	}
+	if ( $width < 600 ) {
+		return 'phone';
+	}
+	if ( $width < 1024 ) {
+		return 'tablet';
+	}
+	return 'desktop';
+}
+
+/**
+ * @param string $key phone, tablet, desktop.
+ */
+function viewport_label( string $key ): string {
+	if ( 'phone' === $key ) {
+		return __( 'Phone', 'scroll-meter' );
+	}
+	if ( 'tablet' === $key ) {
+		return __( 'Tablet', 'scroll-meter' );
+	}
+	if ( 'desktop' === $key ) {
+		return __( 'Desktop', 'scroll-meter' );
+	}
+	return '';
+}
+
+/**
+ * Share of site pixels in one viewport bucket.
+ *
+ * @param array<string, array{px: int, hits: int}> $viewports Buckets.
+ * @param string                                   $key       phone, tablet, desktop.
+ */
+function viewport_share( array $viewports, string $key ): int {
+	$viewports = sanitize_viewports( $viewports );
+	$total     = 0;
+	foreach ( $viewports as $row ) {
+		$total += (int) $row['px'];
+	}
+	if ( $total <= 0 ) {
+		return 0;
+	}
+	$px  = isset( $viewports[ $key ]['px'] ) ? (int) $viewports[ $key ]['px'] : 0;
+	$pct = (int) round( ( $px / $total ) * 100 );
+	if ( $pct < 0 ) {
+		return 0;
+	}
+	if ( $pct > 100 ) {
+		return 100;
+	}
+	return $pct;
+}
+
+/**
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>}
  */
 function empty_state(): array {
 	return array(
@@ -261,11 +363,12 @@ function empty_state(): array {
 		'interest_n'   => 0,
 		'depth'        => empty_depth(),
 		'hours'        => empty_hours(),
+		'viewports'    => empty_viewports(),
 	);
 }
 
 /**
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>}
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>}
  */
 function state(): array {
 	$saved = get_option( OPTION_STATE, array() );
@@ -293,6 +396,10 @@ function state(): array {
 	if ( isset( $saved['hours'] ) ) {
 		$hours = sanitize_hours( $saved['hours'] );
 	}
+	$viewports = empty_viewports();
+	if ( isset( $saved['viewports'] ) ) {
+		$viewports = sanitize_viewports( $saved['viewports'] );
+	}
 
 	return array(
 		'total_px'     => isset( $saved['total_px'] ) ? max( 0, (int) $saved['total_px'] ) : 0,
@@ -303,6 +410,7 @@ function state(): array {
 		'interest_n'   => isset( $saved['interest_n'] ) ? max( 0, (int) $saved['interest_n'] ) : 0,
 		'depth'        => $depth,
 		'hours'        => $hours,
+		'viewports'    => $viewports,
 	);
 }
 
@@ -383,12 +491,13 @@ function clear_rate(): void {
 /**
  * Add pixels to the site total, today's bucket, and the post if it is public.
  *
- * @param int   $px    CSS pixels (already non-negative).
- * @param int   $post_id Post ID or 0.
- * @param float $depth Max depth 0–1.
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>}
+ * @param int    $px       CSS pixels (already non-negative).
+ * @param int    $post_id  Post ID or 0.
+ * @param float  $depth    Max depth 0–1.
+ * @param string $viewport phone, tablet, desktop, or empty.
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>}
  */
-function record( int $px, int $post_id, float $depth ): array {
+function record( int $px, int $post_id, float $depth, string $viewport = '' ): array {
 	$px              = max( 0, $px );
 	$row             = state();
 	$today           = wp_date( 'Y-m-d' );
@@ -401,6 +510,12 @@ function record( int $px, int $post_id, float $depth ): array {
 	$hour           = current_hour();
 	$hours          = $row['hours'];
 	$hours[ $hour ] = ( isset( $hours[ $hour ] ) ? (int) $hours[ $hour ] : 0 ) + 1;
+	$viewports      = sanitize_viewports( $row['viewports'] );
+	$viewport       = sanitize_key( $viewport );
+	if ( isset( $viewports[ $viewport ] ) ) {
+		$viewports[ $viewport ]['px']   += $px;
+		$viewports[ $viewport ]['hits'] += 1;
+	}
 
 	$row['total_px']     = $row['total_px'] + $px;
 	$row['hits']         = $row['hits'] + 1;
@@ -409,6 +524,7 @@ function record( int $px, int $post_id, float $depth ): array {
 	$row['interest_n']   = $row['interest_n'] + 1;
 	$row['depth']        = bump_depth( $row['depth'], $depth );
 	$row['hours']        = sanitize_hours( $hours );
+	$row['viewports']    = $viewports;
 	update_option( OPTION_STATE, $row, false );
 
 	if ( $post_id > 0 && post_is_public( $post_id ) ) {

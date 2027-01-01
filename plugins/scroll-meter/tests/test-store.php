@@ -72,12 +72,21 @@ store_ok( 1000 === (int) get_post_meta( $post_id, META_PX, true ), 'post meta pi
 store_ok( 1 === $row['depth'][25] && 0 === $row['depth'][50], 'site depth glance only' );
 store_ok( 1 === post_depth( (int) $post_id )[25] && 0 === post_depth( (int) $post_id )[100], 'post depth glance only' );
 store_ok( 100 === depth_rate( $row['depth'], 1, 25 ), 'glance rate is 100 on one ping' );
+store_ok( 'phone' === viewport_from_width( 375 ), 'narrow width is a phone' );
+store_ok( 'tablet' === viewport_from_width( 800 ), 'mid width is a tablet' );
+store_ok( 'desktop' === viewport_from_width( 1440 ), 'wide width is a desktop' );
+store_ok( '' === viewport_from_width( 0 ), 'unknown width stays empty' );
 
 record( 2500, (int) $post_id, 1.0 );
 $after = state();
 store_ok( 3500 === $after['total_px'], 'a second ping adds' );
 store_ok( 2 === $after['depth'][25] && 1 === $after['depth'][100], 'a full read bumps every checkpoint' );
 store_ok( 50 === depth_rate( $after['depth'], (int) $after['hits'], 100 ), 'half the pings reached the ending' );
+
+record( 400, (int) $post_id, 0.4, 'phone' );
+$phoned = state();
+store_ok( 400 === $phoned['viewports']['phone']['px'] && 1 === $phoned['viewports']['phone']['hits'], 'phone bucket recorded' );
+store_ok( 0 === $phoned['viewports']['desktop']['px'], 'desktop stays empty without a width' );
 
 $draft = wp_insert_post(
 	array(

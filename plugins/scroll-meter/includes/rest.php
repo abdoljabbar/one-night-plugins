@@ -40,6 +40,11 @@ function register_routes(): void {
 					'default'           => '',
 					'sanitize_callback' => 'sanitize_text_field',
 				),
+				'vw'      => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => 'absint',
+				),
 			),
 		)
 	);
@@ -119,7 +124,7 @@ function rest_beacon( \WP_REST_Request $request ) {
 		);
 	}
 
-	record( $px, $post_id, $depth );
+	record( $px, $post_id, $depth, viewport_from_width( (int) $request->get_param( 'vw' ) ) );
 
 	return rest_ensure_response(
 		array(
