@@ -224,15 +224,15 @@ function open_promises( int $limit = 50 ): array {
 }
 
 /**
- * Kept or dismissed findings, newest post date first.
+ * Kept, dismissed, or snoozed findings. Kept/dismissed newest first; snoozed by alarm.
  *
- * @param string $status kept or dismissed.
+ * @param string $status kept, dismissed, or snoozed.
  * @param int    $limit  Max rows.
  * @return list<array<string, mixed>>
  */
 function promises_by_status( string $status, int $limit = 50 ): array {
 	$status = sanitize_key( $status );
-	if ( ! in_array( $status, array( 'kept', 'dismissed' ), true ) ) {
+	if ( ! in_array( $status, array( 'kept', 'dismissed', 'snoozed' ), true ) ) {
 		return array();
 	}
 	$out = array();
@@ -249,6 +249,9 @@ function promises_by_status( string $status, int $limit = 50 ): array {
 	usort(
 		$out,
 		static function ( $a, $b ) {
+			if ( 'snoozed' === ( isset( $a['status'] ) ? sanitize_key( (string) $a['status'] ) : '' ) ) {
+				return ( (int) $a['snooze'] ) <=> ( (int) $b['snooze'] );
+			}
 			return ( (int) $b['when'] ) <=> ( (int) $a['when'] );
 		}
 	);
@@ -445,6 +448,40 @@ function year_counts( array $rows ): array {
 		++$out[ $year ];
 	}
 	ksort( $out, SORT_NUMERIC );
+	return $out;
+}
+
+/**
+ * Publication year-month in the site timezone, like 2019-03.
+ *
+ * @param array<string, mixed> $row Index row.
+ */
+function row_month( array $row ): string {
+	$when = isset( $row['when'] ) ? (int) $row['when'] : 0;
+	if ( $when <= 0 ) {
+		return '';
+	}
+	$month = (string) wp_date( 'Y-m', $when );
+	return preg_match( '/^\d{4}-\d{2}$/', $month ) ? $month : '';
+}
+
+/**
+ * @param list<array<string, mixed>> $rows Open rows.
+ * @return array<string, int> Year-month => count.
+ */
+function month_counts( array $rows ): array {
+	$out = array();
+	foreach ( $rows as $row ) {
+		$month = row_month( $row );
+		if ( '' === $month ) {
+			continue;
+		}
+		if ( ! isset( $out[ $month ] ) ) {
+			$out[ $month ] = 0;
+		}
+		++$out[ $month ];
+	}
+	ksort( $out, SORT_STRING );
 	return $out;
 }
 

@@ -115,6 +115,9 @@ store_ok( in_array( (int) $jabbar->ID, $board_ids, true ), 'author board include
 $years = year_counts( open_promises() );
 store_ok( isset( $years[2019] ) && $years[2019] >= 1, '2019 year count' );
 store_ok( 2019 === row_year( $mine[0] ), 'row year 2019' );
+store_ok( '2019-06' === row_month( $mine[0] ), 'row month 2019-06' );
+$months = month_counts( open_promises() );
+store_ok( isset( $months['2019-06'] ) && $months['2019-06'] >= 1, '2019-06 month count' );
 $oldest = oldest_open();
 store_ok( ! empty( $oldest ) && 'ancient' === age_bucket( (int) $oldest['when'] ), 'oldest is ancient' );
 store_ok( (int) $fresh_id !== (int) $oldest['post_id'] && (int) $page_id !== (int) $oldest['post_id'], 'oldest is not a fresh row' );
@@ -160,6 +163,7 @@ foreach ( waking_snoozes() as $item ) {
 	$wake_ids[] = (int) $item['post_id'];
 }
 store_ok( in_array( (int) $later, $wake_ids, true ), 'waking includes one-day snooze' );
+store_ok( count( pk_mine( promises_by_status( 'snoozed' ), (int) $later ) ) >= 1, 'snoozed archive' );
 $month = apply_action( (int) $later, $hash_later, 'snooze', 30 );
 store_ok( ! is_wp_error( $month ) && abs( (int) $month['snooze'] - ( time() + ( 30 * DAY_IN_SECONDS ) ) ) < 5, 'snooze one month' );
 $wake_ids = array();

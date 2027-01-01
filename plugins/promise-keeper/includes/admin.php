@@ -211,9 +211,11 @@ function render_page(): void {
 	$board     = author_scoreboard( $rows );
 	$serial    = serial_posts( $rows );
 	$years     = year_counts( $rows );
+	$months    = month_counts( $rows );
 	$waking    = waking_snoozes();
 	$kept      = promises_by_status( 'kept', 80 );
 	$dismissed = promises_by_status( 'dismissed', 80 );
+	$snoozed   = promises_by_status( 'snoozed', 80 );
 	$saved     = isset( $_GET['promise_keeper_saved'] ) && '1' === $_GET['promise_keeper_saved']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display flag after verified POST.
 	?>
 	<div class="wrap" id="promise-keeper-page">
@@ -337,6 +339,10 @@ function render_page(): void {
 						<?php esc_html_e( 'Dismissed', 'promise-keeper' ); ?>
 						<span><?php echo esc_html( number_format_i18n( count( $dismissed ) ) ); ?></span>
 					</button>
+					<button type="button" class="pk-chip" data-pk-status-filter="snoozed">
+						<?php esc_html_e( 'Snoozed', 'promise-keeper' ); ?>
+						<span><?php echo esc_html( number_format_i18n( count( $snoozed ) ) ); ?></span>
+					</button>
 				</div>
 			</section>
 			<section id="pk-ages" class="pk-card" aria-labelledby="pk-ages-title">
@@ -368,6 +374,15 @@ function render_page(): void {
 						</button>
 					<?php endforeach; ?>
 				</div>
+				<div id="pk-months" class="pk-filters" role="group" aria-label="<?php esc_attr_e( 'Filter by month', 'promise-keeper' ); ?>">
+					<button type="button" class="pk-chip is-on" data-pk-month-filter="all"><?php esc_html_e( 'Any month', 'promise-keeper' ); ?></button>
+					<?php foreach ( $months as $month => $n ) : ?>
+						<button type="button" class="pk-chip" data-pk-month-filter="<?php echo esc_attr( (string) $month ); ?>">
+							<?php echo esc_html( (string) $month ); ?>
+							<span><?php echo esc_html( number_format_i18n( (int) $n ) ); ?></span>
+						</button>
+					<?php endforeach; ?>
+				</div>
 				<?php if ( $authors ) : ?>
 					<label class="pk-author-filter" for="pk-author">
 						<span><?php esc_html_e( 'Author', 'promise-keeper' ); ?></span>
@@ -395,14 +410,17 @@ function render_page(): void {
 			</section>
 			<section id="pk-archive" class="pk-card" hidden aria-labelledby="pk-archive-title">
 				<h2 id="pk-archive-title"><?php esc_html_e( 'The archive', 'promise-keeper' ); ?></h2>
-				<?php if ( ! $kept && ! $dismissed ) : ?>
-					<p id="pk-archive-empty" class="pk-empty"><?php esc_html_e( 'Nothing kept or dismissed yet.', 'promise-keeper' ); ?></p>
+				<?php if ( ! $kept && ! $dismissed && ! $snoozed ) : ?>
+					<p id="pk-archive-empty" class="pk-empty"><?php esc_html_e( 'Nothing kept, dismissed, or snoozed yet.', 'promise-keeper' ); ?></p>
 				<?php else : ?>
 					<ul class="pk-rows">
 						<?php foreach ( $kept as $row ) : ?>
 							<?php render_row( $row, 'archive' ); ?>
 						<?php endforeach; ?>
 						<?php foreach ( $dismissed as $row ) : ?>
+							<?php render_row( $row, 'archive' ); ?>
+						<?php endforeach; ?>
+						<?php foreach ( $snoozed as $row ) : ?>
 							<?php render_row( $row, 'archive' ); ?>
 						<?php endforeach; ?>
 					</ul>
@@ -443,7 +461,7 @@ function render_page(): void {
 /**
  * Human label for a finding status.
  *
- * @param string $status open, kept, dismissed.
+ * @param string $status open, kept, dismissed, snoozed.
  */
 function status_label( string $status ): string {
 	switch ( $status ) {
@@ -451,6 +469,8 @@ function status_label( string $status ): string {
 			return __( 'Kept', 'promise-keeper' );
 		case 'dismissed':
 			return __( 'Dismissed', 'promise-keeper' );
+		case 'snoozed':
+			return __( 'Snoozed', 'promise-keeper' );
 		default:
 			return __( 'Open', 'promise-keeper' );
 	}
@@ -468,14 +488,12 @@ function render_row( array $row, string $mode = 'open' ): void {
 	$status  = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
 	$phrase  = isset( $row['phrase'] ) ? (string) $row['phrase'] : '';
 	$kind    = row_type( $row );
-	if ( 'snoozed' === $status ) {
-		$status = 'open';
-	}
-	if ( ! in_array( $status, array( 'open', 'kept', 'dismissed' ), true ) ) {
+	$month   = row_month( $row );
+	if ( ! in_array( $status, array( 'open', 'kept', 'dismissed', 'snoozed' ), true ) ) {
 		$status = 'open';
 	}
 	?>
-	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>">
+	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>" data-pk-month="<?php echo esc_attr( $month ); ?>">
 		<?php if ( 'open' === $mode ) : ?>
 			<label class="pk-pick">
 				<input type="checkbox" data-pk-pick value="1">
@@ -490,6 +508,19 @@ function render_row( array $row, string $mode = 'open' ): void {
 			<?php endif; ?>
 			<?php if ( 'open' !== $status ) : ?>
 				<p class="pk-status-label"><?php echo esc_html( status_label( $status ) ); ?></p>
+			<?php endif; ?>
+			<?php if ( 'snoozed' === $status && ! empty( $row['snooze'] ) ) : ?>
+				<p class="pk-snooze-until" data-pk-snooze-until="<?php echo esc_attr( (string) (int) $row['snooze'] ); ?>">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: %s: wake date */
+							__( 'Wakes %s', 'promise-keeper' ),
+							wp_date( get_option( 'date_format' ), (int) $row['snooze'] )
+						)
+					);
+					?>
+				</p>
 			<?php endif; ?>
 			<p class="pk-sentence"><?php echo highlight( (string) $row['sentence'], (string) $row['phrase'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- highlight() escapes then wraps <mark>. ?></p>
 		</div>

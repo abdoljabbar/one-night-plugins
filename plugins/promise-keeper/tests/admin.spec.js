@@ -19,6 +19,9 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-serial')).toContainText('The great sequel');
   await expect(page.locator('#pk-years')).toBeVisible();
   await expect(page.locator('[data-pk-year-filter="2019"]')).toBeVisible();
+  await expect(page.locator('#pk-months')).toBeVisible();
+  await expect(page.locator('[data-pk-month-filter="2019-03"]')).toBeVisible();
+  await expect(page.locator('[data-pk-status-filter="snoozed"]')).toBeVisible();
   await expect(page.locator('#pk-waking')).toContainText('Snoozed next week');
   await expect(page.locator('[data-pk-type-filter="page"]')).toBeVisible();
   await page.locator('#promise-keeper-app').screenshot({
@@ -65,6 +68,26 @@ test('a year chip keeps only that year’s promises', async ({ browser }) => {
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' })).toHaveCount(0);
   await page.click('[data-pk-year-filter="all"]');
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' }).first()).toBeVisible();
+  await context.close();
+});
+
+test('a month chip keeps only that month’s promises', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await page.click('[data-pk-month-filter="2019-03"]');
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' }).first()).toBeVisible();
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' })).toHaveCount(0);
+  await page.click('[data-pk-month-filter="all"]');
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' }).first()).toBeVisible();
+  await context.close();
+});
+
+test('the month query opens that month filter', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper&pk_month=2019-03');
+  await expect(page.locator('[data-pk-month-filter="2019-03"]')).toHaveClass(/is-on/);
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' }).first()).toBeVisible();
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' })).toHaveCount(0);
   await context.close();
 });
 
@@ -117,6 +140,17 @@ test('search hides titles that do not match', async ({ browser }) => {
   await page.fill('#pk-search', 'sequel');
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' }).first()).toBeVisible();
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' })).toHaveCount(0);
+  await context.close();
+});
+
+test('the snoozed archive lists napping promises', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await page.click('[data-pk-status-filter="snoozed"]');
+  await expect(page.locator('#pk-archive')).toBeVisible();
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Snoozed next week' }).first()).toBeVisible();
+  await expect(page.locator('.pk-row:not([hidden]) [data-pk-snooze-until]').first()).toBeVisible();
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' })).toHaveCount(0);
   await context.close();
 });
 
