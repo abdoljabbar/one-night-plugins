@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 3.9.0
+Stable tag: 4.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,10 @@ Yes. The editor metabox has a pause checkbox. That post sends no beacon. Distinc
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 4.0.0 =
+* Night-stage dashboard: a stronger hero with a fourteen-day sparkline, sticky tabs that stay above the cards, and polished empty states.
+* Plugin GitHub page with banner, screenshots, a demo GIF, and a Playground button.
 
 = 3.9.0 =
 * Reading experiment: write two leads on a post, show one per view, compare metres. Coin-flip assignment. Totals only. Never who saw which.

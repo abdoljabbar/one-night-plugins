@@ -468,10 +468,12 @@ store_ok( array() === lab_board(), 'guest lab board is empty' );
 
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a post' );
+store_ok( (int) $demo['teaser_id'] > 0, 'playground seed published a teaser' );
 store_ok( 30 === count( cal_days( $demo['state']['daily'] ) ), 'playground seed fills thirty days' );
 store_ok( 12 === count( year_months( $demo['state']['months'] ) ), 'playground seed fills twelve months' );
 store_ok( (int) $demo['state']['total_px'] > 0, 'playground seed has distance' );
 wp_delete_post( (int) $demo['post_id'], true );
+wp_delete_post( (int) $demo['teaser_id'], true );
 
 if ( $tid > 0 ) {
 	wp_delete_term( $tid, 'category' );

@@ -443,7 +443,6 @@ function render_page(): void {
 			<?php if ( $saved ) : ?>
 				<p class="sm-flash" role="status"><?php esc_html_e( 'Settings saved. Front-end extras follow on the next visit.', 'scroll-meter' ); ?></p>
 			<?php endif; ?>
-			<?php render_tab_nav(); ?>
 
 			<section class="sm-hero" aria-label="<?php esc_attr_e( 'Site-wide distance', 'scroll-meter' ); ?>">
 				<div class="sm-hero-main">
@@ -461,6 +460,10 @@ function render_page(): void {
 						);
 						?>
 					</p>
+					<div id="scroll-meter-spark" class="sm-spark">
+						<?php echo spark_svg( $row['daily'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- spark_svg() uses numeric points only. ?>
+						<p class="sm-spark-caption"><?php esc_html_e( 'Last fourteen days', 'scroll-meter' ); ?></p>
+					</div>
 				</div>
 				<div id="scroll-meter-index" class="sm-index" data-sm-index="<?php echo esc_attr( (string) $index ); ?>">
 					<?php echo interest_ring_svg( $index ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numbers formatted into static SVG. ?>
@@ -471,6 +474,7 @@ function render_page(): void {
 					</div>
 				</div>
 			</section>
+			<?php render_tab_nav(); ?>
 
 			<section id="scroll-meter-landmarks" class="sm-card"<?php pane_attr( 'overview' ); ?> aria-labelledby="scroll-meter-landmarks-title">
 				<h2 id="scroll-meter-landmarks-title"><?php esc_html_e( 'In human units', 'scroll-meter' ); ?></h2>
@@ -1107,10 +1111,48 @@ function interest_ring_svg( int $index ): string {
 	$dash  = $c * ( $index / 100 );
 	$gap   = $c - $dash;
 	return sprintf(
-		'<svg class="sm-ring" viewBox="0 0 44 44" width="88" height="88" aria-hidden="true"><circle cx="22" cy="22" r="18" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="4"/><circle cx="22" cy="22" r="18" fill="none" stroke="#2ee6c8" stroke-width="4" stroke-linecap="round" stroke-dasharray="%s %s" transform="rotate(-90 22 22)"/></svg>',
+		'<svg class="sm-ring" viewBox="0 0 48 48" width="104" height="104" aria-hidden="true"><circle class="sm-ring-track" cx="24" cy="24" r="18" fill="none" stroke="rgba(255,255,255,.14)" stroke-width="5"/><circle class="sm-ring-value" cx="24" cy="24" r="18" fill="none" stroke="#2ee6c8" stroke-width="5" stroke-linecap="round" stroke-dasharray="%s %s" transform="rotate(-90 24 24)"/></svg>',
 		esc_attr( number_format( $dash, 2, '.', '' ) ),
 		esc_attr( number_format( $gap, 2, '.', '' ) )
 	);
+}
+
+/**
+ * Compact fourteen-day sparkline for the hero. Totals only, never people.
+ *
+ * @param array<string, int> $daily Day => pixels.
+ */
+function spark_svg( array $daily ): string {
+	$days = array();
+	$now  = time();
+	for ( $i = 13; $i >= 0; $i-- ) {
+		$key    = wp_date( 'Y-m-d', $now - ( $i * DAY_IN_SECONDS ) );
+		$days[] = isset( $daily[ $key ] ) ? (int) $daily[ $key ] : 0;
+	}
+	$max = 1;
+	foreach ( $days as $px ) {
+		if ( $px > $max ) {
+			$max = $px;
+		}
+	}
+	$width  = 280;
+	$height = 56;
+	$pad    = 6;
+	$count  = count( $days );
+	$span   = max( 1, $count - 1 );
+
+	$inner = $width - ( 2 * $pad );
+
+	$line = array();
+	foreach ( $days as $i => $px ) {
+		$x = $pad + ( ( $i / $span ) * $inner );
+		$y = ( $height - 6 ) - ( ( $px / $max ) * ( $height - 12 ) );
+
+		$line[] = number_format( $x, 2, '.', '' ) . ',' . number_format( $y, 2, '.', '' );
+	}
+	$points = implode( ' ', $line );
+	$area   = (string) $pad . ',' . (string) $height . ' ' . $points . ' ' . (string) ( $width - $pad ) . ',' . (string) $height;
+	return '<svg class="sm-spark-svg" id="scroll-meter-spark-svg" viewBox="0 0 280 56" width="100%" height="56" role="img"><title>' . esc_html__( 'Last fourteen days of scrolling', 'scroll-meter' ) . '</title><defs><linearGradient id="smSparkFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2ee6c8" stop-opacity="0.38"/><stop offset="1" stop-color="#2ee6c8" stop-opacity="0"/></linearGradient></defs><polygon class="sm-spark-fill" points="' . esc_attr( $area ) . '" fill="url(#smSparkFill)"/><polyline class="sm-spark-line" points="' . esc_attr( $points ) . '" fill="none" stroke="#2ee6c8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 }
 
 /**
@@ -1229,8 +1271,17 @@ function render_heat_card( array $board ): void {
 		<?php if ( ! $first ) : ?>
 			<p class="sm-empty"><?php esc_html_e( 'No post has a heat map yet.', 'scroll-meter' ); ?></p>
 		<?php else : ?>
+			<?php
+			$cold = true;
+			foreach ( $heat as $rate ) {
+				if ( (int) $rate > 0 ) {
+					$cold = false;
+					break;
+				}
+			}
+			?>
 			<p id="scroll-meter-heat-title" class="sm-heat-title"><?php echo esc_html( $title ); ?></p>
-			<div id="scroll-meter-heat-strip" class="sm-heat-strip">
+			<div id="scroll-meter-heat-strip" class="sm-heat-strip<?php echo $cold ? ' is-cold' : ''; ?>">
 				<?php echo heat_strip_svg( $heat ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- heat_strip_svg() uses plugin colours and labels. ?>
 			</div>
 			<p id="scroll-meter-heat-story" class="sm-heat-story"><?php echo esc_html( heat_story( $heat ) ); ?></p>

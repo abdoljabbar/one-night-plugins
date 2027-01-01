@@ -61,6 +61,11 @@ admin_ok( false !== strpos( $html, 'data-sm-pane="posts"' ), 'posts pane' );
 admin_ok( false !== strpos( $html, 'data-sm-pane="share"' ), 'share pane' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-total"' ), 'total' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-index"' ), 'index' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-spark"' ), 'hero sparkline' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-spark-svg"' ), 'hero sparkline svg' );
+$total_at = strpos( $html, 'id="scroll-meter-total"' );
+$tabs_at  = strpos( $html, 'id="scroll-meter-tabs"' );
+admin_ok( false !== $total_at && false !== $tabs_at && $total_at < $tabs_at, 'hero sits above the tabs' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-chart"' ), 'chart' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-board"' ), 'board' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-heat"' ), 'reading heat' );
@@ -183,6 +188,9 @@ admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_px' ), 'uninstall del
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_depth' ), 'uninstall deletes depth meta' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_off' ), 'uninstall deletes pause meta' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_lab' ), 'uninstall deletes lab meta' );
+
+$readme = dirname( __DIR__ ) . '/README.md';
+admin_ok( is_readable( $readme ), 'plugin github page exists' );
 
 $blueprint = dirname( __DIR__ ) . '/blueprint.json';
 admin_ok( is_readable( $blueprint ), 'playground blueprint exists' );

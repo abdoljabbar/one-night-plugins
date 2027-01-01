@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Fill the dashboard with a fake thirty-day journey so Playground is not empty.
  *
- * @return array{post_id: int, state: array<string, mixed>}
+ * @return array{post_id: int, teaser_id: int, state: array<string, mixed>}
  */
 function seed_playground(): array {
 	$row     = empty_state();
@@ -146,6 +146,29 @@ function seed_playground(): array {
 		record_lab( $post_id, 'b', (int) round( $total * 0.12 ), 0.7 );
 	}
 
+	$teaser_id = (int) wp_insert_post(
+		array(
+			'post_title'   => 'Playground Teaser',
+			'post_status'  => 'publish',
+			'post_content' => str_repeat( "<p>A short walk, then they left.</p>\n", 4 ),
+			'post_author'  => $author,
+		)
+	);
+	if ( $teaser_id > 0 ) {
+		update_post_meta( $teaser_id, META_PX, (int) round( $total * 0.08 ) );
+		update_post_meta( $teaser_id, META_HITS, 9 );
+		update_post_meta(
+			$teaser_id,
+			META_DEPTH,
+			array(
+				25  => 4,
+				50  => 2,
+				75  => 0,
+				100 => 0,
+			)
+		);
+	}
+
 	$row['total_px'] = $total;
 	$row['hits']     = $hits;
 	$row['since']    = time() - ( 29 * DAY_IN_SECONDS );
@@ -186,7 +209,8 @@ function seed_playground(): array {
 	update_option( OPTION_STATE, $row, false );
 
 	return array(
-		'post_id' => $post_id,
-		'state'   => $row,
+		'post_id'   => $post_id,
+		'teaser_id' => $teaser_id,
+		'state'     => $row,
 	);
 }

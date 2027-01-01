@@ -7,13 +7,44 @@ async function openSmTab(page, tab) {
   await expect(page.locator('#scroll-meter-tabs [data-sm-tab="' + tab + '"]')).toHaveClass(/is-on/);
 }
 
+async function shotApp(page, file, target) {
+  if (target) {
+    await page.locator(target).scrollIntoViewIfNeeded();
+  } else {
+    await page.locator('#scroll-meter-app').evaluate(function (node) {
+      node.scrollIntoView({ block: 'start' });
+    });
+  }
+  const box = await page.locator('#scroll-meter-app').boundingBox();
+  const bar = await page.locator('#wpadminbar').boundingBox();
+  const view = page.viewportSize();
+  if (!box || !view) {
+    return;
+  }
+  const minY = bar ? bar.y + bar.height : 0;
+  const top = Math.max(minY, box.y, 0);
+  await page.screenshot({
+    path: file,
+    animations: 'disabled',
+    clip: {
+      x: Math.max(0, box.x),
+      y: top,
+      width: Math.min(box.width, view.width - Math.max(0, box.x)),
+      height: Math.min(box.height, view.height - top - 8),
+    },
+  });
+}
+
 test('the dashboard shows distance, landmarks, chart and badges', async ({ browser }) => {
+  test.setTimeout(120000);
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=scroll-meter');
   await expect(page.locator('#scroll-meter-app')).toBeVisible();
   await expect(page.locator('#scroll-meter-tabs')).toBeVisible();
   await expect(page.locator('#scroll-meter-tabs [data-sm-tab="overview"]')).toHaveClass(/is-on/);
   await expect(page.locator('#scroll-meter-total')).not.toHaveText('');
+  await expect(page.locator('#scroll-meter-spark')).toBeVisible();
+  await expect(page.locator('#scroll-meter-spark-svg')).toBeVisible();
   await expect(page.locator('#scroll-meter-index')).toBeVisible();
   await expect(page.locator('#scroll-meter-landmarks')).toContainText('Eiffel');
   await expect(page.locator('#scroll-meter-landmarks')).toContainText('Milad');
@@ -122,10 +153,16 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-share-svg-dl')).toBeVisible();
   await expect(page.locator('#scroll-meter-share-png')).toBeVisible();
   await expect(page.locator('#scroll-meter-share-svg [data-sm-share-stop="eiffel"]')).toBeVisible();
+  await page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Tall Tale' }).locator('.sm-heat-svg').click();
   await openSmTab(page, 'overview');
-  await page.locator('#scroll-meter-app').screenshot({
-    path: path.join(__dirname, '../docs/dashboard.png'),
-  });
+  await shotApp(page, path.join(__dirname, '../docs/dashboard.png'));
+  await openSmTab(page, 'time');
+  await shotApp(page, path.join(__dirname, '../docs/calendars.png'), '#scroll-meter-hours');
+  await openSmTab(page, 'share');
+  await shotApp(page, path.join(__dirname, '../docs/share.png'), '#scroll-meter-share');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openSmTab(page, 'overview');
+  await shotApp(page, path.join(__dirname, '../docs/mobile.png'));
   await context.close();
 });
 

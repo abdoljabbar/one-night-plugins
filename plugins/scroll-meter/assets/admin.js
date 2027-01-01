@@ -175,10 +175,14 @@
     if (card) {
       card.setAttribute('data-sm-heat-post', row.getAttribute('data-sm-post') || '');
     }
+    var hottest = 0;
     [25, 50, 75, 100].forEach(function (step) {
       var rate = parseInt(row.getAttribute('data-sm-heat-' + step) || '0', 10);
       if (isNaN(rate)) {
         rate = 0;
+      }
+      if (rate > hottest) {
+        hottest = rate;
       }
       var band = document.querySelector('#scroll-meter-heat [data-sm-heat-band="' + step + '"]');
       if (band) {
@@ -189,6 +193,10 @@
         num.textContent = String(rate);
       }
     });
+    var strip = document.getElementById('scroll-meter-heat-strip');
+    if (strip) {
+      strip.classList.toggle('is-cold', hottest < 1);
+    }
     document.querySelectorAll('#scroll-meter-board .sm-row[data-sm-heat]').forEach(function (other) {
       other.classList.toggle('is-on', other === row);
     });

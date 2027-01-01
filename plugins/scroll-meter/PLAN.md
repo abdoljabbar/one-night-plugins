@@ -10,7 +10,7 @@ Playfully measures how far visitors scroll, in real physical units, and jokes th
 | Namespace / text domain | `OneNight\ScrollMeter` / `scroll-meter` |
 | Who is tracked | Front-end visitors. Administrators (`manage_options`) are never tracked. Do Not Track and Global Privacy Control skip tracking. Editors can pause the beacon on a single post or page. A reading experiment assigns version A or B per view with `wp_rand` — no cookie, no IP, no visitor identity. |
 | Who sees the dashboard | Users with `edit_posts`. Settings (toast, reading progress, article height, post mileage) require `manage_options`. |
-| Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Posts/Pages column. Editor metabox (including a per-post pause and a two-lead reading experiment). Optional toast, reading progress, article-height note, and post-mileage badge, all off by default. Shareable SVG/PNG postcard of site-wide totals. Per-post reading heat from depth checkpoints. Animated landmark journey on the dashboard. Thirty-day pixel calendar. Twelve-month year strip. Category board derived from public post terms. Writing-age board derived from `post_date`. Words-versus-metres scatter of recent scrolled posts. Silent-posts board of published writing with no stored miles. Completion funnel of how many travelled posts reached each depth checkpoint. Stickiness board of metres stored per ping. Density board of metres stored per thousand words. Tabbed report (overview / calendars / posts / share). Heading outline on the reading companion. Reading experiment comparing two leads without visitor identity. WordPress Playground blueprint with demo-only sample data. |
+| Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Posts/Pages column. Editor metabox (including a per-post pause and a two-lead reading experiment). Optional toast, reading progress, article-height note, and post-mileage badge, all off by default. Shareable SVG/PNG postcard of site-wide totals. Per-post reading heat from depth checkpoints. Animated landmark journey on the dashboard. Thirty-day pixel calendar. Twelve-month year strip. Category board derived from public post terms. Writing-age board derived from `post_date`. Words-versus-metres scatter of recent scrolled posts. Silent-posts board of published writing with no stored miles. Completion funnel of how many travelled posts reached each depth checkpoint. Stickiness board of metres stored per ping. Density board of metres stored per thousand words. Tabbed report (overview / calendars / posts / share). Heading outline on the reading companion. Reading experiment comparing two leads without visitor identity. Night-stage hero with a fourteen-day sparkline. Plugin GitHub page at `plugins/scroll-meter/README.md`. WordPress Playground blueprint with demo-only sample data. |
 | Units | CSS reference pixel = 1/96 inch; 1 inch = 2.54 cm. No device probing. |
 | Storage | Option `scroll_meter_state` (totals, daily buckets, monthly buckets, hour-of-day pings, CSS-width viewport buckets, post/page kinds, weekday buckets, skip counts, post-author totals, post-length buckets, interest running average, depth checkpoints). Option `scroll_meter_settings`. Post meta `_scroll_meter_px`, `_scroll_meter_hits`, `_scroll_meter_depth`, `_scroll_meter_off`, `_scroll_meter_lab` (two leads plus per-arm totals). Dayparts are folded from hours, never stored separately. Category totals, writing-age buckets, the words-versus-metres scatter, the silent-posts board, the completion funnel, the metres-per-ping stickiness board, and the metres-per-thousand-words density board are derived on the dashboard, never stored. The post-mileage badge reads existing post meta. No custom table, no cookies, no visitor identity. |
 | Beacon | `POST /scroll-meter/v1/beacon` with a plugin nonce. Rate-limited. Caps pixels per request. |
@@ -38,6 +38,9 @@ plugins/scroll-meter/
   assets/admin.css
   uninstall.php
   readme.txt
+  README.md
+  blueprint.json
+  docs/
 ```
 
 ## Phases
@@ -77,5 +80,6 @@ plugins/scroll-meter/
 33. Heading outline on the reading companion: up to eight `h2` jumps, local only, no extra beacon.
 34. Per-post pause: editors can skip the beacon on one post or page. Distinct from DNT and the admin skip. Local UI still draws if those settings are on.
 35. Reading experiment: two leads on one post, one shown per view (`wp_rand`). Beacon stores arm totals only. Dashboard compares A vs B. Never a visitor.
+36. Night-stage dashboard: a stronger hero with a fourteen-day sparkline, sticky tabs that do not cover cards, polished empty states, reduced-motion, and a plugin GitHub page at `README.md`.
 
-Done when `plugins/scroll-meter/tests/run` passes and `./check 6` still reports Team Status green aside from the locked contract allowlist.
+Done when `plugins/scroll-meter/tests/run` passes and `/home/user/myapp/onp-runner2/verify` is green on the isolated sandbox.
