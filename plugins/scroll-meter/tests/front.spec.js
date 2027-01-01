@@ -15,6 +15,15 @@ async function tallPostUrl(page) {
   return posts[0].link;
 }
 
+async function privatePostUrl(page) {
+  const res = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=scroll-meter-private-note');
+  const posts = await res.json();
+  if (!Array.isArray(posts) || !posts[0] || !posts[0].link) {
+    throw new Error('paused seed post missing');
+  }
+  return posts[0].link;
+}
+
 test('guests get the tracker and no toast by default', async ({ browser }) => {
   const context = await browser.newContext();
   const page = await context.newPage();
@@ -34,6 +43,16 @@ test('administrators are not tracked on the front end', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto(await tallPostUrl(page), { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#scroll-meter-js')).toHaveCount(0);
+  await context.close();
+});
+
+test('a paused post does not load the tracker', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(await privatePostUrl(page), { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#scroll-meter-js')).toHaveCount(0);
+  await page.goto(await tallPostUrl(page), { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#scroll-meter-js')).toHaveCount(1);
   await context.close();
 });
 

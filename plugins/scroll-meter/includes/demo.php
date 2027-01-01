@@ -81,6 +81,7 @@ function seed_playground(): array {
 	$skips['gpc']      = 1;
 	$skips['admin']    = 2;
 	$skips['empty']    = 0;
+	$skips['pause']    = 1;
 
 	$author = get_current_user_id();
 	if ( $author < 1 ) {

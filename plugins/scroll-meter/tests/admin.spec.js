@@ -233,6 +233,7 @@ test('the editor metabox shows depth for the seeded post', async ({ browser }) =
   await box.waitFor({ state: 'attached', timeout: 20000 });
   await box.scrollIntoViewIfNeeded();
   await expect(box).toContainText('The ending');
+  await expect(page.locator('#scroll-meter-pause')).toBeVisible();
   await context.close();
 });
 

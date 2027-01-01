@@ -58,6 +58,38 @@ privacy_ok( state()['skips']['admin'] >= 1, 'admin skip counted' );
 wp_set_current_user( (int) $maya->ID );
 privacy_ok( false === should_skip_tracking(), 'editor is tracked unless DNT' );
 
+$paused_id = wp_insert_post(
+	array(
+		'post_title'   => 'Paused privacy post',
+		'post_status'  => 'publish',
+		'post_content' => 'This is coming from a paused page.',
+	)
+);
+privacy_ok( $paused_id > 0, 'published a pause fixture' );
+privacy_ok( false === post_is_paused( (int) $paused_id ), 'posts start unpaused' );
+$_POST['scroll_meter_pause_nonce'] = wp_create_nonce( 'scroll_meter_pause_' . (int) $paused_id );
+$_POST['scroll_meter_pause']       = '1';
+save_post_pause( (int) $paused_id, get_post( $paused_id ), true );
+unset( $_POST['scroll_meter_pause_nonce'], $_POST['scroll_meter_pause'] );
+privacy_ok( true === post_is_paused( (int) $paused_id ), 'pause flag sticks' );
+wp_set_current_user( 0 );
+unset( $_SERVER['HTTP_DNT'], $_SERVER['HTTP_SEC_GPC'] );
+$nonce = wp_create_nonce( NONCE_ACTION );
+$pause = sm_privacy_beacon(
+	array(
+		'px'      => 9000,
+		'post_id' => (int) $paused_id,
+		'nonce'   => $nonce,
+	)
+);
+privacy_ok( 200 === $pause[0], 'paused beacon is a quiet 200' );
+privacy_ok( is_array( $pause[1] ) && ! empty( $pause[1]['skipped'] ), 'paused beacon skipped' );
+privacy_ok( 0 === state()['total_px'], 'paused pixels are not stored' );
+privacy_ok( state()['skips']['pause'] >= 1, 'pause skip counted' );
+set_post_paused( (int) $paused_id, false );
+privacy_ok( false === post_is_paused( (int) $paused_id ), 'pause can clear' );
+wp_delete_post( (int) $paused_id, true );
+
 wp_set_current_user( 0 );
 $_SERVER['HTTP_DNT'] = '1';
 privacy_ok( true === should_skip_tracking(), 'DNT skips' );

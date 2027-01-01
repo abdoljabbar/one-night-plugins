@@ -20,6 +20,19 @@ function visitor_is_trackable(): bool {
 }
 
 /**
+ * True when this view may send a beacon. Paused posts stay silent.
+ */
+function current_view_is_trackable(): bool {
+	if ( ! visitor_is_trackable() ) {
+		return false;
+	}
+	if ( is_singular() && post_is_paused( (int) get_queried_object_id() ) ) {
+		return false;
+	}
+	return true;
+}
+
+/**
  * Localize a nonce and the REST URL. No visitor identifier.
  */
 function enqueue_front(): void {
@@ -28,7 +41,7 @@ function enqueue_front(): void {
 	}
 
 	$settings = settings();
-	$track    = visitor_is_trackable();
+	$track    = current_view_is_trackable();
 	$progress = ! empty( $settings['progress'] ) && is_singular();
 	$tall     = ! empty( $settings['tall'] ) && is_singular();
 	$badge    = ! empty( $settings['badge'] ) && is_singular();

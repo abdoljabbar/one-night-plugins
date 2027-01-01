@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 3.7.0
+Stable tag: 3.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -26,7 +26,7 @@ What it stores:
 
 What it does not store: visitor names, IPs (only a short HMAC for rate limits), cookies, fingerprints, or form fields. Post authors are counted because they wrote the page, not because they visited.
 
-Administrators are never tracked. Requests that send Do Not Track or Global Privacy Control are ignored. The REST beacon is nonce-protected and rate-limited.
+Administrators are never tracked. Requests that send Do Not Track or Global Privacy Control are ignored. Editors can pause the beacon on a single post or page. The REST beacon is nonce-protected and rate-limited.
 
 == Installation ==
 
@@ -46,7 +46,7 @@ They use the CSS reference pixel, which is defined as 1/96 of an inch. Real devi
 
 = Who is excluded? =
 
-Anyone with `manage_options`, and anyone whose browser sends Do Not Track or Global Privacy Control.
+Anyone with `manage_options`, anyone whose browser sends Do Not Track or Global Privacy Control, and any post an editor paused.
 
 = Can visitors see the toast? =
 
@@ -64,11 +64,18 @@ Yes, optionally. It converts the document height from CSS pixels to meters on th
 
 Yes, optionally. It prints the stored pixel total for that post. Off by default. No extra beacon. Do Not Track still shows it, because it is the archive, not the visitor.
 
+= Can I skip the meter on one post? =
+
+Yes. The editor metabox has a pause checkbox. That post sends no beacon. Distinct from Do Not Track. The local reading bar still draws if it is on.
+
 == Screenshots ==
 
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 3.8.0 =
+* Per-post pause: skip the beacon on one post or page. Distinct from Do Not Track and the admin skip.
 
 = 3.7.0 =
 * Heading outline on the reading bar: jump to up to eight `h2` headings on the page. Local only. No extra beacon.

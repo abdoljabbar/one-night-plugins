@@ -153,6 +153,8 @@ render_metabox( $post );
 $box = ob_get_clean();
 admin_ok( false !== strpos( $box, 'id="scroll-meter-metabox-body"' ), 'metabox body' );
 admin_ok( false !== strpos( $box, 'The ending' ), 'metabox ending label' );
+admin_ok( false !== strpos( $box, 'id="scroll-meter-pause"' ), 'metabox pause' );
+admin_ok( false !== strpos( $html, 'data-sm-skip="pause"' ), 'pause skip row' );
 
 wp_set_current_user( (int) $maya->ID );
 ob_start();
@@ -170,6 +172,7 @@ $uninstall_src = (string) file_get_contents( $uninstall ); // phpcs:ignore WordP
 admin_ok( false !== strpos( $uninstall_src, 'scroll_meter_state' ), 'uninstall deletes state' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_px' ), 'uninstall deletes post meta' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_depth' ), 'uninstall deletes depth meta' );
+admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_off' ), 'uninstall deletes pause meta' );
 
 $blueprint = dirname( __DIR__ ) . '/blueprint.json';
 admin_ok( is_readable( $blueprint ), 'playground blueprint exists' );

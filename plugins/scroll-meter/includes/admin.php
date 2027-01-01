@@ -1371,6 +1371,13 @@ function render_metabox( \WP_Post $post ): void {
 	$depth = post_depth( (int) $post->ID );
 	?>
 	<div id="scroll-meter-metabox-body" class="sm-box">
+		<?php if ( current_user_can( 'edit_post', (int) $post->ID ) ) : ?>
+			<?php wp_nonce_field( 'scroll_meter_pause_' . (int) $post->ID, 'scroll_meter_pause_nonce' ); ?>
+			<label class="sm-box-pause" for="scroll-meter-pause">
+				<input id="scroll-meter-pause" name="scroll_meter_pause" type="checkbox" value="1" <?php checked( post_is_paused( (int) $post->ID ) ); ?>>
+				<span><?php esc_html_e( 'Do not measure this post. Visitors still see the local bar if it is on.', 'scroll-meter' ); ?></span>
+			</label>
+		<?php endif; ?>
 		<p class="sm-box-total"><?php echo esc_html( format_meters( px_to_meters( (float) $px ) ) ); ?></p>
 		<p class="sm-box-hits">
 			<?php
@@ -1393,4 +1400,41 @@ function render_metabox( \WP_Post $post ): void {
 		</ul>
 	</div>
 	<?php
+}
+
+/**
+ * Pause or resume the beacon for one post. Missing nonce leaves the flag alone.
+ *
+ * @param int      $post_id Post ID.
+ * @param \WP_Post $post    Post.
+ * @param bool     $update  Whether this is an existing post.
+ */
+function save_post_pause( $post_id, $post, $update ): void {
+	unset( $update );
+	$post_id = (int) $post_id;
+	if ( defined( 'DOING_AUTOSAVE' ) && DOING_AUTOSAVE ) {
+		return;
+	}
+	if ( wp_is_post_revision( $post_id ) ) {
+		return;
+	}
+	if ( ! $post instanceof \WP_Post ) {
+		return;
+	}
+	if ( ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
+		return;
+	}
+	if ( ! isset( $_POST['scroll_meter_pause_nonce'] ) ) {
+		return;
+	}
+	$nonce = sanitize_text_field( wp_unslash( $_POST['scroll_meter_pause_nonce'] ) );
+	if ( ! wp_verify_nonce( $nonce, 'scroll_meter_pause_' . $post_id ) ) {
+		return;
+	}
+	if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		return;
+	}
+	$raw    = isset( $_POST['scroll_meter_pause'] ) ? sanitize_text_field( wp_unslash( $_POST['scroll_meter_pause'] ) ) : '';
+	$paused = ( '1' === $raw );
+	set_post_paused( $post_id, $paused );
 }

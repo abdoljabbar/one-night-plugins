@@ -17,7 +17,7 @@ if ( is_array( $old ) ) {
 } elseif ( (int) $old > 0 ) {
 	wp_delete_post( (int) $old, true );
 }
-foreach ( array( 'Scroll Meter Tall Tale', 'Scroll Meter About', 'Scroll Meter Teaser', 'Scroll Meter Finisher', 'Scroll Meter Silent Piece' ) as $title ) {
+foreach ( array( 'Scroll Meter Tall Tale', 'Scroll Meter About', 'Scroll Meter Teaser', 'Scroll Meter Finisher', 'Scroll Meter Silent Piece', 'Scroll Meter Private Note' ) as $title ) {
 	$found = get_posts(
 		array(
 			'post_type'   => array( 'post', 'page' ),
@@ -107,6 +107,20 @@ $silent_id = wp_insert_post(
 	)
 );
 
+$pause_id = wp_insert_post(
+	array(
+		'post_title'   => 'Scroll Meter Private Note',
+		'post_status'  => 'publish',
+		'post_content' => '<p>' . esc_html( str_repeat( 'This page asked not to be measured. ', 16 ) ) . '</p>',
+		'post_name'    => 'scroll-meter-private-note',
+		'post_type'    => 'post',
+		'post_author'  => $jid,
+	)
+);
+if ( $pause_id > 0 ) {
+	set_post_paused( (int) $pause_id, true );
+}
+
 $old_trail = get_term_by( 'slug', 'scroll-meter-trail', 'category' );
 if ( $old_trail instanceof \WP_Term ) {
 	wp_delete_term( (int) $old_trail->term_id, 'category' );
@@ -131,7 +145,7 @@ wp_update_post(
 );
 
 wipe();
-update_option( 'scroll_meter_seed_id', array( (int) $post_id, (int) $page_id, (int) $tease_id, (int) $fin_id, (int) $silent_id ), false );
+update_option( 'scroll_meter_seed_id', array( (int) $post_id, (int) $page_id, (int) $tease_id, (int) $fin_id, (int) $silent_id, (int) $pause_id ), false );
 
 record( 1500000, (int) $post_id, 0.92 );
 record( 80000, (int) $post_id, 0.2 );
@@ -182,6 +196,7 @@ $row['skips'] = array(
 	'gpc'   => 2,
 	'admin' => 14,
 	'empty' => 3,
+	'pause' => 1,
 );
 update_option( OPTION_STATE, $row, false );
 

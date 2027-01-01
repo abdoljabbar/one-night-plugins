@@ -42,6 +42,33 @@ function save_settings( array $next ): void {
 }
 
 /**
+ * Editors can pause the beacon on one post or page. Distinct from DNT.
+ *
+ * @param int $post_id Post.
+ */
+function post_is_paused( int $post_id ): bool {
+	if ( $post_id <= 0 ) {
+		return false;
+	}
+	return '1' === (string) get_post_meta( $post_id, META_OFF, true );
+}
+
+/**
+ * @param int  $post_id Post.
+ * @param bool $paused  True to skip the beacon on this post.
+ */
+function set_post_paused( int $post_id, bool $paused ): void {
+	if ( $post_id <= 0 ) {
+		return;
+	}
+	if ( $paused ) {
+		update_post_meta( $post_id, META_OFF, '1' );
+		return;
+	}
+	delete_post_meta( $post_id, META_OFF );
+}
+
+/**
  * Depth checkpoints. The last one is 98% of the document so a sticky footer does not steal “the ending”.
  *
  * @return list<int>
@@ -1195,7 +1222,7 @@ function engagement_mix( array $depth, int $hits ): array {
  * @return list<string>
  */
 function skip_keys(): array {
-	return array( 'dnt', 'gpc', 'admin', 'empty' );
+	return array( 'dnt', 'gpc', 'admin', 'empty', 'pause' );
 }
 
 /**
@@ -1227,7 +1254,7 @@ function sanitize_skips( $saved ): array {
 }
 
 /**
- * @param string $key dnt, gpc, admin, empty.
+ * @param string $key dnt, gpc, admin, empty, pause.
  */
 function skip_label( string $key ): string {
 	switch ( $key ) {
@@ -1239,6 +1266,8 @@ function skip_label( string $key ): string {
 			return __( 'Administrators', 'scroll-meter' );
 		case 'empty':
 			return __( 'Empty pings', 'scroll-meter' );
+		case 'pause':
+			return __( 'Paused posts', 'scroll-meter' );
 		default:
 			return '';
 	}
@@ -1247,7 +1276,7 @@ function skip_label( string $key ): string {
 /**
  * Count a skipped beacon without storing a visitor.
  *
- * @param string $reason dnt, gpc, admin, empty.
+ * @param string $reason dnt, gpc, admin, empty, pause.
  */
 function note_skip( string $reason ): void {
 	$reason = sanitize_key( $reason );

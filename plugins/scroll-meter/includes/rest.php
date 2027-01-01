@@ -106,6 +106,15 @@ function rest_beacon( \WP_REST_Request $request ) {
 	$px      = (int) $request->get_param( 'px' );
 	$post_id = (int) $request->get_param( 'post_id' );
 	$depth   = (float) $request->get_param( 'depth' );
+	if ( $post_id > 0 && post_is_paused( $post_id ) ) {
+		note_skip( 'pause' );
+		return rest_ensure_response(
+			array(
+				'ok'      => true,
+				'skipped' => true,
+			)
+		);
+	}
 	if ( $depth < 0.0 ) {
 		$depth = 0.0;
 	}
