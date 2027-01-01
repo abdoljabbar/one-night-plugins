@@ -17,6 +17,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-diff')).toBeVisible();
   await expect(page.locator('#pt-clock')).toBeVisible();
   await expect(page.locator('#pt-url')).toBeVisible();
+  await expect(page.locator('#pt-rewrite')).toBeVisible();
   await page.fill('#pt-qr-text', 'https://one-night.example/pocket');
   await page.click('#pt-qr-go');
   await expect(page.locator('#pt-qr-out svg')).toBeVisible();
@@ -84,6 +85,18 @@ test('timestamp lab converts unix seconds', async ({ browser }) => {
   await page.fill('#pt-clock-in', '1609459200');
   await page.click('#pt-clock-go');
   await expect(page.locator('#pt-clock-out [data-pt-clock="utc"]')).toHaveText('2021-01-01 00:00:00');
+  await context.close();
+});
+
+test('permalink lab refuses a foreign host and reads query vars', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await page.fill('#pt-rewrite-in', 'https://evil.example/nope');
+  await page.click('#pt-rewrite-go');
+  await expect(page.locator('#pt-rewrite-status')).toContainText(/only paths on this site/i);
+  await page.fill('#pt-rewrite-in', '?p=1');
+  await page.click('#pt-rewrite-go');
+  await expect(page.locator('#pt-rewrite-out [data-pt-rewrite="vars"]')).toContainText('p=1');
   await context.close();
 });
 

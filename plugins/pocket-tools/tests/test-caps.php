@@ -44,6 +44,7 @@ cap_ok( false !== strpos( $editor, 'id="pt-alt"' ), 'editor sees alt clinic' );
 cap_ok( false !== strpos( $editor, 'id="pt-diff"' ), 'editor sees line diff' );
 cap_ok( false !== strpos( $editor, 'id="pt-clock"' ), 'editor sees timestamp lab' );
 cap_ok( false !== strpos( $editor, 'id="pt-url"' ), 'editor sees url lab' );
+cap_ok( false !== strpos( $editor, 'id="pt-rewrite"' ), 'editor sees permalink lab' );
 cap_ok( false === strpos( $editor, 'id="pt-cron"' ), 'editor has no cron card' );
 cap_ok( false === strpos( $editor, 'id="pt-pulse"' ), 'editor has no pulse card' );
 

@@ -80,6 +80,13 @@ function enqueue_admin( string $hook ): void {
 				'urlQuery'   => __( 'Query', 'pocket-tools' ),
 				'urlFrag'    => __( 'Fragment', 'pocket-tools' ),
 				'urlPairs'   => __( 'Pairs', 'pocket-tools' ),
+				'rewPath'    => __( 'Path', 'pocket-tools' ),
+				'rewQuery'   => __( 'Query', 'pocket-tools' ),
+				'rewRule'    => __( 'Rule', 'pocket-tools' ),
+				'rewMatch'   => __( 'Rewrite', 'pocket-tools' ),
+				'rewPost'    => __( 'Post', 'pocket-tools' ),
+				'rewVars'    => __( 'Vars', 'pocket-tools' ),
+				'rewNone'    => __( 'No public post for that path.', 'pocket-tools' ),
 			),
 		)
 	);
@@ -128,6 +135,7 @@ function render_page(): void {
 				<?php render_diff_card(); ?>
 				<?php render_clock_card(); ?>
 				<?php render_url_card(); ?>
+				<?php render_rewrite_card(); ?>
 				<?php if ( can_manage() ) : ?>
 					<?php render_pulse_card(); ?>
 					<?php render_cron_card(); ?>
@@ -469,6 +477,27 @@ function render_url_card(): void {
 		</div>
 		<p id="pt-url-status" class="pt-out" role="status"></p>
 		<dl id="pt-url-out" class="pt-clock-out"></dl>
+	</section>
+	<?php
+}
+
+/**
+ * Match a local path. Nothing is stored and nothing is fetched.
+ */
+function render_rewrite_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="rewrite" data-pt-group="text" id="pt-rewrite">
+		<h2><?php esc_html_e( 'Permalink lab', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Paste a path or a URL on this site. See the rewrite rule and the public post, if any. Nothing is fetched.', 'pocket-tools' ); ?></p>
+		<label>
+			<span><?php esc_html_e( 'Path or URL', 'pocket-tools' ); ?></span>
+			<input id="pt-rewrite-in" type="text" autocomplete="off" placeholder="/hello-world/?p=1">
+		</label>
+		<div class="pt-row">
+			<button type="button" class="pt-btn pt-btn-accent" id="pt-rewrite-go"><?php esc_html_e( 'Match', 'pocket-tools' ); ?></button>
+		</div>
+		<p id="pt-rewrite-status" class="pt-out" role="status"></p>
+		<dl id="pt-rewrite-out" class="pt-clock-out"></dl>
 	</section>
 	<?php
 }

@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Pocket Tools
- * Description:       A small toolbox in wp-admin: compress, WebP, alt text, QR, charts, sideload, site pulse, line diff, timestamps, URLs, and a few text utilities.
- * Version:           1.5.0
+ * Description:       A small toolbox in wp-admin: compress, WebP, alt text, QR, charts, sideload, site pulse, line diff, timestamps, URLs, permalinks, and a few text utilities.
+ * Version:           1.6.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\PocketTools;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE  = __FILE__;
-const VERSION      = '1.5.0';
+const VERSION      = '1.6.0';
 const REST_NS      = 'pocket-tools/v1';
 const SIDELOAD_MAX = 2097152;
 
@@ -29,6 +29,7 @@ require_once __DIR__ . '/includes/pulse.php';
 require_once __DIR__ . '/includes/diff.php';
 require_once __DIR__ . '/includes/clock.php';
 require_once __DIR__ . '/includes/url.php';
+require_once __DIR__ . '/includes/rewrite.php';
 require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/admin.php';
 

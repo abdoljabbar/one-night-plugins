@@ -160,6 +160,22 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/rewrite',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_rewrite_lab',
+			'permission_callback' => __NAMESPACE__ . '\\can_view_page',
+			'args'                => array(
+				'value' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_rewrite_value',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/cron',
 		array(
 			'methods'             => 'GET',
@@ -312,6 +328,18 @@ function rest_clock( \WP_REST_Request $request ) {
  */
 function rest_url_lab( \WP_REST_Request $request ) {
 	$result = parse_url_lab( (string) $request->get_param( 'value' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_rewrite_lab( \WP_REST_Request $request ) {
+	$result = parse_rewrite_lab( (string) $request->get_param( 'value' ) );
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

@@ -582,6 +582,73 @@
     });
   }
 
+  function renderRewrite(data) {
+    var box = $('pt-rewrite-out');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var rows = [
+      { key: 'path', label: strings.rewPath || 'Path', value: data.path || '' },
+      { key: 'query', label: strings.rewQuery || 'Query', value: data.query || '' },
+      { key: 'rule', label: strings.rewRule || 'Rule', value: data.rule || '' },
+      { key: 'rewrite', label: strings.rewMatch || 'Rewrite', value: data.rewrite || '' }
+    ];
+    rows.forEach(function (row) {
+      if (!row.value) {
+        return;
+      }
+      var dt = document.createElement('dt');
+      dt.textContent = row.label;
+      var dd = document.createElement('dd');
+      dd.setAttribute('data-pt-rewrite', row.key);
+      dd.textContent = String(row.value);
+      box.appendChild(dt);
+      box.appendChild(dd);
+    });
+    var dtPost = document.createElement('dt');
+    dtPost.textContent = strings.rewPost || 'Post';
+    var ddPost = document.createElement('dd');
+    ddPost.setAttribute('data-pt-rewrite', 'post');
+    if (data.post && data.post.id) {
+      ddPost.textContent = '#' + String(data.post.id) + ' · ' + String(data.post.title || data.post.slug || '');
+    } else {
+      ddPost.textContent = strings.rewNone || '';
+    }
+    box.appendChild(dtPost);
+    box.appendChild(ddPost);
+    var vars = data.vars || [];
+    if (vars.length) {
+      var dtVars = document.createElement('dt');
+      dtVars.textContent = strings.rewVars || 'Vars';
+      var ddVars = document.createElement('dd');
+      ddVars.setAttribute('data-pt-rewrite', 'vars');
+      var list = document.createElement('ul');
+      list.className = 'pt-url-pairs';
+      vars.forEach(function (pair) {
+        var li = document.createElement('li');
+        li.textContent = String(pair.key || '') + '=' + String(pair.value || '');
+        list.appendChild(li);
+      });
+      ddVars.appendChild(list);
+      box.appendChild(dtVars);
+      box.appendChild(ddVars);
+    }
+  }
+
+  var rewriteGo = $('pt-rewrite-go');
+  if (rewriteGo) {
+    rewriteGo.addEventListener('click', function () {
+      setText($('pt-rewrite-status'), '…');
+      rest('/rewrite', { value: $('pt-rewrite-in') ? $('pt-rewrite-in').value : '' }).then(function (data) {
+        setText($('pt-rewrite-status'), '');
+        renderRewrite(data);
+      }).catch(function (err) {
+        setText($('pt-rewrite-status'), err.message);
+      });
+    });
+  }
+
   function formatAltCount(missing, scanned) {
     var tpl = strings.altCount || '%1$s of the last %2$s images are missing alternative text.';
     return tpl.replace('%1$s', String(missing)).replace('%2$s', String(scanned));

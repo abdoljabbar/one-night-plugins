@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.5.0
+Stable tag: 1.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -27,6 +27,7 @@ Server tools:
 * Line diff of two drafts (nothing stored)
 * Timestamp lab in the site timezone
 * URL lab (parse only, never fetch)
+* Permalink lab: same-site path → rewrite rule and public post (never fetch)
 
 Browser tools (never leave the page):
 
@@ -54,6 +55,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 1.6.0 =
+* Permalink lab: match a path on this site against rewrite rules and `url_to_postid`. Foreign hosts are refused.
 
 = 1.5.0 =
 * URL lab: split host, path, and query. Nothing is fetched; userinfo is dropped.
