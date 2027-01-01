@@ -151,19 +151,14 @@ function team_feed(): array {
 }
 
 /**
- * Out-of-office ranges that overlap the current week board. Sibling of team().
+ * Out-of-office ranges that overlap an inclusive Y-m-d window. Sibling of team().
  *
+ * @param string $start First day.
+ * @param string $end   Last day.
  * @return array<int, array{id: int, name: string, from: string, to: string, note: string}>
  */
-function team_week_ooo(): array {
-	$days = week_day_keys();
-	if ( array() === $days ) {
-		return array();
-	}
-
-	$start = $days[0];
-	$end   = $days[ count( $days ) - 1 ];
-	$rows  = array();
+function team_ooo_between( string $start, string $end ): array {
+	$rows = array();
 	foreach ( team() as $person ) {
 		$id  = (int) $person['id'];
 		$ooo = current_ooo( $id );
@@ -192,19 +187,42 @@ function team_week_ooo(): array {
 }
 
 /**
- * Scheduled statuses that fall on the current week board. Sibling of team().
+ * Out-of-office ranges that overlap the current week board. Sibling of team().
  *
- * @return array<int, array{id: int, name: string, key: string, emoji: string, label: string, note: string, at: int, day: string}>
+ * @return array<int, array{id: int, name: string, from: string, to: string, note: string}>
  */
-function team_week_plans(): array {
+function team_week_ooo(): array {
 	$days = week_day_keys();
 	if ( array() === $days ) {
 		return array();
 	}
 
-	$start = $days[0];
-	$end   = $days[ count( $days ) - 1 ];
-	$rows  = array();
+	return team_ooo_between( $days[0], $days[ count( $days ) - 1 ] );
+}
+
+/**
+ * Out-of-office ranges that overlap the current calendar month. Sibling of team().
+ *
+ * @return array<int, array{id: int, name: string, from: string, to: string, note: string}>
+ */
+function team_month_ooo(): array {
+	$days = month_day_keys();
+	if ( array() === $days ) {
+		return array();
+	}
+
+	return team_ooo_between( $days[0], $days[ count( $days ) - 1 ] );
+}
+
+/**
+ * Scheduled statuses that fall on an inclusive Y-m-d window. Sibling of team().
+ *
+ * @param string $start First day.
+ * @param string $end   Last day.
+ * @return array<int, array{id: int, name: string, key: string, emoji: string, label: string, note: string, at: int, day: string}>
+ */
+function team_plans_between( string $start, string $end ): array {
+	$rows = array();
 	foreach ( team() as $person ) {
 		$id = (int) $person['id'];
 		foreach ( upcoming_plans( $id ) as $plan ) {
@@ -230,6 +248,34 @@ function team_week_plans(): array {
 	}
 
 	return $rows;
+}
+
+/**
+ * Scheduled statuses that fall on the current week board. Sibling of team().
+ *
+ * @return array<int, array{id: int, name: string, key: string, emoji: string, label: string, note: string, at: int, day: string}>
+ */
+function team_week_plans(): array {
+	$days = week_day_keys();
+	if ( array() === $days ) {
+		return array();
+	}
+
+	return team_plans_between( $days[0], $days[ count( $days ) - 1 ] );
+}
+
+/**
+ * Scheduled statuses that fall in the current calendar month. Sibling of team().
+ *
+ * @return array<int, array{id: int, name: string, key: string, emoji: string, label: string, note: string, at: int, day: string}>
+ */
+function team_month_plans(): array {
+	$days = month_day_keys();
+	if ( array() === $days ) {
+		return array();
+	}
+
+	return team_plans_between( $days[0], $days[ count( $days ) - 1 ] );
 }
 
 /**
@@ -938,22 +984,24 @@ function heartbeat_received( $response, $data ) {
 	}
 
 	$response['team_status'] = array(
-		'team'     => team(),
-		'clocks'   => team_clocks(),
-		'flags'    => team_flags(),
-		'history'  => status_history( get_current_user_id() ),
-		'screens'  => team_screens(),
-		'times'    => team_times(),
-		'seen'     => team_seen(),
-		'plan'     => current_plan( get_current_user_id() ),
-		'queue'    => current_queue( get_current_user_id() ),
-		'week'     => team_week(),
-		'cheers'   => team_cheers(),
-		'ooo'      => (object) team_ooo(),
-		'oooWeek'  => team_week_ooo(),
-		'planWeek' => team_week_plans(),
-		'places'   => (object) team_places(),
-		'free'     => team_free(),
+		'team'       => team(),
+		'clocks'     => team_clocks(),
+		'flags'      => team_flags(),
+		'history'    => status_history( get_current_user_id() ),
+		'screens'    => team_screens(),
+		'times'      => team_times(),
+		'seen'       => team_seen(),
+		'plan'       => current_plan( get_current_user_id() ),
+		'queue'      => current_queue( get_current_user_id() ),
+		'week'       => team_week(),
+		'cheers'     => team_cheers(),
+		'ooo'        => (object) team_ooo(),
+		'oooWeek'    => team_week_ooo(),
+		'planWeek'   => team_week_plans(),
+		'monthOoo'   => team_month_ooo(),
+		'monthPlans' => team_month_plans(),
+		'places'     => (object) team_places(),
+		'free'       => team_free(),
 	);
 	return $response;
 }

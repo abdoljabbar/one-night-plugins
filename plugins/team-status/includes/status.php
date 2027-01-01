@@ -468,6 +468,68 @@ function week_start_stamp(): int {
 }
 
 /**
+ * Current calendar month in the site timezone, oldest first, as Y-m-d.
+ *
+ * @return array<int, string>
+ */
+function month_day_keys(): array {
+	$tz    = wp_timezone();
+	$first = new \DateTimeImmutable( 'first day of this month', $tz );
+	$last  = new \DateTimeImmutable( 'last day of this month', $tz );
+	$days  = array();
+	for ( $cursor = $first; $cursor <= $last; $cursor = $cursor->modify( '+1 day' ) ) {
+		$days[] = $cursor->format( 'Y-m-d' );
+	}
+	return $days;
+}
+
+/**
+ * Month cells including leading/trailing days so the grid lines up with start_of_week.
+ *
+ * @return array<int, array{day: string, in: bool}>
+ */
+function month_grid_cells(): array {
+	$days = month_day_keys();
+	if ( array() === $days ) {
+		return array();
+	}
+
+	$tz      = wp_timezone();
+	$start_n = (int) get_option( 'start_of_week' );
+	$first   = new \DateTimeImmutable( $days[0] . ' 12:00:00', $tz );
+	$dow     = (int) $first->format( 'w' );
+	$pad     = ( $dow - $start_n + 7 ) % 7;
+	$cells   = array();
+	for ( $i = $pad; $i > 0; $i-- ) {
+		$prev    = $first->modify( '-' . $i . ' days' );
+		$cells[] = array(
+			'day' => $prev->format( 'Y-m-d' ),
+			'in'  => false,
+		);
+	}
+	foreach ( $days as $day ) {
+		$cells[] = array(
+			'day' => $day,
+			'in'  => true,
+		);
+	}
+	$last = new \DateTimeImmutable( $days[ count( $days ) - 1 ] . ' 12:00:00', $tz );
+	$fill = count( $cells ) % 7;
+	if ( 0 !== $fill ) {
+		$need = 7 - $fill;
+		for ( $i = 0; $i < $need; $i++ ) {
+			$last    = $last->modify( '+1 day' );
+			$cells[] = array(
+				'day' => $last->format( 'Y-m-d' ),
+				'in'  => false,
+			);
+		}
+	}
+
+	return $cells;
+}
+
+/**
  * Inclusive out-of-office range covers this Y-m-d day.
  *
  * @param array<string, string> $ooo Range with from and to.

@@ -65,6 +65,7 @@ Shipped on `team-status-pro`:
 - Free now: who is online and interruptible, from live presence
 - Activity: newest status changes this week, from the existing history
 - Scenes: one-click status + duration + DND from a built-in catalogue
+- This month: out of office and scheduled statuses on a month grid
 
 Next, if they stay substantial and keep `./check 6` green:
 

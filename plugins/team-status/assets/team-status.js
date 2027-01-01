@@ -47,6 +47,8 @@
 	var weekEvents = Array.isArray(settings.week) ? settings.week.slice() : [];
 	var oooWeek = Array.isArray(settings.oooWeek) ? settings.oooWeek.slice() : [];
 	var planWeek = Array.isArray(settings.planWeek) ? settings.planWeek.slice() : [];
+	var monthOoo = Array.isArray(settings.monthOoo) ? settings.monthOoo.slice() : [];
+	var monthPlans = Array.isArray(settings.monthPlans) ? settings.monthPlans.slice() : [];
 	var planHoldUntil = 0;
 	var queueHoldUntil = 0;
 	var lastPlan = settings.plan && settings.plan.at ? settings.plan : {};
@@ -669,6 +671,79 @@
 		paintWeekOoo(oooWeek);
 	}
 
+	function paintMonthOoo(rows) {
+		var listed = Array.isArray(rows) ? rows : monthOoo;
+		document.querySelectorAll('.ts-month').forEach(function (board) {
+			board.querySelectorAll('.ts-month-ooo-list').forEach(function (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+			});
+			(listed || []).forEach(function (row) {
+				if (!row || !row.from || !row.to) {
+					return;
+				}
+				board.querySelectorAll('.ts-month-day[data-ts-day]').forEach(function (col) {
+					var day = col.getAttribute('data-ts-day') || '';
+					var list = col.querySelector('.ts-month-ooo-list');
+					if (!list || day < row.from || day > row.to) {
+						return;
+					}
+					var li = document.createElement('li');
+					li.className = 'ts-month-ooo';
+					li.setAttribute('data-team-user', String(row.id || ''));
+					appendText(li, 'ts-week-who', row.name || '');
+					appendText(li, 'ts-ooo-badge', settings.oooLabel || 'OOO');
+					list.appendChild(li);
+				});
+			});
+		});
+	}
+
+	function paintMonthPlans(rows) {
+		var listed = Array.isArray(rows) ? rows : monthPlans;
+		document.querySelectorAll('.ts-month').forEach(function (board) {
+			board.querySelectorAll('.ts-month-plan-list').forEach(function (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+			});
+			(listed || []).forEach(function (row) {
+				if (!row || !row.at) {
+					return;
+				}
+				var day = row.day || weekDayKey(row.at);
+				var col = board.querySelector('.ts-month-day[data-ts-day="' + day + '"]');
+				var list = col ? col.querySelector('.ts-month-plan-list') : null;
+				if (!list) {
+					return;
+				}
+				var li = document.createElement('li');
+				li.className = 'ts-month-plan';
+				li.setAttribute('data-team-user', String(row.id || ''));
+				appendText(li, 'team-status-emoji', row.emoji || '');
+				appendText(li, 'team-status-label', row.label || '');
+				list.appendChild(li);
+			});
+		});
+	}
+
+	function applyMonthOoo(rows, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < oooHoldUntil) {
+			return;
+		}
+		monthOoo = Array.isArray(rows) ? rows.slice() : [];
+		paintMonthOoo(monthOoo);
+	}
+
+	function applyMonthPlans(rows, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < planHoldUntil) {
+			return;
+		}
+		monthPlans = Array.isArray(rows) ? rows.slice() : [];
+		paintMonthPlans(monthPlans);
+	}
+
 	function repeatLabel(repeat) {
 		if (repeat === 'daily') {
 			return settings.repeatDaily || 'Every day';
@@ -773,6 +848,39 @@
 		pushWeekPlan(plan);
 		(queue || []).forEach(pushWeekPlan);
 		paintWeekPlans(planWeek);
+		monthPlans = (monthPlans || []).filter(function (row) {
+			return String(row.id) !== mine;
+		});
+		if (plan && plan.at) {
+			monthPlans.push({
+				id: settings.currentId,
+				name: viewerName(),
+				key: plan.key || '',
+				emoji: plan.emoji || '',
+				label: plan.label || '',
+				note: plan.note || '',
+				at: plan.at,
+				day: weekDayKey(plan.at),
+				repeat: plan.repeat || ''
+			});
+		}
+		(queue || []).forEach(function (row) {
+			if (!row || !row.at) {
+				return;
+			}
+			monthPlans.push({
+				id: settings.currentId,
+				name: viewerName(),
+				key: row.key || '',
+				emoji: row.emoji || '',
+				label: row.label || '',
+				note: row.note || '',
+				at: row.at,
+				day: weekDayKey(row.at),
+				repeat: row.repeat || ''
+			});
+		});
+		paintMonthPlans(monthPlans);
 		paintToday();
 		paintDay();
 	}
@@ -798,6 +906,21 @@
 			});
 		}
 		paintWeekOoo(oooWeek);
+		monthOoo = (monthOoo || []).filter(function (row) {
+			return String(row.id) !== mine;
+		});
+		if (range && range.from && range.to) {
+			monthOoo.push({
+				id: settings.currentId,
+				name: viewerName(),
+				from: range.from,
+				to: range.to,
+				note: range.note || '',
+				cover: range.cover || '',
+				coverName: range.coverName || coverNameFromId(range.cover)
+			});
+		}
+		paintMonthOoo(monthOoo);
 	}
 
 	function applyScreens(map) {
@@ -1463,6 +1586,12 @@
 				}
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'planWeek')) {
 					applyWeekPlans(response.team_status.planWeek, true);
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'monthOoo')) {
+					applyMonthOoo(response.team_status.monthOoo, true);
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'monthPlans')) {
+					applyMonthPlans(response.team_status.monthPlans, true);
 				}
 				applyCheers(response.team_status.cheers || {}, true);
 				if (response.team_status.history) {
@@ -2875,6 +3004,8 @@
 	paintPlan(settings.plan || {});
 	paintQueue();
 	paintWeek(weekEvents);
+	paintMonthOoo(monthOoo);
+	paintMonthPlans(monthPlans);
 	applyCovers();
 	paintToday();
 	applyCheers(cheers);

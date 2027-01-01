@@ -735,6 +735,75 @@ function render_week_board( string $board_id ): void {
 }
 
 /**
+ * Current-month board for out of office and scheduled statuses. Hub Week pane and Team page share the markup.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_month_board( string $wrap_id ): void {
+	$cells      = month_grid_cells();
+	$tz         = wp_timezone();
+	$today      = ( new \DateTimeImmutable( 'today', $tz ) )->format( 'Y-m-d' );
+	$ooo_rows   = team_month_ooo();
+	$plan_rows  = team_month_plans();
+	$heading_id = $wrap_id . '-label';
+	?>
+	<aside class="ts-month" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-month-heading" id="<?php echo esc_attr( $heading_id ); ?>">
+			<?php esc_html_e( 'This month', 'team-status' ); ?>
+			<span class="ts-month-name"><?php echo esc_html( wp_date( 'F Y' ) ); ?></span>
+		</h3>
+		<div class="ts-month-weekdays" dir="ltr">
+			<?php foreach ( week_day_keys() as $weekday ) : ?>
+				<?php $stamp = ( new \DateTimeImmutable( $weekday . ' 12:00:00', $tz ) )->getTimestamp(); ?>
+				<span><?php echo esc_html( wp_date( 'D', $stamp ) ); ?></span>
+			<?php endforeach; ?>
+		</div>
+		<div class="ts-month-days" dir="ltr">
+			<?php foreach ( $cells as $cell ) : ?>
+				<?php
+				$day      = (string) $cell['day'];
+				$stamp    = ( new \DateTimeImmutable( $day . ' 12:00:00', $tz ) )->getTimestamp();
+				$in_month = ! empty( $cell['in'] );
+				$classes  = 'ts-month-day';
+				if ( $in_month ) {
+					$classes .= ' is-in';
+				} else {
+					$classes .= ' is-out';
+				}
+				if ( $today === $day ) {
+					$classes .= ' is-today';
+				}
+				?>
+				<div class="<?php echo esc_attr( $classes ); ?>" data-ts-day="<?php echo esc_attr( $day ); ?>">
+					<p class="ts-month-num"><?php echo esc_html( wp_date( 'j', $stamp ) ); ?></p>
+					<ol class="ts-month-ooo-list" aria-label="<?php echo esc_attr__( 'Out of office', 'team-status' ); ?>">
+						<?php foreach ( $ooo_rows as $row ) : ?>
+							<?php if ( ooo_covers_day( $row, $day ) ) : ?>
+								<li class="ts-month-ooo" data-team-user="<?php echo esc_attr( (string) $row['id'] ); ?>">
+									<span class="ts-week-who"><?php echo esc_html( $row['name'] ); ?></span>
+									<span class="ts-ooo-badge"><?php echo esc_html__( 'OOO', 'team-status' ); ?></span>
+								</li>
+							<?php endif; ?>
+						<?php endforeach; ?>
+					</ol>
+					<ol class="ts-month-plan-list" aria-label="<?php echo esc_attr__( 'Scheduled', 'team-status' ); ?>">
+						<?php foreach ( $plan_rows as $plan_row ) : ?>
+							<?php if ( isset( $plan_row['day'] ) && $day === $plan_row['day'] ) : ?>
+								<li class="ts-month-plan" data-team-user="<?php echo esc_attr( (string) $plan_row['id'] ); ?>">
+									<span class="team-status-emoji"><?php echo esc_html( $plan_row['emoji'] ); ?></span>
+									<span class="team-status-label"><?php echo esc_html( $plan_row['label'] ); ?></span>
+								</li>
+							<?php endif; ?>
+						<?php endforeach; ?>
+					</ol>
+				</div>
+			<?php endforeach; ?>
+		</div>
+	</aside>
+	<?php
+}
+
+/**
  * Panel lives in the footer so #wpadminbar overflow rules cannot clip it.
  */
 function render_panel(): void {
@@ -1200,6 +1269,7 @@ function render_panel(): void {
 			<?php render_team_days( 'team-status-hub-days' ); ?>
 			<h3 id="team-status-week-label"><?php esc_html_e( 'This week', 'team-status' ); ?></h3>
 			<?php render_week_board( 'team-status-hub-week' ); ?>
+			<?php render_month_board( 'team-status-hub-month' ); ?>
 		</section>
 		</div>
 		</div>
@@ -1386,7 +1456,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.56.0';
+	$version = '1.57.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1458,6 +1528,8 @@ function enqueue_assets( $hook = '' ): void {
 			'oooWeek'         => team_week_ooo(),
 			'planWeek'        => team_week_plans(),
 			'planWeekLabel'   => __( 'Scheduled', 'team-status' ),
+			'monthOoo'        => team_month_ooo(),
+			'monthPlans'      => team_month_plans(),
 			/* translators: %s: number of people online */
 			'todayOnline'     => __( '%s online', 'team-status' ),
 			'screens'         => team_screens(),
@@ -1576,6 +1648,7 @@ function render_team_page(): void {
 			<?php render_team_days( 'team-status-page-days' ); ?>
 			<h2 id="team-status-week-heading"><?php esc_html_e( 'This week', 'team-status' ); ?></h2>
 			<?php render_week_board( 'team-status-week' ); ?>
+			<?php render_month_board( 'team-status-page-month' ); ?>
 		</section>
 	</div>
 	<?php

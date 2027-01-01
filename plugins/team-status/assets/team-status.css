@@ -849,6 +849,130 @@
 	font-variant-numeric: tabular-nums;
 }
 
+.ts-month {
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+	margin: 1rem 0 0;
+	padding: 0.75rem 0.85rem;
+	border-radius: 14px;
+	background: rgba(8, 10, 18, 0.38);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+#team-status-panel .ts-month-heading,
+.ts-month-heading {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.35rem 0.65rem;
+	margin: 0;
+	color: var(--ts-accent-2);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ts-month-name {
+	color: var(--ts-panel-muted);
+	font-weight: 600;
+	letter-spacing: 0.04em;
+	text-transform: none;
+}
+
+.ts-month-weekdays,
+.ts-month-days {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 0.35rem;
+	direction: ltr;
+}
+
+.ts-month-weekdays span {
+	color: var(--ts-panel-muted);
+	font-size: 10px;
+	font-weight: 700;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	text-align: center;
+}
+
+.ts-month-day {
+	display: flex;
+	flex-direction: column;
+	gap: 0.2rem;
+	min-inline-size: 0;
+	min-block-size: 5.4rem;
+	padding: 0.35rem 0.3rem 0.4rem;
+	border-radius: 10px;
+	background: rgba(255, 255, 255, 0.04);
+	border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ts-month-day.is-out {
+	opacity: 0.42;
+}
+
+.ts-month-day.is-today {
+	border-color: color-mix(in srgb, var(--ts-accent) 55%, transparent);
+	background: color-mix(in srgb, var(--ts-accent) 16%, transparent);
+}
+
+.ts-month-num {
+	margin: 0;
+	color: inherit;
+	font-size: 0.85rem;
+	font-weight: 800;
+	line-height: 1;
+}
+
+.ts-month-ooo-list,
+.ts-month-plan-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ts-month-ooo-list:empty,
+.ts-month-plan-list:empty {
+	display: none;
+}
+
+.ts-month-ooo,
+.ts-month-plan {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: 0.1rem 0.25rem;
+	min-inline-size: 0;
+	padding: 0.15rem 0.3rem;
+	border-radius: 7px;
+	font-size: 10px;
+	line-height: 1.25;
+}
+
+.ts-month-ooo {
+	background: rgba(251, 191, 36, 0.16);
+	border-inline-start: 3px solid #fbbf24;
+}
+
+.ts-month-plan {
+	background: rgba(129, 140, 248, 0.16);
+	border-inline-start: 3px solid #818cf8;
+}
+
+.ts-month-ooo .ts-week-who,
+.ts-month-plan .team-status-label {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	max-inline-size: 100%;
+}
+
 @media (min-width: 40rem) {
 	.ts-panel-body {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -2541,6 +2665,38 @@ body.admin-color-modern #team-status-widget-sort {
 	box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
 }
 
+.ts-page .ts-month {
+	background: #f8fafc;
+	border-color: #e2e8f0;
+}
+
+.ts-page .ts-month-heading {
+	color: #4338ca;
+}
+
+.ts-page .ts-month-name,
+.ts-page .ts-month-weekdays span {
+	color: #64748b;
+}
+
+.ts-page .ts-month-day {
+	background: #fff;
+	border-color: #e2e8f0;
+}
+
+.ts-page .ts-month-day.is-today {
+	background: color-mix(in srgb, var(--ts-accent) 10%, #fff);
+	border-color: color-mix(in srgb, var(--ts-accent) 35%, #e2e8f0);
+}
+
+.ts-page .ts-month-ooo {
+	background: #fffbeb;
+}
+
+.ts-page .ts-month-plan {
+	background: #eef2ff;
+}
+
 .ts-page .ts-today {
 	background: #f8fafc;
 	border-color: #e2e8f0;
@@ -2980,9 +3136,28 @@ body.admin-color-modern .ts-user-pill {
 
 #team-status-panel[data-ts-theme='light'] .ts-section,
 #team-status-panel[data-ts-theme='light'] .ts-card,
-#team-status-panel[data-ts-theme='light'] .ts-week-day {
+#team-status-panel[data-ts-theme='light'] .ts-week-day,
+#team-status-panel[data-ts-theme='light'] .ts-month,
+#team-status-panel[data-ts-theme='light'] .ts-month-day {
 	background: #fff;
 	border-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-month-heading {
+	color: #4338ca;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-month-name,
+#team-status-panel[data-ts-theme='light'] .ts-month-weekdays span {
+	color: #64748b;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-month-ooo {
+	background: #fffbeb;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-month-plan {
+	background: #eef2ff;
 }
 
 #team-status-panel[data-ts-theme='light'] .ts-card:hover {
