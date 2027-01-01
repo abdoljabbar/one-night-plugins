@@ -1058,3 +1058,25 @@
 		grid-template-columns: 1fr;
 	}
 }
+
+.pk-hall-card {
+	background:
+		radial-gradient(circle at 0 0, rgba(251, 191, 36, 0.16), transparent 46%),
+		radial-gradient(circle at 100% 100%, rgba(251, 113, 133, 0.16), transparent 42%),
+		rgba(0, 0, 0, 0.14);
+}
+
+#pk-hall-preview a {
+	color: #fff;
+	text-decoration: none;
+}
+
+#pk-hall-preview a:hover,
+#pk-hall-preview a:focus {
+	color: var(--pk-accent);
+}
+
+#pk-hall-link {
+	display: inline-block;
+	text-decoration: none;
+}

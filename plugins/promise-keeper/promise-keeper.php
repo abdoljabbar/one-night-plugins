@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Promise Keeper
- * Description:       Finds forgotten “coming soon” promises in your posts, reminds you how long ago you made them, can hand a promise to an editor, schedule a follow-up on the calendar, can keep a promise in public with a preview and undo, can point a promise at the post that kept it, can retire the promise sentence with a preview and undo, can replace the promise with a link to the answer, can drag promises across an editorial kanban, and can mark a kept or still-open promise on the front of the post.
- * Version:           4.4.0
+ * Description:       Finds forgotten “coming soon” promises in your posts, reminds you how long ago you made them, can hand a promise to an editor, schedule a follow-up on the calendar, can keep a promise in public with a preview and undo, can point a promise at the post that kept it, can retire the promise sentence with a preview and undo, can replace the promise with a link to the answer, can drag promises across an editorial kanban, publishes a public hall of kept titles, and can mark a kept or still-open promise on the front of the post.
+ * Version:           4.5.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\PromiseKeeper;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE     = __FILE__;
-const VERSION         = '4.4.0';
+const VERSION         = '4.5.0';
 const REST_NS         = 'promise-keeper/v1';
 const OPTION_PHRASES  = 'promise_keeper_phrases';
 const OPTION_INDEX    = 'promise_keeper_index';
@@ -31,6 +31,8 @@ const META_RETIRE     = '_promise_keeper_retire';
 const META_LINK       = '_promise_keeper_link';
 const META_BOARD      = '_promise_keeper_board';
 const BOARD_MAX       = 8;
+const HALL_SCAN       = 40;
+const HALL_LIST       = 24;
 const BATCH           = 12;
 const FULFIL_MAX      = 200;
 const FULFIL_LIST     = 12;
@@ -53,6 +55,7 @@ require_once __DIR__ . '/includes/store.php';
 require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/admin.php';
 require_once __DIR__ . '/includes/editor.php';
+require_once __DIR__ . '/includes/hall.php';
 require_once __DIR__ . '/includes/front.php';
 require_once __DIR__ . '/includes/demo.php';
 
@@ -64,6 +67,10 @@ function load_textdomain(): void {
 }
 
 add_action( 'init', __NAMESPACE__ . '\\load_textdomain' );
+add_action( 'init', __NAMESPACE__ . '\\register_hall_rewrite' );
+add_filter( 'query_vars', __NAMESPACE__ . '\\hall_query_vars' );
+add_action( 'template_redirect', __NAMESPACE__ . '\\maybe_render_hall' );
+register_activation_hook( PLUGIN_FILE, __NAMESPACE__ . '\\activate' );
 add_action( 'rest_api_init', __NAMESPACE__ . '\\register_routes' );
 add_action( 'admin_menu', __NAMESPACE__ . '\\register_menu' );
 add_action( 'admin_init', __NAMESPACE__ . '\\handle_settings' );

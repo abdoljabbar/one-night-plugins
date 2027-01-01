@@ -82,6 +82,8 @@ admin_ok( false !== strpos( $html, 'id="pk-share"' ), 'share card' );
 admin_ok( false !== strpos( $html, 'id="pk-share-svg"' ), 'share svg' );
 admin_ok( false !== strpos( $html, 'id="pk-share-svg-dl"' ), 'share svg download' );
 admin_ok( false !== strpos( $html, 'id="pk-share-png"' ), 'share png download' );
+admin_ok( false !== strpos( $html, 'id="pk-hall"' ), 'public hall card' );
+admin_ok( false !== strpos( $html, 'id="pk-hall-link"' ), 'public hall link' );
 admin_ok( false !== strpos( $html, 'id="pk-authors"' ), 'author scoreboard' );
 admin_ok( false !== strpos( $html, 'id="pk-who"' ), 'assignee board' );
 admin_ok( false !== strpos( $html, 'data-pk-who-select' ), 'assign select' );

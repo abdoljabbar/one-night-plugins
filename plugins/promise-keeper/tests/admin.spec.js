@@ -122,6 +122,9 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-share-svg-dl')).toBeVisible();
   await expect(page.locator('#pk-share-png')).toBeVisible();
   await expect(page.locator('#pk-share-svg [data-pk-share-bar="ancient"]')).toBeVisible();
+  await expect(page.locator('#pk-hall')).toBeVisible();
+  await expect(page.locator('#pk-hall-link')).toHaveAttribute('href', /pk_hall=1/);
+  await expect(page.locator('#pk-hall-preview')).toContainText('We shipped it');
   await expect(page.locator('#pk-phrases')).toBeVisible();
   await expect(page.locator('#pk-kept-notice')).toBeVisible();
   await expect(page.locator('#pk-kept-notice')).not.toBeChecked();
@@ -137,6 +140,36 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await openPkTab(page, 'inbox');
   await shotApp(page, path.join(__dirname, '../docs/mobile.png'));
   await context.close();
+});
+
+test('the public hall lists kept titles without quoting', async ({ browser }) => {
+  test.setTimeout(120000);
+  const page = await browser.newPage();
+  await page.goto('/index.php?pk_hall=1', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#pk-hall-page')).toBeVisible();
+  await expect(page.locator('#pk-hall-list a', { hasText: 'We shipped it' })).toBeVisible();
+  await expect(page.locator('#pk-hall-page')).not.toContainText(/Stay tuned/i);
+  await expect(page.locator('#pk-hall-page')).not.toContainText(/coming soon/i);
+  await expect(page.locator('#pk-hall-page script')).toHaveCount(0);
+  const box = await page.locator('#pk-hall-page').boundingBox();
+  const view = page.viewportSize();
+  if (box && view) {
+    await page.screenshot({
+      path: path.join(__dirname, '../docs/hall.png'),
+      animations: 'disabled',
+      clip: {
+        x: Math.max(0, box.x),
+        y: Math.max(0, box.y),
+        width: Math.min(box.width, view.width - Math.max(0, box.x)),
+        height: Math.min(box.height, view.height - Math.max(0, box.y) - 8),
+      },
+    });
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('#pk-hall-page')).toBeVisible();
+  await page.locator('#pk-hall-list a', { hasText: 'We shipped it' }).click();
+  await expect(page.locator('.entry-content, .wp-block-post-content').first()).toContainText(/shipped/i);
+  await page.close();
 });
 
 test('a wake-calendar day filters snoozed promises without injecting html', async ({ browser }) => {

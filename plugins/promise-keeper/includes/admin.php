@@ -107,6 +107,7 @@ function enqueue_admin( string $hook ): void {
 				'linkUndo'   => __( 'Undo answer link', 'promise-keeper' ),
 				'boardNeed'  => __( 'Choose a promise and a different lane first.', 'promise-keeper' ),
 				'boardUndo'  => __( 'Undo board move', 'promise-keeper' ),
+				'hallCopied' => __( 'Copied the public link.', 'promise-keeper' ),
 			),
 		)
 	);
@@ -435,6 +436,7 @@ function render_page(): void {
 			close_pane();
 			open_pane( 'share' );
 			render_share_card( $tally );
+			render_hall_card();
 			?>
 			<?php if ( can_manage() ) : ?>
 				<section class="pk-card" id="pk-settings" aria-labelledby="pk-settings-title">
@@ -845,6 +847,32 @@ function render_share_card( array $tally = array() ): void {
 	echo '<button type="button" class="pk-btn" id="pk-share-svg-dl">' . esc_html__( 'Download SVG', 'promise-keeper' ) . '</button> ';
 	echo '<button type="button" class="pk-btn" id="pk-share-png">' . esc_html__( 'Download PNG', 'promise-keeper' ) . '</button>';
 	echo '</div></section>';
+}
+
+/**
+ * Public hall of kept titles. Never quotes a sentence.
+ */
+function render_hall_card(): void {
+	$payload = hall_payload();
+	$items   = $payload['items'];
+	echo '<section id="pk-hall" class="pk-card pk-hall-card" aria-labelledby="pk-hall-title">';
+	echo '<p class="pk-kicker">' . esc_html__( 'Public hall', 'promise-keeper' ) . '</p>';
+	echo '<h2 id="pk-hall-title">' . esc_html__( 'Promises we kept', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub">' . esc_html__( 'A public page of kept titles. Visitors never see the original sentence.', 'promise-keeper' ) . '</p>';
+	echo '<p class="pk-out" id="pk-hall-story">' . esc_html( $payload['story'] ) . '</p>';
+	echo '<p><a class="pk-btn" id="pk-hall-link" href="' . esc_url( hall_plain_url() ) . '">' . esc_html__( 'Open the public hall', 'promise-keeper' ) . '</a> ';
+	echo '<button type="button" class="pk-btn" id="pk-hall-copy">' . esc_html__( 'Copy public link', 'promise-keeper' ) . '</button></p>';
+	echo '<p id="pk-hall-note" class="pk-status" role="status"></p>';
+	if ( ! $items ) {
+		echo '<p class="pk-empty">' . esc_html__( 'Nothing kept in public yet. Keep one, then this hall lights up.', 'promise-keeper' ) . '</p>';
+	} else {
+		echo '<ul id="pk-hall-preview" class="pk-score">';
+		foreach ( $items as $item ) {
+			echo '<li data-pk-hall-id="' . esc_attr( (string) $item['id'] ) . '"><a href="' . esc_url( $item['url'] ) . '">' . esc_html( $item['title'] ) . '</a></li>';
+		}
+		echo '</ul>';
+	}
+	echo '</section>';
 }
 
 /**

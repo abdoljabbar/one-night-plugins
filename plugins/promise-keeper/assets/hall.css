@@ -1,0 +1,172 @@
+.pk-hall-body {
+	margin: 0;
+	min-height: 100vh;
+	color: #fff5f7;
+	background:
+		radial-gradient(circle at 100% 0, rgba(251, 113, 133, 0.28), transparent 42%),
+		radial-gradient(circle at 8% 18%, rgba(251, 191, 36, 0.16), transparent 34%),
+		radial-gradient(circle at 0 100%, rgba(251, 191, 36, 0.18), transparent 40%),
+		linear-gradient(180deg, #221018, #160d12);
+	font-family: Georgia, "Times New Roman", serif;
+}
+
+.pk-hall-page {
+	box-sizing: border-box;
+	max-width: 980px;
+	margin: 0 auto;
+	padding: 2.4rem 1.4rem 3rem;
+}
+
+.pk-hall-page *,
+.pk-hall-page *::before,
+.pk-hall-page *::after {
+	box-sizing: border-box;
+}
+
+.pk-hall-kicker {
+	margin: 0;
+	color: #fb7185;
+	font-family: system-ui, sans-serif;
+	font-size: 0.74rem;
+	font-weight: 700;
+	letter-spacing: 0.14em;
+	text-transform: uppercase;
+}
+
+.pk-hall-page h1 {
+	margin: 0.35rem 0 0.6rem;
+	color: #fff;
+	font-size: clamp(2rem, 6vw, 3.4rem);
+	letter-spacing: -0.04em;
+	line-height: 1.05;
+}
+
+.pk-hall-story {
+	margin: 0;
+	max-width: 34rem;
+	color: #c9a8b0;
+	font-family: system-ui, sans-serif;
+	font-size: 1.05rem;
+	line-height: 1.5;
+}
+
+.pk-hall-count {
+	margin: 1.2rem 0 1.6rem;
+	color: #fbbf24;
+	font-size: clamp(3.4rem, 12vw, 6.5rem);
+	font-weight: 700;
+	letter-spacing: -0.06em;
+	line-height: 0.9;
+}
+
+.pk-hall-empty {
+	margin: 0;
+	padding: 1.4rem 1.2rem;
+	color: #c9a8b0;
+	border: 1px dashed rgba(255, 255, 255, 0.16);
+	border-radius: 20px;
+	background: rgba(0, 0, 0, 0.18);
+}
+
+.pk-hall-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+	gap: 0.9rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.pk-hall-card {
+	display: grid;
+	gap: 0.45rem;
+	min-width: 0;
+	padding: 1.05rem 1.1rem 1.15rem;
+	border-radius: 20px;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	background:
+		radial-gradient(circle at 0 0, rgba(251, 191, 36, 0.16), transparent 48%),
+		rgba(0, 0, 0, 0.28);
+	animation: pk-hall-rise 0.55s ease both;
+}
+
+.pk-hall-card:nth-child(2) {
+	animation-delay: 0.06s;
+}
+
+.pk-hall-card:nth-child(3) {
+	animation-delay: 0.12s;
+}
+
+.pk-hall-mark {
+	margin: 0;
+	color: #fbbf24;
+	font-family: system-ui, sans-serif;
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.pk-hall-card a {
+	color: #fff;
+	font-size: 1.2rem;
+	line-height: 1.25;
+	text-decoration: none;
+	overflow-wrap: anywhere;
+}
+
+.pk-hall-card a:hover,
+.pk-hall-card a:focus {
+	color: #fb7185;
+}
+
+.pk-hall-day {
+	margin: 0;
+	color: #c9a8b0;
+	font-family: system-ui, sans-serif;
+	font-size: 0.82rem;
+}
+
+.pk-hall-home {
+	margin: 2rem 0 0;
+	font-family: system-ui, sans-serif;
+}
+
+.pk-hall-home a {
+	color: #fb7185;
+	text-decoration: none;
+}
+
+.pk-hall-home a:hover,
+.pk-hall-home a:focus {
+	text-decoration: underline;
+}
+
+@keyframes pk-hall-rise {
+	from {
+		opacity: 0;
+		transform: translateY(12px);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@media (max-width: 782px) {
+	.pk-hall-page {
+		padding: 1.5rem 1rem 2.4rem;
+	}
+
+	.pk-hall-list {
+		grid-template-columns: 1fr;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pk-hall-card {
+		animation: none;
+	}
+}
