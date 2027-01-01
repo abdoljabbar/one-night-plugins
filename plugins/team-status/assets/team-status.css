@@ -2457,6 +2457,54 @@
 	color: var(--ts-panel-muted);
 }
 
+.ts-hours-days {
+	display: grid;
+	gap: 0.35rem;
+	margin: 0.55rem 0 0;
+}
+
+.ts-hours-days-lead {
+	margin: 0;
+	color: var(--ts-panel-muted);
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.ts-hours-day {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.5rem;
+	margin: 0;
+}
+
+.ts-hours-day-on {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	min-inline-size: 5.5rem;
+	color: var(--ts-panel-ink);
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.ts-hours-day input[type='time'] {
+	display: block;
+	box-sizing: border-box;
+	inline-size: 7.5rem;
+	padding: 0.4rem 0.55rem;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	border-radius: 10px;
+	background: rgba(8, 10, 18, 0.45);
+	color: #fff;
+}
+
+.ts-hours-day input[type='time']:disabled {
+	opacity: 0.4;
+}
+
 .ts-countdown,
 .ts-hub-clock {
 	color: var(--ts-accent-2);
@@ -3852,9 +3900,18 @@ body.admin-color-modern .ts-user-pill {
 #team-status-panel[data-ts-theme='light'] #team-status-filter,
 #team-status-panel[data-ts-theme='light'] #team-status-hub-sort,
 #team-status-panel[data-ts-theme='light'] #team-status-custom-emoji,
-#team-status-panel[data-ts-theme='light'] #team-status-custom-label {
+#team-status-panel[data-ts-theme='light'] #team-status-custom-label,
+#team-status-panel[data-ts-theme='light'] .ts-hours-day input[type='time'] {
 	background: #fff;
 	border-color: rgba(15, 23, 42, 0.12);
+	color: #0f172a;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-hours-days-lead {
+	color: #64748b;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-hours-day-on {
 	color: #0f172a;
 }
 

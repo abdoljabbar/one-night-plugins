@@ -763,6 +763,12 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 	if ( ! empty( $previous['work_to'] ) && is_string( $previous['work_to'] ) ) {
 		$record['work_to'] = $previous['work_to'];
 	}
+	if ( ! empty( $previous['work_days'] ) && is_array( $previous['work_days'] ) ) {
+		$days = sanitize_week_days( $previous['work_days'] );
+		if ( array() !== $days ) {
+			$record['work_days'] = $days;
+		}
+	}
 	if ( ! empty( $previous['last'] ) ) {
 		$record['last'] = absint( $previous['last'] );
 	}
@@ -1343,6 +1349,22 @@ function timezone_choices(): array {
 }
 
 /**
+ * Short weekday names, Sunday first so keys match PHP date('w').
+ *
+ * @return array<int, string>
+ */
+function weekday_labels(): array {
+	$tz   = wp_timezone();
+	$base = new \DateTimeImmutable( '2023-01-01 12:00:00', $tz );
+	$out  = array();
+	for ( $w = 0; $w <= 6; $w++ ) {
+		$stamp     = $base->modify( '+' . $w . ' days' )->getTimestamp();
+		$out[ $w ] = wp_date( 'D', $stamp );
+	}
+	return $out;
+}
+
+/**
  * HH:MM to minutes from midnight, or -1 if invalid.
  *
  * @param string $value Raw time.
@@ -1394,24 +1416,108 @@ function person_clock( int $user_id ): string {
 }
 
 /**
+ * Working window for one weekday. Missing keys inherit work_from/work_to.
+ *
+ * @param int $user_id  User ID.
+ * @param int $weekday  0–6 Sunday–Saturday, or -1 for the person's local today.
+ * @return array{from: string, to: string, from_mins: int, to_mins: int, off_all_day: bool, has: bool}
+ */
+function person_hours_window( int $user_id, int $weekday = -1 ): array {
+	$empty  = array(
+		'from'        => '',
+		'to'          => '',
+		'from_mins'   => -1,
+		'to_mins'     => -1,
+		'off_all_day' => false,
+		'has'         => false,
+	);
+	$stored = read_choice( $user_id );
+	if ( $weekday < 0 || $weekday > 6 ) {
+		$now     = new \DateTimeImmutable( 'now', person_timezone( $user_id ) );
+		$weekday = (int) $now->format( 'w' );
+	}
+	$key = (string) $weekday;
+	if ( isset( $stored['work_days'] ) && is_array( $stored['work_days'] ) && array_key_exists( $key, $stored['work_days'] ) ) {
+		$val = $stored['work_days'][ $key ];
+		if ( false === $val || 'off' === $val ) {
+			$empty['off_all_day'] = true;
+			return $empty;
+		}
+		if ( is_array( $val ) ) {
+			$from_s = isset( $val['from'] ) ? (string) $val['from'] : '';
+			$to_s   = isset( $val['to'] ) ? (string) $val['to'] : '';
+			$from   = parse_hhmm( $from_s );
+			$to     = parse_hhmm( $to_s );
+			if ( $from >= 0 && $to >= 0 ) {
+				return array(
+					'from'        => $from_s,
+					'to'          => $to_s,
+					'from_mins'   => $from,
+					'to_mins'     => $to,
+					'off_all_day' => false,
+					'has'         => true,
+				);
+			}
+		}
+	}
+
+	$from_s = isset( $stored['work_from'] ) ? (string) $stored['work_from'] : '';
+	$to_s   = isset( $stored['work_to'] ) ? (string) $stored['work_to'] : '';
+	$from   = parse_hhmm( $from_s );
+	$to     = parse_hhmm( $to_s );
+	if ( $from < 0 || $to < 0 ) {
+		return $empty;
+	}
+
+	return array(
+		'from'        => $from_s,
+		'to'          => $to_s,
+		'from_mins'   => $from,
+		'to_mins'     => $to,
+		'off_all_day' => false,
+		'has'         => true,
+	);
+}
+
+/**
+ * Resolved from/to for every weekday, including inherited default hours.
+ *
+ * @param int $user_id User ID.
+ * @return array<string, array{from: string, to: string, off: bool}>
+ */
+function person_week_days_payload( int $user_id ): array {
+	$out = array();
+	for ( $w = 0; $w <= 6; $w++ ) {
+		$win                = person_hours_window( $user_id, $w );
+		$out[ (string) $w ] = array(
+			'from' => $win['has'] ? $win['from'] : '',
+			'to'   => $win['has'] ? $win['to'] : '',
+			'off'  => $win['off_all_day'],
+		);
+	}
+	return $out;
+}
+
+/**
  * True when working hours are set and the local clock is outside them.
  *
  * @param int $user_id User ID.
  */
 function person_off_hours( int $user_id ): bool {
-	$stored = read_choice( $user_id );
-	$from   = isset( $stored['work_from'] ) ? parse_hhmm( (string) $stored['work_from'] ) : -1;
-	$to     = isset( $stored['work_to'] ) ? parse_hhmm( (string) $stored['work_to'] ) : -1;
-	if ( $from < 0 || $to < 0 || $from === $to ) {
+	$win = person_hours_window( $user_id );
+	if ( $win['off_all_day'] ) {
+		return true;
+	}
+	if ( ! $win['has'] || $win['from_mins'] === $win['to_mins'] ) {
 		return false;
 	}
 
 	$now  = new \DateTimeImmutable( 'now', person_timezone( $user_id ) );
 	$mins = ( (int) $now->format( 'G' ) * 60 ) + (int) $now->format( 'i' );
-	if ( $from < $to ) {
-		return $mins < $from || $mins >= $to;
+	if ( $win['from_mins'] < $win['to_mins'] ) {
+		return $mins < $win['from_mins'] || $mins >= $win['to_mins'];
 	}
-	return $mins < $from && $mins >= $to;
+	return $mins < $win['from_mins'] && $mins >= $win['to_mins'];
 }
 
 /**
@@ -1464,34 +1570,36 @@ function person_back( int $user_id ): array {
 		return $empty;
 	}
 
-	$stored = read_choice( $user_id );
-	$from   = isset( $stored['work_from'] ) ? parse_hhmm( (string) $stored['work_from'] ) : -1;
-	$to     = isset( $stored['work_to'] ) ? parse_hhmm( (string) $stored['work_to'] ) : -1;
-	if ( $from < 0 || $to < 0 || $from >= $to ) {
-		return $empty;
+	$now  = new \DateTimeImmutable( 'now', person_timezone( $user_id ) );
+	$mins = ( (int) $now->format( 'G' ) * 60 ) + (int) $now->format( 'i' );
+	for ( $i = 0; $i < 8; $i++ ) {
+		$day = $now->modify( '+' . $i . ' days' );
+		$win = person_hours_window( $user_id, (int) $day->format( 'w' ) );
+		if ( $win['off_all_day'] || ! $win['has'] || $win['from_mins'] >= $win['to_mins'] ) {
+			continue;
+		}
+		$hour   = (int) floor( $win['from_mins'] / 60 );
+		$minute = $win['from_mins'] % 60;
+		$target = $day->setTime( $hour, $minute, 0 );
+		if ( 0 === $i && $mins >= $win['from_mins'] ) {
+			continue;
+		}
+		if ( $target->getTimestamp() <= time() ) {
+			continue;
+		}
+		$clock = $target->format( 'H:i' );
+		return array(
+			'kind'  => 'time',
+			'at'    => $target->getTimestamp(),
+			'label' => sprintf(
+				/* translators: %s: local time HH:MM */
+				__( 'Back at %s', 'team-status' ),
+				$clock
+			),
+		);
 	}
 
-	$now    = new \DateTimeImmutable( 'now', person_timezone( $user_id ) );
-	$mins   = ( (int) $now->format( 'G' ) * 60 ) + (int) $now->format( 'i' );
-	$hour   = (int) floor( $from / 60 );
-	$minute = $from % 60;
-	$target = $now->setTime( $hour, $minute, 0 );
-	if ( $mins >= $from ) {
-		$target = $target->modify( '+1 day' );
-	}
-	if ( $target->getTimestamp() <= time() ) {
-		return $empty;
-	}
-
-	return array(
-		'kind'  => 'time',
-		'at'    => $target->getTimestamp(),
-		'label' => sprintf(
-			/* translators: %s: local time HH:MM */
-			__( 'Back at %s', 'team-status' ),
-			$target->format( 'H:i' )
-		),
-	);
+	return $empty;
 }
 
 /**
@@ -1526,6 +1634,86 @@ function set_hours( int $user_id, string $tz, string $from, string $to ): void {
 		$stored['work_to']   = sprintf( '%02d:%02d', intdiv( $to_mins, 60 ), $to_mins % 60 );
 	} else {
 		unset( $stored['work_from'], $stored['work_to'] );
+	}
+
+	update_user_meta( $user_id, META_CHOICE, $stored );
+}
+
+/**
+ * Drop invalid weekday keys. false/'off' means a day off; missing keys inherit the default window.
+ *
+ * @param mixed $raw Raw map.
+ * @return array<string, array{from: string, to: string}|false>
+ */
+function sanitize_week_days( $raw ): array {
+	if ( ! is_array( $raw ) ) {
+		return array();
+	}
+
+	$out = array();
+	for ( $w = 0; $w <= 6; $w++ ) {
+		$key = (string) $w;
+		if ( ! array_key_exists( $key, $raw ) && ! array_key_exists( $w, $raw ) ) {
+			continue;
+		}
+		$val = array_key_exists( $key, $raw ) ? $raw[ $key ] : $raw[ $w ];
+		if ( false === $val || 0 === $val || '0' === $val || 'false' === $val || 'off' === $val ) {
+			$out[ $key ] = false;
+			continue;
+		}
+		if ( ! is_array( $val ) ) {
+			continue;
+		}
+		$from = isset( $val['from'] ) ? parse_hhmm( (string) $val['from'] ) : -1;
+		$to   = isset( $val['to'] ) ? parse_hhmm( (string) $val['to'] ) : -1;
+		if ( $from < 0 || $to < 0 ) {
+			continue;
+		}
+		$out[ $key ] = array(
+			'from' => sprintf( '%02d:%02d', intdiv( $from, 60 ), $from % 60 ),
+			'to'   => sprintf( '%02d:%02d', intdiv( $to, 60 ), $to % 60 ),
+		);
+	}
+
+	return $out;
+}
+
+/**
+ * Stored weekday overrides only, not the inherited default window.
+ *
+ * @param int $user_id User ID.
+ * @return array<string, array{from: string, to: string}|false>
+ */
+function current_week_days( int $user_id ): array {
+	$stored = read_choice( $user_id );
+	if ( empty( $stored['work_days'] ) || ! is_array( $stored['work_days'] ) ) {
+		return array();
+	}
+
+	return sanitize_week_days( $stored['work_days'] );
+}
+
+/**
+ * Optional per-weekday hours. Same meta key as the status.
+ *
+ * @param int   $user_id User ID.
+ * @param array $days    Map of 0–6 to a window or off.
+ */
+function set_week_days( int $user_id, array $days ): void {
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	$clean = sanitize_week_days( $days );
+	if ( array() === $clean ) {
+		unset( $stored['work_days'] );
+	} else {
+		$stored['work_days'] = $clean;
 	}
 
 	update_user_meta( $user_id, META_CHOICE, $stored );

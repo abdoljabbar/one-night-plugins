@@ -279,30 +279,38 @@ function team_month_plans(): array {
 }
 
 /**
- * Working hours for the week board. Same window every calendar day; no extra meta.
+ * Working hours for the week board. One row per person per calendar day.
  *
  * @return array<int, array<string, mixed>>
  */
 function team_week_hours(): array {
-	$out = array();
-	foreach ( team() as $person ) {
-		$id     = (int) $person['id'];
-		$stored = read_choice( $id );
-		$from   = isset( $stored['work_from'] ) ? (string) $stored['work_from'] : '';
-		$to     = isset( $stored['work_to'] ) ? (string) $stored['work_to'] : '';
-		$layout = day_hours_layout( parse_hhmm( $from ), parse_hhmm( $to ) );
-		if ( $layout['hidden'] ) {
-			continue;
+	$out  = array();
+	$days = week_day_keys();
+	$tz   = wp_timezone();
+	foreach ( $days as $day ) {
+		$when = \DateTimeImmutable::createFromFormat( 'Y-m-d H:i:s', $day . ' 12:00:00', $tz );
+		$w    = $when ? (int) $when->format( 'w' ) : 0;
+		foreach ( team() as $person ) {
+			$id  = (int) $person['id'];
+			$win = person_hours_window( $id, $w );
+			if ( $win['off_all_day'] || ! $win['has'] ) {
+				continue;
+			}
+			$layout = day_hours_layout( $win['from_mins'], $win['to_mins'] );
+			if ( $layout['hidden'] ) {
+				continue;
+			}
+			$out[] = array(
+				'id'     => $id,
+				'name'   => (string) $person['name'],
+				'day'    => $day,
+				'from'   => $win['from'],
+				'to'     => $win['to'],
+				'hours'  => $layout['hours'],
+				'hours2' => $layout['hours2'],
+				'split'  => $layout['split'],
+			);
 		}
-		$out[] = array(
-			'id'     => $id,
-			'name'   => (string) $person['name'],
-			'from'   => $from,
-			'to'     => $to,
-			'hours'  => $layout['hours'],
-			'hours2' => $layout['hours2'],
-			'split'  => $layout['split'],
-		);
 	}
 
 	return $out;
@@ -537,9 +545,9 @@ function day_hours_layout( int $from_mins, int $to_mins ): array {
  * @return array{from: string, to: string, off: bool, clock: string, tz: string, plan: array<string, mixed>, ooo: array<string, mixed>}
  */
 function viewer_day( int $user_id = 0 ): array {
-	$id     = $user_id > 0 ? $user_id : get_current_user_id();
-	$tz     = person_timezone( $id );
-	$row    = array(
+	$id  = $user_id > 0 ? $user_id : get_current_user_id();
+	$tz  = person_timezone( $id );
+	$row = array(
 		'from'  => '',
 		'to'    => '',
 		'off'   => person_off_hours( $id ),
@@ -548,12 +556,10 @@ function viewer_day( int $user_id = 0 ): array {
 		'plan'  => array(),
 		'ooo'   => array(),
 	);
-	$stored = read_choice( $id );
-	if ( ! empty( $stored['work_from'] ) && is_string( $stored['work_from'] ) ) {
-		$row['from'] = (string) $stored['work_from'];
-	}
-	if ( ! empty( $stored['work_to'] ) && is_string( $stored['work_to'] ) ) {
-		$row['to'] = (string) $stored['work_to'];
+	$win = person_hours_window( $id );
+	if ( $win['has'] ) {
+		$row['from'] = $win['from'];
+		$row['to']   = $win['to'];
 	}
 	if ( is_ooo( $id ) ) {
 		$row['ooo'] = current_ooo( $id );
@@ -701,13 +707,14 @@ function team_times(): array {
 	$times = array();
 	foreach ( team() as $person ) {
 		$id                    = (int) $person['id'];
-		$stored                = read_choice( $id );
+		$win                   = person_hours_window( $id );
 		$row                   = array(
 			'tz'    => person_timezone_name( $id ),
 			'clock' => person_clock( $id ),
 			'off'   => person_off_hours( $id ),
-			'from'  => isset( $stored['work_from'] ) ? (string) $stored['work_from'] : '',
-			'to'    => isset( $stored['work_to'] ) ? (string) $stored['work_to'] : '',
+			'from'  => $win['has'] ? $win['from'] : '',
+			'to'    => $win['has'] ? $win['to'] : '',
+			'days'  => (object) person_week_days_payload( $id ),
 		);
 		$times[ (string) $id ] = $row;
 	}

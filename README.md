@@ -49,6 +49,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Need help** — ask to be interrupted, inverse of Do not disturb, on cards, the Users column, and a Team pane strip, without extra tables
 - **Routines** — save up to three one-click combos of status, duration, and Do not disturb, without extra tables
 - **Back at** — when a teammate returns, from duration, out of office, or daytime hours, on cards and a Team pane strip, without extra tables
+- **Weekday hours** — a different window or a day off, drawn on the week board, without extra tables
 - **More presets** (deep work, meeting, vacation, …) plus a custom emoji + label
 - **Durations** — 15 minutes, 1 hour, today, this week, or a custom number of minutes — with a live countdown; **schedule** a status for later, queue more behind it, and repeat daily or weekly, without changing the live one
 - **Do not disturb** on any status; **Away** after five minutes idle
@@ -139,6 +140,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.64.0** — Weekday hours: a different window or a day off, on the week board
 - **1.63.0** — Back at: when a teammate returns, from duration, out of office, or hours
 - **1.62.0** — Routines: save up to three one-click status + duration + DND combos
 - **1.61.0** — Need help: ask to be interrupted, inverse of Do not disturb

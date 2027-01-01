@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, plan, queue, cheer, theme, ooo, place, pair, standup, help, scene, routine and POST /status under team-status/v1.
+ * Register GET /team, GET /history, plan, queue, cheer, theme, ooo, place, pair, standup, help, scene, routine, hours-days and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -324,6 +324,22 @@ function register_routes(): void {
 					'type'              => 'string',
 					'default'           => '',
 					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/hours-days',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_hours_days',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'days' => array(
+					'required' => true,
+					'type'     => 'object',
 				),
 			),
 		)
@@ -718,6 +734,36 @@ function rest_post_help( \WP_REST_Request $request ) {
 	set_help( get_current_user_id(), true === $on || 1 === $on || '1' === $on || 'true' === $on );
 	return array(
 		'help' => team_help(),
+	);
+}
+
+/**
+ * Save per-weekday hours. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_hours_days( \WP_REST_Request $request ) {
+	$days = $request->get_param( 'days' );
+	if ( null === $days ) {
+		$json = $request->get_json_params();
+		$days = is_array( $json ) && isset( $json['days'] ) ? $json['days'] : array();
+	}
+	if ( $days instanceof \stdClass ) {
+		$days = (array) $days;
+	}
+	if ( ! is_array( $days ) ) {
+		return new \WP_Error(
+			'team_status_bad_days',
+			__( 'Unknown weekdays.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	set_week_days( get_current_user_id(), $days );
+	return array(
+		'days'  => (object) current_week_days( get_current_user_id() ),
+		'times' => team_times(),
 	);
 }
 

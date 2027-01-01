@@ -836,6 +836,11 @@ function render_week_board( string $board_id ): void {
 					</p>
 					<ol class="ts-week-hours-list" aria-label="<?php echo esc_attr__( 'Working hours', 'team-status' ); ?>">
 						<?php foreach ( $hours_rows as $hours_row ) : ?>
+							<?php
+							if ( isset( $hours_row['day'] ) && $day !== $hours_row['day'] ) {
+								continue;
+							}
+							?>
 							<li class="ts-week-hours" data-team-user="<?php echo esc_attr( (string) $hours_row['id'] ); ?>">
 								<span class="ts-week-who"><?php echo esc_html( $hours_row['name'] ); ?></span>
 								<span class="ts-week-hours-track" dir="ltr">
@@ -1209,6 +1214,52 @@ function render_panel(): void {
 						<input type="time" id="team-status-work-to" value="<?php echo esc_attr( $work_to ); ?>" aria-label="<?php esc_attr_e( 'Until', 'team-status' ); ?>" />
 					</span>
 				</p>
+				<?php
+				$day_labels  = weekday_labels();
+				$stored_days = current_week_days( get_current_user_id() );
+				$start_n     = (int) get_option( 'start_of_week' );
+				?>
+				<div id="team-status-hours-days" class="ts-hours-days">
+					<p class="ts-hours-days-lead"><?php esc_html_e( 'Different hours on some days', 'team-status' ); ?></p>
+					<?php
+					for ( $i = 0; $i < 7; $i++ ) {
+						$w       = ( $start_n + $i ) % 7;
+						$slot    = array_key_exists( (string) $w, $stored_days ) ? $stored_days[ (string) $w ] : null;
+						$is_off  = false === $slot;
+						$from_v  = ( is_array( $slot ) && isset( $slot['from'] ) ) ? (string) $slot['from'] : '';
+						$to_v    = ( is_array( $slot ) && isset( $slot['to'] ) ) ? (string) $slot['to'] : '';
+						$on_id   = 'team-status-day-on-' . $w;
+						$from_id = 'team-status-day-from-' . $w;
+						$to_id   = 'team-status-day-to-' . $w;
+						?>
+						<p class="ts-hours-day" data-ts-w="<?php echo esc_attr( (string) $w ); ?>">
+							<label class="ts-hours-day-on" for="<?php echo esc_attr( $on_id ); ?>">
+								<input type="checkbox" id="<?php echo esc_attr( $on_id ); ?>" <?php checked( ! $is_off ); ?> />
+								<?php echo esc_html( isset( $day_labels[ $w ] ) ? $day_labels[ $w ] : (string) $w ); ?>
+							</label>
+							<span class="ts-hours-inputs">
+								<input
+									type="time"
+									id="<?php echo esc_attr( $from_id ); ?>"
+									data-ts-day-from="<?php echo esc_attr( (string) $w ); ?>"
+									value="<?php echo esc_attr( $from_v ); ?>"
+									<?php disabled( $is_off ); ?>
+								/>
+								<span aria-hidden="true">–</span>
+								<input
+									type="time"
+									id="<?php echo esc_attr( $to_id ); ?>"
+									data-ts-day-to="<?php echo esc_attr( (string) $w ); ?>"
+									value="<?php echo esc_attr( $to_v ); ?>"
+									aria-label="<?php esc_attr_e( 'Until', 'team-status' ); ?>"
+									<?php disabled( $is_off ); ?>
+								/>
+							</span>
+						</p>
+						<?php
+					}
+					?>
+				</div>
 			</details>
 			<?php
 			$planned       = current_plan( get_current_user_id() );
@@ -1701,7 +1752,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.63.0';
+	$version = '1.64.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1848,6 +1899,9 @@ function enqueue_assets( $hook = '' ): void {
 			'helpEmpty'       => __( 'Nobody is asking for help.', 'team-status' ),
 			'backs'           => (object) team_backs(),
 			'backsEmpty'      => __( 'Nobody has a return time.', 'team-status' ),
+			'hoursDaysUrl'    => rest_url( 'team-status/v1/hours-days' ),
+			'hoursDays'       => (object) current_week_days( get_current_user_id() ),
+			'hoursDaysSaved'  => __( 'Weekday hours saved.', 'team-status' ),
 			'feedMax'         => FEED_MAX,
 			'feedEmpty'       => __( 'No activity this week.', 'team-status' ),
 			'sceneUrl'        => rest_url( 'team-status/v1/scene' ),

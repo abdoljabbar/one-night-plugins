@@ -72,6 +72,7 @@ Shipped on `team-status-pro`:
 - Need help: ask to be interrupted, inverse of Do not disturb, inside the existing choice meta
 - Routines: save up to three one-click combos of status, duration, and DND, inside the existing choice meta
 - Back at: when a teammate returns, from duration, out of office, or daytime hours, from the existing choice meta
+- Weekday hours: a different window or a day off, on the week board, inside the existing choice meta
 
 Next, if they stay substantial and keep `./check 6` green:
 

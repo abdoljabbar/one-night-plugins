@@ -901,59 +901,76 @@
 		};
 	}
 
+	function weekdayFromDayKey(day) {
+		var parts = String(day || '').split('-');
+		if (parts.length !== 3) {
+			return -1;
+		}
+		return new Date(Date.UTC(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]), 12, 0, 0)).getUTCDay();
+	}
+
+	function hoursForDay(row, dayKey) {
+		var w = weekdayFromDayKey(dayKey);
+		var days = row && row.days && typeof row.days === 'object' && !Array.isArray(row.days) ? row.days : {};
+		var slot = days[String(w)] || days[w];
+		if (slot && slot.off) {
+			return null;
+		}
+		if (slot && slot.from && slot.to) {
+			return { from: slot.from, to: slot.to };
+		}
+		if (row && row.from && row.to) {
+			return { from: row.from, to: row.to };
+		}
+		return null;
+	}
+
 	function paintWeekHours(board) {
 		var boards = board ? [board] : Array.prototype.slice.call(document.querySelectorAll('.ts-week'));
 		var roster = lastEditorTeam && lastEditorTeam.length ? lastEditorTeam : settings.roster || [];
-		var rows = [];
-		roster.forEach(function (person) {
-			var id = String(person.id || '');
-			var row = times[id];
-			if (!row || !row.from || !row.to) {
-				return;
-			}
-			var layout = hourBandStyle(parseHourMinutes(row.from), parseHourMinutes(row.to));
-			if (!layout) {
-				return;
-			}
-			rows.push({
-				id: id,
-				name: person.name || '',
-				from: row.from,
-				to: row.to,
-				hours: layout.hours,
-				hours2: layout.hours2,
-				split: layout.split
-			});
-		});
 		boards.forEach(function (node) {
-			node.querySelectorAll('.ts-week-hours-list').forEach(function (list) {
+			node.querySelectorAll('.ts-week-day').forEach(function (col) {
+				var dayKey = col.getAttribute('data-ts-day') || '';
+				var list = col.querySelector('.ts-week-hours-list');
+				if (!list) {
+					return;
+				}
 				while (list.firstChild) {
 					list.removeChild(list.firstChild);
 				}
-				rows.forEach(function (row) {
+				roster.forEach(function (person) {
+					var id = String(person.id || '');
+					var win = hoursForDay(times[id], dayKey);
+					if (!win) {
+						return;
+					}
+					var layout = hourBandStyle(parseHourMinutes(win.from), parseHourMinutes(win.to));
+					if (!layout) {
+						return;
+					}
 					var li = document.createElement('li');
 					li.className = 'ts-week-hours';
-					li.setAttribute('data-team-user', row.id);
-					appendText(li, 'ts-week-who', row.name);
+					li.setAttribute('data-team-user', id);
+					appendText(li, 'ts-week-who', person.name || '');
 					var track = document.createElement('span');
 					track.className = 'ts-week-hours-track';
 					track.setAttribute('dir', 'ltr');
 					var band = document.createElement('span');
 					band.className = 'ts-day-hours';
-					if (row.hours) {
-						band.setAttribute('style', row.hours);
+					if (layout.hours) {
+						band.setAttribute('style', layout.hours);
 					}
 					track.appendChild(band);
 					var band2 = document.createElement('span');
 					band2.className = 'ts-day-hours ts-day-hours-2';
-					if (row.split && row.hours2) {
-						band2.setAttribute('style', row.hours2);
+					if (layout.split && layout.hours2) {
+						band2.setAttribute('style', layout.hours2);
 					} else {
 						band2.hidden = true;
 					}
 					track.appendChild(band2);
 					li.appendChild(track);
-					appendText(li, 'ts-week-hours-range', row.from + '–' + row.to);
+					appendText(li, 'ts-week-hours-range', win.from + '–' + win.to);
 					list.appendChild(li);
 				});
 			});
@@ -2018,6 +2035,7 @@
 	var tzInput = document.getElementById('team-status-tz');
 	var workFromInput = document.getElementById('team-status-work-from');
 	var workToInput = document.getElementById('team-status-work-to');
+	var hoursDaysWrap = document.getElementById('team-status-hours-days');
 	var statusLabel = link.querySelector('.ts-hub-status');
 	var hub = link.querySelector('.ts-hub');
 
@@ -2974,6 +2992,69 @@
 			return response.json().then(function (data) {
 				return { ok: response.ok, data: data };
 			});
+		});
+	}
+
+	function collectHoursDays() {
+		var days = {};
+		if (!hoursDaysWrap) {
+			return days;
+		}
+		hoursDaysWrap.querySelectorAll('[data-ts-w]').forEach(function (row) {
+			var w = row.getAttribute('data-ts-w');
+			var on = row.querySelector('input[type="checkbox"]');
+			var from = row.querySelector('input[data-ts-day-from]');
+			var to = row.querySelector('input[data-ts-day-to]');
+			if (!on || !on.checked) {
+				days[w] = 'off';
+				return;
+			}
+			var fromVal = from ? from.value : '';
+			var toVal = to ? to.value : '';
+			if (fromVal && toVal) {
+				days[w] = { from: fromVal, to: toVal };
+			}
+		});
+		return days;
+	}
+
+	function postHoursDays() {
+		if (!settings.hoursDaysUrl) {
+			return Promise.resolve({ ok: true, data: {} });
+		}
+		return fetch(settings.hoursDaysUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ days: collectHoursDays() })
+		}).then(function (response) {
+			return response.json().then(function (data) {
+				return { ok: response.ok, data: data };
+			});
+		});
+	}
+
+	if (hoursDaysWrap) {
+		hoursDaysWrap.querySelectorAll('[data-ts-w]').forEach(function (row) {
+			var on = row.querySelector('input[type="checkbox"]');
+			var from = row.querySelector('input[data-ts-day-from]');
+			var to = row.querySelector('input[data-ts-day-to]');
+			function syncDay() {
+				var enabled = Boolean(on && on.checked);
+				if (from) {
+					from.disabled = !enabled;
+				}
+				if (to) {
+					to.disabled = !enabled;
+				}
+			}
+			if (on) {
+				on.addEventListener('change', syncDay);
+			}
+			syncDay();
 		});
 	}
 
@@ -4383,7 +4464,6 @@
 					message.textContent = settings.failed;
 					return;
 				}
-				message.textContent = settings.saved;
 				setHubStatus(result.data.emoji, result.data.label, body.dnd);
 				patchOwnRoster(result.data);
 				setLocalDnd(body.dnd);
@@ -4405,16 +4485,21 @@
 				paintClocks();
 				rememberWeekEvent(result.data);
 				refreshHistory();
-				if (settings.currentId) {
-					times[String(settings.currentId)] = {
-						tz: body.tz || settings.siteTz || 'UTC',
-						from: body.work_from || '',
-						to: body.work_to || '',
-						clock: '',
-						off: false
-					};
-					applyTimes(times);
-				}
+				return postHoursDays().then(function (daysResult) {
+					if (daysResult && daysResult.ok && daysResult.data && daysResult.data.times) {
+						applyTimes(daysResult.data.times);
+					} else if (settings.currentId) {
+						times[String(settings.currentId)] = {
+							tz: body.tz || settings.siteTz || 'UTC',
+							from: body.work_from || '',
+							to: body.work_to || '',
+							clock: '',
+							off: false
+						};
+						applyTimes(times);
+					}
+					message.textContent = settings.saved;
+				});
 			})
 			.catch(function () {
 				message.textContent = settings.failed;
