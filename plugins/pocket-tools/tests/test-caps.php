@@ -50,6 +50,7 @@ cap_ok( false !== strpos( $editor, 'id="pt-email"' ), 'editor sees email lab' );
 cap_ok( false !== strpos( $editor, 'id="pt-batch"' ), 'editor sees batch images' );
 cap_ok( false !== strpos( $editor, 'id="pt-dup"' ), 'editor sees duplicate finder' );
 cap_ok( false !== strpos( $editor, 'id="pt-unused"' ), 'editor sees unused images' );
+cap_ok( false !== strpos( $editor, 'id="pt-reshape"' ), 'editor sees crop and resize' );
 cap_ok( false !== strpos( $editor, 'id="pt-palette"' ), 'editor sees command palette' );
 cap_ok( false !== strpos( $editor, 'id="pt-palette-open"' ), 'editor sees jump button' );
 cap_ok( false !== strpos( $editor, 'data-pt-filter="fav"' ), 'editor sees favorites chip' );

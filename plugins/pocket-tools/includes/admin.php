@@ -114,6 +114,7 @@ function enqueue_admin( string $hook ): void {
 				'unusedTrash'  => __( 'Move to trash', 'pocket-tools' ),
 				'unusedGone'   => __( 'In the trash', 'pocket-tools' ),
 				'unusedOpen'   => __( 'Open in Media', 'pocket-tools' ),
+				'reshapeNeed'  => __( 'Set a width, a height, or a crop box.', 'pocket-tools' ),
 				'star'         => __( 'Favorite this tool', 'pocket-tools' ),
 				'paletteEmpty' => __( 'No tool matches that.', 'pocket-tools' ),
 			),
@@ -156,6 +157,7 @@ function render_page(): void {
 				<?php render_batch_card(); ?>
 				<?php render_dup_card(); ?>
 				<?php render_unused_card(); ?>
+				<?php render_reshape_card(); ?>
 				<?php render_sideload_card(); ?>
 				<?php render_alt_card(); ?>
 				<?php render_qr_card(); ?>
@@ -374,6 +376,47 @@ function render_unused_card(): void {
 				</li>
 			<?php endforeach; ?>
 		</ul>
+	</section>
+	<?php
+}
+
+/**
+ * Crop and resize. Originals stay in the library.
+ */
+function render_reshape_card(): void {
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="reshape" data-pt-group="media" id="pt-reshape">
+		<h2><?php esc_html_e( 'Crop & resize', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Write a cropped or resized copy through the WordPress image editor. The original stays.', 'pocket-tools' ); ?></p>
+		<div class="pt-reshape-grid">
+			<label>
+				<span><?php esc_html_e( 'Width', 'pocket-tools' ); ?></span>
+				<input id="pt-reshape-w" type="number" min="0" max="4096" value="0">
+			</label>
+			<label>
+				<span><?php esc_html_e( 'Height', 'pocket-tools' ); ?></span>
+				<input id="pt-reshape-h" type="number" min="0" max="4096" value="0">
+			</label>
+			<label>
+				<span><?php esc_html_e( 'Crop X', 'pocket-tools' ); ?></span>
+				<input id="pt-reshape-x" type="number" min="0" max="4096" value="0">
+			</label>
+			<label>
+				<span><?php esc_html_e( 'Crop Y', 'pocket-tools' ); ?></span>
+				<input id="pt-reshape-y" type="number" min="0" max="4096" value="0">
+			</label>
+			<label>
+				<span><?php esc_html_e( 'Crop width', 'pocket-tools' ); ?></span>
+				<input id="pt-reshape-cw" type="number" min="0" max="4096" value="0">
+			</label>
+			<label>
+				<span><?php esc_html_e( 'Crop height', 'pocket-tools' ); ?></span>
+				<input id="pt-reshape-ch" type="number" min="0" max="4096" value="0">
+			</label>
+		</div>
+		<button type="button" class="pt-btn" id="pt-reshape-pick"><?php esc_html_e( 'Choose image', 'pocket-tools' ); ?></button>
+		<button type="button" class="pt-btn pt-btn-accent" id="pt-reshape-go" disabled><?php esc_html_e( 'Save copy', 'pocket-tools' ); ?></button>
+		<p class="pt-out" id="pt-reshape-out" role="status"></p>
 	</section>
 	<?php
 }

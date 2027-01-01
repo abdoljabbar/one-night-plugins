@@ -41,6 +41,11 @@ function tools_catalog(): array {
 			'group' => 'media',
 			'cap'   => 'upload',
 		),
+		'reshape'    => array(
+			'label' => __( 'Crop & resize', 'pocket-tools' ),
+			'group' => 'media',
+			'cap'   => 'upload',
+		),
 		'sideload'   => array(
 			'label' => __( 'Sideload a file', 'pocket-tools' ),
 			'group' => 'media',

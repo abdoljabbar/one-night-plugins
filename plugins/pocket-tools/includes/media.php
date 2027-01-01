@@ -154,6 +154,102 @@ function webp_attachment( int $attachment_id, int $quality ) {
 }
 
 /**
+ * Pixel edges stay in a range the image editor can chew.
+ *
+ * @param int $n Incoming length.
+ */
+function clamp_edge( int $n ): int {
+	if ( $n < 0 ) {
+		return 0;
+	}
+	if ( $n > CROP_MAX ) {
+		return CROP_MAX;
+	}
+	return $n;
+}
+
+/**
+ * Crop and/or resize. The original attachment stays in the library.
+ *
+ * @param int $attachment_id Source image.
+ * @param int $width         Target width, 0 to keep after crop.
+ * @param int $height        Target height, 0 to keep after crop.
+ * @param int $x             Crop origin X.
+ * @param int $y             Crop origin Y.
+ * @param int $crop_w        Crop box width, 0 to skip crop.
+ * @param int $crop_h        Crop box height, 0 to skip crop.
+ * @return array{id: int, url: string, bytes: int, width: int, height: int}|\WP_Error
+ */
+function reshape_attachment( int $attachment_id, int $width, int $height, int $x = 0, int $y = 0, int $crop_w = 0, int $crop_h = 0 ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$width    = clamp_edge( $width );
+	$height   = clamp_edge( $height );
+	$x        = clamp_edge( $x );
+	$y        = clamp_edge( $y );
+	$crop_w   = clamp_edge( $crop_w );
+	$crop_h   = clamp_edge( $crop_h );
+	$cropping = ( $crop_w > 0 && $crop_h > 0 );
+	if ( ( $crop_w > 0 ) !== ( $crop_h > 0 ) ) {
+		return new \WP_Error( 'pocket_tools_crop', __( 'A crop box needs both a width and a height.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	if ( ! $cropping && $width < 1 && $height < 1 ) {
+		return new \WP_Error( 'pocket_tools_crop', __( 'Set a width, a height, or a crop box.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	load_media_api();
+	$file = get_attached_file( $attachment_id );
+	if ( ! is_string( $file ) || ! file_exists( $file ) || ! wp_attachment_is_image( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$editor = wp_get_image_editor( $file );
+	if ( is_wp_error( $editor ) ) {
+		return $editor;
+	}
+	$size  = $editor->get_size();
+	$src_w = isset( $size['width'] ) ? (int) $size['width'] : 0;
+	$src_h = isset( $size['height'] ) ? (int) $size['height'] : 0;
+	if ( $cropping ) {
+		if ( ( $x + $crop_w ) > $src_w || ( $y + $crop_h ) > $src_h ) {
+			return new \WP_Error( 'pocket_tools_crop', __( 'That crop box does not fit the image.', 'pocket-tools' ), array( 'status' => 400 ) );
+		}
+		$cropped = $editor->crop( $x, $y, $crop_w, $crop_h );
+		if ( is_wp_error( $cropped ) ) {
+			return $cropped;
+		}
+	}
+	if ( $width > 0 || $height > 0 ) {
+		$resized = $editor->resize( $width > 0 ? $width : null, $height > 0 ? $height : null, false );
+		if ( is_wp_error( $resized ) ) {
+			return $resized;
+		}
+	}
+	$out   = $editor->get_size();
+	$ow    = isset( $out['width'] ) ? (int) $out['width'] : 0;
+	$oh    = isset( $out['height'] ) ? (int) $out['height'] : 0;
+	$dir   = dirname( $file );
+	$base  = pathinfo( $file, PATHINFO_FILENAME ) . '-' . $ow . 'x' . $oh . '.' . pathinfo( $file, PATHINFO_EXTENSION );
+	$dest  = trailingslashit( $dir ) . wp_unique_filename( $dir, $base );
+	$saved = $editor->save( $dest );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+	$title = get_the_title( $attachment_id ) . ' ' . sprintf(
+		/* translators: 1: width, 2: height */
+		__( '(%1$s×%2$s)', 'pocket-tools' ),
+		(string) $ow,
+		(string) $oh
+	);
+	$inserted = insert_saved_image( $saved, $attachment_id, $title );
+	if ( is_wp_error( $inserted ) ) {
+		return $inserted;
+	}
+	$inserted['width']  = $ow;
+	$inserted['height'] = $oh;
+	return $inserted;
+}
+
+/**
  * Unique positive attachment IDs, capped so a batch cannot stall the toolbox.
  *
  * @param mixed $value Raw REST value.

@@ -27,6 +27,9 @@ function media_ok( bool $ok, string $msg ): void {
 media_ok( 10 === clamp_quality( 1 ), 'quality floor' );
 media_ok( 95 === clamp_quality( 200 ), 'quality ceiling' );
 media_ok( 75 === clamp_quality( 75 ), 'quality pass-through' );
+media_ok( 0 === clamp_edge( -3 ), 'edge floor' );
+media_ok( CROP_MAX === clamp_edge( 99999 ), 'edge ceiling' );
+media_ok( 12 === clamp_edge( 12 ), 'edge pass-through' );
 
 $jabbar = get_user_by( 'login', 'jabbar' );
 wp_set_current_user( (int) $jabbar->ID );
@@ -250,6 +253,46 @@ media_ok( 'trash' === get_post_status( (int) $lonely ), 'lonely image is in the 
 $blocked = trash_unused_attachment( (int) $id );
 media_ok( is_wp_error( $blocked ), 'used image is not trashed' );
 
+media_ok( is_wp_error( reshape_attachment( (int) $id, 0, 0 ) ), 'empty reshape is rejected' );
+media_ok( function_exists( 'imagecreatetruecolor' ), 'gd can paint a crop fixture' );
+$canvas = imagecreatetruecolor( 8, 8 );
+$fill   = imagecolorallocate( $canvas, 255, 0, 0 );
+imagefill( $canvas, 0, 0, $fill );
+ob_start();
+imagepng( $canvas );
+$png8 = ob_get_clean();
+imagedestroy( $canvas );
+media_ok( is_string( $png8 ) && '' !== $png8, 'painted an 8×8 png' );
+$grid_bits = wp_upload_bits( 'pt-reshape-grid.png', null, $png8 );
+media_ok( empty( $grid_bits['error'] ), 'uploaded the grid' );
+$grid = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'reshape grid',
+		'post_status'    => 'inherit',
+	),
+	$grid_bits['file']
+);
+media_ok( $grid > 0, 'grid attachment id' );
+wp_update_attachment_metadata( (int) $grid, wp_generate_attachment_metadata( (int) $grid, $grid_bits['file'] ) );
+$resized = reshape_attachment( (int) $grid, 4, 4 );
+media_ok( ! is_wp_error( $resized ), 'resize works' );
+media_ok( is_array( $resized ) && 4 === (int) $resized['width'] && 4 === (int) $resized['height'], 'resize is 4×4' );
+media_ok( file_exists( $grid_bits['file'] ), 'original grid stays on disk' );
+$cropped = reshape_attachment( (int) $grid, 0, 0, 0, 0, 2, 2 );
+media_ok( ! is_wp_error( $cropped ), 'crop works' );
+media_ok( is_array( $cropped ) && 2 === (int) $cropped['width'] && 2 === (int) $cropped['height'], 'crop is 2×2' );
+$outside = reshape_attachment( (int) $grid, 0, 0, 7, 7, 4, 4 );
+media_ok( is_wp_error( $outside ), 'crop outside the image is refused' );
+$half_box = reshape_attachment( (int) $grid, 0, 0, 0, 0, 2, 0 );
+media_ok( is_wp_error( $half_box ), 'half crop box is refused' );
+$reshape_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/reshape' );
+$reshape_req->set_param( 'id', (int) $grid );
+$reshape_req->set_param( 'width', 4 );
+$reshape_req->set_param( 'height', 4 );
+$reshape_rest = rest_do_request( $reshape_req );
+media_ok( 200 === $reshape_rest->get_status(), 'editor can reshape over rest' );
+
 wp_set_current_user( 0 );
 $guest = sideload_url( 'https://example.com/pt.png' );
 media_ok( is_wp_error( $guest ), 'guest cannot sideload' );
@@ -267,6 +310,10 @@ $guest_unused = unused_images();
 media_ok( is_wp_error( $guest_unused ), 'guest cannot scan unused' );
 $guest_unused_rest = rest_do_request( $unused_req );
 media_ok( 401 === $guest_unused_rest->get_status() || 403 === $guest_unused_rest->get_status(), 'guest cannot hit unused route' );
+$guest_reshape = reshape_attachment( (int) $grid, 4, 4 );
+media_ok( is_wp_error( $guest_reshape ), 'guest cannot reshape' );
+$guest_reshape_rest = rest_do_request( $reshape_req );
+media_ok( 401 === $guest_reshape_rest->get_status() || 403 === $guest_reshape_rest->get_status(), 'guest cannot hit reshape route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

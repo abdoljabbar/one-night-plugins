@@ -57,6 +57,7 @@
 
   var compressId = 0;
   var webpId = 0;
+  var reshapeId = 0;
   var compressPick = $('pt-compress-pick');
   if (compressPick) {
     compressPick.addEventListener('click', function () {
@@ -76,6 +77,57 @@
         setText($('pt-compress-out'), (strings.done || 'Saved') + ' · ' + (data.url || ''));
       }).catch(function (err) {
         setText($('pt-compress-out'), err.message);
+      });
+    });
+  }
+
+  function fieldNum(id) {
+    var el = $(id);
+    var n = parseInt(el && el.value ? el.value : '0', 10);
+    return isNaN(n) ? 0 : n;
+  }
+
+  var reshapePick = $('pt-reshape-pick');
+  if (reshapePick) {
+    reshapePick.addEventListener('click', function () {
+      pickImage(function (id) {
+        reshapeId = id;
+        if ($('pt-reshape-go')) {
+          $('pt-reshape-go').disabled = false;
+        }
+        setText($('pt-reshape-out'), '#' + id);
+      });
+    });
+  }
+  var reshapeGo = $('pt-reshape-go');
+  if (reshapeGo) {
+    reshapeGo.addEventListener('click', function () {
+      if (!reshapeId) {
+        setText($('pt-reshape-out'), strings.reshapeNeed || '');
+        return;
+      }
+      var width = fieldNum('pt-reshape-w');
+      var height = fieldNum('pt-reshape-h');
+      var cropW = fieldNum('pt-reshape-cw');
+      var cropH = fieldNum('pt-reshape-ch');
+      if (width < 1 && height < 1 && (cropW < 1 || cropH < 1)) {
+        setText($('pt-reshape-out'), strings.reshapeNeed || '');
+        return;
+      }
+      setText($('pt-reshape-out'), '…');
+      rest('/reshape', {
+        id: reshapeId,
+        width: width,
+        height: height,
+        x: fieldNum('pt-reshape-x'),
+        y: fieldNum('pt-reshape-y'),
+        crop_w: cropW,
+        crop_h: cropH
+      }).then(function (data) {
+        var size = String(data.width || '') + '×' + String(data.height || '');
+        setText($('pt-reshape-out'), (strings.done || 'Saved') + ' · ' + size + ' · ' + (data.url || ''));
+      }).catch(function (err) {
+        setText($('pt-reshape-out'), err.message);
       });
     });
   }

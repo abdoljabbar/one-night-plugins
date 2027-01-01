@@ -113,6 +113,52 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/reshape',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_reshape',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'id'     => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'width'  => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => 'absint',
+				),
+				'height' => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => 'absint',
+				),
+				'x'      => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => 'absint',
+				),
+				'y'      => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => 'absint',
+				),
+				'crop_w' => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => 'absint',
+				),
+				'crop_h' => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/sideload',
 		array(
 			'methods'             => 'POST',
@@ -366,6 +412,26 @@ function rest_compress( \WP_REST_Request $request ) {
  */
 function rest_webp( \WP_REST_Request $request ) {
 	$result = webp_attachment( (int) $request->get_param( 'id' ), (int) $request->get_param( 'quality' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_reshape( \WP_REST_Request $request ) {
+	$result = reshape_attachment(
+		(int) $request->get_param( 'id' ),
+		(int) $request->get_param( 'width' ),
+		(int) $request->get_param( 'height' ),
+		(int) $request->get_param( 'x' ),
+		(int) $request->get_param( 'y' ),
+		(int) $request->get_param( 'crop_w' ),
+		(int) $request->get_param( 'crop_h' )
+	);
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}
