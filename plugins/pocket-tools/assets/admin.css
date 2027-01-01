@@ -357,6 +357,28 @@
 	gap: 0.4rem;
 }
 
+.pt-recipe-frame {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	align-items: flex-start;
+	margin-top: 0.75rem;
+}
+
+.pt-recipe-frame img {
+	width: 64px;
+	height: 64px;
+	object-fit: contain;
+	border-radius: 8px;
+	background: rgba(255, 255, 255, 0.04);
+	border: 1px solid var(--pt-line);
+}
+
+.pt-recipe-frame .pt-out {
+	flex: 1 1 12rem;
+	margin: 0;
+}
+
 .pt-batch-out {
 	margin: 0.5rem 0 0;
 	padding: 0 0 0 1.1rem;

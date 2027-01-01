@@ -908,6 +908,77 @@ $replace_req->set_file_params(
 $replace_rest = rest_do_request( $replace_req );
 media_ok( 200 === $replace_rest->get_status(), 'editor can replace over rest' );
 
+media_ok( array() === sanitize_recipe_steps( array( 'nope', '', 0 ) ), 'unknown recipe steps drop' );
+media_ok( array( 'rotate90', 'gray', 'jpeg', 'flip' ) === sanitize_recipe_steps( array( 'rotate90', 'gray', 'jpeg', 'flip', 'rotate90', 'webp' ) ), 'recipe steps stay unique and capped' );
+media_ok( is_wp_error( recipe_preview( (int) $swap_id, array() ) ), 'empty recipe is rejected' );
+
+$recipe_im = imagecreatetruecolor( 8, 4 );
+$recipe_c  = imagecolorallocate( $recipe_im, 20, 140, 140 );
+imagefill( $recipe_im, 0, 0, $recipe_c );
+ob_start();
+imagepng( $recipe_im );
+$recipe_png = ob_get_clean();
+imagedestroy( $recipe_im );
+media_ok( is_string( $recipe_png ) && '' !== $recipe_png, 'painted a recipe fixture' );
+$recipe_bits = wp_upload_bits( 'pt-recipe-wide.png', null, $recipe_png );
+media_ok( empty( $recipe_bits['error'] ), 'uploaded the recipe fixture' );
+$recipe_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'recipe wide',
+		'post_status'    => 'inherit',
+	),
+	$recipe_bits['file']
+);
+media_ok( $recipe_id > 0, 'recipe attachment id' );
+wp_update_attachment_metadata( (int) $recipe_id, wp_generate_attachment_metadata( (int) $recipe_id, $recipe_bits['file'] ) );
+$orig_recipe = (int) filesize( $recipe_bits['file'] );
+$preview     = recipe_preview( (int) $recipe_id, array( 'rotate90', 'gray' ) );
+media_ok( ! is_wp_error( $preview ), 'recipe preview works' );
+media_ok( is_array( $preview ) && 0 === (int) $preview['saved'], 'preview is not saved' );
+media_ok( is_array( $preview ) && (int) $preview['id'] === (int) $recipe_id, 'preview keeps the source id' );
+media_ok( is_array( $preview ) && 4 === (int) $preview['width'] && 8 === (int) $preview['height'], 'preview rotate is 4×8' );
+media_ok( is_array( $preview ) && false !== strpos( (string) $preview['note'], 'Preview of' ), 'preview note names the dry-run' );
+media_ok( is_array( $preview ) && 0 === strpos( (string) $preview['preview'], 'data:image/' ), 'preview thumb is a data image' );
+media_ok( file_exists( $recipe_bits['file'] ) && (int) filesize( $recipe_bits['file'] ) === $orig_recipe, 'preview leaves the original' );
+$orig_size = getimagesize( $recipe_bits['file'] );
+media_ok( is_array( $orig_size ) && 8 === (int) $orig_size[0] && 4 === (int) $orig_size[1], 'preview original stays 8×4' );
+$applied = recipe_attachment( (int) $recipe_id, array( 'rotate90', 'gray' ) );
+media_ok( ! is_wp_error( $applied ), 'recipe save works' );
+media_ok( is_array( $applied ) && (int) $applied['id'] !== (int) $recipe_id, 'recipe save is a new attachment' );
+media_ok( is_array( $applied ) && 1 === (int) $applied['saved'], 'recipe save is marked saved' );
+media_ok( is_array( $applied ) && (int) get_post_meta( (int) $applied['id'], META_RECIPE, true ) === (int) $recipe_id, 'recipe copy stores the source' );
+media_ok( is_array( $applied ) && 4 === (int) $applied['width'] && 8 === (int) $applied['height'], 'saved rotate is 4×8' );
+media_ok( is_array( $applied ) && false !== strpos( (string) $applied['note'], 'Saved recipe' ), 'save note names the copy' );
+media_ok( file_exists( $recipe_bits['file'] ) && (int) filesize( $recipe_bits['file'] ) === $orig_recipe, 'save leaves the original' );
+$not_copy = trash_recipe_attachment( (int) $recipe_id );
+media_ok( is_wp_error( $not_copy ), 'original cannot be undone as a recipe' );
+$undone = trash_recipe_attachment( (int) $applied['id'] );
+media_ok( ! is_wp_error( $undone ), 'recipe undo works' );
+media_ok( is_array( $undone ) && ! empty( $undone['trashed'] ), 'recipe copy is trashed' );
+media_ok( 'trash' === get_post_status( (int) $applied['id'] ), 'recipe copy status is trash' );
+$orig_post = get_post( (int) $recipe_id );
+media_ok( $orig_post instanceof \WP_Post && 'inherit' === $orig_post->post_status, 'original stays in the library' );
+
+$recipe_preview_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/recipe-preview' );
+$recipe_preview_req->set_param( 'id', (int) $recipe_id );
+$recipe_preview_req->set_param( 'steps', array( 'rotate90', 'gray' ) );
+$recipe_preview_rest = rest_do_request( $recipe_preview_req );
+media_ok( 200 === $recipe_preview_rest->get_status(), 'editor can preview a recipe over rest' );
+$recipe_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/recipe' );
+$recipe_req->set_param( 'id', (int) $recipe_id );
+$recipe_req->set_param( 'steps', array( 'rotate90', 'gray' ) );
+$recipe_rest = rest_do_request( $recipe_req );
+media_ok( 200 === $recipe_rest->get_status(), 'editor can save a recipe over rest' );
+$recipe_saved = $recipe_rest->get_data();
+$recipe_undo_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/recipe-undo' );
+$recipe_undo_req->set_param( 'id', is_array( $recipe_saved ) ? (int) $recipe_saved['id'] : 0 );
+$recipe_undo_rest = rest_do_request( $recipe_undo_req );
+media_ok( 200 === $recipe_undo_rest->get_status(), 'editor can undo a recipe over rest' );
+$recipe_list_req = new \WP_REST_Request( 'GET', '/pocket-tools/v1/recipe-list' );
+$recipe_list_rest = rest_do_request( $recipe_list_req );
+media_ok( 200 === $recipe_list_rest->get_status(), 'editor can list recipe images over rest' );
+
 $demo = seed_playground();
 media_ok( (int) $demo['post_id'] > 0, 'playground seed published an image' );
 wp_delete_post( (int) $demo['post_id'], true );
@@ -1026,6 +1097,20 @@ $guest_replace_list = size_preview();
 media_ok( is_wp_error( $guest_replace_list ), 'guest cannot list replace images' );
 $guest_replace_list_rest = rest_do_request( new \WP_REST_Request( 'GET', '/pocket-tools/v1/replace-list' ) );
 media_ok( 401 === $guest_replace_list_rest->get_status() || 403 === $guest_replace_list_rest->get_status(), 'guest cannot hit replace-list route' );
+$guest_recipe = recipe_preview( (int) $recipe_id, array( 'rotate90', 'gray' ) );
+media_ok( is_wp_error( $guest_recipe ), 'guest cannot preview a recipe' );
+$guest_recipe_save = recipe_attachment( (int) $recipe_id, array( 'rotate90', 'gray' ) );
+media_ok( is_wp_error( $guest_recipe_save ), 'guest cannot save a recipe' );
+$guest_recipe_undo = trash_recipe_attachment( is_array( $recipe_saved ) ? (int) $recipe_saved['id'] : 0 );
+media_ok( is_wp_error( $guest_recipe_undo ), 'guest cannot undo a recipe' );
+$guest_recipe_rest = rest_do_request( $recipe_preview_req );
+media_ok( 401 === $guest_recipe_rest->get_status() || 403 === $guest_recipe_rest->get_status(), 'guest cannot hit recipe-preview route' );
+$guest_recipe_save_rest = rest_do_request( $recipe_req );
+media_ok( 401 === $guest_recipe_save_rest->get_status() || 403 === $guest_recipe_save_rest->get_status(), 'guest cannot hit recipe route' );
+$guest_recipe_undo_rest = rest_do_request( $recipe_undo_req );
+media_ok( 401 === $guest_recipe_undo_rest->get_status() || 403 === $guest_recipe_undo_rest->get_status(), 'guest cannot hit recipe-undo route' );
+$guest_recipe_list_rest = rest_do_request( $recipe_list_req );
+media_ok( 401 === $guest_recipe_list_rest->get_status() || 403 === $guest_recipe_list_rest->get_status(), 'guest cannot hit recipe-list route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

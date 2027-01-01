@@ -116,6 +116,11 @@ function tools_catalog(): array {
 			'group' => 'media',
 			'cap'   => 'upload',
 		),
+		'recipe'     => array(
+			'label' => __( 'Image recipe', 'pocket-tools' ),
+			'group' => 'media',
+			'cap'   => 'upload',
+		),
 		'alt'        => array(
 			'label' => __( 'Alt text clinic', 'pocket-tools' ),
 			'group' => 'media',

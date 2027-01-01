@@ -423,6 +423,71 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/recipe-list',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_recipe_list',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/recipe-preview',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_recipe_preview',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'id'    => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'steps' => array(
+					'required'          => true,
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_recipe_steps',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/recipe',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_recipe',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'id'    => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'steps' => array(
+					'required'          => true,
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_recipe_steps',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/recipe-undo',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_recipe_undo',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/paste',
 		array(
 			'methods'             => 'POST',
@@ -1040,6 +1105,53 @@ function rest_replace( \WP_REST_Request $request ) {
 	$files  = $request->get_file_params();
 	$file   = ( isset( $files['file'] ) && is_array( $files['file'] ) ) ? $files['file'] : array();
 	$result = replace_attachment( (int) $request->get_param( 'id' ), $file );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_recipe_list() {
+	$result = size_preview();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_recipe_preview( \WP_REST_Request $request ) {
+	$result = recipe_preview( (int) $request->get_param( 'id' ), $request->get_param( 'steps' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_recipe( \WP_REST_Request $request ) {
+	$result = recipe_attachment( (int) $request->get_param( 'id' ), $request->get_param( 'steps' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_recipe_undo( \WP_REST_Request $request ) {
+	$result = trash_recipe_attachment( (int) $request->get_param( 'id' ) );
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

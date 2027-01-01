@@ -1884,6 +1884,213 @@
     });
   }
 
+  var recipeId = 0;
+  var recipeReady = false;
+  var recipeSaved = 0;
+
+  function recipeStepList() {
+    var out = [];
+    document.querySelectorAll('#pt-recipe-steps [data-pt-recipe-step].is-on').forEach(function (btn) {
+      var key = btn.getAttribute('data-pt-recipe-step') || '';
+      if (key) {
+        out.push(key);
+      }
+    });
+    return out;
+  }
+
+  function syncRecipeButtons() {
+    var steps = recipeStepList();
+    if ($('pt-recipe-preview')) {
+      $('pt-recipe-preview').disabled = !(recipeId && steps.length);
+    }
+    if ($('pt-recipe-go')) {
+      $('pt-recipe-go').disabled = !recipeReady;
+    }
+    if ($('pt-recipe-undo')) {
+      $('pt-recipe-undo').disabled = recipeSaved <= 0;
+    }
+  }
+
+  function showRecipeThumb(uri) {
+    var img = $('pt-recipe-thumb');
+    if (!img) {
+      return;
+    }
+    if (uri && 0 === uri.indexOf('data:image/')) {
+      img.setAttribute('src', uri);
+      img.hidden = false;
+      return;
+    }
+    img.removeAttribute('src');
+    img.hidden = true;
+  }
+
+  function markRecipeRow(id) {
+    var box = $('pt-recipe-list');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-recipe-id]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pt-recipe-id') === String(id));
+    });
+  }
+
+  function pickRecipeImage(id) {
+    recipeId = id;
+    recipeReady = false;
+    recipeSaved = 0;
+    markRecipeRow(id);
+    showRecipeThumb('');
+    setText($('pt-recipe-status'), '#' + id);
+    syncRecipeButtons();
+  }
+
+  function renderRecipeList(data) {
+    var box = $('pt-recipe-list');
+    var status = $('pt-recipe-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = data.items || [];
+    if (!items.length) {
+      setText(status, strings.recipeNone || '');
+      return;
+    }
+    var tpl = strings.recipeCount || '%1$s recent images in the last %2$s.';
+    setText(status, tpl.replace('%1$s', String(items.length)).replace('%2$s', String(data.scanned || 0)));
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      if (item.thumb) {
+        var img = document.createElement('img');
+        img.setAttribute('src', item.thumb);
+        img.setAttribute('alt', '');
+        img.setAttribute('width', '48');
+        img.setAttribute('height', '48');
+        li.appendChild(img);
+      }
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-recipe-id', String(item.id || ''));
+      btn.textContent = item.title || ('#' + String(item.id || ''));
+      li.appendChild(btn);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.setAttribute('href', item.edit);
+        link.textContent = strings.recipeOpen || 'Open in Media';
+        li.appendChild(link);
+      }
+      box.appendChild(li);
+    });
+  }
+
+  document.querySelectorAll('#pt-recipe-steps [data-pt-recipe-step]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      btn.classList.toggle('is-on');
+      recipeReady = false;
+      recipeSaved = 0;
+      syncRecipeButtons();
+    });
+  });
+
+  var recipeList = $('pt-recipe-list');
+  if (recipeList) {
+    recipeList.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-recipe-id]');
+      if (!btn || !recipeList.contains(btn)) {
+        return;
+      }
+      pickRecipeImage(parseInt(btn.getAttribute('data-pt-recipe-id') || '0', 10));
+    });
+  }
+
+  var recipePick = $('pt-recipe-pick');
+  if (recipePick) {
+    recipePick.addEventListener('click', function () {
+      pickImage(function (id) {
+        pickRecipeImage(id);
+      });
+    });
+  }
+
+  var recipeScan = $('pt-recipe-scan');
+  if (recipeScan) {
+    recipeScan.addEventListener('click', function () {
+      setText($('pt-recipe-status'), '…');
+      rest('/recipe-list').then(function (data) {
+        renderRecipeList(data);
+      }).catch(function (err) {
+        setText($('pt-recipe-status'), err.message);
+      });
+    });
+  }
+
+  var recipePreview = $('pt-recipe-preview');
+  if (recipePreview) {
+    recipePreview.addEventListener('click', function () {
+      var steps = recipeStepList();
+      if (!recipeId || !steps.length) {
+        setText($('pt-recipe-note'), strings.recipeNeed || '');
+        return;
+      }
+      setText($('pt-recipe-note'), '…');
+      rest('/recipe-preview', { id: recipeId, steps: steps }).then(function (data) {
+        setText($('pt-recipe-note'), data.note || '');
+        showRecipeThumb(data.preview || '');
+        recipeReady = true;
+        syncRecipeButtons();
+      }).catch(function (err) {
+        recipeReady = false;
+        showRecipeThumb('');
+        setText($('pt-recipe-note'), err.message);
+        syncRecipeButtons();
+      });
+    });
+  }
+
+  var recipeGo = $('pt-recipe-go');
+  if (recipeGo) {
+    recipeGo.addEventListener('click', function () {
+      var steps = recipeStepList();
+      if (!recipeId || !steps.length || !recipeReady) {
+        setText($('pt-recipe-note'), strings.recipeNeed || '');
+        return;
+      }
+      setText($('pt-recipe-note'), '…');
+      rest('/recipe', { id: recipeId, steps: steps }).then(function (data) {
+        setText($('pt-recipe-note'), data.note || '');
+        showRecipeThumb(data.preview || '');
+        recipeSaved = parseInt(data.id, 10) || 0;
+        recipeReady = false;
+        syncRecipeButtons();
+      }).catch(function (err) {
+        setText($('pt-recipe-note'), err.message);
+      });
+    });
+  }
+
+  var recipeUndo = $('pt-recipe-undo');
+  if (recipeUndo) {
+    recipeUndo.addEventListener('click', function () {
+      if (recipeSaved <= 0) {
+        return;
+      }
+      setText($('pt-recipe-note'), '…');
+      rest('/recipe-undo', { id: recipeSaved }).then(function (data) {
+        setText($('pt-recipe-note'), data.note || '');
+        showRecipeThumb('');
+        recipeSaved = 0;
+        recipeReady = false;
+        syncRecipeButtons();
+      }).catch(function (err) {
+        setText($('pt-recipe-note'), err.message);
+      });
+    });
+  }
+
+  syncRecipeButtons();
+
   var sideloadGo = $('pt-sideload-go');
   if (sideloadGo) {
     sideloadGo.addEventListener('click', function () {

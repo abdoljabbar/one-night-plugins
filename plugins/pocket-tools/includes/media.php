@@ -2394,3 +2394,464 @@ function ladder_attachment( int $attachment_id ) {
 	$out['note'] = ladder_note( $out );
 	return $out;
 }
+
+/**
+ * Ordered steps the recipe card can stack. Unknown keys never enter the pipeline.
+ *
+ * @return array<string, string>
+ */
+function recipe_keys(): array {
+	return array(
+		'rotate90' => __( 'Rotate 90°', 'pocket-tools' ),
+		'flip'     => __( 'Flip horizontal', 'pocket-tools' ),
+		'gray'     => __( 'Grayscale', 'pocket-tools' ),
+		'jpeg'     => __( 'Save as JPEG', 'pocket-tools' ),
+	);
+}
+
+/**
+ * Unique known steps, capped so a recipe cannot stall the toolbox.
+ *
+ * @param mixed $value Raw REST value.
+ * @return list<string>
+ */
+function sanitize_recipe_steps( $value ): array {
+	if ( is_string( $value ) ) {
+		$value = preg_split( '/[\s,]+/', $value, -1, PREG_SPLIT_NO_EMPTY );
+	}
+	if ( ! is_array( $value ) ) {
+		return array();
+	}
+	$allowed = array_keys( recipe_keys() );
+	$out     = array();
+	foreach ( $value as $step ) {
+		$key = sanitize_key( (string) $step );
+		if ( '' === $key || ! in_array( $key, $allowed, true ) || in_array( $key, $out, true ) ) {
+			continue;
+		}
+		$out[] = $key;
+		if ( count( $out ) >= RECIPE_MAX ) {
+			break;
+		}
+	}
+	return $out;
+}
+
+/**
+ * MIME of a local image path.
+ *
+ * @param string $path Absolute path.
+ */
+function recipe_path_mime( string $path ): string {
+	$info = getimagesize( $path );
+	if ( is_array( $info ) && ! empty( $info['mime'] ) ) {
+		return (string) $info['mime'];
+	}
+	return 'image/jpeg';
+}
+
+/**
+ * Labels for steps that actually ran.
+ *
+ * @param list<string> $steps Sanitized steps.
+ * @return list<string>
+ */
+function recipe_labels( array $steps ): array {
+	$keys = recipe_keys();
+	$out  = array();
+	foreach ( $steps as $step ) {
+		if ( isset( $keys[ $step ] ) ) {
+			$out[] = $keys[ $step ];
+		}
+	}
+	return $out;
+}
+
+/**
+ * @param array{title?: string, bytes?: int, width?: int, height?: int, labels?: list<string>, commit?: bool} $item Payload.
+ */
+function recipe_note( array $item ): string {
+	$title  = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$bytes  = isset( $item['bytes'] ) ? (int) $item['bytes'] : 0;
+	$width  = isset( $item['width'] ) ? (int) $item['width'] : 0;
+	$height = isset( $item['height'] ) ? (int) $item['height'] : 0;
+	$labels = isset( $item['labels'] ) && is_array( $item['labels'] ) ? $item['labels'] : array();
+	$stack  = implode( ' · ', array_map( 'strval', $labels ) );
+	if ( '' === $stack ) {
+		$stack = __( 'no steps', 'pocket-tools' );
+	}
+	if ( empty( $item['commit'] ) ) {
+		return sprintf(
+			/* translators: 1: title, 2: bytes, 3: width, 4: height, 5: steps */
+			__( 'Preview of %1$s · %2$s · %3$s×%4$s · %5$s. Original stayed.', 'pocket-tools' ),
+			$title,
+			format_bytes( $bytes ),
+			number_format_i18n( $width ),
+			number_format_i18n( $height ),
+			$stack
+		);
+	}
+	return sprintf(
+		/* translators: 1: title, 2: bytes, 3: width, 4: height, 5: steps */
+		__( 'Saved recipe of %1$s · %2$s · %3$s×%4$s · %5$s. Original stayed.', 'pocket-tools' ),
+		$title,
+		format_bytes( $bytes ),
+		number_format_i18n( $width ),
+		number_format_i18n( $height ),
+		$stack
+	);
+}
+
+/**
+ * Tiny JPEG data URI for the preview pane. Never a remote URL.
+ *
+ * @param string $path Local image.
+ */
+function recipe_thumb_uri( string $path ): string {
+	$im = gd_open_image( $path );
+	if ( is_wp_error( $im ) ) {
+		return '';
+	}
+	$width  = imagesx( $im );
+	$height = imagesy( $im );
+	if ( $width < 1 || $height < 1 ) {
+		imagedestroy( $im );
+		return '';
+	}
+	$max = 64;
+	$nw  = $width;
+	$nh  = $height;
+	if ( $width > $max || $height > $max ) {
+		if ( $width >= $height ) {
+			$nw = $max;
+			$nh = max( 1, (int) round( $height * $max / $width ) );
+		} else {
+			$nh = $max;
+			$nw = max( 1, (int) round( $width * $max / $height ) );
+		}
+	}
+	$out = imagecreatetruecolor( $nw, $nh );
+	if ( false === $out ) {
+		imagedestroy( $im );
+		return '';
+	}
+	imagecopyresampled( $out, $im, 0, 0, 0, 0, $nw, $nh, $width, $height );
+	ob_start();
+	imagejpeg( $out, null, 50 );
+	$bin = ob_get_clean();
+	imagedestroy( $im );
+	imagedestroy( $out );
+	if ( ! is_string( $bin ) || '' === $bin ) {
+		return '';
+	}
+	return 'data:image/jpeg;base64,' . base64_encode( $bin ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- JPEG data URI for the preview pane, never eval.
+}
+
+/**
+ * Write an editor result into get_temp_dir(). Caller deletes the paths.
+ *
+ * @param \WP_Image_Editor $editor Editor.
+ * @param string           $mime   Target MIME, empty to keep the source.
+ * @return array{path: string, temps: list<string>, mime: string}|\WP_Error
+ */
+function recipe_editor_temp( $editor, string $mime = '' ) {
+	$hint = 'pt-recipe';
+	if ( 'image/jpeg' === $mime ) {
+		$hint = 'pt-recipe.jpg';
+	} elseif ( 'image/png' === $mime ) {
+		$hint = 'pt-recipe.png';
+	}
+	$tmp = wp_tempnam( $hint, get_temp_dir() );
+	if ( ! is_string( $tmp ) || '' === $tmp ) {
+		return new \WP_Error( 'pocket_tools_recipe', __( 'Could not open a temp file for the recipe.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$temps = array( $tmp, $tmp . '.jpg', $tmp . '.jpeg', $tmp . '.png' );
+	$saved = ( '' !== $mime ) ? $editor->save( $tmp, $mime ) : $editor->save( $tmp );
+	if ( is_wp_error( $saved ) ) {
+		ladder_drop_temp( $temps, '' );
+		return $saved;
+	}
+	$path = $tmp;
+	if ( is_array( $saved ) && ! empty( $saved['path'] ) ) {
+		$path    = (string) $saved['path'];
+		$temps[] = $path;
+	}
+	$out_mime = $mime;
+	if ( is_array( $saved ) && ! empty( $saved['mime-type'] ) ) {
+		$out_mime = (string) $saved['mime-type'];
+	}
+	return array(
+		'path'  => $path,
+		'temps' => $temps,
+		'mime'  => $out_mime,
+	);
+}
+
+/**
+ * Run the stacked steps on a temp copy. Original stays on disk.
+ *
+ * @param string       $file  Attached original.
+ * @param list<string> $steps Sanitized steps.
+ * @return array{path: string, temps: list<string>, mime: string}|\WP_Error
+ */
+function recipe_apply_steps( string $file, array $steps ) {
+	$work  = $file;
+	$temps = array();
+	$mime  = recipe_path_mime( $file );
+	foreach ( $steps as $step ) {
+		if ( 'rotate90' === $step || 'flip' === $step ) {
+			$method = ( 'rotate90' === $step ) ? 'rotate' : 'flip';
+			if ( ! wp_image_editor_supports( array( 'methods' => array( $method ) ) ) ) {
+				ladder_drop_temp( $temps, $file );
+				return new \WP_Error( 'pocket_tools_recipe', __( 'This server cannot run that recipe step.', 'pocket-tools' ), array( 'status' => 400 ) );
+			}
+			$editor = wp_get_image_editor( $work );
+			if ( is_wp_error( $editor ) ) {
+				ladder_drop_temp( $temps, $file );
+				return $editor;
+			}
+			if ( 'rotate90' === $step ) {
+				$turned = $editor->rotate( 90 );
+				if ( is_wp_error( $turned ) ) {
+					ladder_drop_temp( $temps, $file );
+					return $turned;
+				}
+			} else {
+				$flipped = $editor->flip( true, false );
+				if ( is_wp_error( $flipped ) ) {
+					ladder_drop_temp( $temps, $file );
+					return $flipped;
+				}
+			}
+			$save_mime = in_array( $mime, array( 'image/jpeg', 'image/png' ), true ) ? $mime : '';
+			$saved     = recipe_editor_temp( $editor, $save_mime );
+			if ( is_wp_error( $saved ) ) {
+				ladder_drop_temp( $temps, $file );
+				return $saved;
+			}
+			$work  = $saved['path'];
+			$temps = array_merge( $temps, $saved['temps'] );
+			if ( '' !== $saved['mime'] ) {
+				$mime = $saved['mime'];
+			}
+			continue;
+		}
+		if ( 'gray' === $step ) {
+			$im = gd_open_image( $work );
+			if ( is_wp_error( $im ) ) {
+				ladder_drop_temp( $temps, $file );
+				return $im;
+			}
+			if ( ! gd_to_gray( $im ) ) {
+				imagedestroy( $im );
+				ladder_drop_temp( $temps, $file );
+				return new \WP_Error( 'pocket_tools_gray', __( 'That image could not be turned gray.', 'pocket-tools' ), array( 'status' => 400 ) );
+			}
+			$dest = wp_tempnam( 'pt-recipe-gray', get_temp_dir() );
+			if ( ! is_string( $dest ) || '' === $dest ) {
+				imagedestroy( $im );
+				ladder_drop_temp( $temps, $file );
+				return new \WP_Error( 'pocket_tools_recipe', __( 'Could not open a temp file for the recipe.', 'pocket-tools' ), array( 'status' => 500 ) );
+			}
+			$temps[] = $dest;
+			if ( 'image/png' === $mime ) {
+				$ok = imagepng( $im, $dest );
+			} else {
+				$ok   = imagejpeg( $im, $dest, 82 );
+				$mime = 'image/jpeg';
+			}
+			imagedestroy( $im );
+			if ( ! $ok || ! file_exists( $dest ) ) {
+				ladder_drop_temp( $temps, $file );
+				return new \WP_Error( 'pocket_tools_gray', __( 'That image could not be turned gray.', 'pocket-tools' ), array( 'status' => 500 ) );
+			}
+			$work = $dest;
+			continue;
+		}
+		if ( 'jpeg' === $step ) {
+			if ( ! wp_image_editor_supports( array( 'mime_type' => 'image/jpeg' ) ) ) {
+				ladder_drop_temp( $temps, $file );
+				return new \WP_Error( 'pocket_tools_jpeg', __( 'This server cannot write JPEG.', 'pocket-tools' ), array( 'status' => 400 ) );
+			}
+			$editor = wp_get_image_editor( $work );
+			if ( is_wp_error( $editor ) ) {
+				ladder_drop_temp( $temps, $file );
+				return $editor;
+			}
+			$editor->set_quality( 82 );
+			$saved = recipe_editor_temp( $editor, 'image/jpeg' );
+			if ( is_wp_error( $saved ) ) {
+				ladder_drop_temp( $temps, $file );
+				return $saved;
+			}
+			$work  = $saved['path'];
+			$temps = array_merge( $temps, $saved['temps'] );
+			$mime  = 'image/jpeg';
+		}
+	}
+	return array(
+		'path'  => $work,
+		'temps' => $temps,
+		'mime'  => $mime,
+	);
+}
+
+/**
+ * Dry-run or save one stacked copy. Preview writes temp files only.
+ *
+ * @param int   $attachment_id Source image.
+ * @param mixed $steps         Raw steps.
+ * @param bool  $commit        True writes a library copy.
+ * @return array{id: int, source: int, url: string, bytes: int, width: int, height: int, mime: string, steps: list<string>, labels: list<string>, preview: string, saved: int, commit: bool, note: string}|\WP_Error
+ */
+function recipe_run( int $attachment_id, $steps, bool $commit ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$steps = sanitize_recipe_steps( $steps );
+	if ( array() === $steps ) {
+		return new \WP_Error( 'pocket_tools_recipe', __( 'Choose at least one recipe step.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	load_media_api();
+	$file = get_attached_file( $attachment_id );
+	if ( ! is_string( $file ) || ! file_exists( $file ) || ! wp_attachment_is_image( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$original = (int) filesize( $file );
+	$worked   = recipe_apply_steps( $file, $steps );
+	if ( is_wp_error( $worked ) ) {
+		return $worked;
+	}
+	$path  = $worked['path'];
+	$temps = $worked['temps'];
+	$mime  = $worked['mime'];
+
+	$size   = getimagesize( $path );
+	$width  = ( is_array( $size ) && isset( $size[0] ) ) ? (int) $size[0] : 0;
+	$height = ( is_array( $size ) && isset( $size[1] ) ) ? (int) $size[1] : 0;
+	$bytes  = file_exists( $path ) ? (int) filesize( $path ) : 0;
+	$labels = recipe_labels( $steps );
+	$row    = duplicate_item( $attachment_id );
+	$out    = array(
+		'id'      => (int) $attachment_id,
+		'source'  => (int) $attachment_id,
+		'url'     => '',
+		'bytes'   => $bytes,
+		'width'   => $width,
+		'height'  => $height,
+		'mime'    => $mime,
+		'steps'   => $steps,
+		'labels'  => $labels,
+		'preview' => recipe_thumb_uri( $path ),
+		'saved'   => 0,
+		'commit'  => false,
+		'note'    => '',
+	);
+	if ( ! $commit ) {
+		ladder_drop_temp( $temps, $file );
+		if ( ! file_exists( $file ) || (int) filesize( $file ) !== $original ) {
+			return new \WP_Error( 'pocket_tools_file', __( 'The original left the disk. That should not happen.', 'pocket-tools' ), array( 'status' => 500 ) );
+		}
+		$out['note'] = recipe_note(
+			array(
+				'title'  => (string) $row['title'],
+				'bytes'  => $bytes,
+				'width'  => $width,
+				'height' => $height,
+				'labels' => $labels,
+				'commit' => false,
+			)
+		);
+		return $out;
+	}
+	$editor = wp_get_image_editor( $path );
+	if ( is_wp_error( $editor ) ) {
+		ladder_drop_temp( $temps, $file );
+		return $editor;
+	}
+	$dir = dirname( $file );
+	$ext = ( 'image/jpeg' === $mime ) ? 'jpg' : pathinfo( $file, PATHINFO_EXTENSION );
+	if ( '' === $ext ) {
+		$ext = 'png';
+	}
+	$base  = pathinfo( $file, PATHINFO_FILENAME ) . '-recipe.' . $ext;
+	$dest  = trailingslashit( $dir ) . wp_unique_filename( $dir, $base );
+	$saved = ( 'image/jpeg' === $mime ) ? $editor->save( $dest, 'image/jpeg' ) : $editor->save( $dest );
+	if ( is_wp_error( $saved ) ) {
+		ladder_drop_temp( $temps, $file );
+		return $saved;
+	}
+	if ( is_array( $saved ) && empty( $saved['mime-type'] ) ) {
+		$saved['mime-type'] = $mime;
+	}
+	$title    = get_the_title( $attachment_id ) . ' ' . __( '(recipe)', 'pocket-tools' );
+	$inserted = insert_saved_image( $saved, $attachment_id, $title );
+	ladder_drop_temp( $temps, $file );
+	if ( is_wp_error( $inserted ) ) {
+		return $inserted;
+	}
+	if ( ! file_exists( $file ) || (int) filesize( $file ) !== $original ) {
+		return new \WP_Error( 'pocket_tools_file', __( 'The original left the disk. That should not happen.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	update_post_meta( (int) $inserted['id'], META_RECIPE, $attachment_id );
+	$out['id']     = (int) $inserted['id'];
+	$out['url']    = (string) $inserted['url'];
+	$out['bytes']  = (int) $inserted['bytes'];
+	$out['saved']  = 1;
+	$out['commit'] = true;
+	$out['note']   = recipe_note(
+		array(
+			'title'  => (string) $row['title'],
+			'bytes'  => (int) $inserted['bytes'],
+			'width'  => $width,
+			'height' => $height,
+			'labels' => $labels,
+			'commit' => true,
+		)
+	);
+	return $out;
+}
+
+/**
+ * @param int   $attachment_id Source image.
+ * @param mixed $steps         Raw steps.
+ */
+function recipe_preview( int $attachment_id, $steps ) {
+	return recipe_run( $attachment_id, $steps, false );
+}
+
+/**
+ * @param int   $attachment_id Source image.
+ * @param mixed $steps         Raw steps.
+ */
+function recipe_attachment( int $attachment_id, $steps ) {
+	return recipe_run( $attachment_id, $steps, true );
+}
+
+/**
+ * Trash a recipe copy. Never the original, never a force-delete.
+ *
+ * @param int $attachment_id Recipe output.
+ * @return array{id: int, trashed: bool, note: string}|\WP_Error
+ */
+function trash_recipe_attachment( int $attachment_id ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	if ( ! current_user_can( 'delete_post', $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot trash that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$source = (int) get_post_meta( $attachment_id, META_RECIPE, true );
+	if ( $source < 1 ) {
+		return new \WP_Error( 'pocket_tools_recipe', __( 'That file is not a recipe copy.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$trashed = wp_trash_post( $attachment_id );
+	if ( ! $trashed ) {
+		return new \WP_Error( 'pocket_tools_trash', __( 'WordPress would not trash that file.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	return array(
+		'id'      => $attachment_id,
+		'trashed' => true,
+		'note'    => __( 'Moved the recipe copy to the trash. Original stayed.', 'pocket-tools' ),
+	);
+}

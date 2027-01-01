@@ -33,6 +33,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('[data-pt-tool="sideload"]')).toBeVisible();
   await expect(page.locator('#pt-paste')).toBeVisible();
   await expect(page.locator('#pt-replace')).toBeVisible();
+  await expect(page.locator('#pt-recipe')).toBeVisible();
   await expect(page.locator('#pt-alt')).toBeVisible();
   await expect(page.locator('#pt-palette-open')).toBeVisible();
   await expect(page.locator('[data-pt-filter="fav"]')).toBeVisible();
@@ -469,6 +470,28 @@ test('replace file keeps the attachment id without injecting html', async ({ bro
   await expect(page.locator('#pt-replace-note')).toHaveText(/Replaced in place/i);
   await expect(page.locator('#pt-replace-note')).toContainText(/Same library ID/i);
   await expect(page.locator('#pt-replace-note script')).toHaveCount(0);
+  await context.close();
+});
+
+test('image recipe previews, saves a copy, and undoes it without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  const row = page.locator('#pt-recipe [data-pt-recipe-id]', { hasText: 'Pocket Tools Recipe Shot' });
+  await expect(row).toBeVisible();
+  await row.click();
+  await page.click('#pt-recipe-steps [data-pt-recipe-step="rotate90"]');
+  await page.click('#pt-recipe-steps [data-pt-recipe-step="gray"]');
+  await page.click('#pt-recipe-preview');
+  await expect(page.locator('#pt-recipe-note')).toHaveText(/Preview of/i);
+  await expect(page.locator('#pt-recipe-note')).toContainText('4×8');
+  await expect(page.locator('#pt-recipe-thumb')).toBeVisible();
+  await expect(page.locator('#pt-recipe-go')).toBeEnabled();
+  await page.click('#pt-recipe-go');
+  await expect(page.locator('#pt-recipe-note')).toHaveText(/Saved recipe/i);
+  await expect(page.locator('#pt-recipe-undo')).toBeEnabled();
+  await page.click('#pt-recipe-undo');
+  await expect(page.locator('#pt-recipe-note')).toHaveText(/Moved the recipe copy/i);
+  await expect(page.locator('#pt-recipe-note script')).toHaveCount(0);
   await context.close();
 });
 

@@ -533,6 +533,53 @@ if ( $replace_id <= 0 ) {
 }
 wp_update_attachment_metadata( (int) $replace_id, wp_generate_attachment_metadata( (int) $replace_id, $replace_upload['file'] ) );
 
+$recipe_title = 'Pocket Tools Recipe Shot';
+$old_recipe   = get_posts(
+	array(
+		'post_type'      => 'attachment',
+		'post_status'    => 'inherit',
+		'posts_per_page' => 40,
+		's'              => $recipe_title,
+	)
+);
+foreach ( $old_recipe as $old ) {
+	if ( 0 === strpos( get_the_title( $old ), $recipe_title ) ) {
+		wp_delete_attachment( (int) $old->ID, true );
+	}
+}
+$recipe_png = '';
+if ( function_exists( 'imagecreatetruecolor' ) ) {
+	$im = imagecreatetruecolor( 8, 4 );
+	$c  = imagecolorallocate( $im, 20, 140, 140 );
+	imagefill( $im, 0, 0, $c );
+	ob_start();
+	imagepng( $im );
+	$recipe_png = (string) ob_get_clean();
+	imagedestroy( $im );
+}
+if ( '' === $recipe_png ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$recipe_upload = wp_upload_bits( 'pt-recipe.png', null, $recipe_png );
+if ( ! empty( $recipe_upload['error'] ) ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$recipe_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => $recipe_title,
+		'post_status'    => 'inherit',
+	),
+	$recipe_upload['file']
+);
+if ( $recipe_id <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+wp_update_attachment_metadata( (int) $recipe_id, wp_generate_attachment_metadata( (int) $recipe_id, $recipe_upload['file'] ) );
+
 wp_update_post(
 	array(
 		'ID'            => (int) $id,
@@ -583,4 +630,4 @@ if ( $rev_copy <= 0 ) {
 	exit( 1 );
 }
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $rev_post . "\n";
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . "\n";
