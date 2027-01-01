@@ -15,6 +15,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-where')).toBeVisible();
   await expect(page.locator('#pt-weight')).toBeVisible();
   await expect(page.locator('#pt-swatch')).toBeVisible();
+  await expect(page.locator('#pt-sizes')).toBeVisible();
   await expect(page.locator('#pt-reshape')).toBeVisible();
   await expect(page.locator('#pt-rotate')).toBeVisible();
   await expect(page.locator('#pt-exif')).toBeVisible();
@@ -138,6 +139,21 @@ test('missing originals board filters by click without injecting html', async ({
   await row.click();
   await expect(page.locator('#pt-missing-note')).toContainText('Pocket Tools Missing File');
   await expect(row).toHaveClass(/is-on/);
+  await context.close();
+});
+
+test('generated sizes list the original without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await expect(page.locator('#pt-sizes')).toBeVisible();
+  const row = page.locator('#pt-sizes [data-pt-sizes-id]', { hasText: 'Pocket Tools Size Chart' });
+  await expect(row).toBeVisible();
+  await row.click();
+  const original = page.locator('#pt-sizes-out [data-pt-size="full"]');
+  await expect(original).toBeVisible();
+  await original.click();
+  await expect(page.locator('#pt-sizes-note')).toContainText('Original');
+  await expect(original).toHaveClass(/is-on/);
   await context.close();
 });
 

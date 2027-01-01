@@ -407,6 +407,51 @@ media_ok( false !== strpos( $miss_note, 'Pocket Tools Missing File' ), 'missing 
 $missing_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/missing' );
 $missing_rest = rest_do_request( $missing_req );
 media_ok( 200 === $missing_rest->get_status(), 'editor can list missing files' );
+
+media_ok( function_exists( 'imagecreatetruecolor' ), 'gd can paint a sizes fixture' );
+$size_im = imagecreatetruecolor( 320, 240 );
+$size_c  = imagecolorallocate( $size_im, 0, 80, 160 );
+imagefill( $size_im, 0, 0, $size_c );
+ob_start();
+imagepng( $size_im );
+$size_png = ob_get_clean();
+imagedestroy( $size_im );
+media_ok( is_string( $size_png ) && '' !== $size_png, 'painted a 320×240 png' );
+$size_bits = wp_upload_bits( 'pt-sizes.png', null, $size_png );
+media_ok( empty( $size_bits['error'] ), 'uploaded the sizes fixture' );
+$size_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Pocket Tools Size Chart',
+		'post_status'    => 'inherit',
+	),
+	$size_bits['file']
+);
+media_ok( $size_id > 0, 'sizes attachment id' );
+wp_update_attachment_metadata( (int) $size_id, wp_generate_attachment_metadata( (int) $size_id, $size_bits['file'] ) );
+$sized = attachment_sizes( (int) $size_id );
+media_ok( ! is_wp_error( $sized ), 'sizes run' );
+media_ok( is_array( $sized ) && ! empty( $sized['sizes'][0]['key'] ) && 'full' === $sized['sizes'][0]['key'], 'original is first' );
+media_ok( is_array( $sized ) && 320 === (int) $sized['sizes'][0]['width'] && 240 === (int) $sized['sizes'][0]['height'], 'original is 320×240' );
+media_ok( is_array( $sized ) && false !== strpos( (string) $sized['note'], 'Pocket Tools Size Chart' ), 'sizes note names the file' );
+media_ok( is_wp_error( attachment_sizes( 0 ) ), 'empty sizes is rejected' );
+$size_listed = 0;
+$preview_size = size_preview();
+if ( is_array( $preview_size ) ) {
+	foreach ( $preview_size['items'] as $row ) {
+		if ( (int) $row['id'] === (int) $size_id ) {
+			$size_listed = 1;
+		}
+	}
+}
+media_ok( 1 === $size_listed, 'size chart is on the board' );
+$size_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/sizes' );
+$size_req->set_param( 'id', (int) $size_id );
+$size_rest = rest_do_request( $size_req );
+media_ok( 200 === $size_rest->get_status(), 'editor can list sizes over rest' );
+$size_list_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/size-list' );
+$size_list_rest = rest_do_request( $size_list_req );
+media_ok( 200 === $size_list_rest->get_status(), 'editor can list size images' );
 media_ok( is_wp_error( sample_attachment( 0 ) ), 'empty sample is rejected' );
 $swatch_listed = 0;
 $preview_swatch = swatch_preview();
@@ -601,6 +646,14 @@ $guest_missing = missing_images();
 media_ok( is_wp_error( $guest_missing ), 'guest cannot list missing files' );
 $guest_missing_rest = rest_do_request( $missing_req );
 media_ok( 401 === $guest_missing_rest->get_status() || 403 === $guest_missing_rest->get_status(), 'guest cannot hit missing route' );
+$guest_sizes = attachment_sizes( (int) $size_id );
+media_ok( is_wp_error( $guest_sizes ), 'guest cannot inspect sizes' );
+$guest_sizes_rest = rest_do_request( $size_req );
+media_ok( 401 === $guest_sizes_rest->get_status() || 403 === $guest_sizes_rest->get_status(), 'guest cannot hit sizes route' );
+$guest_size_list = size_preview();
+media_ok( is_wp_error( $guest_size_list ), 'guest cannot list size images' );
+$guest_size_list_rest = rest_do_request( $size_list_req );
+media_ok( 401 === $guest_size_list_rest->get_status() || 403 === $guest_size_list_rest->get_status(), 'guest cannot hit size-list route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

@@ -254,4 +254,50 @@ if ( ! is_string( $miss_upload['file'] ) || ! unlink( $miss_upload['file'] ) ) {
 	exit( 1 );
 }
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . "\n";
+$size_title = 'Pocket Tools Size Chart';
+$old_size   = get_posts(
+	array(
+		'post_type'      => 'attachment',
+		'title'          => $size_title,
+		'post_status'    => 'inherit',
+		'posts_per_page' => 20,
+		'fields'         => 'ids',
+	)
+);
+foreach ( $old_size as $old_id ) {
+	wp_delete_attachment( (int) $old_id, true );
+}
+$size_png = '';
+if ( function_exists( 'imagecreatetruecolor' ) ) {
+	$im = imagecreatetruecolor( 320, 240 );
+	$c  = imagecolorallocate( $im, 0, 80, 160 );
+	imagefill( $im, 0, 0, $c );
+	ob_start();
+	imagepng( $im );
+	$size_png = (string) ob_get_clean();
+	imagedestroy( $im );
+}
+if ( '' === $size_png ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$size_upload = wp_upload_bits( 'pt-sizes.png', null, $size_png );
+if ( ! empty( $size_upload['error'] ) ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$size_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => $size_title,
+		'post_status'    => 'inherit',
+	),
+	$size_upload['file']
+);
+if ( $size_id <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+wp_update_attachment_metadata( (int) $size_id, wp_generate_attachment_metadata( (int) $size_id, $size_upload['file'] ) );
+
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . "\n";

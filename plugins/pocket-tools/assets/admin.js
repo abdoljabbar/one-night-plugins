@@ -818,6 +818,169 @@
     });
   }
 
+  var sizesId = 0;
+
+  function markSizesRow(id) {
+    var box = $('pt-sizes-list');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-sizes-id]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pt-sizes-id') === String(id));
+    });
+  }
+
+  function paintSizeNote(btn) {
+    var note = $('pt-sizes-note');
+    if (!note || !btn) {
+      return;
+    }
+    document.querySelectorAll('#pt-sizes-out [data-pt-size]').forEach(function (other) {
+      other.classList.toggle('is-on', other === btn);
+    });
+    setText(note, btn.getAttribute('data-pt-size-note') || '');
+  }
+
+  function paintSizeRows(data) {
+    var box = $('pt-sizes-out');
+    var note = $('pt-sizes-note');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = data.sizes || [];
+    if (!items.length) {
+      setText(note, strings.sizesEmpty || '');
+      return;
+    }
+    if (note) {
+      note.textContent = data.note || '';
+    }
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-size', String(item.key || ''));
+      btn.setAttribute('data-pt-size-note', item.note || '');
+      var name = document.createElement('strong');
+      name.textContent = item.label || item.key || '';
+      btn.appendChild(name);
+      var dim = document.createElement('span');
+      dim.textContent = String(item.width || 0) + ' × ' + String(item.height || 0);
+      btn.appendChild(dim);
+      btn.addEventListener('click', function () {
+        paintSizeNote(btn);
+      });
+      li.appendChild(btn);
+      box.appendChild(li);
+    });
+  }
+
+  function loadSizes(id) {
+    if (!id) {
+      setText($('pt-sizes-status'), strings.sizesNeed || '');
+      return;
+    }
+    sizesId = id;
+    if ($('pt-sizes-go')) {
+      $('pt-sizes-go').disabled = false;
+    }
+    markSizesRow(id);
+    setText($('pt-sizes-note'), '…');
+    rest('/sizes', { id: id }).then(function (data) {
+      paintSizeRows(data);
+    }).catch(function (err) {
+      setText($('pt-sizes-note'), err.message);
+    });
+  }
+
+  function renderSizeList(data) {
+    var box = $('pt-sizes-list');
+    var status = $('pt-sizes-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = data.items || [];
+    if (!items.length) {
+      setText(status, strings.sizesNone || '');
+      return;
+    }
+    var tpl = strings.sizesCount || '%1$s recent images in the last %2$s.';
+    setText(status, tpl.replace('%1$s', String(items.length)).replace('%2$s', String(data.scanned || 0)));
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      if (item.thumb) {
+        var img = document.createElement('img');
+        img.setAttribute('src', item.thumb);
+        img.setAttribute('alt', '');
+        img.setAttribute('width', '48');
+        img.setAttribute('height', '48');
+        li.appendChild(img);
+      }
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-sizes-id', String(item.id || ''));
+      btn.textContent = item.title || ('#' + String(item.id || ''));
+      li.appendChild(btn);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.setAttribute('href', item.edit);
+        link.textContent = strings.sizesOpen || 'Open in Media';
+        li.appendChild(link);
+      }
+      box.appendChild(li);
+    });
+  }
+
+  var sizesList = $('pt-sizes-list');
+  if (sizesList) {
+    sizesList.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-sizes-id]');
+      if (!btn || !sizesList.contains(btn)) {
+        return;
+      }
+      var id = parseInt(btn.getAttribute('data-pt-sizes-id') || '0', 10);
+      loadSizes(id);
+    });
+  }
+
+  var sizesPick = $('pt-sizes-pick');
+  if (sizesPick) {
+    sizesPick.addEventListener('click', function () {
+      pickImage(function (id) {
+        sizesId = id;
+        if ($('pt-sizes-go')) {
+          $('pt-sizes-go').disabled = false;
+        }
+        setText($('pt-sizes-status'), '#' + id);
+      });
+    });
+  }
+
+  var sizesGo = $('pt-sizes-go');
+  if (sizesGo) {
+    sizesGo.addEventListener('click', function () {
+      if (!sizesId) {
+        setText($('pt-sizes-status'), strings.sizesNeed || '');
+        return;
+      }
+      loadSizes(sizesId);
+    });
+  }
+
+  var sizesScan = $('pt-sizes-scan');
+  if (sizesScan) {
+    sizesScan.addEventListener('click', function () {
+      setText($('pt-sizes-status'), '…');
+      rest('/size-list').then(function (data) {
+        renderSizeList(data);
+      }).catch(function (err) {
+        setText($('pt-sizes-status'), err.message);
+      });
+    });
+  }
+
   var whereId = 0;
 
   function whereKindLabel(kind) {

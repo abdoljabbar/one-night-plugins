@@ -136,6 +136,11 @@ function enqueue_admin( string $hook ): void {
 				'swatchCount'   => __( '%1$s recent images in the last %2$s.', 'pocket-tools' ),
 				'swatchOpen'    => __( 'Open in Media', 'pocket-tools' ),
 				'swatchEmpty'   => __( 'No colours sampled.', 'pocket-tools' ),
+				'sizesNeed'     => __( 'Choose an image first.', 'pocket-tools' ),
+				'sizesNone'     => __( 'No images in the last forty.', 'pocket-tools' ),
+				'sizesCount'    => __( '%1$s recent images in the last %2$s.', 'pocket-tools' ),
+				'sizesOpen'     => __( 'Open in Media', 'pocket-tools' ),
+				'sizesEmpty'    => __( 'No generated sizes.', 'pocket-tools' ),
 				'reshapeNeed'   => __( 'Set a width, a height, or a crop box.', 'pocket-tools' ),
 				'rotateNeed'    => __( 'Choose an image first.', 'pocket-tools' ),
 				'rotateTurn'    => __( 'Choose a turn or a flip.', 'pocket-tools' ),
@@ -188,6 +193,7 @@ function render_page(): void {
 				<?php render_where_card(); ?>
 				<?php render_weight_card(); ?>
 				<?php render_swatch_card(); ?>
+				<?php render_sizes_card(); ?>
 				<?php render_reshape_card(); ?>
 				<?php render_rotate_card(); ?>
 				<?php render_exif_card(); ?>
@@ -631,6 +637,63 @@ function render_swatch_card(): void {
 		</ul>
 		<p id="pt-swatch-note" class="pt-out" role="status"></p>
 		<ul id="pt-swatch-chips" class="pt-swatch-chips"></ul>
+	</section>
+	<?php
+}
+
+/**
+ * Original plus registered intermediates. Preview only.
+ */
+function render_sizes_card(): void {
+	$report = size_preview();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'items'   => array(),
+			'scanned' => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="sizes" data-pt-group="media" id="pt-sizes">
+		<h2><?php esc_html_e( 'Generated sizes', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Original plus WordPress intermediates for a recent image. Click a size. Nothing is changed.', 'pocket-tools' ); ?></p>
+		<p id="pt-sizes-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $report['items'] ) ) {
+				esc_html_e( 'No images in the last forty.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: listed images, 2: images scanned */
+						__( '%1$s recent images in the last %2$s.', 'pocket-tools' ),
+						number_format_i18n( count( $report['items'] ) ),
+						number_format_i18n( (int) $report['scanned'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-sizes-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-sizes-pick"><?php esc_html_e( 'Choose image', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn pt-btn-accent" id="pt-sizes-go" disabled><?php esc_html_e( 'List sizes', 'pocket-tools' ); ?></button>
+		</div>
+		<ul id="pt-sizes-list" class="pt-sizes-list">
+			<?php foreach ( $report['items'] as $item ) : ?>
+				<li>
+					<?php if ( $item['thumb'] ) : ?>
+						<img src="<?php echo esc_url( $item['thumb'] ); ?>" alt="" width="48" height="48">
+					<?php endif; ?>
+					<button type="button" data-pt-sizes-id="<?php echo esc_attr( (string) $item['id'] ); ?>">
+						<?php echo esc_html( $item['title'] ); ?>
+					</button>
+					<?php if ( $item['edit'] ) : ?>
+						<a href="<?php echo esc_url( $item['edit'] ); ?>"><?php esc_html_e( 'Open in Media', 'pocket-tools' ); ?></a>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p id="pt-sizes-note" class="pt-out" role="status"></p>
+		<ul id="pt-sizes-out" class="pt-sizes-out"></ul>
 	</section>
 	<?php
 }

@@ -1543,3 +1543,169 @@ function missing_images() {
 		'scanned' => count( $ids ),
 	);
 }
+
+/**
+ * Human label for a WordPress image size key.
+ *
+ * @param string $key Size key.
+ */
+function size_label( string $key ): string {
+	switch ( $key ) {
+		case 'full':
+			return __( 'Original', 'pocket-tools' );
+		case 'thumbnail':
+			return __( 'Thumbnail', 'pocket-tools' );
+		case 'medium':
+			return __( 'Medium', 'pocket-tools' );
+		case 'large':
+			return __( 'Large', 'pocket-tools' );
+		default:
+			return $key;
+	}
+}
+
+/**
+ * @param array{label?: string, width?: int, height?: int, bytes?: int} $item Size row.
+ */
+function size_note( array $item ): string {
+	$label  = isset( $item['label'] ) ? (string) $item['label'] : '';
+	$width  = isset( $item['width'] ) ? (int) $item['width'] : 0;
+	$height = isset( $item['height'] ) ? (int) $item['height'] : 0;
+	$bytes  = isset( $item['bytes'] ) ? (int) $item['bytes'] : 0;
+	return sprintf(
+		/* translators: 1: size name, 2: width, 3: height, 4: formatted bytes */
+		__( '%1$s · %2$s × %3$s · %4$s', 'pocket-tools' ),
+		$label,
+		number_format_i18n( $width ),
+		number_format_i18n( $height ),
+		format_bytes( $bytes )
+	);
+}
+
+/**
+ * @param array{title?: string, sizes?: list<array<string, mixed>>} $item Attachment payload.
+ */
+function sizes_story( array $item ): string {
+	$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$n     = isset( $item['sizes'] ) && is_array( $item['sizes'] ) ? count( $item['sizes'] ) : 0;
+	return sprintf(
+		/* translators: 1: attachment title, 2: size count */
+		_n( '%1$s · %2$s size on disk.', '%1$s · %2$s sizes on disk.', $n, 'pocket-tools' ),
+		$title,
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Original plus registered intermediates. Preview only. Nothing is edited.
+ *
+ * @param int $attachment_id Attachment.
+ * @return array{id: int, title: string, edit: string, note: string, sizes: list<array{key: string, label: string, width: int, height: int, bytes: int, name: string, note: string}>}|\WP_Error
+ */
+function attachment_sizes( int $attachment_id ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that image.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$file = get_attached_file( $attachment_id );
+	if ( ! is_string( $file ) || '' === $file || ! file_exists( $file ) ) {
+		return new \WP_Error( 'pocket_tools_file', __( 'That original is gone from disk.', 'pocket-tools' ), array( 'status' => 404 ) );
+	}
+	$edges        = attachment_edges( $attachment_id );
+	$row          = duplicate_item( $attachment_id );
+	$dir          = dirname( $file );
+	$sizes        = array();
+	$full         = array(
+		'key'    => 'full',
+		'label'  => size_label( 'full' ),
+		'width'  => (int) $edges['width'],
+		'height' => (int) $edges['height'],
+		'bytes'  => is_readable( $file ) ? (int) filesize( $file ) : 0,
+		'name'   => wp_basename( $file ),
+		'note'   => '',
+	);
+	$full['note'] = size_note( $full );
+	$sizes[]      = $full;
+	$meta         = wp_get_attachment_metadata( $attachment_id );
+	$registered   = ( is_array( $meta ) && isset( $meta['sizes'] ) && is_array( $meta['sizes'] ) ) ? $meta['sizes'] : array();
+	foreach ( $registered as $key => $info ) {
+		if ( count( $sizes ) >= SIZE_ROWS ) {
+			break;
+		}
+		$key = sanitize_key( (string) $key );
+		if ( '' === $key || 'full' === $key || ! is_array( $info ) ) {
+			continue;
+		}
+		$name         = isset( $info['file'] ) ? wp_basename( (string) $info['file'] ) : '';
+		$path         = ( '' !== $name ) ? trailingslashit( $dir ) . $name : '';
+		$item         = array(
+			'key'    => $key,
+			'label'  => size_label( $key ),
+			'width'  => isset( $info['width'] ) ? (int) $info['width'] : 0,
+			'height' => isset( $info['height'] ) ? (int) $info['height'] : 0,
+			'bytes'  => ( '' !== $path && is_readable( $path ) ) ? (int) filesize( $path ) : 0,
+			'name'   => $name,
+			'note'   => '',
+		);
+		$item['note'] = size_note( $item );
+		$sizes[]      = $item;
+	}
+	$payload         = array(
+		'id'    => (int) $row['id'],
+		'title' => (string) $row['title'],
+		'edit'  => (string) $row['edit'],
+		'sizes' => $sizes,
+		'note'  => '',
+	);
+	$payload['note'] = sizes_story( $payload );
+	return $payload;
+}
+
+/**
+ * Recent images that still have an original on disk. Preview only.
+ *
+ * @return array{items: list<array{id: int, title: string, thumb: string, edit: string}>, scanned: int}|\WP_Error
+ */
+function size_preview() {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => 'attachment',
+			'post_status'            => 'inherit',
+			'post_mime_type'         => 'image',
+			'posts_per_page'         => SIZE_SCAN,
+			'orderby'                => 'ID',
+			'order'                  => 'DESC',
+			'fields'                 => 'ids',
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$ids   = is_array( $query->posts ) ? $query->posts : array();
+	$items = array();
+	foreach ( $ids as $attachment_id ) {
+		$attachment_id = (int) $attachment_id;
+		if ( ! can_edit_attachment( $attachment_id ) ) {
+			continue;
+		}
+		$file = get_attached_file( $attachment_id );
+		if ( ! is_string( $file ) || ! file_exists( $file ) ) {
+			continue;
+		}
+		$row     = duplicate_item( $attachment_id );
+		$items[] = array(
+			'id'    => (int) $row['id'],
+			'title' => (string) $row['title'],
+			'thumb' => (string) $row['thumb'],
+			'edit'  => (string) $row['edit'],
+		);
+		if ( count( $items ) >= SIZE_LIST ) {
+			break;
+		}
+	}
+	return array(
+		'items'   => $items,
+		'scanned' => count( $ids ),
+	);
+}
