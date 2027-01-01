@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * @param int $post_id Post.
- * @return array<string, array{status: string, snooze: int, follow: int, acted: int}>
+ * @return array<string, array{status: string, snooze: int, follow: int, acted: int, who: int}>
  */
 function post_state( int $post_id ): array {
 	$saved = get_post_meta( $post_id, META_STATE, true );
@@ -32,6 +32,7 @@ function post_state( int $post_id ): array {
 			'snooze' => isset( $row['snooze'] ) ? (int) $row['snooze'] : 0,
 			'follow' => isset( $row['follow'] ) ? absint( $row['follow'] ) : 0,
 			'acted'  => isset( $row['acted'] ) ? (int) $row['acted'] : 0,
+			'who'    => isset( $row['who'] ) ? absint( $row['who'] ) : 0,
 		);
 	}
 	return $out;
@@ -199,11 +200,13 @@ function apply_action( int $post_id, string $hash, string $action, int $days = 7
 		'snooze' => 0,
 		'follow' => 0,
 		'acted'  => 0,
+		'who'    => 0,
 	);
 	$row['status']  = $map[ $action ];
 	$row['snooze']  = ( 'snoozed' === $row['status'] ) ? ( $until_ts > 0 ? $until_ts : ( $now + snooze_seconds( $days ) ) ) : 0;
 	$row['follow']  = isset( $row['follow'] ) ? absint( $row['follow'] ) : 0;
 	$row['acted']   = $now;
+	$row['who']     = isset( $row['who'] ) ? absint( $row['who'] ) : 0;
 	$state[ $hash ] = $row;
 	save_post_state( $post_id, $state );
 
@@ -216,10 +219,279 @@ function apply_action( int $post_id, string $hash, string $action, int $days = 7
 			$index[ $i ]['status'] = $row['status'];
 			$index[ $i ]['snooze'] = $row['snooze'];
 			$index[ $i ]['acted']  = $now;
+			$index[ $i ]['who']    = $row['who'];
 		}
 	}
 	update_option( OPTION_INDEX, $index, false );
 	return $row;
+}
+
+/**
+ * Editors who can take a promise on this site.
+ *
+ * @return list<array{id: int, name: string}>
+ */
+function editors_for_assign(): array {
+	static $list = null;
+	if ( null !== $list ) {
+		return $list;
+	}
+	$list = array();
+	if ( ! can_view() ) {
+		return $list;
+	}
+	$users = get_users(
+		array(
+			'capability' => 'edit_posts',
+			'orderby'    => 'display_name',
+			'order'      => 'ASC',
+			'number'     => 24,
+		)
+	);
+	foreach ( $users as $user ) {
+		if ( ! $user instanceof \WP_User ) {
+			continue;
+		}
+		$list[] = array(
+			'id'   => (int) $user->ID,
+			'name' => (string) $user->display_name,
+		);
+	}
+	return $list;
+}
+
+/**
+ * Display name for an assignee. Empty means nobody.
+ *
+ * @param int $who User ID.
+ */
+function who_name( int $who ): string {
+	if ( $who <= 0 ) {
+		return '';
+	}
+	$user = get_userdata( $who );
+	if ( ! $user instanceof \WP_User ) {
+		return '';
+	}
+	return (string) $user->display_name;
+}
+
+/**
+ * Assignee stored on an index row.
+ *
+ * @param array<string, mixed> $row Index row.
+ */
+function row_who( array $row ): int {
+	return isset( $row['who'] ) ? absint( $row['who'] ) : 0;
+}
+
+/**
+ * One-line status. Never quotes the sentence.
+ *
+ * @param int $who User ID.
+ */
+function assign_note( int $who ): string {
+	if ( $who <= 0 ) {
+		return __( 'Nobody is on this promise.', 'promise-keeper' );
+	}
+	$name = who_name( $who );
+	if ( '' === $name ) {
+		return __( 'Nobody is on this promise.', 'promise-keeper' );
+	}
+	return sprintf(
+		/* translators: %s: assignee display name */
+		__( '%s is on this promise.', 'promise-keeper' ),
+		$name
+	);
+}
+
+/**
+ * Hand a promise to an editor, or clear the name. 0 means nobody.
+ *
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ * @param int    $who     User ID or 0.
+ * @return array{who: int, name: string, note: string}|\WP_Error
+ */
+function assign_promise( int $post_id, string $hash, int $who ) {
+	if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$hash = sanitize_text_field( $hash );
+	if ( '' === $hash ) {
+		return new \WP_Error( 'promise_keeper_hash', __( 'That promise was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	$who = absint( $who );
+	if ( $who > 0 ) {
+		$user = get_userdata( $who );
+		if ( ! $user instanceof \WP_User || ! user_can( $user, 'edit_post', $post_id ) ) {
+			return new \WP_Error( 'promise_keeper_who', __( 'That person cannot edit this post.', 'promise-keeper' ), array( 'status' => 400 ) );
+		}
+	}
+	$found = false;
+	foreach ( index_rows() as $item ) {
+		if ( ! is_array( $item ) ) {
+			continue;
+		}
+		if ( (int) $item['post_id'] === $post_id && (string) $item['hash'] === $hash ) {
+			$found = true;
+			break;
+		}
+	}
+	if ( ! $found ) {
+		return new \WP_Error( 'promise_keeper_hash', __( 'That promise was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	$state          = post_state( $post_id );
+	$row            = isset( $state[ $hash ] ) ? $state[ $hash ] : array(
+		'status' => 'open',
+		'snooze' => 0,
+		'follow' => 0,
+		'acted'  => 0,
+		'who'    => 0,
+	);
+	$row['who']     = $who;
+	$state[ $hash ] = $row;
+	save_post_state( $post_id, $state );
+	$index = index_rows();
+	foreach ( $index as $i => $item ) {
+		if ( ! is_array( $item ) ) {
+			continue;
+		}
+		if ( (int) $item['post_id'] === $post_id && (string) $item['hash'] === $hash ) {
+			$index[ $i ]['who'] = $who;
+		}
+	}
+	update_option( OPTION_INDEX, $index, false );
+	return array(
+		'who'  => $who,
+		'name' => who_name( $who ),
+		'note' => assign_note( $who ),
+	);
+}
+
+/**
+ * Open promises grouped by who is supposed to keep them. Unassigned is id 0.
+ *
+ * @param list<array<string, mixed>>|null $rows Open rows.
+ * @param int                             $limit Cap.
+ * @return list<array{id: int, name: string, n: int, note: string}>
+ */
+function who_board( $rows = null, int $limit = 8 ): array {
+	if ( ! can_view() ) {
+		return array();
+	}
+	if ( $limit < 1 || $limit > WHO_MAX ) {
+		$limit = WHO_MAX;
+	}
+	if ( null === $rows ) {
+		$rows = open_promises( 80 );
+	}
+	$by = array(
+		0 => array(
+			'id'   => 0,
+			'name' => __( 'Unassigned', 'promise-keeper' ),
+			'n'    => 0,
+			'note' => '',
+		),
+	);
+	foreach ( $rows as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$id = row_who( $row );
+		if ( ! isset( $by[ $id ] ) ) {
+			$name      = who_name( $id );
+			$by[ $id ] = array(
+				'id'   => $id,
+				'name' => '' !== $name ? $name : (string) $id,
+				'n'    => 0,
+				'note' => '',
+			);
+		}
+		++$by[ $id ]['n'];
+	}
+	$out = array();
+	foreach ( $by as $item ) {
+		if ( 0 === (int) $item['n'] ) {
+			continue;
+		}
+		$item['note'] = who_note( $item );
+		$out[]        = $item;
+	}
+	usort(
+		$out,
+		static function ( $a, $b ) {
+			$cmp = (int) $b['n'] <=> (int) $a['n'];
+			if ( 0 !== $cmp ) {
+				return $cmp;
+			}
+			return (int) $a['id'] <=> (int) $b['id'];
+		}
+	);
+	return array_slice( $out, 0, $limit );
+}
+
+/**
+ * @param array{name?: string, n?: int} $item Board row.
+ */
+function who_note( array $item ): string {
+	$name = isset( $item['name'] ) ? (string) $item['name'] : '';
+	$n    = isset( $item['n'] ) ? (int) $item['n'] : 0;
+	return sprintf(
+		/* translators: 1: assignee or Unassigned, 2: open count */
+		_n( '%1$s holds %2$s open promise.', '%1$s holds %2$s open promises.', $n, 'promise-keeper' ),
+		$name,
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * @param list<array{id: int, name: string, n: int}> $rows Board.
+ */
+function who_story( array $rows ): string {
+	if ( array() === $rows ) {
+		return __( 'Nobody is holding an open promise yet. Scan, then hand one over.', 'promise-keeper' );
+	}
+	return __( 'Who is supposed to keep these. Click a name to filter. Titles only, never the sentence.', 'promise-keeper' );
+}
+
+/**
+ * Assignee bars. Escapes every text node. Never quotes a sentence.
+ *
+ * @param list<array{id: int, name: string, n: int, note: string}> $rows Board.
+ */
+function who_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = who_board();
+	}
+	if ( array() === $rows ) {
+		return '';
+	}
+	$max = 1;
+	foreach ( $rows as $item ) {
+		$n = isset( $item['n'] ) ? (int) $item['n'] : 0;
+		if ( $n > $max ) {
+			$max = $n;
+		}
+	}
+	$html = '<div class="pk-week pk-who-bars" id="pk-who-bars" role="group" aria-label="' . esc_attr__( 'Open promises by who is supposed to keep them', 'promise-keeper' ) . '">';
+	foreach ( $rows as $item ) {
+		$id    = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		$name  = isset( $item['name'] ) ? (string) $item['name'] : (string) $id;
+		$n     = isset( $item['n'] ) ? (int) $item['n'] : 0;
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : who_note( $item );
+		$pct   = timeline_height( $n, $max );
+		$html .= sprintf(
+			'<button type="button" class="pk-time" data-pk-who-bar="%1$s" data-pk-who-note="%2$s"><span class="pk-time-bar" style="height: %3$s%%"></span><span class="pk-time-n">%4$s</span><span class="pk-time-label">%5$s</span></button>',
+			esc_attr( (string) $id ),
+			esc_attr( $note ),
+			esc_attr( (string) $pct ),
+			esc_html( number_format_i18n( $n ) ),
+			esc_html( $name )
+		);
+	}
+	$html .= '</div>';
+	return $html;
 }
 
 /**
@@ -272,6 +544,7 @@ function create_follow_up( int $post_id, string $hash ) {
 		'snooze' => 0,
 		'follow' => 0,
 		'acted'  => 0,
+		'who'    => 0,
 	);
 	$existing = isset( $row['follow'] ) ? absint( $row['follow'] ) : 0;
 	if ( $existing > 0 ) {
@@ -340,6 +613,7 @@ function create_follow_up( int $post_id, string $hash ) {
 		'snooze' => isset( $row['snooze'] ) ? (int) $row['snooze'] : 0,
 		'follow' => $new_id,
 		'acted'  => isset( $row['acted'] ) ? (int) $row['acted'] : 0,
+		'who'    => isset( $row['who'] ) ? absint( $row['who'] ) : 0,
 	);
 	save_post_state( $post_id, $state );
 	$index = index_rows();
@@ -2610,6 +2884,7 @@ function index_post( \WP_Post $post ): array {
 			'snooze' => 0,
 			'follow' => 0,
 			'acted'  => 0,
+			'who'    => 0,
 		);
 		$entry = array(
 			'post_id'     => $id,
@@ -2624,6 +2899,7 @@ function index_post( \WP_Post $post ): array {
 			'snooze'      => $row['snooze'],
 			'follow'      => isset( $row['follow'] ) ? absint( $row['follow'] ) : 0,
 			'acted'       => isset( $row['acted'] ) ? (int) $row['acted'] : 0,
+			'who'         => isset( $row['who'] ) ? absint( $row['who'] ) : 0,
 			'author'      => $author,
 			'author_name' => $author_name,
 			'type'        => 'page' === $post->post_type ? 'page' : 'post',

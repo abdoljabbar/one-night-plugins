@@ -26,6 +26,7 @@ function store_ok( bool $ok, string $msg ): void {
 
 wipe();
 $jabbar = get_user_by( 'login', 'jabbar' );
+$maya   = get_user_by( 'login', 'maya' );
 $sam    = get_user_by( 'login', 'sam' );
 wp_set_current_user( (int) $jabbar->ID );
 
@@ -100,6 +101,30 @@ function pk_mine( array $rows, int $post_id ): array {
 
 $mine = pk_mine( open_promises(), (int) $id );
 store_ok( count( $mine ) >= 1, 'open list' );
+$hash     = (string) $mine[0]['hash'];
+$assigned = assign_promise( (int) $id, $hash, (int) $maya->ID );
+store_ok( ! is_wp_error( $assigned ) && (int) $assigned['who'] === (int) $maya->ID, 'assign to editor' );
+store_ok( is_array( $assigned ) && false === strpos( strtolower( (string) $assigned['note'] ), 'part 2' ), 'assign note does not quote' );
+$state_who = post_state( (int) $id );
+store_ok( isset( $state_who[ $hash ] ) && (int) $state_who[ $hash ]['who'] === (int) $maya->ID, 'assign persists in meta' );
+$mine_who = pk_mine( open_promises(), (int) $id );
+store_ok( (int) $mine_who[0]['who'] === (int) $maya->ID, 'assign persists in index' );
+$who_ids = array();
+foreach ( who_board() as $item ) {
+	$who_ids[] = (int) $item['id'];
+}
+store_ok( in_array( (int) $maya->ID, $who_ids, true ), 'who board lists the editor' );
+store_ok( false === strpos( strtolower( who_markup() ), 'part 2 is on the way' ), 'who board does not quote' );
+$assign_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/assign' );
+$assign_req->set_param( 'post_id', (int) $id );
+$assign_req->set_param( 'hash', $hash );
+$assign_req->set_param( 'who', (int) $maya->ID );
+$assign_rest = rest_do_request( $assign_req );
+store_ok( 200 === $assign_rest->get_status(), 'editor can assign over rest' );
+$cleared = assign_promise( (int) $id, $hash, 0 );
+store_ok( ! is_wp_error( $cleared ) && 0 === (int) $cleared['who'], 'unassign' );
+$sam_assign = assign_promise( (int) $id, $hash, (int) $sam->ID );
+store_ok( is_wp_error( $sam_assign ), 'subscriber cannot be assigned' );
 store_ok( false === settings()['owed'], 'owed notice off by default' );
 $owed_info = owed_on_post( (int) $id );
 store_ok( $owed_info['n'] >= 1, 'owed_on_post counts the open promise' );
@@ -491,6 +516,11 @@ store_ok( array() === waiting_drafts(), 'guest waiting board is empty' );
 store_ok( array() === plot_points(), 'guest scatter is empty' );
 store_ok( array() === lag_board(), 'guest lag board is empty' );
 store_ok( array() === speed_board(), 'guest speed board is empty' );
+store_ok( array() === who_board(), 'guest who board is empty' );
+$guest_assign = assign_promise( $post, $hash, (int) $maya->ID );
+store_ok( is_wp_error( $guest_assign ), 'guest cannot assign' );
+$guest_assign_rest = rest_do_request( $assign_req );
+store_ok( 401 === $guest_assign_rest->get_status() || 403 === $guest_assign_rest->get_status(), 'guest cannot hit assign route' );
 $guest_follow = create_follow_up( $post, $hash );
 store_ok( is_wp_error( $guest_follow ), 'guest cannot write a follow-up' );
 $guest_rest = rest_do_request( $request );

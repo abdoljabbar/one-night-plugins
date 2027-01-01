@@ -67,6 +67,8 @@ admin_ok( false !== strpos( $html, 'id="pk-share-svg"' ), 'share svg' );
 admin_ok( false !== strpos( $html, 'id="pk-share-svg-dl"' ), 'share svg download' );
 admin_ok( false !== strpos( $html, 'id="pk-share-png"' ), 'share png download' );
 admin_ok( false !== strpos( $html, 'id="pk-authors"' ), 'author scoreboard' );
+admin_ok( false !== strpos( $html, 'id="pk-who"' ), 'assignee board' );
+admin_ok( false !== strpos( $html, 'data-pk-who-select' ), 'assign select' );
 admin_ok( false !== strpos( $html, 'id="pk-serial"' ), 'repeat offenders' );
 admin_ok( false !== strpos( $html, 'id="pk-years"' ), 'year chips' );
 admin_ok( false !== strpos( $html, 'data-pk-year-filter="all"' ), 'any-year chip' );
@@ -113,6 +115,7 @@ render_row(
 );
 $row_html = ob_get_clean();
 admin_ok( false !== strpos( $row_html, 'data-pk-follow-up' ), 'open row can start a follow-up' );
+admin_ok( false !== strpos( $row_html, 'data-pk-who-select' ), 'open row can assign an editor' );
 
 $columns = posts_columns( array( 'title' => 'Title' ) );
 admin_ok( isset( $columns['promise_keeper'] ), 'posts column registered' );

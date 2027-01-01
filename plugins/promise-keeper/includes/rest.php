@@ -128,6 +128,32 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/assign',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_assign',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'who'     => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/reminders-dismiss',
 		array(
 			'methods'             => 'POST',
@@ -212,6 +238,24 @@ function rest_follow_up( \WP_REST_Request $request ) {
 	$result = create_follow_up(
 		(int) $request->get_param( 'post_id' ),
 		(string) $request->get_param( 'hash' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * Hand a promise to an editor, or clear the name.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_assign( \WP_REST_Request $request ) {
+	$result = assign_promise(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' ),
+		(int) $request->get_param( 'who' )
 	);
 	if ( is_wp_error( $result ) ) {
 		return $result;

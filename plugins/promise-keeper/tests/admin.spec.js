@@ -50,6 +50,9 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-kept [data-pk-kept-day]')).toHaveCount(30);
   await expect(page.locator('#pk-kept-note')).toBeVisible();
   await openPkTab(page, 'people');
+  await expect(page.locator('#pk-who')).toBeVisible();
+  await expect(page.locator('#pk-who [data-pk-who-bar="0"]')).toBeVisible();
+  await expect(page.locator('[data-pk-who-select]').first()).toBeVisible();
   await expect(page.locator('#pk-authors')).toBeVisible();
   await expect(page.locator('#pk-serial')).toContainText('The great sequel');
   await expect(page.locator('#pk-lag')).toBeVisible();
@@ -498,6 +501,27 @@ test('snooze until a picked day without injecting html', async ({ browser }) => 
   await cell.click();
   await expect(page.locator('#pk-wake-note')).not.toHaveText('');
   await expect(page.locator('#pk-wake-note script')).toHaveCount(0);
+  await context.close();
+});
+
+test('assigning an editor filters the open list without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const row = page.locator('#pk-list .pk-row').filter({ hasText: 'The great sequel' }).first();
+  await expect(row).toBeVisible();
+  const hash = await row.getAttribute('data-pk-hash');
+  const select = row.locator('[data-pk-who-select]');
+  await expect(select).toBeVisible();
+  const mayaValue = await select.locator('option').filter({ hasText: /Maya/i }).first().getAttribute('value');
+  await select.selectOption(mayaValue || '');
+  await expect(row.locator('[data-pk-who-note]')).toHaveText(/Maya is on this promise/i);
+  await expect(row.locator('[data-pk-who-note] script')).toHaveCount(0);
+  await openPkTab(page, 'people');
+  await page.locator('#pk-who [data-pk-who-bar="0"]').click();
+  await expect(page.locator('#pk-list .pk-row[data-pk-hash="' + hash + '"]')).toBeHidden();
+  await expect(page.locator('#pk-list .pk-row:not([hidden])').filter({ hasText: 'Hot take' }).first()).toBeVisible();
+  await page.locator('#pk-who [data-pk-who-bar="0"]').click();
+  await expect(page.locator('#pk-list .pk-row[data-pk-hash="' + hash + '"]')).toBeVisible();
   await context.close();
 });
 

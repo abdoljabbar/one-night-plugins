@@ -425,6 +425,7 @@
 .pk-search input:focus-visible,
 .pk-until input:focus-visible,
 .pk-snooze select:focus-visible,
+.pk-who select:focus-visible,
 .pk-card textarea:focus-visible {
 	outline: 2px solid var(--pk-accent-2);
 	outline-offset: 2px;
@@ -450,6 +451,30 @@
 .pk-until {
 	display: inline-flex;
 	align-items: center;
+}
+
+.pk-who {
+	display: inline-flex;
+	align-items: center;
+}
+
+.pk-who select {
+	appearance: none;
+	border: 1px solid var(--pk-line);
+	background: rgba(255, 255, 255, 0.06);
+	color: var(--pk-ink);
+	border-radius: 999px;
+	padding: 0.4rem 0.85rem;
+	font-weight: 700;
+	cursor: pointer;
+	max-width: 12rem;
+}
+
+.pk-who-note {
+	margin: 0 0 0.35rem;
+	color: var(--pk-muted);
+	font-size: 0.78rem;
+	font-weight: 700;
 }
 
 .pk-status-label {

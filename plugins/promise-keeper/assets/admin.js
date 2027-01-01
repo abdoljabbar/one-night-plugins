@@ -206,6 +206,7 @@
   var followFilter = 'all';
   var postFilter = 'all';
   var lagFilter = 'all';
+  var whoFilter = 'all';
   var searchNeedle = '';
 
   function queryParam(name) {
@@ -257,6 +258,7 @@
     setParam('pk_post', postFilter, 'all');
     setParam('pk_lag', lagFilter, 'all');
     setParam('pk_speed', ( 'kept' === statusFilter && 'all' !== authorFilter ) ? authorFilter : 'all', 'all');
+    setParam('pk_who', whoFilter, 'all');
     setParam('pk_tab', currentTab, 'inbox');
     window.history.replaceState({}, '', url.toString());
   }
@@ -294,7 +296,8 @@
       var postOk = 'all' === postFilter || row.getAttribute('data-pk-post') === postFilter;
       var searchOk = !needle || rowHaystack(row).toLowerCase().indexOf(needle) !== -1;
       var lagOk = 'all' === lagFilter || row.getAttribute('data-pk-lag') === lagFilter;
-      var show = statusOk && ageOk && authorOk && phraseOk && typeOk && yearOk && monthOk && actedOk && wakeOk && topicOk && followOk && postOk && lagOk && searchOk;
+      var whoOk = 'all' === whoFilter || row.getAttribute('data-pk-who') === whoFilter;
+      var show = statusOk && ageOk && authorOk && phraseOk && typeOk && yearOk && monthOk && actedOk && wakeOk && topicOk && followOk && postOk && lagOk && whoOk && searchOk;
       row.hidden = !show;
       if (show) {
         visible += 1;
@@ -306,6 +309,7 @@
       list.hidden = 'open' !== statusFilter;
     }
     paintSpeedChips();
+    paintWhoChips();
     if (archive) {
       archive.hidden = 'open' === statusFilter;
     }
@@ -355,6 +359,19 @@
       other.classList.remove('is-on');
     });
     paintLagNote(null);
+  }
+
+  function paintWhoNote(btn) {
+    var note = document.getElementById('pk-who-note');
+    if (note) {
+      note.textContent = btn ? (btn.getAttribute('data-pk-who-note') || '') : '';
+    }
+  }
+
+  function paintWhoChips() {
+    document.querySelectorAll('#pk-who [data-pk-who-bar]').forEach(function (other) {
+      other.classList.toggle('is-on', 'all' !== whoFilter && other.getAttribute('data-pk-who-bar') === whoFilter);
+    });
   }
 
   function paintSpeedNote(btn) {
@@ -605,6 +622,44 @@
     });
   });
 
+  document.querySelectorAll('#pk-who [data-pk-who-bar]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('data-pk-who-bar') || 'all';
+      if (whoFilter === next) {
+        whoFilter = 'all';
+      } else {
+        whoFilter = next;
+      }
+      paintWhoChips();
+      paintWhoNote(whoFilter === 'all' ? null : btn);
+      applyFilters();
+    });
+  });
+
+  document.querySelectorAll('[data-pk-who-select]').forEach(function (select) {
+    select.addEventListener('change', function () {
+      var row = select.closest('.pk-row');
+      if (!row) {
+        return;
+      }
+      var postId = parseInt(row.getAttribute('data-pk-post') || '0', 10);
+      var hash = row.getAttribute('data-pk-hash') || '';
+      var who = parseInt(select.value || '0', 10);
+      var note = row.querySelector('[data-pk-who-note]');
+      rest('/assign', { post_id: postId, hash: hash, who: who }).then(function (data) {
+        row.setAttribute('data-pk-who', String(data.who || 0));
+        if (note) {
+          note.textContent = data.note || '';
+        }
+        applyFilters();
+      }).catch(function (err) {
+        if (note) {
+          note.textContent = err.message;
+        }
+      });
+    });
+  });
+
   document.querySelectorAll('#pk-speed [data-pk-speed]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var next = btn.getAttribute('data-pk-speed') || 'all';
@@ -790,6 +845,10 @@
   if (lagFilter !== 'all') {
     statusFilter = 'kept';
   }
+  whoFilter = queryParam('pk_who') || 'all';
+  if (whoFilter !== 'all' && !/^\d+$/.test(whoFilter)) {
+    whoFilter = 'all';
+  }
   var speedQuery = queryParam('pk_speed') || '';
   if (speedQuery !== '' && /^\d+$/.test(speedQuery)) {
     authorFilter = speedQuery;
@@ -820,6 +879,10 @@
   if (lagFilter !== 'all') {
     paintLagNote(document.querySelector('#pk-lag [data-pk-lag-bar="' + lagFilter + '"]'));
   }
+  paintWhoChips();
+  if (whoFilter !== 'all') {
+    paintWhoNote(document.querySelector('#pk-who [data-pk-who-bar="' + whoFilter + '"]'));
+  }
   if (actedFilter !== 'all') {
     paintKeptNote(document.querySelector('#pk-kept [data-pk-kept-day="' + actedFilter + '"]'));
   }
@@ -842,7 +905,7 @@
   if (!tabQuery) {
     if (queryParam('pk_wake')) {
       tabQuery = 'time';
-    } else if (queryParam('pk_lag') || queryParam('pk_speed') || queryParam('pk_topic') || queryParam('pk_follow') || queryParam('pk_post')) {
+    } else if (queryParam('pk_lag') || queryParam('pk_speed') || queryParam('pk_topic') || queryParam('pk_follow') || queryParam('pk_post') || queryParam('pk_who')) {
       tabQuery = 'people';
     } else {
       tabQuery = 'inbox';

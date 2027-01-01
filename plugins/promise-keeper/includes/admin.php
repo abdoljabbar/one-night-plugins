@@ -350,6 +350,7 @@ function render_page(): void {
 			close_pane();
 			open_pane( 'people' );
 			?>
+			<?php render_who_card(); ?>
 			<div class="pk-split">
 				<section id="pk-authors" class="pk-card" aria-labelledby="pk-authors-title">
 					<h2 id="pk-authors-title"><?php esc_html_e( 'Who still owes', 'promise-keeper' ); ?></h2>
@@ -611,7 +612,7 @@ function render_row( array $row, string $mode = 'open' ): void {
 		$status = 'open';
 	}
 	?>
-	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>" data-pk-month="<?php echo esc_attr( $month ); ?>" data-pk-acted="<?php echo esc_attr( row_acted_day( $row ) ); ?>" data-pk-wake-on="<?php echo esc_attr( row_wake_day( $row ) ); ?>" data-pk-topics="<?php echo esc_attr( post_topic_attr( $post_id ) ); ?>" data-pk-follow="<?php echo esc_attr( (string) $follow ); ?>" data-pk-lag="<?php echo esc_attr( row_lag_bucket( $row ) ); ?>">
+	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-who="<?php echo esc_attr( (string) row_who( $row ) ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>" data-pk-month="<?php echo esc_attr( $month ); ?>" data-pk-acted="<?php echo esc_attr( row_acted_day( $row ) ); ?>" data-pk-wake-on="<?php echo esc_attr( row_wake_day( $row ) ); ?>" data-pk-topics="<?php echo esc_attr( post_topic_attr( $post_id ) ); ?>" data-pk-follow="<?php echo esc_attr( (string) $follow ); ?>" data-pk-lag="<?php echo esc_attr( row_lag_bucket( $row ) ); ?>">
 		<?php if ( 'open' === $mode ) : ?>
 			<label class="pk-pick">
 				<input type="checkbox" data-pk-pick value="1">
@@ -624,6 +625,7 @@ function render_row( array $row, string $mode = 'open' ): void {
 			<?php if ( $author['name'] ) : ?>
 				<p class="pk-author"><?php echo esc_html( $author['name'] ); ?></p>
 			<?php endif; ?>
+			<p class="pk-who-note" data-pk-who-note><?php echo esc_html( assign_note( row_who( $row ) ) ); ?></p>
 			<?php if ( 'open' !== $status ) : ?>
 				<p class="pk-status-label"><?php echo esc_html( status_label( $status ) ); ?></p>
 			<?php endif; ?>
@@ -678,6 +680,15 @@ function render_row( array $row, string $mode = 'open' ): void {
 			<?php elseif ( 'archive' === $mode ) : ?>
 				<button type="button" class="pk-btn" data-pk-do="reopen"><?php esc_html_e( 'Reopen', 'promise-keeper' ); ?></button>
 			<?php endif; ?>
+			<label class="pk-who">
+				<span class="screen-reader-text"><?php esc_html_e( 'Assign to', 'promise-keeper' ); ?></span>
+				<select data-pk-who-select>
+					<option value="0" <?php selected( row_who( $row ), 0 ); ?>><?php esc_html_e( 'Unassigned', 'promise-keeper' ); ?></option>
+					<?php foreach ( editors_for_assign() as $editor ) : ?>
+						<option value="<?php echo esc_attr( (string) $editor['id'] ); ?>" <?php selected( row_who( $row ), (int) $editor['id'] ); ?>><?php echo esc_html( $editor['name'] ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</label>
 			<a class="pk-btn" href="<?php echo esc_url( (string) $row['url'] ); ?>"><?php esc_html_e( 'View', 'promise-keeper' ); ?></a>
 		</div>
 	</li>
@@ -837,6 +848,22 @@ function render_lag_card(): void {
 		echo lag_markup( $rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- lag_markup() escapes every text node.
 	}
 	echo '<p class="pk-cal-note" id="pk-lag-note" role="status"></p>';
+	echo '</section>';
+}
+
+/**
+ * Who is supposed to keep an open promise. Click a bar to filter. Never quotes a sentence.
+ */
+function render_who_card(): void {
+	$rows  = who_board();
+	$story = who_story( $rows );
+	echo '<section id="pk-who" class="pk-card" aria-labelledby="pk-who-title">';
+	echo '<h2 id="pk-who-title">' . esc_html__( 'Who is on it', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub" id="pk-who-story">' . esc_html( $story ) . '</p>';
+	if ( $rows ) {
+		echo who_markup( $rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- who_markup() escapes every text node.
+	}
+	echo '<p class="pk-cal-note" id="pk-who-note" role="status"></p>';
 	echo '</section>';
 }
 
