@@ -2521,6 +2521,226 @@
 
   syncPlaceButtons();
 
+  var swapImage = 0;
+  var swapPost = 0;
+  var swapReady = false;
+  var swapSaved = 0;
+
+  function syncSwapButtons() {
+    if ($('pt-swap-preview')) {
+      $('pt-swap-preview').disabled = !(swapImage && swapPost);
+    }
+    if ($('pt-swap-go')) {
+      $('pt-swap-go').disabled = !swapReady;
+    }
+    if ($('pt-swap-undo')) {
+      $('pt-swap-undo').disabled = swapSaved <= 0;
+    }
+  }
+
+  function markSwapImage(id) {
+    var box = $('pt-swap-images');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-swap-image]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pt-swap-image') === String(id));
+    });
+  }
+
+  function markSwapPost(id) {
+    var box = $('pt-swap-posts');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-swap-post]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pt-swap-post') === String(id));
+    });
+  }
+
+  function pickSwapImage(id) {
+    swapImage = id;
+    swapReady = false;
+    swapSaved = 0;
+    markSwapImage(id);
+    syncSwapButtons();
+  }
+
+  function pickSwapPost(id) {
+    swapPost = id;
+    swapReady = false;
+    swapSaved = 0;
+    markSwapPost(id);
+    syncSwapButtons();
+  }
+
+  function renderSwapImages(data) {
+    var box = $('pt-swap-images');
+    var status = $('pt-swap-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = (data && data.items) || [];
+    if (!items.length) {
+      setText(status, strings.swapNone || '');
+    } else {
+      var tpl = strings.swapImages || '%1$s recent images in the last %2$s.';
+      setText(status, tpl.replace('%1$s', String(items.length)).replace('%2$s', String(data.scanned || items.length)));
+    }
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-swap-image', String(item.id || ''));
+      btn.textContent = item.title || '';
+      li.appendChild(btn);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.href = item.edit;
+        link.textContent = strings.swapOpen || 'Open in Media';
+        li.appendChild(link);
+      }
+      box.appendChild(li);
+    });
+  }
+
+  function renderSwapPosts(data) {
+    var box = $('pt-swap-posts');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = (data && data.items) || [];
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-swap-post', String(item.id || ''));
+      btn.textContent = item.title || '';
+      li.appendChild(btn);
+      box.appendChild(li);
+    });
+  }
+
+  var swapImages = $('pt-swap-images');
+  if (swapImages) {
+    swapImages.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-swap-image]');
+      if (!btn || !swapImages.contains(btn)) {
+        return;
+      }
+      pickSwapImage(parseInt(btn.getAttribute('data-pt-swap-image') || '0', 10));
+    });
+  }
+
+  var swapPosts = $('pt-swap-posts');
+  if (swapPosts) {
+    swapPosts.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-swap-post]');
+      if (!btn || !swapPosts.contains(btn)) {
+        return;
+      }
+      pickSwapPost(parseInt(btn.getAttribute('data-pt-swap-post') || '0', 10));
+    });
+  }
+
+  var swapPick = $('pt-swap-pick');
+  if (swapPick) {
+    swapPick.addEventListener('click', function () {
+      pickImage(function (id) {
+        pickSwapImage(id);
+      });
+    });
+  }
+
+  var swapScan = $('pt-swap-scan');
+  if (swapScan) {
+    swapScan.addEventListener('click', function () {
+      setText($('pt-swap-status'), '…');
+      Promise.all([rest('/swap-images'), rest('/swap-posts')]).then(function (rows) {
+        renderSwapImages(rows[0]);
+        renderSwapPosts(rows[1]);
+        swapImage = 0;
+        swapPost = 0;
+        swapReady = false;
+        swapSaved = 0;
+        syncSwapButtons();
+      }).catch(function (err) {
+        setText($('pt-swap-status'), err.message);
+      });
+    });
+  }
+
+  var swapPreview = $('pt-swap-preview');
+  if (swapPreview) {
+    swapPreview.addEventListener('click', function () {
+      if (!swapImage || !swapPost) {
+        setText($('pt-swap-note'), strings.swapNeed || '');
+        return;
+      }
+      setText($('pt-swap-note'), '…');
+      rest('/swap-preview', { image: swapImage, post: swapPost }).then(function (data) {
+        setText($('pt-swap-note'), data.note || '');
+        setText($('pt-swap-copy'), data.copy || '');
+        var copy = $('pt-swap-copy');
+        if (copy) {
+          copy.hidden = !(data.copy || '');
+        }
+        swapReady = !data.same;
+        syncSwapButtons();
+      }).catch(function (err) {
+        swapReady = false;
+        setText($('pt-swap-note'), err.message);
+        syncSwapButtons();
+      });
+    });
+  }
+
+  var swapGo = $('pt-swap-go');
+  if (swapGo) {
+    swapGo.addEventListener('click', function () {
+      if (!swapImage || !swapPost || !swapReady) {
+        setText($('pt-swap-note'), strings.swapNeed || '');
+        return;
+      }
+      setText($('pt-swap-note'), '…');
+      rest('/swap', { image: swapImage, post: swapPost }).then(function (data) {
+        setText($('pt-swap-note'), data.note || '');
+        setText($('pt-swap-copy'), data.copy || '');
+        swapSaved = parseInt(data.post, 10) || 0;
+        swapReady = false;
+        syncSwapButtons();
+      }).catch(function (err) {
+        setText($('pt-swap-note'), err.message);
+      });
+    });
+  }
+
+  var swapUndo = $('pt-swap-undo');
+  if (swapUndo) {
+    swapUndo.addEventListener('click', function () {
+      if (swapSaved <= 0) {
+        return;
+      }
+      setText($('pt-swap-note'), '…');
+      rest('/swap-undo', { post: swapSaved }).then(function (data) {
+        setText($('pt-swap-note'), data.note || '');
+        var copy = $('pt-swap-copy');
+        if (copy) {
+          copy.hidden = true;
+        }
+        swapSaved = 0;
+        swapReady = false;
+        syncSwapButtons();
+      }).catch(function (err) {
+        setText($('pt-swap-note'), err.message);
+      });
+    });
+  }
+
+  syncSwapButtons();
+
   var sideloadGo = $('pt-sideload-go');
   if (sideloadGo) {
     sideloadGo.addEventListener('click', function () {

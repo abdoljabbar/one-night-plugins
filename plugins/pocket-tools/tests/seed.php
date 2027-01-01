@@ -684,4 +684,83 @@ if ( $place_post <= 0 ) {
 	exit( 1 );
 }
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . ' ' . (int) $pin_post . ' ' . (int) $place_post . "\n";
+$swap_title = 'Pocket Tools Swap Shot';
+$old_swap   = get_posts(
+	array(
+		'post_type'      => 'attachment',
+		'post_status'    => 'inherit',
+		'posts_per_page' => 40,
+		's'              => $swap_title,
+	)
+);
+foreach ( $old_swap as $old ) {
+	if ( 0 === strpos( get_the_title( $old ), $swap_title ) ) {
+		wp_delete_attachment( (int) $old->ID, true );
+	}
+}
+$swap_png = '';
+if ( function_exists( 'imagecreatetruecolor' ) ) {
+	$im = imagecreatetruecolor( 6, 6 );
+	$c  = imagecolorallocate( $im, 200, 40, 80 );
+	imagefill( $im, 0, 0, $c );
+	ob_start();
+	imagepng( $im );
+	$swap_png = (string) ob_get_clean();
+	imagedestroy( $im );
+}
+if ( '' === $swap_png ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$swap_upload = wp_upload_bits( 'pt-swap.png', null, $swap_png );
+if ( ! empty( $swap_upload['error'] ) ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$swap_shot = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => $swap_title,
+		'post_status'    => 'inherit',
+	),
+	$swap_upload['file']
+);
+if ( $swap_shot <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+wp_update_attachment_metadata( (int) $swap_shot, wp_generate_attachment_metadata( (int) $swap_shot, $swap_upload['file'] ) );
+
+$swap_post_title = 'Pocket Tools Swap Target';
+$old_swap_post   = get_posts(
+	array(
+		'post_type'      => array( 'post', 'page' ),
+		'post_status'    => 'any',
+		'posts_per_page' => 20,
+		's'              => $swap_post_title,
+	)
+);
+foreach ( $old_swap_post as $old ) {
+	if ( 0 === strpos( get_the_title( $old ), $swap_post_title ) ) {
+		wp_delete_post( (int) $old->ID, true );
+	}
+}
+$swap_figure = place_figure( (int) $recipe_id );
+if ( '' === $swap_figure ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$swap_post = wp_insert_post(
+	array(
+		'post_title'   => $swap_post_title,
+		'post_status'  => 'publish',
+		'post_content' => "A post already holding a picture.\n\n" . $swap_figure,
+		'post_name'    => 'pocket-tools-swap-target',
+	)
+);
+if ( $swap_post <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . ' ' . (int) $pin_post . ' ' . (int) $place_post . ' ' . (int) $swap_shot . ' ' . (int) $swap_post . "\n";
