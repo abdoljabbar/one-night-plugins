@@ -127,6 +127,8 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-hall')).toBeVisible();
   await expect(page.locator('#pk-hall-link')).toHaveAttribute('href', /pk_hall=1/);
   await expect(page.locator('#pk-hall-preview')).toContainText('We shipped it');
+  await expect(page.locator('#pk-press')).toBeVisible();
+  await expect(page.locator('#pk-press-link')).toHaveAttribute('href', /pk_press=1/);
   await expect(page.locator('#pk-phrases')).toBeVisible();
   await expect(page.locator('#pk-kept-notice')).toBeVisible();
   await expect(page.locator('#pk-kept-notice')).not.toBeChecked();
@@ -171,6 +173,70 @@ test('the public hall lists kept titles without quoting', async ({ browser }) =>
   await expect(page.locator('#pk-hall-page')).toBeVisible();
   await page.locator('#pk-hall-list a', { hasText: 'We shipped it' }).click();
   await expect(page.locator('.entry-content, .wp-block-post-content').first()).toContainText(/shipped/i);
+  await page.close();
+});
+
+test('the morning edition previews a front page then restores it', async ({ browser }) => {
+  test.setTimeout(120000);
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await openPkTab(page, 'share');
+  await expect(page.locator('#pk-press')).toBeVisible();
+  const ticket = page.locator('#pk-press-pool [data-pk-press-post]').filter({ has: page.locator('strong', { hasText: /^The great sequel$/ }) }).first();
+  await expect(ticket).toBeVisible();
+  await ticket.click();
+  await expect(ticket).toHaveClass(/is-on/);
+  await page.click('#pk-press-preview');
+  await expect(page.locator('#pk-press-note')).toHaveText(/Preview:/i);
+  await expect(page.locator('#pk-press-note')).toContainText('The great sequel');
+  await expect(page.locator('#pk-press-note')).not.toHaveText(/we mean it/i);
+  await expect(page.locator('#pk-press-copy')).toContainText('The great sequel');
+  await expect(page.locator('#pk-press-copy')).toContainText('We shipped it');
+  await expect(page.locator('#pk-press-copy')).not.toHaveText(/we mean it/i);
+  await expect(page.locator('#pk-press-lead-slot')).toContainText('The great sequel');
+  await expect(page.locator('#pk-press-late-slot')).toContainText('We shipped it');
+  await expect(page.locator('#pk-press-go')).toBeEnabled();
+  await page.click('#pk-press-go');
+  await expect(page.locator('#pk-press-note')).toHaveText(/Went to press/i);
+  const view = await context.newPage();
+  await view.goto('/index.php?pk_press=1', { waitUntil: 'domcontentloaded' });
+  await expect(view.locator('#pk-press-page')).toBeVisible();
+  await expect(view.locator('#pk-press-lead')).toContainText('The great sequel');
+  await expect(view.locator('#pk-press-late')).toContainText('We shipped it');
+  await expect(view.locator('#pk-press-page')).not.toContainText(/we mean it/i);
+  await expect(view.locator('#pk-press-page')).not.toContainText(/we swear/i);
+  await expect(view.locator('#pk-press-page script')).toHaveCount(0);
+  const box = await view.locator('#pk-press-page').boundingBox();
+  const viewport = view.viewportSize();
+  if (box && viewport) {
+    await view.screenshot({
+      path: path.join(__dirname, '../docs/press.png'),
+      animations: 'disabled',
+      clip: {
+        x: Math.max(0, box.x),
+        y: Math.max(0, box.y),
+        width: Math.min(box.width, viewport.width - Math.max(0, box.x)),
+        height: Math.min(box.height, viewport.height - Math.max(0, box.y) - 8),
+      },
+    });
+  }
+  await view.close();
+  await expect(page.locator('#pk-press-undo')).toBeEnabled();
+  await page.click('#pk-press-undo');
+  await expect(page.locator('#pk-press-note')).toHaveText(/Cleared|Restored/i);
+  const gone = await context.newPage();
+  await gone.goto('/index.php?pk_press=1', { waitUntil: 'domcontentloaded' });
+  await expect(gone.locator('#pk-press-page')).toBeVisible();
+  await expect(gone.locator('#pk-press-lead')).toHaveCount(0);
+  await gone.close();
+  await context.close();
+});
+
+test('the morning edition stays private for guests', async ({ browser }) => {
+  const page = await browser.newPage();
+  await page.goto('/index.php?pk_press=1', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#pk-press-page')).toHaveCount(0);
+  await expect(page.locator('#loginform')).toBeVisible();
   await page.close();
 });
 
@@ -500,7 +566,7 @@ test('bulk keep hides selected open rows', async ({ browser }) => {
 
 test('the posts list shows a Promises column', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
-  await page.goto('/wp-admin/edit.php');
+  await page.goto('/wp-admin/edit.php?s=Promise+Keeper+Board+Source');
   await expect(page.locator('thead th#promise_keeper')).toBeVisible();
   await expect(page.locator('[data-pk-col]').first()).toBeVisible();
   await context.close();

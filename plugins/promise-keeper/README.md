@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/WordPress-6.4%2B-21759b" alt="WordPress 6.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4" alt="PHP 7.4+">
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
-  <img src="https://img.shields.io/badge/version-4.6.0-fb7185" alt="4.6.0">
+  <img src="https://img.shields.io/badge/version-4.7.0-fb7185" alt="4.7.0">
 </p>
 
 Finds forgotten “coming soon” promises in published posts and pages, then reminds you how long ago you made them. English phrases and their Persian cousins sit in one editable list. The report is a little mean on purpose.
@@ -35,6 +35,10 @@ Finds forgotten “coming soon” promises in published posts and pages, then re
 | --- | --- |
 | <img src="docs/mobile.png" alt="Promise Keeper dashboard on a narrow viewport" width="360"> | <img src="docs/brief.png" alt="Private huddle of open promise titles" width="360"> |
 
+| Morning edition |
+| --- |
+| <img src="docs/press.png" alt="Private morning edition of promise titles" width="360"> |
+
 ## Features
 
 - Batch scan of posts and pages (12 at a time) for English and Persian promise phrases
@@ -43,7 +47,7 @@ Finds forgotten “coming soon” promises in published posts and pages, then re
 - Keep, dismiss, reopen, bulk actions, snooze for 1/7/30 days or until a picked morning
 - Follow-up drafts, a thirty-day plan calendar, an editorial kanban (open / snoozed / kept with preview and undo), keep-in-public stamps, point-to-the-answer pointers, retire-the-sentence rewrites, and in-content answer links with preview and undo (never quotes the original sentence)
 - Hall of shame, author scoreboard, assigned editors, waiting drafts, lag and keep-speed boards, scatter, category board
-- Optional public kept/owed notices (off by default), a public hall of kept titles, a private editorial huddle of open titles (preview, save, undo), editorial reminders, a shareable SVG/PNG postcard, CSV, and an admin-bar ancient count
+- Optional public kept/owed notices (off by default), a public hall of kept titles, a private editorial huddle of open titles, a private morning edition (lead, columns, late-city kept strip, preview, save, undo), editorial reminders, a shareable SVG/PNG postcard, CSV, and an admin-bar ancient count
 
 ## Install
 

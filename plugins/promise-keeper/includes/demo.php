@@ -60,6 +60,15 @@ function seed_playground(): array {
 				'post_content' => 'The sequel shipped as this handbook.',
 			)
 		);
+		wp_insert_post(
+			array(
+				'post_title'    => 'Playground press column',
+				'post_status'   => 'publish',
+				'post_content'  => 'Part 2 is on the way.',
+				'post_date'     => '2020-02-02 12:00:00',
+				'post_date_gmt' => '2020-02-02 12:00:00',
+			)
+		);
 	}
 	return array(
 		'post_id' => $id,
