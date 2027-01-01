@@ -284,3 +284,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify`: `COLLECTION VERIFY PASSED`
 کامیت: `3be3f51`
+
+## نوار سرعت و میز شب
+
+کارت‌های تکراری هفته/نقطهٔ عطف/پیش‌بینی/روز ساکت/نشان بعدی در `.sm-pace-strip`، و نمودارهای مسیر شب در `.sm-night-desk`. `id`ها ماندند. صفحهٔ خانه با گیف چهار پلاگین به‌روز شد. قابلیت جدید نیست.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `daca5ed`
