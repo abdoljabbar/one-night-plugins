@@ -26,6 +26,7 @@ function store_ok( bool $ok, string $msg ): void {
 
 wipe();
 $jabbar = get_user_by( 'login', 'jabbar' );
+$sam    = get_user_by( 'login', 'sam' );
 wp_set_current_user( (int) $jabbar->ID );
 
 $id = wp_insert_post(
@@ -123,6 +124,18 @@ store_ok( 12 === timeline_height( 1, 20 ), 'timeline height floors' );
 store_ok( 100 === timeline_height( 5, 5 ), 'timeline height full' );
 $oldest = oldest_open();
 store_ok( ! empty( $oldest ) && 'ancient' === age_bucket( (int) $oldest['when'] ), 'oldest is ancient' );
+delete_user_meta( (int) $jabbar->ID, META_REMIND );
+$pile = reminder_rows( 3 );
+store_ok( ! empty( $pile ), 'editorial pile has rows' );
+store_ok( reminders_due(), 'reminders are due before dismiss' );
+store_ok( reminder_day() === dismiss_reminders(), 'dismiss stores today' );
+store_ok( ! reminders_due(), 'reminders wait until tomorrow' );
+$nag = rest_do_request( new \WP_REST_Request( 'POST', '/promise-keeper/v1/reminders-dismiss' ) );
+store_ok( 200 === $nag->get_status(), 'admin can postpone reminders' );
+wp_set_current_user( (int) $sam->ID );
+$deny_nag = rest_do_request( new \WP_REST_Request( 'POST', '/promise-keeper/v1/reminders-dismiss' ) );
+store_ok( $deny_nag->get_status() >= 400, 'subscriber cannot postpone reminders' );
+wp_set_current_user( (int) $jabbar->ID );
 store_ok( (int) $fresh_id !== (int) $oldest['post_id'] && (int) $page_id !== (int) $oldest['post_id'], 'oldest is not a fresh row' );
 $hash = $mine[0]['hash'];
 $post = (int) $id;

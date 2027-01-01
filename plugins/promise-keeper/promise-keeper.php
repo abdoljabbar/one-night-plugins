@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Promise Keeper
  * Description:       Finds forgotten “coming soon” promises in your posts and reminds you how long ago you made them.
- * Version:           2.0.0
+ * Version:           2.1.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,12 +17,13 @@ namespace OneNight\PromiseKeeper;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE    = __FILE__;
-const VERSION        = '2.0.0';
+const VERSION        = '2.1.0';
 const REST_NS        = 'promise-keeper/v1';
 const OPTION_PHRASES = 'promise_keeper_phrases';
 const OPTION_INDEX   = 'promise_keeper_index';
 const META_STATE     = '_promise_keeper_state';
 const META_FOLLOW    = '_promise_keeper_follow';
+const META_REMIND    = '_promise_keeper_remind';
 const BATCH          = 12;
 const SNOOZE_SECONDS = 604800;
 
@@ -49,6 +50,7 @@ add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_admin' );
 add_action( 'enqueue_block_editor_assets', __NAMESPACE__ . '\\enqueue_editor' );
 add_action( 'add_meta_boxes', __NAMESPACE__ . '\\register_metabox' );
 add_action( 'wp_dashboard_setup', __NAMESPACE__ . '\\register_widget' );
+add_action( 'admin_notices', __NAMESPACE__ . '\\render_reminder_notice' );
 add_action( 'admin_bar_menu', __NAMESPACE__ . '\\admin_bar', 81 );
 add_action( 'admin_head', __NAMESPACE__ . '\\admin_bar_css' );
 add_action( 'wp_head', __NAMESPACE__ . '\\admin_bar_css' );

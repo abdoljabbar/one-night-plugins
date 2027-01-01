@@ -52,6 +52,7 @@ admin_ok( false !== strpos( $html, 'data-pk-do="reopen"' ) || false !== strpos( 
 admin_ok( false !== strpos( $html, 'id="pk-freq"' ), 'phrase chips' );
 admin_ok( false !== strpos( $html, 'data-pk-phrase-filter="all"' ), 'any-phrase chip' );
 admin_ok( false !== strpos( $html, 'id="pk-oldest"' ), 'hall of shame' );
+admin_ok( false !== strpos( $html, 'id="pk-remind-card"' ), 'editorial pile' );
 admin_ok( false !== strpos( $html, 'id="pk-authors"' ), 'author scoreboard' );
 admin_ok( false !== strpos( $html, 'id="pk-serial"' ), 'repeat offenders' );
 admin_ok( false !== strpos( $html, 'id="pk-years"' ), 'year chips' );
@@ -99,6 +100,7 @@ admin_ok( is_readable( $uninstall ), 'uninstall exists' );
 $src = (string) file_get_contents( $uninstall ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
 admin_ok( false !== strpos( $src, 'promise_keeper_index' ), 'uninstall deletes index' );
 admin_ok( false !== strpos( $src, '_promise_keeper_follow' ), 'uninstall deletes follow-up meta' );
+admin_ok( false !== strpos( $src, '_promise_keeper_remind' ), 'uninstall deletes reminder meta' );
 
 wp_set_current_user( 0 );
 

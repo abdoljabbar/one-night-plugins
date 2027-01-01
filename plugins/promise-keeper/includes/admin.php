@@ -68,31 +68,29 @@ function enqueue_admin( string $hook ): void {
 		array(),
 		VERSION
 	);
-	if ( $on_page ) {
-		wp_enqueue_script(
-			'promise-keeper-admin',
-			plugins_url( 'assets/admin.js', PLUGIN_FILE ),
-			array(),
-			VERSION,
-			true
-		);
-		wp_localize_script(
-			'promise-keeper-admin',
-			'promiseKeeper',
-			array(
-				'rest'    => esc_url_raw( rest_url( REST_NS ) ),
-				'nonce'   => wp_create_nonce( 'wp_rest' ),
-				'strings' => array(
-					'scanning'   => __( 'Scanning…', 'promise-keeper' ),
-					'done'       => __( 'Scan finished.', 'promise-keeper' ),
-					'failed'     => __( 'The scan stumbled.', 'promise-keeper' ),
-					'none'       => __( 'Select a promise first.', 'promise-keeper' ),
-					'followEdit' => __( 'Edit follow-up', 'promise-keeper' ),
-					'followFail' => __( 'Could not open a follow-up.', 'promise-keeper' ),
-				),
-			)
-		);
-	}
+	wp_enqueue_script(
+		'promise-keeper-admin',
+		plugins_url( 'assets/admin.js', PLUGIN_FILE ),
+		array(),
+		VERSION,
+		true
+	);
+	wp_localize_script(
+		'promise-keeper-admin',
+		'promiseKeeper',
+		array(
+			'rest'    => esc_url_raw( rest_url( REST_NS ) ),
+			'nonce'   => wp_create_nonce( 'wp_rest' ),
+			'strings' => array(
+				'scanning'   => __( 'Scanning…', 'promise-keeper' ),
+				'done'       => __( 'Scan finished.', 'promise-keeper' ),
+				'failed'     => __( 'The scan stumbled.', 'promise-keeper' ),
+				'none'       => __( 'Select a promise first.', 'promise-keeper' ),
+				'followEdit' => __( 'Edit follow-up', 'promise-keeper' ),
+				'followFail' => __( 'Could not open a follow-up.', 'promise-keeper' ),
+			),
+		)
+	);
 }
 
 /**
@@ -233,6 +231,7 @@ function render_page(): void {
 			<?php if ( $saved ) : ?>
 				<p class="pk-flash" role="status"><?php esc_html_e( 'Phrase list saved.', 'promise-keeper' ); ?></p>
 			<?php endif; ?>
+			<?php render_reminder_card(); ?>
 			<section id="pk-oldest" class="pk-card pk-oldest" aria-labelledby="pk-oldest-title">
 				<h2 id="pk-oldest-title"><?php esc_html_e( 'Hall of shame', 'promise-keeper' ); ?></h2>
 				<?php if ( ! $oldest ) : ?>
@@ -636,6 +635,74 @@ function posts_column( string $column, int $post_id ): void {
 		)
 	);
 	echo '</span>';
+}
+
+/**
+ * Ancient-promise count in the admin bar.
+ *
+ * @param \WP_Admin_Bar $bar Toolbar.
+ */
+/**
+ * Dashboard and Posts/Pages nag of the oldest open promises you can edit.
+ */
+function render_reminder_notice(): void {
+	if ( ! can_view() || ! reminders_due() ) {
+		return;
+	}
+	$screen = function_exists( 'get_current_screen' ) ? get_current_screen() : null;
+	if ( ! $screen || ! in_array( $screen->id, array( 'dashboard', 'edit-post', 'edit-page' ), true ) ) {
+		return;
+	}
+	$rows = reminder_rows( 3 );
+	if ( ! $rows ) {
+		return;
+	}
+	echo '<div id="pk-remind" class="notice notice-warning pk-remind" data-pk-remind="1">';
+	echo '<p><strong>' . esc_html__( 'Editorial reminder', 'promise-keeper' ) . '</strong></p>';
+	echo '<p>' . esc_html__( 'These promises are still open on posts you can edit.', 'promise-keeper' ) . '</p>';
+	render_reminder_items( $rows );
+	echo '<p class="pk-remind-actions">';
+	echo '<a class="button" href="' . esc_url( admin_url( 'admin.php?page=promise-keeper' ) ) . '">' . esc_html__( 'Open the report', 'promise-keeper' ) . '</a> ';
+	echo '<button type="button" class="button" id="pk-remind-dismiss">' . esc_html__( 'Remind me tomorrow', 'promise-keeper' ) . '</button>';
+	echo '</p></div>';
+}
+
+/**
+ * Always-on pile on the report, even after the nag is postponed.
+ */
+function render_reminder_card(): void {
+	$rows = reminder_rows( 3 );
+	echo '<section id="pk-remind-card" class="pk-card" aria-labelledby="pk-remind-card-title">';
+	echo '<h2 id="pk-remind-card-title">' . esc_html__( 'Editorial pile', 'promise-keeper' ) . '</h2>';
+	if ( ! $rows ) {
+		echo '<p class="pk-empty">' . esc_html__( 'Nothing on your desk. Scan, or enjoy the silence.', 'promise-keeper' ) . '</p>';
+	} else {
+		echo '<p class="pk-sub">' . esc_html__( 'Oldest open promises you can still edit.', 'promise-keeper' ) . '</p>';
+		render_reminder_items( $rows );
+	}
+	echo '</section>';
+}
+
+/**
+ * @param list<array<string, mixed>> $rows Open rows.
+ */
+function render_reminder_items( array $rows ): void {
+	echo '<ul class="pk-remind-list">';
+	foreach ( $rows as $row ) {
+		$id    = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+		$title = isset( $row['title'] ) ? (string) $row['title'] : '';
+		$edit  = isset( $row['edit'] ) ? (string) $row['edit'] : '';
+		$when  = isset( $row['when'] ) ? (int) $row['when'] : 0;
+		echo '<li data-pk-remind-id="' . esc_attr( (string) $id ) . '">';
+		if ( '' !== $edit ) {
+			echo '<a href="' . esc_url( $edit ) . '">' . esc_html( $title ) . '</a>';
+		} else {
+			echo esc_html( $title );
+		}
+		echo '<span>' . esc_html( age_line( $when ) ) . '</span>';
+		echo '</li>';
+	}
+	echo '</ul>';
 }
 
 /**

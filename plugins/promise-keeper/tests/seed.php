@@ -34,6 +34,12 @@ $jabbar = get_user_by( 'login', 'jabbar' );
 if ( $jabbar instanceof \WP_User ) {
 	wp_set_current_user( (int) $jabbar->ID );
 }
+foreach ( array( 'jabbar', 'maya', 'leo' ) as $login ) {
+	$user = get_user_by( 'login', $login );
+	if ( $user instanceof \WP_User ) {
+		delete_user_meta( (int) $user->ID, META_REMIND );
+	}
+}
 
 $en = wp_insert_post(
 	array(

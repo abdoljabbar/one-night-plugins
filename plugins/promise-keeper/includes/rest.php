@@ -121,6 +121,15 @@ function register_routes(): void {
 			),
 		)
 	);
+	register_rest_route(
+		REST_NS,
+		'/reminders-dismiss',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_reminders_dismiss',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+		)
+	);
 }
 
 /**
@@ -202,6 +211,20 @@ function rest_follow_up( \WP_REST_Request $request ) {
 		return $result;
 	}
 	return rest_ensure_response( $result );
+}
+
+/**
+ * Postpone today's editorial nag until a later calendar day.
+ *
+ * @return \WP_REST_Response
+ */
+function rest_reminders_dismiss() {
+	return rest_ensure_response(
+		array(
+			'day' => dismiss_reminders(),
+			'due' => false,
+		)
+	);
 }
 
 /**

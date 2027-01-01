@@ -695,6 +695,70 @@ function oldest_open(): array {
 }
 
 /**
+ * Oldest open promises the current user can still edit.
+ *
+ * @param int $limit Max rows.
+ * @return list<array<string, mixed>>
+ */
+function reminder_rows( int $limit = 3 ): array {
+	$out = array();
+	foreach ( open_promises( 40 ) as $row ) {
+		$id = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+		if ( $id <= 0 || ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$out[] = $row;
+		if ( count( $out ) >= $limit ) {
+			break;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Site-timezone calendar day for “remind me tomorrow”.
+ */
+function reminder_day(): string {
+	return (string) wp_date( 'Y-m-d' );
+}
+
+/**
+ * Day the current user last dismissed the nag.
+ */
+function reminders_dismissed_day(): string {
+	$uid = get_current_user_id();
+	if ( $uid < 1 ) {
+		return '';
+	}
+	return sanitize_text_field( (string) get_user_meta( $uid, META_REMIND, true ) );
+}
+
+/**
+ * Show the nag when there is work and it was not postponed today.
+ */
+function reminders_due(): bool {
+	if ( ! can_view() ) {
+		return false;
+	}
+	if ( reminders_dismissed_day() === reminder_day() ) {
+		return false;
+	}
+	return (bool) reminder_rows( 1 );
+}
+
+/**
+ * Postpone the nag until a later calendar day.
+ */
+function dismiss_reminders(): string {
+	$day = reminder_day();
+	$uid = get_current_user_id();
+	if ( $uid > 0 ) {
+		update_user_meta( $uid, META_REMIND, $day );
+	}
+	return $day;
+}
+
+/**
  * Authors ranked by how many open promises they still owe.
  *
  * @param list<array<string, mixed>> $rows Open rows.

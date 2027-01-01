@@ -23,6 +23,18 @@
     });
   }
 
+  var remind = document.getElementById('pk-remind');
+  var remindBtn = document.getElementById('pk-remind-dismiss');
+  if (remindBtn) {
+    remindBtn.addEventListener('click', function () {
+      rest('/reminders-dismiss', {}).then(function () {
+        if (remind) {
+          remind.hidden = true;
+        }
+      });
+    });
+  }
+
   var status = document.getElementById('pk-scan-status');
   var scanBtn = document.getElementById('pk-scan');
   if (scanBtn) {

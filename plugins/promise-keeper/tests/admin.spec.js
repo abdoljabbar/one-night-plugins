@@ -16,6 +16,8 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('[data-pk-follow-up]').first()).toBeVisible();
   await expect(page.locator('#pk-phrases')).toBeVisible();
   await expect(page.locator('#pk-oldest')).toContainText('The great sequel');
+  await expect(page.locator('#pk-remind-card')).toBeVisible();
+  await expect(page.locator('#pk-remind-card [data-pk-remind-id]').first()).toBeVisible();
   await expect(page.locator('#pk-authors')).toBeVisible();
   await expect(page.locator('#pk-serial')).toContainText('The great sequel');
   await expect(page.locator('#pk-years')).toBeVisible();
@@ -52,6 +54,18 @@ test('a phrase chip keeps only matching promises', async ({ browser }) => {
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' })).toHaveCount(0);
   await page.click('[data-pk-phrase-filter="all"]');
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' }).first()).toBeVisible();
+  await context.close();
+});
+
+test('the dashboard nag lists open promises and can wait until tomorrow', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/index.php');
+  await expect(page.locator('#pk-remind')).toBeVisible();
+  await expect(page.locator('#pk-remind [data-pk-remind-id]').first()).toBeVisible();
+  await page.click('#pk-remind-dismiss');
+  await expect(page.locator('#pk-remind')).toBeHidden();
+  await page.reload();
+  await expect(page.locator('#pk-remind')).toHaveCount(0);
   await context.close();
 });
 

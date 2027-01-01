@@ -508,6 +508,38 @@
 	margin: 0.4rem 0 0;
 }
 
+.pk-remind {
+	border-left-color: #fb7185 !important;
+}
+
+.pk-remind-list {
+	margin: 0.4rem 0 0.7rem;
+	padding: 0;
+	list-style: none;
+}
+
+.pk-remind-list li {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.4rem 1rem;
+	padding: 0.35rem 0;
+	border-block-end: 1px solid var(--pk-line, rgba(20, 8, 12, 0.08));
+}
+
+.pk-remind-list span {
+	color: var(--pk-muted, #646970);
+	font-size: 0.85rem;
+}
+
+.pk-remind-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+	align-items: center;
+}
+
 @media (max-width: 782px) {
 	.pk-app {
 		padding: 1rem;
