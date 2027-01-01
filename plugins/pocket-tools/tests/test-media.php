@@ -197,6 +197,59 @@ $dup_rest = rest_do_request( $dup_req );
 media_ok( 200 === $dup_rest->get_status(), 'editor can list duplicates' );
 media_ok( count( $dup_rest->get_data()['groups'] ) >= 1, 'rest returns a group' );
 
+$lonely_bits = wp_upload_bits( 'pt-unused-lonely.png', null, $png );
+media_ok( empty( $lonely_bits['error'] ), 'uploaded a lonely pixel' );
+$lonely = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'lonely unused',
+		'post_status'    => 'inherit',
+	),
+	$lonely_bits['file']
+);
+media_ok( $lonely > 0, 'lonely attachment id' );
+media_ok( false === attachment_is_used( (int) $lonely ), 'orphan image is unused' );
+
+$used_post = wp_insert_post(
+	array(
+		'post_title'   => 'Uses the red pixel',
+		'post_status'  => 'publish',
+		'post_content' => 'See ' . wp_basename( $upload_red['file'] ),
+	)
+);
+media_ok( $used_post > 0, 'published a post that names the red file' );
+media_ok( true === attachment_is_used( (int) $id_red ), 'content mention counts as used' );
+
+$featured = wp_insert_post(
+	array(
+		'post_title'   => 'Featured pixel',
+		'post_status'  => 'publish',
+		'post_content' => 'Cover.',
+	)
+);
+set_post_thumbnail( (int) $featured, (int) $id );
+media_ok( true === attachment_is_used( (int) $id ), 'featured image counts as used' );
+
+$unused = unused_images();
+media_ok( ! is_wp_error( $unused ), 'unused scan runs' );
+$unused_ids = array();
+foreach ( $unused['items'] as $row ) {
+	$unused_ids[] = (int) $row['id'];
+}
+media_ok( in_array( (int) $lonely, $unused_ids, true ), 'lonely image is listed' );
+media_ok( ! in_array( (int) $id, $unused_ids, true ), 'featured image is not listed' );
+media_ok( ! in_array( (int) $id_red, $unused_ids, true ), 'content image is not listed' );
+
+$unused_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/unused' );
+$unused_rest = rest_do_request( $unused_req );
+media_ok( 200 === $unused_rest->get_status(), 'editor can list unused' );
+
+$trashed = trash_unused_attachment( (int) $lonely );
+media_ok( ! is_wp_error( $trashed ) && ! empty( $trashed['trashed'] ), 'unused image can be trashed' );
+media_ok( 'trash' === get_post_status( (int) $lonely ), 'lonely image is in the trash' );
+$blocked = trash_unused_attachment( (int) $id );
+media_ok( is_wp_error( $blocked ), 'used image is not trashed' );
+
 wp_set_current_user( 0 );
 $guest = sideload_url( 'https://example.com/pt.png' );
 media_ok( is_wp_error( $guest ), 'guest cannot sideload' );
@@ -210,6 +263,10 @@ $guest_dup = duplicate_groups();
 media_ok( is_wp_error( $guest_dup ), 'guest cannot scan duplicates' );
 $guest_dup_rest = rest_do_request( $dup_req );
 media_ok( 401 === $guest_dup_rest->get_status() || 403 === $guest_dup_rest->get_status(), 'guest cannot hit duplicates route' );
+$guest_unused = unused_images();
+media_ok( is_wp_error( $guest_unused ), 'guest cannot scan unused' );
+$guest_unused_rest = rest_do_request( $unused_req );
+media_ok( 401 === $guest_unused_rest->get_status() || 403 === $guest_unused_rest->get_status(), 'guest cannot hit unused route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

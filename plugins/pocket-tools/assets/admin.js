@@ -260,6 +260,87 @@
     });
   }
 
+  function bindUnusedTrash(btn) {
+    btn.addEventListener('click', function () {
+      var id = parseInt(btn.getAttribute('data-pt-unused-trash') || '0', 10);
+      if (!id) {
+        return;
+      }
+      btn.disabled = true;
+      rest('/unused-trash', { id: id }).then(function () {
+        var row = btn.closest('[data-pt-unused-id]');
+        if (row) {
+          row.setAttribute('data-pt-unused-gone', '1');
+        }
+        btn.textContent = strings.unusedGone || 'In the trash';
+      }).catch(function (err) {
+        btn.disabled = false;
+        setText($('pt-unused-status'), err.message);
+      });
+    });
+  }
+
+  function renderUnused(data) {
+    var box = $('pt-unused-out');
+    var status = $('pt-unused-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = data.items || [];
+    if (!items.length) {
+      setText(status, strings.unusedNone || '');
+      return;
+    }
+    var tpl = strings.unusedCount || '%1$s unused images in the last %2$s.';
+    setText(status, tpl.replace('%1$s', String(items.length)).replace('%2$s', String(data.scanned || 0)));
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      li.setAttribute('data-pt-unused-id', String(item.id || ''));
+      if (item.thumb) {
+        var img = document.createElement('img');
+        img.setAttribute('src', item.thumb);
+        img.setAttribute('alt', '');
+        img.setAttribute('width', '48');
+        img.setAttribute('height', '48');
+        li.appendChild(img);
+      }
+      var name = document.createElement('strong');
+      name.textContent = item.title || ('#' + String(item.id || ''));
+      li.appendChild(name);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.setAttribute('href', item.edit);
+        link.textContent = strings.unusedOpen || 'Open in Media';
+        li.appendChild(link);
+      }
+      if (item.canTrash) {
+        var trash = document.createElement('button');
+        trash.type = 'button';
+        trash.className = 'pt-btn';
+        trash.setAttribute('data-pt-unused-trash', String(item.id || ''));
+        trash.textContent = strings.unusedTrash || 'Move to trash';
+        bindUnusedTrash(trash);
+        li.appendChild(trash);
+      }
+      box.appendChild(li);
+    });
+  }
+
+  document.querySelectorAll('[data-pt-unused-trash]').forEach(bindUnusedTrash);
+
+  var unusedScan = $('pt-unused-scan');
+  if (unusedScan) {
+    unusedScan.addEventListener('click', function () {
+      setText($('pt-unused-status'), '…');
+      rest('/unused').then(function (data) {
+        renderUnused(data);
+      }).catch(function (err) {
+        setText($('pt-unused-status'), err.message);
+      });
+    });
+  }
+
   var sideloadGo = $('pt-sideload-go');
   if (sideloadGo) {
     sideloadGo.addEventListener('click', function () {

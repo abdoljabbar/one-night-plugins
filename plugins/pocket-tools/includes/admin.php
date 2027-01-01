@@ -109,6 +109,11 @@ function enqueue_admin( string $hook ): void {
 				'dupCount'     => __( '%1$s duplicate groups in the last %2$s images.', 'pocket-tools' ),
 				'dupBytes'     => __( '%s each', 'pocket-tools' ),
 				'dupOpen'      => __( 'Open in Media', 'pocket-tools' ),
+				'unusedNone'   => __( 'No unused images in the last forty.', 'pocket-tools' ),
+				'unusedCount'  => __( '%1$s unused images in the last %2$s.', 'pocket-tools' ),
+				'unusedTrash'  => __( 'Move to trash', 'pocket-tools' ),
+				'unusedGone'   => __( 'In the trash', 'pocket-tools' ),
+				'unusedOpen'   => __( 'Open in Media', 'pocket-tools' ),
 				'star'         => __( 'Favorite this tool', 'pocket-tools' ),
 				'paletteEmpty' => __( 'No tool matches that.', 'pocket-tools' ),
 			),
@@ -150,6 +155,7 @@ function render_page(): void {
 				<?php render_webp_card(); ?>
 				<?php render_batch_card(); ?>
 				<?php render_dup_card(); ?>
+				<?php render_unused_card(); ?>
 				<?php render_sideload_card(); ?>
 				<?php render_alt_card(); ?>
 				<?php render_qr_card(); ?>
@@ -316,6 +322,58 @@ function render_dup_card(): void {
 				</section>
 			<?php endforeach; ?>
 		</div>
+	</section>
+	<?php
+}
+
+/**
+ * Images that do not appear on a post. Preview, then trash is opt-in.
+ */
+function render_unused_card(): void {
+	$report = unused_images();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'items'   => array(),
+			'scanned' => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="unused" data-pt-group="media" id="pt-unused">
+		<h2><?php esc_html_e( 'Unused images', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Recent images with no parent post, featured slot, or content mention. Preview first. Trash is optional and never permanent from here.', 'pocket-tools' ); ?></p>
+		<p id="pt-unused-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $report['items'] ) ) {
+				esc_html_e( 'No unused images in the last forty.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: unused images, 2: images scanned */
+						__( '%1$s unused images in the last %2$s.', 'pocket-tools' ),
+						number_format_i18n( count( $report['items'] ) ),
+						number_format_i18n( (int) $report['scanned'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<button type="button" class="pt-btn" id="pt-unused-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+		<ul id="pt-unused-out" class="pt-unused-out">
+			<?php foreach ( $report['items'] as $item ) : ?>
+				<li data-pt-unused-id="<?php echo esc_attr( (string) $item['id'] ); ?>">
+					<?php if ( $item['thumb'] ) : ?>
+						<img src="<?php echo esc_url( $item['thumb'] ); ?>" alt="" width="48" height="48">
+					<?php endif; ?>
+					<strong><?php echo esc_html( $item['title'] ); ?></strong>
+					<?php if ( $item['edit'] ) : ?>
+						<a href="<?php echo esc_url( $item['edit'] ); ?>"><?php esc_html_e( 'Open in Media', 'pocket-tools' ); ?></a>
+					<?php endif; ?>
+					<?php if ( ! empty( $item['canTrash'] ) ) : ?>
+						<button type="button" class="pt-btn" data-pt-unused-trash="<?php echo esc_attr( (string) $item['id'] ); ?>"><?php esc_html_e( 'Move to trash', 'pocket-tools' ); ?></button>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
 	</section>
 	<?php
 }

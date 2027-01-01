@@ -36,6 +36,11 @@ function tools_catalog(): array {
 			'group' => 'media',
 			'cap'   => 'upload',
 		),
+		'unused'     => array(
+			'label' => __( 'Unused images', 'pocket-tools' ),
+			'group' => 'media',
+			'cap'   => 'upload',
+		),
 		'sideload'   => array(
 			'label' => __( 'Sideload a file', 'pocket-tools' ),
 			'group' => 'media',

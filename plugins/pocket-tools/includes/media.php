@@ -493,3 +493,133 @@ function duplicate_groups() {
 		'scanned' => count( $ids ),
 	);
 }
+
+/**
+ * Fail closed: unknown or unreadable files count as used so we never list them for trash.
+ *
+ * @param int $attachment_id Attachment.
+ */
+function attachment_is_used( int $attachment_id ): bool {
+	if ( $attachment_id <= 0 ) {
+		return true;
+	}
+	$post = get_post( $attachment_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return true;
+	}
+	$parent = (int) $post->post_parent;
+	if ( $parent > 0 ) {
+		$host = get_post( $parent );
+		if ( $host instanceof \WP_Post && ! in_array( $host->post_status, array( 'trash', 'auto-draft' ), true ) ) {
+			return true;
+		}
+	}
+	$thumbs = get_posts(
+		array(
+			'post_type'              => 'any',
+			'post_status'            => 'any',
+			'posts_per_page'         => 1,
+			'fields'                 => 'ids',
+			'meta_key'               => '_thumbnail_id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one-id lookup for unused-media preview.
+			'meta_value'             => $attachment_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- one-id lookup for unused-media preview.
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	if ( ! empty( $thumbs ) ) {
+		return true;
+	}
+	$file = get_attached_file( $attachment_id );
+	$base = is_string( $file ) ? wp_basename( $file ) : '';
+	if ( '' === $base ) {
+		return true;
+	}
+	global $wpdb;
+	$like  = '%' . $wpdb->esc_like( $base ) . '%';
+	$found = $wpdb->get_var(
+		$wpdb->prepare(
+			"SELECT ID FROM {$wpdb->posts} WHERE post_type NOT IN ('attachment','revision','nav_menu_item') AND post_status NOT IN ('trash','auto-draft') AND post_content LIKE %s LIMIT 1",
+			$like
+		)
+	);
+	return ! empty( $found );
+}
+
+/**
+ * @param int $attachment_id Attachment.
+ * @return array{id: int, title: string, thumb: string, edit: string, bytes: int, canTrash: bool}
+ */
+function unused_item( int $attachment_id ): array {
+	$row             = duplicate_item( $attachment_id );
+	$row['canTrash'] = current_user_can( 'delete_post', $attachment_id );
+	return $row;
+}
+
+/**
+ * Recent images with no parent, featured slot, or content mention. Preview; trash is opt-in.
+ *
+ * @return array{items: list<array{id: int, title: string, thumb: string, edit: string, bytes: int, canTrash: bool}>, scanned: int}|\WP_Error
+ */
+function unused_images() {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => 'attachment',
+			'post_status'            => 'inherit',
+			'post_mime_type'         => 'image',
+			'posts_per_page'         => UNUSED_SCAN,
+			'orderby'                => 'ID',
+			'order'                  => 'DESC',
+			'fields'                 => 'ids',
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$ids   = is_array( $query->posts ) ? $query->posts : array();
+	$items = array();
+	foreach ( $ids as $attachment_id ) {
+		$attachment_id = (int) $attachment_id;
+		if ( ! can_edit_attachment( $attachment_id ) ) {
+			continue;
+		}
+		if ( attachment_is_used( $attachment_id ) ) {
+			continue;
+		}
+		$items[] = unused_item( $attachment_id );
+		if ( count( $items ) >= UNUSED_MAX ) {
+			break;
+		}
+	}
+	return array(
+		'items'   => $items,
+		'scanned' => count( $ids ),
+	);
+}
+
+/**
+ * Move one unused image to the trash. Never force-deletes.
+ *
+ * @param int $attachment_id Attachment.
+ * @return array{id: int, trashed: bool}|\WP_Error
+ */
+function trash_unused_attachment( int $attachment_id ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	if ( ! current_user_can( 'delete_post', $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot trash that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	if ( attachment_is_used( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_used', __( 'That image still appears on the site.', 'pocket-tools' ), array( 'status' => 409 ) );
+	}
+	$trashed = wp_trash_post( $attachment_id );
+	if ( ! $trashed ) {
+		return new \WP_Error( 'pocket_tools_trash', __( 'WordPress would not trash that file.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	return array(
+		'id'      => $attachment_id,
+		'trashed' => true,
+	);
+}
