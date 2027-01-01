@@ -8,7 +8,7 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 | --- | --- |
 | Folder and main file | `plugins/pocket-tools/pocket-tools.php` |
 | Namespace / text domain | `OneNight\PocketTools` / `pocket-tools` |
-| Where | Tools → Pocket Tools |
+| Where | Tools → Pocket Tools. Tabbed toolbox (Media / Text / Make / Favorites / All, plus Site for administrators). Media opens first. |
 | Who sees the page | `upload_files`. Cron list also needs `manage_options`. Sideload and alt clinic need `upload_files`. Saving alt also needs `edit_post` on the attachment. Favorites are per user. |
 | Server tools | Image compress, WebP, batch compress/WebP, copy as JPEG, grayscale copy, crop and resize, rotate and flip, EXIF strip, duplicate image finder, unused image cleanup, missing original files, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, JPEG quality ladder, sideload, QR matrix, slug, cron, alt clinic, site pulse, line diff, timestamp lab, URL lab, permalink lab, KSES lab, email lab |
 | Browser tools | Colour, regex, Base64, hash, JSON, CSV chart, command palette |
@@ -49,3 +49,4 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 28. JPEG quality ladder: dry-run sizes at 40/60/80/90. Temp files only. Original stays. Nothing is saved to the library.
 29. Copy as JPEG: write a JPEG copy through WP_Image_Editor. Original stays.
 30. Grayscale copy: GD IMAGEFILTER_GRAYSCALE into a new attachment. Original stays.
+31. Tab the crowded toolbox: Media first, then Text, Make, Favorites, All, and Site. Every existing card stays. Palettes jump to the tool's own tab.

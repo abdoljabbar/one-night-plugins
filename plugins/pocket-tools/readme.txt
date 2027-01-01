@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 3.4.0
+Stable tag: 3.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -13,6 +13,8 @@ A toolbox in wp-admin: compress images, convert to WebP, generate QR codes, char
 == Description ==
 
 Pocket Tools lives under **Tools → Pocket Tools**. Each card is a separate tool with its own capability check and nonce. Media you save stays in the library. Favorite tools are stored in your user meta.
+
+The toolbox is split into Media, Text, Make, Favorites, All, and Site tabs so the cards stay reachable without a mile of scrolling. Media opens first. The command palette jumps to the tool's own tab.
 
 Server tools:
 
@@ -73,6 +75,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 3.5.0 =
+* Tabbed toolbox: Media, Text, Make, Favorites, All, and Site. Every existing card stays. Media opens first.
 
 = 3.4.0 =
 * Grayscale copy: write a grayscale copy through GD. Original stays.

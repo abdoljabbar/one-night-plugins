@@ -2,10 +2,17 @@ const path = require('path');
 const { test, expect } = require('../../../tools/node_modules/@playwright/test');
 const { login } = require('./login');
 
+async function openPtTab(page, tab) {
+  await page.locator('#pt-tabs [data-pt-filter="' + tab + '"]').click();
+  await expect(page.locator('#pt-tabs [data-pt-filter="' + tab + '"]')).toHaveClass(/is-on/);
+}
+
 test('the toolbox shows media, text and make tools', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
   await expect(page.locator('#pocket-tools-app')).toBeVisible();
+  await expect(page.locator('#pt-tabs')).toBeVisible();
+  await expect(page.locator('#pt-tabs [data-pt-filter="media"]')).toHaveClass(/is-on/);
   await expect(page.locator('[data-pt-tool="compress"]')).toBeVisible();
   await expect(page.locator('[data-pt-tool="webp"]')).toBeVisible();
   await expect(page.locator('#pt-batch')).toBeVisible();
@@ -25,23 +32,27 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-exif')).toBeVisible();
   await expect(page.locator('[data-pt-tool="sideload"]')).toBeVisible();
   await expect(page.locator('#pt-alt')).toBeVisible();
+  await expect(page.locator('#pt-palette-open')).toBeVisible();
+  await expect(page.locator('[data-pt-filter="fav"]')).toBeVisible();
+  await openPtTab(page, 'fun');
   await expect(page.locator('[data-pt-tool="qr"]')).toBeVisible();
   await expect(page.locator('[data-pt-tool="chart"]')).toBeVisible();
-  await expect(page.locator('#pt-pulse')).toBeVisible();
-  await expect(page.locator('#pt-cron')).toBeVisible();
+  await page.fill('#pt-qr-text', 'https://one-night.example/pocket');
+  await page.click('#pt-qr-go');
+  await expect(page.locator('#pt-qr-out svg')).toBeVisible();
+  await page.click('#pt-chart-go');
+  await expect(page.locator('#pt-chart-svg-el')).toBeVisible();
+  await openPtTab(page, 'text');
   await expect(page.locator('#pt-diff')).toBeVisible();
   await expect(page.locator('#pt-clock')).toBeVisible();
   await expect(page.locator('#pt-url')).toBeVisible();
   await expect(page.locator('#pt-rewrite')).toBeVisible();
   await expect(page.locator('#pt-kses')).toBeVisible();
   await expect(page.locator('#pt-email')).toBeVisible();
-  await expect(page.locator('#pt-palette-open')).toBeVisible();
-  await expect(page.locator('[data-pt-filter="fav"]')).toBeVisible();
-  await page.fill('#pt-qr-text', 'https://one-night.example/pocket');
-  await page.click('#pt-qr-go');
-  await expect(page.locator('#pt-qr-out svg')).toBeVisible();
-  await page.click('#pt-chart-go');
-  await expect(page.locator('#pt-chart-svg-el')).toBeVisible();
+  await openPtTab(page, 'site');
+  await expect(page.locator('#pt-pulse')).toBeVisible();
+  await expect(page.locator('#pt-cron')).toBeVisible();
+  await openPtTab(page, 'media');
   await page.locator('#pocket-tools-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
   });
@@ -256,6 +267,7 @@ test('duplicate scan reports without injecting html', async ({ browser }) => {
 test('json, colour, regex and hash run in the browser', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await openPtTab(page, 'text');
   await page.fill('#pt-json-in', '{"a":1,"b":[true]}');
   await page.click('#pt-json-go');
   await expect(page.locator('#pt-json-out')).toContainText('"a": 1');
@@ -275,6 +287,7 @@ test('json, colour, regex and hash run in the browser', async ({ browser }) => {
 test('QR and chart draw SVG without innerHTML of user text', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await openPtTab(page, 'fun');
   await page.fill('#pt-qr-text', 'https://example.com');
   await page.click('#pt-qr-go');
   await expect(page.locator('#pt-qr-out svg')).toBeVisible();
@@ -287,6 +300,7 @@ test('QR and chart draw SVG without innerHTML of user text', async ({ browser })
 test('slug uses WordPress sanitize_title', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await openPtTab(page, 'text');
   await page.fill('#pt-slug-in', 'Hello World');
   await expect(page.locator('#pt-slug-out')).toHaveText('hello-world');
   await context.close();
@@ -306,6 +320,7 @@ test('the alt clinic lists a silent image and saves text', async ({ browser }) =
 test('timestamp lab converts unix seconds', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await openPtTab(page, 'text');
   await page.fill('#pt-clock-in', '1609459200');
   await page.click('#pt-clock-go');
   await expect(page.locator('#pt-clock-out [data-pt-clock="utc"]')).toHaveText('2021-01-01 00:00:00');
@@ -315,6 +330,7 @@ test('timestamp lab converts unix seconds', async ({ browser }) => {
 test('email lab accepts a public address and obfuscates it as text', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await openPtTab(page, 'text');
   await page.fill('#pt-email-in', 'hello@example.com');
   await page.click('#pt-email-go');
   await expect(page.locator('#pt-email-out [data-pt-email="valid"]')).toHaveText('1');
@@ -327,6 +343,7 @@ test('email lab accepts a public address and obfuscates it as text', async ({ br
 test('kses lab drops a script and keeps a paragraph as text', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await openPtTab(page, 'text');
   await page.fill('#pt-kses-in', '<script>alert(1)</script><p>Hello</p>');
   await page.click('#pt-kses-go');
   await expect(page.locator('#pt-kses-out [data-pt-kses="kept"]')).toContainText('Hello');
@@ -337,6 +354,7 @@ test('kses lab drops a script and keeps a paragraph as text', async ({ browser }
 test('permalink lab refuses a foreign host and reads query vars', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await openPtTab(page, 'text');
   await page.fill('#pt-rewrite-in', 'https://evil.example/nope');
   await page.click('#pt-rewrite-go');
   await expect(page.locator('#pt-rewrite-status')).toContainText(/only paths on this site/i);
@@ -349,6 +367,7 @@ test('permalink lab refuses a foreign host and reads query vars', async ({ brows
 test('url lab splits host path and query', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await openPtTab(page, 'text');
   await page.fill('#pt-url-in', 'https://example.com:8443/a/b?x=1&y=two#frag');
   await page.click('#pt-url-go');
   await expect(page.locator('#pt-url-out [data-pt-url="host"]')).toHaveText('example.com');
@@ -360,6 +379,7 @@ test('url lab splits host path and query', async ({ browser }) => {
 test('line diff marks added and removed lines', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await openPtTab(page, 'text');
   await page.fill('#pt-diff-left', 'alpha\nbeta\ngamma');
   await page.fill('#pt-diff-right', 'alpha\nxray\ngamma');
   await page.click('#pt-diff-go');

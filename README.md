@@ -101,7 +101,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\ScrollMeter`, text domain `scroll-m
   <img src="plugins/pocket-tools/docs/dashboard.png" alt="Pocket Tools cards for media, QR, chart, colour, and cron" width="720">
 </p>
 
-A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with a capability check and a nonce. Media you save stays in the library. Favorite tools live in your user meta.
+A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with a capability check and a nonce. Media you save stays in the library. Favorite tools live in your user meta. Tabs keep Media, Text, Make, and Site apart so the page is not a mile of cards; Media opens first.
 
 - Compress, WebP, or batch-compress/WebP up to eight images through `WP_Image_Editor` (originals stay)
 - Duplicate image finder: same original bytes among recent library files, preview only

@@ -172,6 +172,51 @@ function enqueue_admin( string $hook ): void {
 }
 
 /**
+ * Tool groups. Media opens first so the toolbox is not a mile of cards.
+ *
+ * @return array<string, string>
+ */
+function report_tabs(): array {
+	$tabs = array(
+		'media' => __( 'Media', 'pocket-tools' ),
+		'text'  => __( 'Text', 'pocket-tools' ),
+		'fun'   => __( 'Make', 'pocket-tools' ),
+		'fav'   => __( 'Favorites', 'pocket-tools' ),
+		'all'   => __( 'All', 'pocket-tools' ),
+	);
+	if ( can_manage() ) {
+		$tabs['site'] = __( 'Site', 'pocket-tools' );
+	}
+	return $tabs;
+}
+
+/**
+ * Sticky tab strip. Logical CSS so RTL stays in order.
+ */
+function render_tab_nav(): void {
+	echo '<nav class="pt-tabs" id="pt-tabs" role="tablist" aria-label="' . esc_attr__( 'Tool groups', 'pocket-tools' ) . '">';
+	$first = true;
+	foreach ( report_tabs() as $key => $label ) {
+		echo '<button type="button" class="pt-tab' . ( $first ? ' is-on' : '' ) . '" role="tab" id="pt-tab-' . esc_attr( $key ) . '" data-pt-filter="' . esc_attr( $key ) . '" aria-selected="' . ( $first ? 'true' : 'false' ) . '" tabindex="' . ( $first ? '0' : '-1' ) . '">';
+		echo esc_html( $label );
+		echo '</button>';
+		$first = false;
+	}
+	echo '</nav>';
+}
+
+/**
+ * Hide cards that are not on the Media tab until JS (or a click) shows them.
+ *
+ * @param string $group media, text, fun, or site.
+ */
+function card_hidden( string $group ): void {
+	if ( 'media' !== $group ) {
+		echo ' hidden';
+	}
+}
+
+/**
  * Full page.
  */
 function render_page(): void {
@@ -190,16 +235,7 @@ function render_page(): void {
 				</div>
 				<button type="button" class="pt-btn" id="pt-palette-open"><?php esc_html_e( 'Jump to a tool', 'pocket-tools' ); ?></button>
 			</header>
-			<nav class="pt-tabs" aria-label="<?php esc_attr_e( 'Tool groups', 'pocket-tools' ); ?>">
-				<button type="button" class="is-on" data-pt-filter="all"><?php esc_html_e( 'All', 'pocket-tools' ); ?></button>
-				<button type="button" data-pt-filter="fav"><?php esc_html_e( 'Favorites', 'pocket-tools' ); ?></button>
-				<button type="button" data-pt-filter="media"><?php esc_html_e( 'Media', 'pocket-tools' ); ?></button>
-				<button type="button" data-pt-filter="text"><?php esc_html_e( 'Text', 'pocket-tools' ); ?></button>
-				<button type="button" data-pt-filter="fun"><?php esc_html_e( 'Make', 'pocket-tools' ); ?></button>
-				<?php if ( can_manage() ) : ?>
-					<button type="button" data-pt-filter="site"><?php esc_html_e( 'Site', 'pocket-tools' ); ?></button>
-				<?php endif; ?>
-			</nav>
+			<?php render_tab_nav(); ?>
 			<div class="pt-grid">
 				<?php render_compress_card(); ?>
 				<?php render_webp_card(); ?>
@@ -1108,7 +1144,7 @@ function render_alt_card(): void {
  */
 function render_qr_card(): void {
 	?>
-	<section class="pt-card" data-pt-tool="qr" data-pt-group="fun">
+	<section class="pt-card" data-pt-tool="qr" data-pt-group="fun"<?php card_hidden( 'fun' ); ?>>
 		<h2><?php esc_html_e( 'QR code', 'pocket-tools' ); ?></h2>
 		<p><?php esc_html_e( 'Encoded here, not by a third-party API.', 'pocket-tools' ); ?></p>
 		<label>
@@ -1126,7 +1162,7 @@ function render_qr_card(): void {
  */
 function render_chart_card(): void {
 	?>
-	<section class="pt-card pt-card-wide" data-pt-tool="chart" data-pt-group="fun">
+	<section class="pt-card pt-card-wide" data-pt-tool="chart" data-pt-group="fun"<?php card_hidden( 'fun' ); ?>>
 		<h2><?php esc_html_e( 'Chart from table', 'pocket-tools' ); ?></h2>
 		<p><?php esc_html_e( 'Paste CSV. First column is the label; the rest should be numbers.', 'pocket-tools' ); ?></p>
 		<label>
@@ -1152,7 +1188,7 @@ Apr,240</textarea>
  */
 function render_color_card(): void {
 	?>
-	<section class="pt-card" data-pt-tool="color" data-pt-group="text">
+	<section class="pt-card" data-pt-tool="color" data-pt-group="text"<?php card_hidden( 'text' ); ?>>
 		<h2><?php esc_html_e( 'Colour converter', 'pocket-tools' ); ?></h2>
 		<label>
 			<span><?php esc_html_e( 'Hex, rgb(), or hsl()', 'pocket-tools' ); ?></span>
@@ -1169,7 +1205,7 @@ function render_color_card(): void {
  */
 function render_slug_card(): void {
 	?>
-	<section class="pt-card" data-pt-tool="slug" data-pt-group="text">
+	<section class="pt-card" data-pt-tool="slug" data-pt-group="text"<?php card_hidden( 'text' ); ?>>
 		<h2><?php esc_html_e( 'Slug tester', 'pocket-tools' ); ?></h2>
 		<p><?php esc_html_e( 'Uses WordPress sanitize_title, including Persian-friendly dashes.', 'pocket-tools' ); ?></p>
 		<label>
@@ -1186,7 +1222,7 @@ function render_slug_card(): void {
  */
 function render_regex_card(): void {
 	?>
-	<section class="pt-card" data-pt-tool="regex" data-pt-group="text">
+	<section class="pt-card" data-pt-tool="regex" data-pt-group="text"<?php card_hidden( 'text' ); ?>>
 		<h2><?php esc_html_e( 'Regex tester', 'pocket-tools' ); ?></h2>
 		<label>
 			<span><?php esc_html_e( 'Pattern', 'pocket-tools' ); ?></span>
@@ -1206,7 +1242,7 @@ function render_regex_card(): void {
  */
 function render_base64_card(): void {
 	?>
-	<section class="pt-card" data-pt-tool="base64" data-pt-group="text">
+	<section class="pt-card" data-pt-tool="base64" data-pt-group="text"<?php card_hidden( 'text' ); ?>>
 		<h2><?php esc_html_e( 'Base64', 'pocket-tools' ); ?></h2>
 		<label>
 			<span><?php esc_html_e( 'Text', 'pocket-tools' ); ?></span>
@@ -1226,7 +1262,7 @@ function render_base64_card(): void {
  */
 function render_hash_card(): void {
 	?>
-	<section class="pt-card" data-pt-tool="hash" data-pt-group="text">
+	<section class="pt-card" data-pt-tool="hash" data-pt-group="text"<?php card_hidden( 'text' ); ?>>
 		<h2><?php esc_html_e( 'Hash', 'pocket-tools' ); ?></h2>
 		<label>
 			<span><?php esc_html_e( 'Text', 'pocket-tools' ); ?></span>
@@ -1242,7 +1278,7 @@ function render_hash_card(): void {
  */
 function render_json_card(): void {
 	?>
-	<section class="pt-card" data-pt-tool="json" data-pt-group="text">
+	<section class="pt-card" data-pt-tool="json" data-pt-group="text"<?php card_hidden( 'text' ); ?>>
 		<h2><?php esc_html_e( 'JSON formatter', 'pocket-tools' ); ?></h2>
 		<label>
 			<span><?php esc_html_e( 'JSON', 'pocket-tools' ); ?></span>
@@ -1259,7 +1295,7 @@ function render_json_card(): void {
  */
 function render_diff_card(): void {
 	?>
-	<section class="pt-card pt-card-wide" data-pt-tool="diff" data-pt-group="text" id="pt-diff">
+	<section class="pt-card pt-card-wide" data-pt-tool="diff" data-pt-group="text"<?php card_hidden( 'text' ); ?> id="pt-diff">
 		<h2><?php esc_html_e( 'Line diff', 'pocket-tools' ); ?></h2>
 		<p><?php esc_html_e( 'Compare two drafts. Nothing is stored; the result is lines, not HTML.', 'pocket-tools' ); ?></p>
 		<div class="pt-diff-pair">
@@ -1288,7 +1324,7 @@ function render_diff_card(): void {
  */
 function render_clock_card(): void {
 	?>
-	<section class="pt-card" data-pt-tool="clock" data-pt-group="text" id="pt-clock">
+	<section class="pt-card" data-pt-tool="clock" data-pt-group="text"<?php card_hidden( 'text' ); ?> id="pt-clock">
 		<h2><?php esc_html_e( 'Timestamp lab', 'pocket-tools' ); ?></h2>
 		<p><?php esc_html_e( 'Unix seconds, milliseconds, or a datetime in the site timezone. Nothing is stored.', 'pocket-tools' ); ?></p>
 		<label>
@@ -1310,7 +1346,7 @@ function render_clock_card(): void {
  */
 function render_url_card(): void {
 	?>
-	<section class="pt-card" data-pt-tool="url" data-pt-group="text" id="pt-url">
+	<section class="pt-card" data-pt-tool="url" data-pt-group="text"<?php card_hidden( 'text' ); ?> id="pt-url">
 		<h2><?php esc_html_e( 'URL lab', 'pocket-tools' ); ?></h2>
 		<p><?php esc_html_e( 'Split a URL into host, path, and query. Nothing is fetched, and passwords in the URL are dropped.', 'pocket-tools' ); ?></p>
 		<label>
@@ -1331,7 +1367,7 @@ function render_url_card(): void {
  */
 function render_rewrite_card(): void {
 	?>
-	<section class="pt-card" data-pt-tool="rewrite" data-pt-group="text" id="pt-rewrite">
+	<section class="pt-card" data-pt-tool="rewrite" data-pt-group="text"<?php card_hidden( 'text' ); ?> id="pt-rewrite">
 		<h2><?php esc_html_e( 'Permalink lab', 'pocket-tools' ); ?></h2>
 		<p><?php esc_html_e( 'Paste a path or a URL on this site. See the rewrite rule and the public post, if any. Nothing is fetched.', 'pocket-tools' ); ?></p>
 		<label>
@@ -1352,7 +1388,7 @@ function render_rewrite_card(): void {
  */
 function render_kses_card(): void {
 	?>
-	<section class="pt-card pt-card-wide" data-pt-tool="kses" data-pt-group="text" id="pt-kses">
+	<section class="pt-card pt-card-wide" data-pt-tool="kses" data-pt-group="text"<?php card_hidden( 'text' ); ?> id="pt-kses">
 		<h2><?php esc_html_e( 'KSES lab', 'pocket-tools' ); ?></h2>
 		<p><?php esc_html_e( 'Paste HTML and see what WordPress would keep in a post. The preview is text, never injected.', 'pocket-tools' ); ?></p>
 		<label>
@@ -1373,7 +1409,7 @@ function render_kses_card(): void {
  */
 function render_email_card(): void {
 	?>
-	<section class="pt-card" data-pt-tool="email" data-pt-group="text" id="pt-email">
+	<section class="pt-card" data-pt-tool="email" data-pt-group="text"<?php card_hidden( 'text' ); ?> id="pt-email">
 		<h2><?php esc_html_e( 'Email lab', 'pocket-tools' ); ?></h2>
 		<p><?php esc_html_e( 'See what WordPress would accept as an email. The obfuscated form is text, never a mailto, and nothing is sent.', 'pocket-tools' ); ?></p>
 		<label>
@@ -1395,7 +1431,7 @@ function render_email_card(): void {
 function render_pulse_card(): void {
 	$pulse = site_pulse();
 	?>
-	<section class="pt-card pt-card-wide" data-pt-tool="pulse" data-pt-group="site" id="pt-pulse">
+	<section class="pt-card pt-card-wide" data-pt-tool="pulse" data-pt-group="site"<?php card_hidden( 'site' ); ?> id="pt-pulse">
 		<h2><?php esc_html_e( 'Site pulse', 'pocket-tools' ); ?></h2>
 		<p><?php esc_html_e( 'What WordPress loads on every request. Names and sizes only — this card does not edit options.', 'pocket-tools' ); ?></p>
 		<ul class="pt-pulse-stats" id="pt-pulse-stats">
@@ -1444,7 +1480,7 @@ function render_pulse_card(): void {
 function render_cron_card(): void {
 	$events = cron_events();
 	?>
-	<section class="pt-card pt-card-wide" data-pt-tool="cron" data-pt-group="site" id="pt-cron">
+	<section class="pt-card pt-card-wide" data-pt-tool="cron" data-pt-group="site"<?php card_hidden( 'site' ); ?> id="pt-cron">
 		<h2><?php esc_html_e( 'Cron viewer', 'pocket-tools' ); ?></h2>
 		<p><?php esc_html_e( 'Upcoming WP-Cron hooks. This list is read-only.', 'pocket-tools' ); ?></p>
 		<?php if ( ! $events ) : ?>
