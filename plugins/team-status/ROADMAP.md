@@ -84,6 +84,7 @@ Shipped on `team-status-pro`:
 - Squads: engineering, design, product, support, or ops, as a roster filter, inside the existing choice meta
 - Team note: a shared line on the Team pane, as a site option
 - Skills: PHP, JS, design, docs, or infra, as a roster filter, inside the existing choice meta
+- Blockers: up to three things you are stuck on, on cards and a Team pane strip, inside the existing choice meta
 
 Next, if they stay substantial and keep `./check 6` green:
 

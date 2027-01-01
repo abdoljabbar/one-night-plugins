@@ -153,6 +153,7 @@ function render_person_card( array $person ): void {
 	$skill_text   = skill_text( (int) $person['id'] );
 	$room_text    = room_text( (int) $person['id'] );
 	$standup_text = current_standup( (int) $person['id'] );
+	$block_text   = block_text( (int) $person['id'] );
 	$back_text    = person_back( (int) $person['id'] )['label'];
 	$is_you       = get_current_user_id() === (int) $person['id'];
 	$extra        = '';
@@ -164,6 +165,9 @@ function render_person_card( array $person ): void {
 	}
 	if ( $help ) {
 		$extra .= ' ts-help-card';
+	}
+	if ( '' !== $block_text ) {
+		$extra .= ' ts-block-card';
 	}
 	if ( $duty ) {
 		$extra .= ' ts-duty-card';
@@ -222,6 +226,7 @@ function render_person_card( array $person ): void {
 				<span class="ts-skill-badge" <?php echo '' !== $skill_text ? '' : 'hidden'; ?>><?php echo esc_html( $skill_text ); ?></span>
 				<span class="ts-pair-badge" <?php echo '' !== $pair_text ? '' : 'hidden'; ?>><?php echo esc_html( $pair_text ); ?></span>
 				<span class="ts-room-badge" <?php echo '' !== $room_text ? '' : 'hidden'; ?>><?php echo esc_html( $room_text ); ?></span>
+				<span class="ts-block-badge" <?php echo '' !== $block_text ? '' : 'hidden'; ?>><?php esc_html_e( 'Blocked', 'team-status' ); ?></span>
 			</span>
 			<?php
 			$expires = 0;
@@ -235,6 +240,7 @@ function render_person_card( array $person ): void {
 				<span class="team-status-note ts-card-note" hidden></span>
 			<?php endif; ?>
 			<span class="ts-card-standup" <?php echo '' !== $standup_text ? '' : 'hidden'; ?>><?php echo esc_html( $standup_text ); ?></span>
+			<span class="ts-card-block" <?php echo '' !== $block_text ? '' : 'hidden'; ?>><?php echo esc_html( $block_text ); ?></span>
 			<?php
 			$screen = array();
 			if ( $person['online'] ) {
@@ -790,6 +796,34 @@ function render_help( string $wrap_id ): void {
 			<?php endforeach; ?>
 		</ul>
 		<p class="ts-help-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody is asking for help.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
+ * Who is blocked. Hub Team pane and Team page use distinct ids.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_blocks( string $wrap_id ): void {
+	$rows       = team_block_rows();
+	$heading_id = $wrap_id . '-label';
+	?>
+	<aside class="ts-blocks" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-blocks-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Blocked', 'team-status' ); ?></h3>
+		<ul class="ts-blocks-list"<?php echo $rows ? '' : ' hidden'; ?>>
+			<?php foreach ( $rows as $row ) : ?>
+				<li class="ts-block-chip" data-team-user="<?php echo esc_attr( (string) $row['id'] ); ?>">
+					<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $row['id'] ) ); ?>" aria-hidden="true">
+						<?php echo esc_html( initials( $row['name'] ) ); ?>
+						<span class="ts-presence"></span>
+					</span>
+					<span class="ts-block-name"><?php echo esc_html( $row['name'] ); ?></span>
+					<span class="ts-block-note"><?php echo esc_html( $row['text'] ); ?></span>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p class="ts-blocks-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody is blocked.', 'team-status' ); ?></p>
 	</aside>
 	<?php
 }
@@ -2003,6 +2037,30 @@ function render_panel(): void {
 					placeholder="<?php esc_attr_e( 'What are you shipping today?', 'team-status' ); ?>"
 				/>
 			</p>
+			<?php $blocked = current_blocks( get_current_user_id() ); ?>
+			<div class="ts-blocks-field" id="team-status-blocks-wrap">
+				<p class="ts-group-label" id="team-status-blocks-label"><?php esc_html_e( 'Blocked on', 'team-status' ); ?></p>
+				<ol id="team-status-blocks" class="ts-block-list"<?php echo $blocked ? '' : ' hidden'; ?>>
+					<?php foreach ( $blocked as $line ) : ?>
+						<li data-ts-block="<?php echo esc_attr( $line ); ?>">
+							<span class="ts-block-item"><?php echo esc_html( $line ); ?></span>
+							<button type="button" class="ts-block-drop" data-ts-block-drop="<?php echo esc_attr( $line ); ?>">
+								<?php esc_html_e( 'Remove', 'team-status' ); ?>
+							</button>
+						</li>
+					<?php endforeach; ?>
+				</ol>
+				<p class="ts-field ts-block-add-row">
+					<label for="team-status-block"><?php esc_html_e( 'Add a blocker', 'team-status' ); ?></label>
+					<input
+						type="text"
+						id="team-status-block"
+						maxlength="60"
+						placeholder="<?php esc_attr_e( 'Waiting on review…', 'team-status' ); ?>"
+					/>
+					<button type="button" id="team-status-block-add"><?php esc_html_e( 'Add', 'team-status' ); ?></button>
+				</p>
+			</div>
 			<?php $posted = bulletin(); ?>
 			<p class="ts-field ts-bulletin-field">
 				<label for="team-status-bulletin"><?php esc_html_e( 'Team note', 'team-status' ); ?></label>
@@ -2070,6 +2128,7 @@ function render_panel(): void {
 			<?php render_free( 'team-status-hub-free' ); ?>
 			<?php render_overlap( 'team-status-hub-overlap' ); ?>
 			<?php render_help( 'team-status-hub-help' ); ?>
+			<?php render_blocks( 'team-status-hub-blocks' ); ?>
 			<?php render_duty( 'team-status-hub-duty', 'team-status-hub-duty-user', 'team-status-hub-duty-from', 'team-status-hub-duty-to', 'team-status-hub-duty-add' ); ?>
 			<?php render_backs( 'team-status-hub-back' ); ?>
 			<?php render_pairs( 'team-status-hub-pairs' ); ?>
@@ -2203,11 +2262,12 @@ function users_column_content( $output, $column_name, $user_id ) {
 	$pair_text  = pair_text( $user_id );
 	$squad_text = squad_text( $user_id );
 	$skill_text = skill_text( $user_id );
+	$block_text = block_text( $user_id );
 	$room_text  = room_text( $user_id );
 	$back_text  = person_back( $user_id )['label'];
 
 	return sprintf(
-		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s" data-ts-help="%19$s" data-ts-duty="%24$s" data-ts-skills="%33$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-help-badge"%20$s>%21$s</span><span class="ts-duty-badge"%25$s>%26$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-squad-badge"%29$s>%30$s</span><span class="ts-skill-badge"%31$s>%32$s</span><span class="ts-pair-badge"%17$s>%18$s</span><span class="ts-room-badge"%27$s>%28$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span><span class="ts-user-back"%22$s>%23$s</span></span>',
+		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s" data-ts-help="%19$s" data-ts-duty="%24$s" data-ts-skills="%33$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-help-badge"%20$s>%21$s</span><span class="ts-duty-badge"%25$s>%26$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-squad-badge"%29$s>%30$s</span><span class="ts-skill-badge"%31$s>%32$s</span><span class="ts-pair-badge"%17$s>%18$s</span><span class="ts-room-badge"%27$s>%28$s</span><span class="ts-block-badge"%34$s>%35$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span><span class="ts-user-back"%22$s>%23$s</span></span>',
 		esc_attr( (string) $user_id ),
 		$online ? '1' : '0',
 		$dnd ? '1' : '0',
@@ -2240,7 +2300,9 @@ function users_column_content( $output, $column_name, $user_id ) {
 		esc_html( $squad_text ),
 		'' !== $skill_text ? '' : ' hidden',
 		esc_html( $skill_text ),
-		esc_attr( implode( ' ', current_skills( $user_id ) ) )
+		esc_attr( implode( ' ', current_skills( $user_id ) ) ),
+		'' !== $block_text ? '' : ' hidden',
+		esc_html__( 'Blocked', 'team-status' )
 	);
 }
 
@@ -2335,7 +2397,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.75.0';
+	$version = '1.76.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2494,6 +2556,14 @@ function enqueue_assets( $hook = '' ): void {
 			'helpSaved'       => __( 'Need help is on.', 'team-status' ),
 			'helpCleared'     => __( 'Need help is off.', 'team-status' ),
 			'helpEmpty'       => __( 'Nobody is asking for help.', 'team-status' ),
+			'blockUrl'        => rest_url( 'team-status/v1/block' ),
+			'blocks'          => (object) team_blocks(),
+			'blockMax'        => BLOCK_MAX,
+			'blockSaved'      => __( 'Blocker saved.', 'team-status' ),
+			'blockCleared'    => __( 'Blocker removed.', 'team-status' ),
+			'blockEmpty'      => __( 'Nobody is blocked.', 'team-status' ),
+			'blockRemove'     => __( 'Remove', 'team-status' ),
+			'blockLabel'      => __( 'Blocked', 'team-status' ),
 			'backs'           => (object) team_backs(),
 			'backsEmpty'      => __( 'Nobody has a return time.', 'team-status' ),
 			'hoursDaysUrl'    => rest_url( 'team-status/v1/hours-days' ),
@@ -2605,6 +2675,7 @@ function render_team_page(): void {
 		<?php render_free( 'team-status-page-free' ); ?>
 		<?php render_overlap( 'team-status-page-overlap' ); ?>
 		<?php render_help( 'team-status-page-help' ); ?>
+		<?php render_blocks( 'team-status-page-blocks' ); ?>
 		<?php render_duty( 'team-status-page-duty', 'team-status-page-duty-user', 'team-status-page-duty-from', 'team-status-page-duty-to', 'team-status-page-duty-add' ); ?>
 		<?php render_backs( 'team-status-page-back' ); ?>
 		<?php render_pairs( 'team-status-page-pairs' ); ?>

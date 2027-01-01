@@ -59,6 +59,9 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Who’s in this week** — each teammate across the seven days, from hours, weekday hours, out of office, holidays, and on-call, without extra tables
 - **Focus rooms** — named rooms teammates can join together, on cards and a Team pane board, without extra tables
 - **Squads** — engineering, design, product, support, or ops, as a roster filter, without extra tables
+- **Team note** — a shared line on the Team pane, without extra tables
+- **Skills** — PHP, JS, design, docs, or infra, as a roster filter, without extra tables
+- **Blockers** — up to three things you are stuck on, on cards and a Team pane strip, without extra tables
 - **More presets** (deep work, meeting, vacation, …) plus a custom emoji + label
 - **Durations** — 15 minutes, 1 hour, today, this week, or a custom number of minutes — with a live countdown; **schedule** a status for later, queue more behind it, and repeat daily or weekly, without changing the live one
 - **Do not disturb** on any status; **Away** after five minutes idle
@@ -149,6 +152,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.76.0** — Blockers: up to three things you are stuck on, on cards and a Team pane strip
 - **1.75.0** — Skills: PHP, JS, design, docs, or infra, as a roster filter
 - **1.74.0** — Team note: a shared line on the Team pane, as a site option
 - **1.73.0** — Squads: engineering, design, product, support, or ops, as a roster filter

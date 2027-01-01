@@ -826,6 +826,12 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 	if ( ! empty( $previous['standup'] ) && is_array( $previous['standup'] ) ) {
 		$record['standup'] = $previous['standup'];
 	}
+	if ( ! empty( $previous['blocks'] ) && is_array( $previous['blocks'] ) ) {
+		$kept = sanitize_blocks( $previous['blocks'] );
+		if ( array() !== $kept ) {
+			$record['blocks'] = $kept;
+		}
+	}
 	if ( ! empty( $previous['routines'] ) && is_array( $previous['routines'] ) ) {
 		$routines = sanitize_routines( $previous['routines'] );
 		if ( array() !== $routines ) {
@@ -2611,6 +2617,141 @@ function team_skills(): array {
 		);
 	}
 	return $rows;
+}
+
+/**
+ * Clip blocker lines. Caps at BLOCK_MAX, drops blanks and duplicates.
+ *
+ * @param mixed $raw Raw list.
+ * @return array<int, string>
+ */
+function sanitize_blocks( $raw ): array {
+	if ( $raw instanceof \stdClass ) {
+		$raw = (array) $raw;
+	}
+	if ( ! is_array( $raw ) ) {
+		return array();
+	}
+
+	$out  = array();
+	$seen = array();
+	foreach ( $raw as $item ) {
+		$line = clip_text( is_string( $item ) ? $item : '', 60 );
+		if ( '' === $line ) {
+			continue;
+		}
+		$fold = function_exists( 'mb_strtolower' ) ? mb_strtolower( $line ) : strtolower( $line );
+		if ( isset( $seen[ $fold ] ) ) {
+			continue;
+		}
+		$seen[ $fold ] = true;
+		$out[]         = $line;
+		if ( count( $out ) >= BLOCK_MAX ) {
+			break;
+		}
+	}
+
+	return $out;
+}
+
+/**
+ * @param int $user_id User ID.
+ * @return array<int, string>
+ */
+function current_blocks( int $user_id ): array {
+	$stored = read_choice( $user_id );
+	if ( empty( $stored['blocks'] ) || ! is_array( $stored['blocks'] ) ) {
+		return array();
+	}
+
+	return sanitize_blocks( $stored['blocks'] );
+}
+
+/**
+ * Joined blocker line for cards. Empty when unset.
+ *
+ * @param int $user_id User ID.
+ */
+function block_text( int $user_id ): string {
+	return implode( ' · ', current_blocks( $user_id ) );
+}
+
+/**
+ * Persist blockers inside META_CHOICE. Empty clears them.
+ *
+ * @param int   $user_id User ID.
+ * @param mixed $lines   Plain-text lines.
+ * @return true|\WP_Error
+ */
+function set_blocks( int $user_id, $lines ) {
+	if ( null !== $lines && ! is_array( $lines ) && ! ( $lines instanceof \stdClass ) ) {
+		return new \WP_Error(
+			'team_status_bad_block',
+			__( 'Unknown blockers.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$next   = sanitize_blocks( $lines );
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	if ( array() === $next ) {
+		unset( $stored['blocks'] );
+	} else {
+		$stored['blocks'] = $next;
+	}
+	update_user_meta( $user_id, META_CHOICE, $stored );
+	return true;
+}
+
+/**
+ * Blocker map. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<string, array{items: array<int, string>, text: string}>
+ */
+function team_blocks(): array {
+	$rows = array();
+	foreach ( team() as $person ) {
+		$id    = (int) $person['id'];
+		$items = current_blocks( $id );
+		if ( array() === $items ) {
+			continue;
+		}
+		$rows[ (string) $id ] = array(
+			'items' => $items,
+			'text'  => implode( ' · ', $items ),
+		);
+	}
+	return $rows;
+}
+
+/**
+ * Strip rows for people with a blocker.
+ *
+ * @return array<int, array{id: int, name: string, text: string}>
+ */
+function team_block_rows(): array {
+	$out = array();
+	foreach ( team() as $person ) {
+		$id    = (int) $person['id'];
+		$items = current_blocks( $id );
+		if ( array() === $items ) {
+			continue;
+		}
+		$out[] = array(
+			'id'   => $id,
+			'name' => (string) $person['name'],
+			'text' => $items[0],
+		);
+	}
+	return $out;
 }
 
 /**

@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, GET /calendar, plan, queue, cheer, theme, ooo, place, squad, skill, pair, standup, help, scene, routine, hours-days, holidays, duty, room, bulletin and POST /status under team-status/v1.
+ * Register team-status/v1 routes, including POST /block.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -265,6 +265,22 @@ function register_routes(): void {
 			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
 			'args'                => array(
 				'skills' => array(
+					'type'    => 'array',
+					'default' => array(),
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/block',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_block',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'blocks' => array(
 					'type'    => 'array',
 					'default' => array(),
 				),
@@ -1045,6 +1061,28 @@ function rest_post_skill( \WP_REST_Request $request ) {
 
 	return array(
 		'skills' => (object) team_skills(),
+	);
+}
+
+/**
+ * Save blockers. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_block( \WP_REST_Request $request ) {
+	$raw = $request->get_param( 'blocks' );
+	if ( null === $raw ) {
+		$json = $request->get_json_params();
+		$raw  = is_array( $json ) && isset( $json['blocks'] ) ? $json['blocks'] : array();
+	}
+	$saved = set_blocks( get_current_user_id(), $raw );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'blocks' => (object) team_blocks(),
 	);
 }
 
