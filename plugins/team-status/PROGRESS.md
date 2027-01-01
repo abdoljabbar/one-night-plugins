@@ -407,3 +407,9 @@
 `#team-status-hub-free` و `#team-status-page-free` کسانی را نشان می‌دهد که آنلاین‌اند و DND / OOO / خارج از ساعت / وضعیت تمرکز نیستند؛ از همان حضور است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `55dbf4c`
+
+## فید فعالیت
+
+`#team-status-hub-feed` و `#team-status-page-feed` تازه‌ترین تغییر وضعیت‌های همین هفته را نشان می‌دهند؛ از همان تاریخچه است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `aa6ccab`
