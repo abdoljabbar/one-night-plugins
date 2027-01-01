@@ -59,6 +59,44 @@ if ( wp_image_editor_supports( array( 'mime_type' => 'image/webp' ) ) ) {
 	media_ok( true, 'webp unsupported here (skipped)' );
 }
 
+$upload_two = wp_upload_bits( 'pt-pixel-2.png', null, $png );
+media_ok( empty( $upload_two['error'] ), 'uploaded a second pixel' );
+$id_two     = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'pixel two',
+		'post_status'    => 'inherit',
+	),
+	$upload_two['file']
+);
+media_ok( $id_two > 0, 'second attachment id' );
+wp_update_attachment_metadata( $id_two, wp_generate_attachment_metadata( $id_two, $upload_two['file'] ) );
+
+$capped = sanitize_id_list( array( 1, 2, 3, 4, 5, 6, 7, 8, 9, 1 ) );
+media_ok( 8 === count( $capped ) && 1 === $capped[0], 'batch ids cap at eight unique' );
+media_ok( is_wp_error( batch_images( array(), 'compress', 40 ) ), 'empty batch is rejected' );
+media_ok( is_wp_error( batch_images( array( (int) $id ), 'explode', 40 ) ), 'unknown batch op is rejected' );
+
+$batch = batch_images( array( (int) $id, (int) $id_two ), 'compress', 40 );
+media_ok( ! is_wp_error( $batch ), 'batch compress runs' );
+media_ok( is_array( $batch ) && 2 === count( $batch['ok'] ) && 0 === count( $batch['errors'] ), 'batch compresses both images' );
+
+if ( wp_image_editor_supports( array( 'mime_type' => 'image/webp' ) ) ) {
+	$batch_webp = batch_images( array( (int) $id, (int) $id_two ), 'webp', 70 );
+	media_ok( ! is_wp_error( $batch_webp ) && 2 === count( $batch_webp['ok'] ), 'batch webp converts both' );
+} else {
+	media_ok( true, 'batch webp unsupported here (skipped)' );
+}
+
+wp_set_current_user( (int) $jabbar->ID );
+$request = new \WP_REST_Request( 'POST', '/pocket-tools/v1/batch-images' );
+$request->set_param( 'ids', array( (int) $id, (int) $id_two ) );
+$request->set_param( 'op', 'compress' );
+$request->set_param( 'quality', 50 );
+$rest = rest_do_request( $request );
+media_ok( 200 === $rest->get_status(), 'editor can batch' );
+media_ok( 2 === count( $rest->get_data()['ok'] ), 'rest batch saves two' );
+
 add_filter(
 	'pre_http_request',
 	static function ( $pre, $args, $url ) use ( $png ) {
@@ -123,6 +161,10 @@ $guest = sideload_url( 'https://example.com/pt.png' );
 media_ok( is_wp_error( $guest ), 'guest cannot sideload' );
 $guest_alt = save_image_alt( (int) $silent, 'nope' );
 media_ok( is_wp_error( $guest_alt ), 'guest cannot save alt' );
+$guest_batch = batch_images( array( (int) $id ), 'compress', 40 );
+media_ok( is_wp_error( $guest_batch ), 'guest cannot batch' );
+$guest_rest = rest_do_request( $request );
+media_ok( 401 === $guest_rest->get_status() || 403 === $guest_rest->get_status(), 'guest cannot hit batch route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

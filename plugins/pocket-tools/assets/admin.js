@@ -103,6 +103,100 @@
     });
   }
 
+  var batchIds = [];
+
+  function pickImages(cb) {
+    if (!window.wp || !wp.media) {
+      return;
+    }
+    var frame = wp.media({
+      title: strings.batchPick || 'Choose images',
+      library: { type: 'image' },
+      multiple: true
+    });
+    frame.on('select', function () {
+      var ids = [];
+      frame.state().get('selection').each(function (file) {
+        var id = file.get('id');
+        if (id && ids.indexOf(id) === -1 && ids.length < 8) {
+          ids.push(id);
+        }
+      });
+      cb(ids);
+    });
+    frame.open();
+  }
+
+  function setBatchButtons(on) {
+    ['pt-batch-compress', 'pt-batch-webp'].forEach(function (id) {
+      var btn = $(id);
+      if (btn) {
+        btn.disabled = !on;
+      }
+    });
+  }
+
+  function renderBatch(data) {
+    var box = $('pt-batch-out');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var ok = data.ok || [];
+    var errors = data.errors || [];
+    ok.forEach(function (item) {
+      var li = document.createElement('li');
+      li.setAttribute('data-pt-batch', 'ok');
+      li.textContent = (strings.batchOk || 'Saved') + ' #' + String(item.source || '') + ' → ' + String(item.url || '') + ' · ' + String(item.bytes || 0);
+      box.appendChild(li);
+    });
+    errors.forEach(function (item) {
+      var li = document.createElement('li');
+      li.setAttribute('data-pt-batch', 'error');
+      li.textContent = (strings.batchFail || 'Failed') + ' #' + String(item.id || '') + ' · ' + String(item.message || '');
+      box.appendChild(li);
+    });
+    var tpl = strings.batchCount || '%1$s saved, %2$s failed.';
+    setText($('pt-batch-status'), tpl.replace('%1$s', String(ok.length)).replace('%2$s', String(errors.length)));
+  }
+
+  function runBatch(op) {
+    if (!batchIds.length) {
+      setText($('pt-batch-status'), strings.batchNone || '');
+      return;
+    }
+    var quality = parseInt($('pt-batch-quality') ? $('pt-batch-quality').value : '75', 10) || 75;
+    setText($('pt-batch-status'), '…');
+    rest('/batch-images', { ids: batchIds, op: op, quality: quality }).then(function (data) {
+      renderBatch(data);
+    }).catch(function (err) {
+      setText($('pt-batch-status'), err.message);
+    });
+  }
+
+  var batchPick = $('pt-batch-pick');
+  if (batchPick) {
+    batchPick.addEventListener('click', function () {
+      pickImages(function (ids) {
+        batchIds = ids;
+        setBatchButtons(batchIds.length > 0);
+        setText($('pt-batch-status'), batchIds.length ? ('#' + batchIds.join(', #')) : '');
+      });
+    });
+  }
+  var batchCompress = $('pt-batch-compress');
+  if (batchCompress) {
+    batchCompress.addEventListener('click', function () {
+      runBatch('compress');
+    });
+  }
+  var batchWebp = $('pt-batch-webp');
+  if (batchWebp) {
+    batchWebp.addEventListener('click', function () {
+      runBatch('webp');
+    });
+  }
+
   var sideloadGo = $('pt-sideload-go');
   if (sideloadGo) {
     sideloadGo.addEventListener('click', function () {

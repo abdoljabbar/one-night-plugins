@@ -98,6 +98,11 @@ function enqueue_admin( string $hook ): void {
 				'emailLocal' => __( 'Local', 'pocket-tools' ),
 				'emailHost'  => __( 'Host', 'pocket-tools' ),
 				'emailSpam'  => __( 'antispambot', 'pocket-tools' ),
+				'batchPick'  => __( 'Choose images', 'pocket-tools' ),
+				'batchNone'  => __( 'Choose at least one image first.', 'pocket-tools' ),
+				'batchOk'    => __( 'Saved', 'pocket-tools' ),
+				'batchFail'  => __( 'Failed', 'pocket-tools' ),
+				'batchCount' => __( '%1$s saved, %2$s failed.', 'pocket-tools' ),
 			),
 		)
 	);
@@ -133,6 +138,7 @@ function render_page(): void {
 			<div class="pt-grid">
 				<?php render_compress_card(); ?>
 				<?php render_webp_card(); ?>
+				<?php render_batch_card(); ?>
 				<?php render_sideload_card(); ?>
 				<?php render_alt_card(); ?>
 				<?php render_qr_card(); ?>
@@ -200,6 +206,29 @@ function render_webp_card(): void {
 		<button type="button" class="pt-btn" id="pt-webp-pick"><?php esc_html_e( 'Choose image', 'pocket-tools' ); ?></button>
 		<button type="button" class="pt-btn pt-btn-accent" id="pt-webp-go" disabled><?php esc_html_e( 'Convert', 'pocket-tools' ); ?></button>
 		<p class="pt-out" id="pt-webp-out" role="status"></p>
+	</section>
+	<?php
+}
+
+/**
+ * Compress or convert several images in one pass. Originals stay.
+ */
+function render_batch_card(): void {
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="batch" data-pt-group="media" id="pt-batch">
+		<h2><?php esc_html_e( 'Batch images', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Pick up to eight images, then compress them or write WebP copies. Each original stays in the library.', 'pocket-tools' ); ?></p>
+		<label>
+			<span><?php esc_html_e( 'Quality', 'pocket-tools' ); ?></span>
+			<input id="pt-batch-quality" type="number" min="10" max="95" value="75">
+		</label>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-batch-pick"><?php esc_html_e( 'Choose images', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn pt-btn-accent" id="pt-batch-compress" disabled><?php esc_html_e( 'Compress selected', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-batch-webp" disabled><?php esc_html_e( 'Convert selected to WebP', 'pocket-tools' ); ?></button>
+		</div>
+		<p id="pt-batch-status" class="pt-out" role="status"></p>
+		<ol id="pt-batch-out" class="pt-batch-out"></ol>
 	</section>
 	<?php
 }

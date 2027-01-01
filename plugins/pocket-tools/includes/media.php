@@ -154,6 +154,78 @@ function webp_attachment( int $attachment_id, int $quality ) {
 }
 
 /**
+ * Unique positive attachment IDs, capped so a batch cannot stall the toolbox.
+ *
+ * @param mixed $value Raw REST value.
+ * @return list<int>
+ */
+function sanitize_id_list( $value ): array {
+	if ( is_string( $value ) ) {
+		$value = preg_split( '/[\s,]+/', $value, -1, PREG_SPLIT_NO_EMPTY );
+	}
+	if ( ! is_array( $value ) ) {
+		return array();
+	}
+	$out = array();
+	foreach ( $value as $id ) {
+		$id = absint( $id );
+		if ( $id <= 0 || in_array( $id, $out, true ) ) {
+			continue;
+		}
+		$out[] = $id;
+		if ( count( $out ) >= BATCH_MAX ) {
+			break;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Compress or convert several images. Each row still needs edit_post.
+ *
+ * @param mixed  $ids     Attachment IDs.
+ * @param string $op      compress or webp.
+ * @param int    $quality 10–95.
+ * @return array{ok: list<array{id: int, source: int, url: string, bytes: int}>, errors: list<array{id: int, message: string}>, op: string}|\WP_Error
+ */
+function batch_images( $ids, string $op, int $quality ) {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$op = sanitize_key( $op );
+	if ( ! in_array( $op, array( 'compress', 'webp' ), true ) ) {
+		return new \WP_Error( 'pocket_tools_batch', __( 'Unknown batch action.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$list = sanitize_id_list( $ids );
+	if ( ! $list ) {
+		return new \WP_Error( 'pocket_tools_batch', __( 'Choose at least one image first.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$ok     = array();
+	$errors = array();
+	foreach ( $list as $id ) {
+		$result = ( 'webp' === $op ) ? webp_attachment( $id, $quality ) : compress_attachment( $id, $quality );
+		if ( is_wp_error( $result ) ) {
+			$errors[] = array(
+				'id'      => $id,
+				'message' => $result->get_error_message(),
+			);
+			continue;
+		}
+		$ok[] = array(
+			'id'     => (int) $result['id'],
+			'source' => $id,
+			'url'    => (string) $result['url'],
+			'bytes'  => (int) $result['bytes'],
+		);
+	}
+	return array(
+		'ok'     => $ok,
+		'errors' => $errors,
+		'op'     => $op,
+	);
+}
+
+/**
  * Fetch a public URL into the media library.
  *
  * @param string $url Direct file URL.

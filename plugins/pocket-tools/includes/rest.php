@@ -55,6 +55,30 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/batch-images',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_batch_images',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'ids'     => array(
+					'required'          => true,
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_id_list',
+				),
+				'op'      => array(
+					'type'              => 'string',
+					'default'           => 'compress',
+					'sanitize_callback' => 'sanitize_key',
+				),
+				'quality' => array(
+					'type'    => 'integer',
+					'default' => 75,
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/sideload',
 		array(
 			'methods'             => 'POST',
@@ -286,6 +310,22 @@ function rest_compress( \WP_REST_Request $request ) {
  */
 function rest_webp( \WP_REST_Request $request ) {
 	$result = webp_attachment( (int) $request->get_param( 'id' ), (int) $request->get_param( 'quality' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_batch_images( \WP_REST_Request $request ) {
+	$result = batch_images(
+		$request->get_param( 'ids' ),
+		(string) $request->get_param( 'op' ),
+		(int) $request->get_param( 'quality' )
+	);
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

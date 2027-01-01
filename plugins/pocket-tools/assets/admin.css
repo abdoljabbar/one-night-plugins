@@ -174,6 +174,17 @@
 	word-break: break-word;
 }
 
+.pt-batch-out {
+	margin: 0.5rem 0 0;
+	padding: 0 0 0 1.1rem;
+	color: var(--pt-ink);
+	word-break: break-word;
+}
+
+.pt-batch-out li {
+	margin: 0.2rem 0;
+}
+
 .pt-pre {
 	padding: 0.55rem 0.65rem;
 	border-radius: 10px;

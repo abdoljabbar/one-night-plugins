@@ -8,6 +8,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pocket-tools-app')).toBeVisible();
   await expect(page.locator('[data-pt-tool="compress"]')).toBeVisible();
   await expect(page.locator('[data-pt-tool="webp"]')).toBeVisible();
+  await expect(page.locator('#pt-batch')).toBeVisible();
   await expect(page.locator('[data-pt-tool="sideload"]')).toBeVisible();
   await expect(page.locator('#pt-alt')).toBeVisible();
   await expect(page.locator('[data-pt-tool="qr"]')).toBeVisible();
@@ -28,6 +29,18 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await page.locator('#pocket-tools-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
   });
+  await context.close();
+});
+
+test('batch images asks for a selection before running', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await expect(page.locator('#pt-batch-compress')).toBeDisabled();
+  await page.locator('#pt-batch-compress').evaluate((btn) => {
+    btn.disabled = false;
+  });
+  await page.click('#pt-batch-compress');
+  await expect(page.locator('#pt-batch-status')).toContainText(/choose at least one image/i);
   await context.close();
 });
 
