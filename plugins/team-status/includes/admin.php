@@ -346,6 +346,32 @@ function render_day_strip(): void {
 }
 
 /**
+ * One-click status + duration + DND. Hub Status pane only.
+ */
+function render_scenes(): void {
+	?>
+	<div class="ts-scenes" id="team-status-scenes">
+		<p class="ts-group-label" id="team-status-scenes-label"><?php esc_html_e( 'Scenes', 'team-status' ); ?></p>
+		<div class="team-status-choices ts-scene-choices" role="group" aria-labelledby="team-status-scenes-label">
+			<?php foreach ( scenes() as $scene_key => $scene ) : ?>
+				<button
+					type="button"
+					data-ts-scene="<?php echo esc_attr( $scene_key ); ?>"
+					data-ts-scene-status="<?php echo esc_attr( $scene['status'] ); ?>"
+					data-ts-scene-minutes="<?php echo esc_attr( (string) (int) $scene['minutes'] ); ?>"
+					data-ts-scene-dnd="<?php echo ! empty( $scene['dnd'] ) ? '1' : '0'; ?>"
+				>
+					<span class="ts-choice-emoji" aria-hidden="true"><?php echo esc_html( $scene['emoji'] ); ?></span>
+					<span class="ts-choice-label"><?php echo esc_html( $scene['label'] ); ?></span>
+					<span class="ts-scene-hint"><?php echo esc_html( $scene['hint'] ); ?></span>
+				</button>
+			<?php endforeach; ?>
+		</div>
+	</div>
+	<?php
+}
+
+/**
  * Status filter chips. Hub and Team page share the markup; JS refills with textContent.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -789,6 +815,7 @@ function render_panel(): void {
 				<ul id="team-status-command-list" class="ts-command-list" hidden role="listbox" aria-label="<?php esc_attr_e( 'Matching statuses', 'team-status' ); ?>"></ul>
 			</p>
 			<?php render_day_strip(); ?>
+			<?php render_scenes(); ?>
 			<div class="team-status-choices">
 				<?php foreach ( statuses() as $key => $info ) : ?>
 					<button
@@ -1359,7 +1386,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.55.0';
+	$version = '1.56.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1486,6 +1513,8 @@ function enqueue_assets( $hook = '' ): void {
 			'freeEmpty'       => __( 'Nobody is free right now.', 'team-status' ),
 			'feedMax'         => FEED_MAX,
 			'feedEmpty'       => __( 'No activity this week.', 'team-status' ),
+			'sceneUrl'        => rest_url( 'team-status/v1/scene' ),
+			'sceneSaved'      => __( 'Scene applied.', 'team-status' ),
 		)
 	);
 }

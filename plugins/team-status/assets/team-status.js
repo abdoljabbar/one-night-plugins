@@ -2619,6 +2619,119 @@
 		postPlace(key);
 	});
 
+	function setMinutesSelect(minutes) {
+		if (!minutesInput) {
+			return;
+		}
+		var value = String(minutes || 0);
+		if (minutesInput.querySelector('option[value="' + value + '"]')) {
+			minutesInput.value = value;
+		} else if (minutes >= 15) {
+			minutesInput.value = 'custom';
+			if (customMinutesInput) {
+				customMinutesInput.value = value;
+			}
+		} else {
+			minutesInput.value = '0';
+		}
+		syncCustomMinutes();
+	}
+
+	function selectStatusKey(key) {
+		choiceButtons.forEach(function (other) {
+			var match =
+				other.getAttribute('data-team-status') === key || other.getAttribute('data-ts-preset') === key;
+			other.setAttribute('aria-pressed', match ? 'true' : 'false');
+		});
+		var extra = panel.querySelector('[data-ts-preset="' + key + '"]');
+		if (extra) {
+			var more = extra.closest('details.ts-more');
+			if (more) {
+				more.open = true;
+			}
+		}
+	}
+
+	function applyScene(key) {
+		if (!settings.sceneUrl || !key) {
+			return;
+		}
+		var btn = panel.querySelector('#team-status-scenes [data-ts-scene="' + key + '"]');
+		var statusKey = btn ? btn.getAttribute('data-ts-scene-status') || '' : '';
+		var minutes = btn ? parseInt(btn.getAttribute('data-ts-scene-minutes') || '0', 10) : 0;
+		var dnd = btn ? btn.getAttribute('data-ts-scene-dnd') === '1' : false;
+		panel.querySelectorAll('#team-status-scenes [data-ts-scene]').forEach(function (other) {
+			other.setAttribute('aria-pressed', other.getAttribute('data-ts-scene') === key ? 'true' : 'false');
+		});
+		if (statusKey) {
+			selectStatusKey(statusKey);
+		}
+		if (noteInput) {
+			noteInput.value = '';
+			paintNoteCount();
+		}
+		setMinutesSelect(minutes);
+		if (dndInput) {
+			dndInput.checked = dnd;
+		}
+		fetch(settings.sceneUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ scene: key })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					if (!response.ok || !data || !data.status) {
+						if (message) {
+							message.textContent = settings.failed;
+						}
+						return;
+					}
+					var live = data.status;
+					var on = Boolean(data.dnd);
+					selectStatusKey(live.key || statusKey);
+					if (noteInput) {
+						noteInput.value = live.note || '';
+						paintNoteCount();
+					}
+					if (dndInput) {
+						dndInput.checked = on;
+					}
+					setHubStatus(live.emoji, live.label, on);
+					patchOwnRoster(live);
+					setLocalDnd(on);
+					var hubClock = link.querySelector('[data-ts-countdown]');
+					if (hubClock) {
+						hubClock.setAttribute('data-ts-expires', String(live.expires || 0));
+					}
+					paintClocks();
+					rememberWeekEvent(live);
+					refreshHistory();
+					if (message) {
+						message.textContent = settings.sceneSaved || settings.saved || '';
+					}
+				});
+			})
+			.catch(function () {
+				if (message) {
+					message.textContent = settings.failed;
+				}
+			});
+	}
+
+	panel.addEventListener('click', function (event) {
+		var btn = event.target.closest('#team-status-scenes [data-ts-scene]');
+		if (!btn || !panel.contains(btn)) {
+			return;
+		}
+		event.preventDefault();
+		applyScene(btn.getAttribute('data-ts-scene') || '');
+	});
+
 	(function bindCommand() {
 		var input = document.getElementById('team-status-command');
 		var list = document.getElementById('team-status-command-list');

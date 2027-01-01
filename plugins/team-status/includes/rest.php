@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, plan, queue, cheer, theme, ooo, place and POST /status under team-status/v1.
+ * Register GET /team, GET /history, plan, queue, cheer, theme, ooo, place, scene and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -223,6 +223,23 @@ function register_routes(): void {
 				'place' => array(
 					'type'              => 'string',
 					'default'           => '',
+					'sanitize_callback' => 'sanitize_key',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/scene',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_scene',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'scene' => array(
+					'required'          => true,
+					'type'              => 'string',
 					'sanitize_callback' => 'sanitize_key',
 				),
 			),
@@ -555,6 +572,26 @@ function rest_post_place( \WP_REST_Request $request ) {
 
 	return array(
 		'places' => (object) team_places(),
+	);
+}
+
+/**
+ * Apply a scene. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_scene( \WP_REST_Request $request ) {
+	$user_id = get_current_user_id();
+	apply_due_plan( $user_id );
+	$saved = apply_scene( $user_id, (string) $request->get_param( 'scene' ) );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'status' => get_status( $user_id ),
+		'dnd'    => is_dnd( $user_id ),
 	);
 }
 

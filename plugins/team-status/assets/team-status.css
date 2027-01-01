@@ -1244,6 +1244,7 @@
 }
 
 #team-status-panel button[data-ts-preset],
+#team-status-panel button[data-ts-scene],
 #team-status-panel button[data-ts-place] {
 	display: flex;
 	align-items: center;
@@ -1260,12 +1261,15 @@
 
 #team-status-panel button[data-ts-preset]:hover,
 #team-status-panel button[data-ts-preset]:focus-visible,
+#team-status-panel button[data-ts-scene]:hover,
+#team-status-panel button[data-ts-scene]:focus-visible,
 #team-status-panel button[data-ts-place]:hover,
 #team-status-panel button[data-ts-place]:focus-visible {
 	border-color: rgba(109, 124, 255, 0.7);
 }
 
 #team-status-panel button[data-ts-preset][aria-pressed='true'],
+#team-status-panel button[data-ts-scene][aria-pressed='true'],
 #team-status-panel button[data-ts-place][aria-pressed='true'] {
 	background: linear-gradient(135deg, rgba(109, 124, 255, 0.35), rgba(62, 224, 197, 0.16));
 	border-color: rgba(167, 180, 255, 0.9);
@@ -1305,6 +1309,36 @@
 
 .ts-extra-choices {
 	margin-block-end: 0.15rem;
+}
+
+.ts-scenes {
+	margin: 0 0 0.75rem;
+}
+
+.ts-scene-choices {
+	margin-block-end: 0;
+}
+
+#team-status-panel .ts-scene-choices {
+	margin-block-end: 0.35rem;
+}
+
+#team-status-panel button[data-ts-scene] {
+	flex-wrap: wrap;
+	align-items: center;
+	row-gap: 0.15rem;
+}
+
+.ts-scene-hint {
+	flex: 1 0 100%;
+	color: var(--ts-panel-muted);
+	font-size: 10px;
+	font-weight: 600;
+	letter-spacing: 0.02em;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-scene-hint {
+	color: #64748b;
 }
 
 .ts-custom-row {
@@ -2979,6 +3013,7 @@ body.admin-color-modern .ts-user-pill {
 
 #team-status-panel[data-ts-theme='light'] button[data-team-status],
 #team-status-panel[data-ts-theme='light'] button[data-ts-preset],
+#team-status-panel[data-ts-theme='light'] button[data-ts-scene],
 #team-status-panel[data-ts-theme='light'] button[data-ts-place] {
 	background: #f8fafc;
 	border-color: rgba(15, 23, 42, 0.1);
@@ -2987,6 +3022,7 @@ body.admin-color-modern .ts-user-pill {
 
 #team-status-panel[data-ts-theme='light'] button[data-team-status][aria-pressed='true'],
 #team-status-panel[data-ts-theme='light'] button[data-ts-preset][aria-pressed='true'],
+#team-status-panel[data-ts-theme='light'] button[data-ts-scene][aria-pressed='true'],
 #team-status-panel[data-ts-theme='light'] button[data-ts-place][aria-pressed='true'] {
 	background: linear-gradient(135deg, rgba(109, 124, 255, 0.18), rgba(62, 224, 197, 0.12));
 	border-color: rgba(79, 70, 229, 0.45);

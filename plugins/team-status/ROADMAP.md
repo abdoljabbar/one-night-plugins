@@ -64,6 +64,7 @@ Shipped on `team-status-pro`:
 - Around the clock: one live clock per teammate timezone
 - Free now: who is online and interruptible, from live presence
 - Activity: newest status changes this week, from the existing history
+- Scenes: one-click status + duration + DND from a built-in catalogue
 
 Next, if they stay substantial and keep `./check 6` green:
 

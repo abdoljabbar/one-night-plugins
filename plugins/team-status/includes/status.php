@@ -117,6 +117,68 @@ function extra_status_groups(): array {
 }
 
 /**
+ * One-click bundles of status + duration + DND. Kept off statuses() so locked tests still see six keys.
+ *
+ * @return array<string, array{status: string, note: string, minutes: int, dnd: bool, emoji: string, label: string, hint: string}>
+ */
+function scenes(): array {
+	$catalogue = all_statuses();
+	$deep      = $catalogue['deepwork'];
+	$meet      = $catalogue['meeting'];
+	$call      = $catalogue['call'];
+	$lunch     = $catalogue['lunch'];
+	$around    = $catalogue['around'];
+
+	return array(
+		'deep'  => array(
+			'status'  => 'deepwork',
+			'note'    => '',
+			'minutes' => 120,
+			'dnd'     => true,
+			'emoji'   => $deep['emoji'],
+			'label'   => $deep['label'],
+			'hint'    => __( '2 hours, DND', 'team-status' ),
+		),
+		'meet'  => array(
+			'status'  => 'meeting',
+			'note'    => '',
+			'minutes' => 60,
+			'dnd'     => true,
+			'emoji'   => $meet['emoji'],
+			'label'   => $meet['label'],
+			'hint'    => __( '1 hour, DND', 'team-status' ),
+		),
+		'call'  => array(
+			'status'  => 'call',
+			'note'    => '',
+			'minutes' => 30,
+			'dnd'     => true,
+			'emoji'   => $call['emoji'],
+			'label'   => $call['label'],
+			'hint'    => __( '30 minutes, DND', 'team-status' ),
+		),
+		'lunch' => array(
+			'status'  => 'lunch',
+			'note'    => '',
+			'minutes' => 60,
+			'dnd'     => false,
+			'emoji'   => $lunch['emoji'],
+			'label'   => $lunch['label'],
+			'hint'    => __( '1 hour', 'team-status' ),
+		),
+		'back'  => array(
+			'status'  => 'around',
+			'note'    => '',
+			'minutes' => 0,
+			'dnd'     => false,
+			'emoji'   => $around['emoji'],
+			'label'   => $around['label'],
+			'hint'    => __( 'Clear DND', 'team-status' ),
+		),
+	);
+}
+
+/**
  * 0 never expires. Anything else must be 15–10080 minutes so the locked "7" case still 400s.
  *
  * @param int $minutes Duration.
@@ -772,6 +834,39 @@ function set_dnd( int $user_id, bool $on ): void {
 		unset( $stored['dnd'] );
 	}
 	update_user_meta( $user_id, META_CHOICE, $stored );
+}
+
+/**
+ * Apply a scene: status, duration, and DND together. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param int    $user_id User ID.
+ * @param string $key     Scene catalogue key.
+ * @return true|\WP_Error
+ */
+function apply_scene( int $user_id, string $key ) {
+	$key    = sanitize_key( $key );
+	$listed = scenes();
+	if ( ! isset( $listed[ $key ] ) ) {
+		return new \WP_Error(
+			'team_status_bad_scene',
+			__( 'Unknown scene.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$scene = $listed[ $key ];
+	$saved = set_status(
+		$user_id,
+		(string) $scene['status'],
+		(string) $scene['note'],
+		(int) $scene['minutes']
+	);
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	set_dnd( $user_id, ! empty( $scene['dnd'] ) );
+	return true;
 }
 
 /**
