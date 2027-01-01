@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Pocket Tools
- * Description:       A small toolbox in wp-admin: compress, batch compress, WebP, copy as JPEG, grayscale copy, crop and resize, rotate and flip, metadata strip, duplicate finder, a visual twin studio, unused media cleanup, missing-file finder, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, JPEG quality ladder, alt text, a content-link and SEO auditor, a heading outline desk, an internal stitch desk, QR, charts, sideload, paste an image, replace a library file, a multi-step image recipe with preview and undo, pin an image to a post, place an image in a post, swap the picture in a post, site pulse, line diff, revision compare, timestamps, URLs, permalinks, KSES, email, a command palette, and a few text utilities.
- * Version:           4.7.0
+ * Description:       A small toolbox in wp-admin: compress, batch compress, WebP, copy as JPEG, grayscale copy, crop and resize, rotate and flip, metadata strip, duplicate finder, a visual twin studio, unused media cleanup, missing-file finder, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, JPEG quality ladder, alt text, a content-link and SEO auditor, a heading outline desk, an internal stitch desk, QR, charts, sideload, paste an image, replace a library file, a multi-step image recipe with preview and undo, pin an image to a post, place an image in a post, swap the picture in a post, site pulse, a site pantry for leftover transients, line diff, revision compare, timestamps, URLs, permalinks, KSES, email, a command palette, and a few text utilities.
+ * Version:           4.8.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\PocketTools;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE  = __FILE__;
-const VERSION      = '4.7.0';
+const VERSION      = '4.8.0';
 const REST_NS      = 'pocket-tools/v1';
 const SIDELOAD_MAX = 2097152;
 const BATCH_MAX    = 8;
@@ -30,6 +30,9 @@ const OUTLINE_SCAN = 40;
 const OUTLINE_LIST = 12;
 const STITCH_SCAN  = 40;
 const STITCH_LIST  = 12;
+const PANTRY_LIST  = 16;
+const PANTRY_MAX   = 8;
+const PANTRY_BYTES = 65536;
 const UNUSED_SCAN  = 40;
 const UNUSED_MAX   = 8;
 const MISSING_SCAN = 40;
@@ -64,6 +67,7 @@ const META_TWINS   = 'pocket_tools_twins';
 const META_AUDIT   = '_pocket_tools_audit';
 const META_OUTLINE = '_pocket_tools_outline';
 const META_STITCH  = '_pocket_tools_stitch';
+const META_PANTRY  = 'pocket_tools_pantry';
 
 require_once __DIR__ . '/includes/ssrf.php';
 require_once __DIR__ . '/includes/qr.php';
@@ -73,6 +77,7 @@ require_once __DIR__ . '/includes/outline.php';
 require_once __DIR__ . '/includes/stitch.php';
 require_once __DIR__ . '/includes/cron.php';
 require_once __DIR__ . '/includes/pulse.php';
+require_once __DIR__ . '/includes/pantry.php';
 require_once __DIR__ . '/includes/diff.php';
 require_once __DIR__ . '/includes/clock.php';
 require_once __DIR__ . '/includes/url.php';

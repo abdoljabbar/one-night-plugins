@@ -109,6 +109,7 @@ function seed_playground(): array {
 				'post_content' => '<p>A quiet paragraph waiting for a mention.</p>',
 			)
 		);
+		set_transient( 'pocket_tools_pantry_demo', str_repeat( 'Quiet leftover jar. ', 240 ), DAY_IN_SECONDS );
 	}
 
 	return array(

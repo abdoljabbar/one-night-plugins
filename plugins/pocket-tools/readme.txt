@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 4.7.0
+Stable tag: 4.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -47,6 +47,7 @@ Server tools:
 * Content auditor: missing in-content alt, empty links, empty excerpts, and a missing featured image. Preview selected local fixes, apply them, undo. Never fetches URLs.
 * Heading outline: lift a late start, close skipped levels, and collapse extra heading 1s. Preview, apply, undo.
 * Internal stitch: hubs beside unlinked posts, preview a mention, append a title link, undo. Same-site links only.
+* Site pantry: leftover transients as jars. Preview, empty, undo. Core update caches stay. Administrators only.
 * QR codes from a bundled encoder (no external API)
 * Slug tester using `sanitize_title`
 * WP-Cron viewer for administrators
@@ -86,6 +87,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 4.8.0 =
+* Site pantry: leftover transients as jars, preview emptying the ones you pick, toss them, undo restores the previous values. Core update caches stay. Administrators only.
 
 = 4.7.0 =
 * Internal stitch: scan recent posts, show hubs beside titles that nobody mentions, preview a local title link, stitch it onto the hub, undo restores the previous content. Never fetches URLs.

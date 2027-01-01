@@ -943,4 +943,11 @@ if ( $stitch_hub <= 0 || $stitch_orphan <= 0 ) {
 delete_post_meta( (int) $stitch_hub, META_STITCH );
 delete_post_meta( (int) $stitch_orphan, META_STITCH );
 
+$pantry_key = 'pocket_tools_pantry_demo';
+delete_transient( $pantry_key );
+set_transient( $pantry_key, str_repeat( 'Quiet leftover jar. ', 240 ), DAY_IN_SECONDS );
+if ( $jabbar ) {
+	delete_user_meta( (int) $jabbar->ID, META_PANTRY );
+}
+
 echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . ' ' . (int) $pin_post . ' ' . (int) $place_post . ' ' . (int) $swap_shot . ' ' . (int) $swap_post . ' ' . (int) $twin_keep . ' ' . (int) $twin_extra . ' ' . (int) $audit_post . ' ' . (int) $outline_post . ' ' . (int) $stitch_hub . ' ' . (int) $stitch_orphan . "\n";

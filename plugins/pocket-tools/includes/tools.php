@@ -241,6 +241,11 @@ function tools_catalog(): array {
 			'group' => 'site',
 			'cap'   => 'manage',
 		),
+		'pantry'     => array(
+			'label' => __( 'Site pantry', 'pocket-tools' ),
+			'group' => 'site',
+			'cap'   => 'manage',
+		),
 		'cron'       => array(
 			'label' => __( 'Cron viewer', 'pocket-tools' ),
 			'group' => 'site',

@@ -32,7 +32,7 @@ wp_set_current_user( (int) $jabbar->ID );
 delete_user_meta( (int) $jabbar->ID, META_FAVS );
 $admin_cat = tools_catalog();
 tools_ok( isset( $admin_cat['json'] ) && isset( $admin_cat['pulse'] ), 'admin catalog has json and pulse' );
-tools_ok( isset( $admin_cat['exif'] ) && isset( $admin_cat['reshape'] ) && isset( $admin_cat['rotate'] ) && isset( $admin_cat['where'] ) && isset( $admin_cat['weight'] ) && isset( $admin_cat['missing'] ) && isset( $admin_cat['sizes'] ) && isset( $admin_cat['rebuild'] ) && isset( $admin_cat['ladder'] ) && isset( $admin_cat['jpeg'] ) && isset( $admin_cat['gray'] ) && isset( $admin_cat['paste'] ) && isset( $admin_cat['replace'] ) && isset( $admin_cat['recipe'] ) && isset( $admin_cat['pin'] ) && isset( $admin_cat['place'] ) && isset( $admin_cat['swap'] ) && isset( $admin_cat['twins'] ) && isset( $admin_cat['audit'] ) && isset( $admin_cat['outline'] ) && isset( $admin_cat['stitch'] ) && isset( $admin_cat['revisions'] ), 'admin catalog has exif, reshape, rotate, where, weight, missing, sizes, rebuild, ladder, jpeg, gray, paste, replace, recipe, pin, place, swap, twins, audit, outline, stitch, and revisions' );
+tools_ok( isset( $admin_cat['exif'] ) && isset( $admin_cat['reshape'] ) && isset( $admin_cat['rotate'] ) && isset( $admin_cat['where'] ) && isset( $admin_cat['weight'] ) && isset( $admin_cat['missing'] ) && isset( $admin_cat['sizes'] ) && isset( $admin_cat['rebuild'] ) && isset( $admin_cat['ladder'] ) && isset( $admin_cat['jpeg'] ) && isset( $admin_cat['gray'] ) && isset( $admin_cat['paste'] ) && isset( $admin_cat['replace'] ) && isset( $admin_cat['recipe'] ) && isset( $admin_cat['pin'] ) && isset( $admin_cat['place'] ) && isset( $admin_cat['swap'] ) && isset( $admin_cat['twins'] ) && isset( $admin_cat['audit'] ) && isset( $admin_cat['outline'] ) && isset( $admin_cat['stitch'] ) && isset( $admin_cat['pantry'] ) && isset( $admin_cat['revisions'] ), 'admin catalog has exif, reshape, rotate, where, weight, missing, sizes, rebuild, ladder, jpeg, gray, paste, replace, recipe, pin, place, swap, twins, audit, outline, stitch, pantry, and revisions' );
 $saved = save_favorites( array( 'json', 'pulse', 'nope', 'json' ) );
 tools_ok( array( 'json', 'pulse' ) === $saved, 'admin favorites keep known tools once' );
 tools_ok( array( 'json', 'pulse' ) === favorites(), 'admin favorites persist' );
@@ -44,7 +44,7 @@ tools_ok( array( 'json', 'pulse' ) === $get->get_data()['tools'], 'admin REST re
 wp_set_current_user( (int) $maya->ID );
 delete_user_meta( (int) $maya->ID, META_FAVS );
 $editor_cat = tools_catalog();
-tools_ok( isset( $editor_cat['json'] ) && ! isset( $editor_cat['pulse'] ), 'editor catalog hides pulse' );
+tools_ok( isset( $editor_cat['json'] ) && ! isset( $editor_cat['pulse'] ) && ! isset( $editor_cat['pantry'] ), 'editor catalog hides pulse and pantry' );
 tools_ok( array( 'json' ) === sanitize_tool_slugs( array( 'json', 'pulse', 'cron', '??' ) ), 'editor cannot favorite admin tools' );
 
 $post = new \WP_REST_Request( 'POST', '/pocket-tools/v1/favorites' );

@@ -1262,6 +1262,199 @@
 
   syncStitchButtons();
 
+  var pantryKeys = [];
+  var pantryReady = false;
+  var pantrySaved = 0;
+
+  function syncPantryButtons() {
+    var has = pantryKeys.length > 0;
+    var preview = $('pt-pantry-preview');
+    var go = $('pt-pantry-go');
+    var undo = $('pt-pantry-undo');
+    if (preview) {
+      preview.disabled = !has;
+    }
+    if (go) {
+      go.disabled = !pantryReady || !has;
+    }
+    if (undo) {
+      undo.disabled = pantrySaved <= 0;
+    }
+  }
+
+  function markPantrySelection() {
+    document.querySelectorAll('#pt-pantry [data-pt-pantry-key]').forEach(function (btn) {
+      var key = btn.getAttribute('data-pt-pantry-key') || '';
+      if (pantryKeys.indexOf(key) !== -1) {
+        btn.classList.add('is-on');
+      } else {
+        btn.classList.remove('is-on');
+      }
+    });
+  }
+
+  function bindPantryJar(btn) {
+    btn.addEventListener('click', function () {
+      var key = btn.getAttribute('data-pt-pantry-key') || '';
+      var open = btn.getAttribute('data-pt-pantry-open') === '1';
+      if (!key || !open) {
+        return;
+      }
+      var at = pantryKeys.indexOf(key);
+      if (at === -1) {
+        pantryKeys.push(key);
+      } else {
+        pantryKeys.splice(at, 1);
+      }
+      pantryReady = false;
+      markPantrySelection();
+      syncPantryButtons();
+    });
+  }
+
+  function pantryJar(item) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pt-pantry-jar' + (item.open ? '' : ' is-locked');
+    btn.setAttribute('data-pt-pantry-key', item.key || '');
+    btn.setAttribute('data-pt-pantry-open', item.open ? '1' : '0');
+    var fill = document.createElement('span');
+    fill.className = 'pt-pantry-fill';
+    fill.style.height = Math.max(8, Math.min(100, parseInt(item.fill, 10) || 8)) + '%';
+    var em = document.createElement('em');
+    em.textContent = item.size || '';
+    var title = document.createElement('strong');
+    title.textContent = item.key || '';
+    var meta = document.createElement('span');
+    meta.textContent = item.ttl_label || '';
+    btn.appendChild(fill);
+    btn.appendChild(em);
+    btn.appendChild(title);
+    btn.appendChild(meta);
+    bindPantryJar(btn);
+    return btn;
+  }
+
+  function renderPantry(data) {
+    var shelf = $('pt-pantry-shelf');
+    var status = $('pt-pantry-status');
+    if (!shelf) {
+      return;
+    }
+    shelf.textContent = '';
+    var jars = (data && data.jars) || [];
+    var label = (data && data.bytes_label) || '';
+    if (!jars.length) {
+      setText(status, strings.pantryNone || '');
+    } else {
+      setText(status, (strings.pantryCount || '%1$s leftovers · %2$s.')
+        .replace('%1$s', String(jars.length))
+        .replace('%2$s', label));
+    }
+    jars.forEach(function (item) {
+      shelf.appendChild(pantryJar(item));
+    });
+    pantryKeys = pantryKeys.filter(function (key) {
+      return jars.some(function (item) {
+        return item.key === key && item.open;
+      });
+    });
+    markPantrySelection();
+    syncPantryButtons();
+  }
+
+  document.querySelectorAll('#pt-pantry [data-pt-pantry-key]').forEach(bindPantryJar);
+
+  var pantryScan = $('pt-pantry-scan');
+  if (pantryScan) {
+    pantryScan.addEventListener('click', function () {
+      setText($('pt-pantry-status'), '…');
+      rest('/pantry').then(function (data) {
+        renderPantry(data);
+      }).catch(function (err) {
+        setText($('pt-pantry-status'), err.message);
+      });
+    });
+  }
+  var pantryPreview = $('pt-pantry-preview');
+  if (pantryPreview) {
+    pantryPreview.addEventListener('click', function () {
+      if (!pantryKeys.length) {
+        setText($('pt-pantry-note'), strings.pantryNeed || '');
+        return;
+      }
+      setText($('pt-pantry-note'), '…');
+      rest('/pantry-preview', { keys: pantryKeys }).then(function (data) {
+        setText($('pt-pantry-note'), data.note || '');
+        var copy = $('pt-pantry-copy');
+        if (copy) {
+          copy.hidden = false;
+          copy.textContent = data.copy || '';
+        }
+        pantryReady = true;
+        syncPantryButtons();
+      }).catch(function (err) {
+        pantryReady = false;
+        syncPantryButtons();
+        setText($('pt-pantry-note'), err.message);
+      });
+    });
+  }
+  var pantryGo = $('pt-pantry-go');
+  if (pantryGo) {
+    pantryGo.addEventListener('click', function () {
+      if (!pantryKeys.length || !pantryReady) {
+        setText($('pt-pantry-note'), strings.pantryNeed || '');
+        return;
+      }
+      setText($('pt-pantry-note'), '…');
+      rest('/pantry', { keys: pantryKeys }).then(function (data) {
+        setText($('pt-pantry-note'), data.note || '');
+        var copy = $('pt-pantry-copy');
+        if (copy) {
+          copy.hidden = true;
+        }
+        pantrySaved = pantryKeys.length;
+        pantryReady = false;
+        pantryKeys = [];
+        rest('/pantry').then(function (fresh) {
+          renderPantry(fresh);
+        }).catch(function () {
+          syncPantryButtons();
+        });
+      }).catch(function (err) {
+        setText($('pt-pantry-note'), err.message);
+      });
+    });
+  }
+  var pantryUndo = $('pt-pantry-undo');
+  if (pantryUndo) {
+    pantryUndo.addEventListener('click', function () {
+      if (pantrySaved <= 0) {
+        return;
+      }
+      setText($('pt-pantry-note'), '…');
+      rest('/pantry-undo', { n: pantrySaved }).then(function (data) {
+        setText($('pt-pantry-note'), data.note || '');
+        var copy = $('pt-pantry-copy');
+        if (copy) {
+          copy.hidden = true;
+        }
+        pantrySaved = 0;
+        pantryReady = false;
+        rest('/pantry').then(function (fresh) {
+          renderPantry(fresh);
+        }).catch(function () {
+          syncPantryButtons();
+        });
+      }).catch(function (err) {
+        setText($('pt-pantry-note'), err.message);
+      });
+    });
+  }
+
+  syncPantryButtons();
+
   function bindUnusedTrash(btn) {
     btn.addEventListener('click', function () {
       var id = parseInt(btn.getAttribute('data-pt-unused-trash') || '0', 10);
