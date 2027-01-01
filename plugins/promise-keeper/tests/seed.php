@@ -51,6 +51,21 @@ $en = wp_insert_post(
 		'post_date_gmt' => '2019-03-12 09:00:00',
 	)
 );
+$old_trail = get_term_by( 'slug', 'promise-keeper-trail', 'category' );
+if ( $old_trail instanceof \WP_Term ) {
+	wp_delete_term( (int) $old_trail->term_id, 'category' );
+}
+$trail    = wp_insert_term(
+	'Promise Keeper Trail',
+	'category',
+	array(
+		'slug' => 'promise-keeper-trail',
+	)
+);
+$trail_id = is_array( $trail ) ? (int) $trail['term_id'] : 0;
+if ( $trail_id > 0 && $en > 0 ) {
+	wp_set_object_terms( (int) $en, array( $trail_id ), 'category' );
+}
 $fa = wp_insert_post(
 	array(
 		'post_title'    => 'قسمت بعد',

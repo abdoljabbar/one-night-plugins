@@ -311,6 +311,7 @@ function render_page(): void {
 			</div>
 			<?php render_wake_card(); ?>
 			<?php render_kept_card(); ?>
+			<?php render_topics_card(); ?>
 			<section id="pk-waking" class="pk-card" aria-labelledby="pk-waking-title">
 				<h2 id="pk-waking-title"><?php esc_html_e( 'Waking this week', 'promise-keeper' ); ?></h2>
 				<p class="pk-sub"><?php esc_html_e( 'Snoozed promises whose alarm rings in the next seven days.', 'promise-keeper' ); ?></p>
@@ -540,7 +541,7 @@ function render_row( array $row, string $mode = 'open' ): void {
 		$status = 'open';
 	}
 	?>
-	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>" data-pk-month="<?php echo esc_attr( $month ); ?>" data-pk-acted="<?php echo esc_attr( row_acted_day( $row ) ); ?>" data-pk-wake-on="<?php echo esc_attr( row_wake_day( $row ) ); ?>" data-pk-follow="<?php echo esc_attr( (string) $follow ); ?>">
+	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>" data-pk-month="<?php echo esc_attr( $month ); ?>" data-pk-acted="<?php echo esc_attr( row_acted_day( $row ) ); ?>" data-pk-wake-on="<?php echo esc_attr( row_wake_day( $row ) ); ?>" data-pk-topics="<?php echo esc_attr( post_topic_attr( $post_id ) ); ?>" data-pk-follow="<?php echo esc_attr( (string) $follow ); ?>">
 		<?php if ( 'open' === $mode ) : ?>
 			<label class="pk-pick">
 				<input type="checkbox" data-pk-pick value="1">
@@ -746,6 +747,20 @@ function render_kept_card(): void {
 	echo '<p class="pk-sub" id="pk-kept-story">' . esc_html( $story ) . '</p>';
 	echo kept_markup( $days ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- kept_markup() escapes every text node.
 	echo '<p class="pk-cal-note" id="pk-kept-note" role="status"></p>';
+	echo '</section>';
+}
+
+/**
+ * Public categories on the open list. Click a bar to filter. Never quotes a sentence.
+ */
+function render_topics_card(): void {
+	$rows  = topic_board();
+	$story = topic_story( $rows );
+	echo '<section id="pk-topics" class="pk-card" aria-labelledby="pk-topics-title">';
+	echo '<h2 id="pk-topics-title">' . esc_html__( 'Which topics still owe', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub" id="pk-topics-story">' . esc_html( $story ) . '</p>';
+	echo topic_markup( $rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- topic_markup() escapes every text node.
+	echo '<p class="pk-cal-note" id="pk-topics-note" role="status"></p>';
 	echo '</section>';
 }
 

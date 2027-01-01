@@ -44,6 +44,22 @@ $id = wp_insert_post(
 	)
 );
 store_ok( $id > 0, 'published a promise' );
+$old_trail = get_term_by( 'slug', 'promise-keeper-trail', 'category' );
+if ( $old_trail instanceof \WP_Term ) {
+	wp_delete_term( (int) $old_trail->term_id, 'category' );
+}
+$trail    = wp_insert_term(
+	'Promise Keeper Trail',
+	'category',
+	array(
+		'slug' => 'promise-keeper-trail',
+	)
+);
+$trail_id = is_array( $trail ) ? (int) $trail['term_id'] : 0;
+store_ok( $trail_id > 0, 'trail category' );
+if ( $trail_id > 0 ) {
+	wp_set_object_terms( (int) $id, array( $trail_id ), 'category' );
+}
 
 store_ok( 'ancient' === age_bucket( strtotime( '2019-06-01 UTC' ) ), '2019 is ancient' );
 store_ok( 'fresh' === age_bucket( time() ), 'now is fresh' );
@@ -315,6 +331,21 @@ apply_action( (int) $later, $hash_later, 'dismiss' );
 store_ok( count( pk_mine( promises_by_status( 'dismissed' ), (int) $later ) ) >= 1, 'dismissed archive' );
 store_ok( 0 === count( pk_mine( promises_by_status( 'kept' ), (int) $later ) ), 'kept leaves when dismissed' );
 store_ok( ! empty( phrase_counts( open_promises() ) ), 'phrase counts' );
+store_ok( in_array( 'promise-keeper-trail', post_topic_slugs( (int) $id ), true ), 'sequel is on the trail' );
+$topics     = topic_board();
+$has_trail  = 0;
+$trail_days = 0;
+foreach ( $topics as $item ) {
+	if ( 'promise-keeper-trail' === $item['slug'] ) {
+		$has_trail  = 1;
+		$trail_days = (int) $item['days'];
+	}
+}
+store_ok( 1 === $has_trail, 'topic board includes the trail' );
+store_ok( $trail_days > 0, 'trail has overdue days' );
+$topic_html = topic_markup( $topics );
+store_ok( false !== strpos( $topic_html, 'data-pk-topic="promise-keeper-trail"' ), 'topic bars mark the trail' );
+store_ok( false === strpos( strtolower( $topic_html ), 'part 2 is on the way' ), 'topic board does not quote a promise' );
 
 $reopened = apply_action( (int) $later, $hash_later, 'reopen' );
 store_ok( ! is_wp_error( $reopened ) && 'open' === $reopened['status'], 'reopen' );
@@ -345,6 +376,7 @@ foreach ( $guest_wake as $cell ) {
 	$guest_n += (int) $cell['n'];
 }
 store_ok( 0 === $guest_n, 'guest wake calendar is empty' );
+store_ok( array() === topic_board(), 'guest topic board is empty' );
 $guest_follow = create_follow_up( $post, $hash );
 store_ok( is_wp_error( $guest_follow ), 'guest cannot write a follow-up' );
 $guest_rest = rest_do_request( $request );

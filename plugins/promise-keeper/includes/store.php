@@ -895,6 +895,173 @@ function kept_markup( array $days = array() ): string {
 }
 
 /**
+ * Public category slugs on a post. Pages stay empty.
+ *
+ * @param int $post_id Post.
+ * @return list<string>
+ */
+function post_topic_slugs( int $post_id ): array {
+	if ( $post_id <= 0 ) {
+		return array();
+	}
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post || 'post' !== $post->post_type ) {
+		return array();
+	}
+	$terms = get_the_terms( $post_id, 'category' );
+	if ( ! is_array( $terms ) ) {
+		return array();
+	}
+	$out = array();
+	foreach ( $terms as $term ) {
+		if ( ! $term instanceof \WP_Term ) {
+			continue;
+		}
+		$slug = sanitize_title( (string) $term->slug );
+		if ( '' === $slug || in_array( $slug, $out, true ) ) {
+			continue;
+		}
+		$out[] = $slug;
+	}
+	return $out;
+}
+
+/**
+ * Comma list for a row data attribute.
+ *
+ * @param int $post_id Post.
+ */
+function post_topic_attr( int $post_id ): string {
+	$slugs = post_topic_slugs( $post_id );
+	if ( ! $slugs ) {
+		return '';
+	}
+	return implode( ',', $slugs );
+}
+
+/**
+ * @param array{name: string, n: int, days: int} $item Topic row.
+ */
+function topic_note( array $item ): string {
+	$name = isset( $item['name'] ) ? (string) $item['name'] : '';
+	$n    = isset( $item['n'] ) ? (int) $item['n'] : 0;
+	$days = isset( $item['days'] ) ? (int) $item['days'] : 0;
+	return sprintf(
+		/* translators: 1: category name, 2: open count, 3: overdue days */
+		_n( '%1$s · %2$s open promise · %3$s days late.', '%1$s · %2$s open promises · %3$s days late.', $n, 'promise-keeper' ),
+		$name,
+		number_format_i18n( $n ),
+		number_format_i18n( $days )
+	);
+}
+
+/**
+ * @param list<array{name: string}> $rows Topic rows.
+ */
+function topic_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No categories on open promises yet. Tag a post, then scan.', 'promise-keeper' );
+	}
+	return sprintf(
+		/* translators: %s: how many categories */
+		_n( '%s category still owes a sequel. Click a bar.', '%s categories still owe a sequel. Click a bar.', $n, 'promise-keeper' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Public categories on open promises the current user can edit. Derived, never stored.
+ *
+ * @return list<array{slug: string, name: string, n: int, days: int, note: string}>
+ */
+function topic_board( int $limit = 8 ): array {
+	$limit = max( 1, min( TOPIC_MAX, $limit ) );
+	$now   = time();
+	$by    = array();
+	foreach ( open_promises( 80 ) as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$id = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+		if ( $id <= 0 || ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$when = isset( $row['when'] ) ? (int) $row['when'] : 0;
+		$late = debt_days( $when, $now );
+		foreach ( post_topic_slugs( $id ) as $slug ) {
+			if ( ! isset( $by[ $slug ] ) ) {
+				$term        = get_term_by( 'slug', $slug, 'category' );
+				$by[ $slug ] = array(
+					'slug' => $slug,
+					'name' => ( $term instanceof \WP_Term ) ? sanitize_text_field( $term->name ) : $slug,
+					'n'    => 0,
+					'days' => 0,
+					'note' => '',
+				);
+			}
+			++$by[ $slug ]['n'];
+			$by[ $slug ]['days'] += $late;
+		}
+	}
+	$rows = array_values( $by );
+	foreach ( $rows as $i => $item ) {
+		$rows[ $i ]['note'] = topic_note( $item );
+	}
+	usort(
+		$rows,
+		static function ( $a, $b ) {
+			$cmp = (int) $b['days'] <=> (int) $a['days'];
+			if ( 0 !== $cmp ) {
+				return $cmp;
+			}
+			return (int) $b['n'] <=> (int) $a['n'];
+		}
+	);
+	return array_slice( $rows, 0, $limit );
+}
+
+/**
+ * Horizontal bars of overdue days. Escapes every text node. Never quotes a sentence.
+ *
+ * @param list<array{slug: string, name: string, n: int, days: int, note: string}> $rows Board.
+ */
+function topic_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = topic_board();
+	}
+	$max = 1;
+	foreach ( $rows as $item ) {
+		$days = isset( $item['days'] ) ? (int) $item['days'] : 0;
+		if ( $days > $max ) {
+			$max = $days;
+		}
+	}
+	$html = '<div class="pk-week pk-topics-bars" role="group" aria-label="' . esc_attr__( 'Open promises by category', 'promise-keeper' ) . '">';
+	foreach ( $rows as $item ) {
+		$slug = isset( $item['slug'] ) ? sanitize_title( (string) $item['slug'] ) : '';
+		if ( '' === $slug ) {
+			continue;
+		}
+		$name  = isset( $item['name'] ) ? (string) $item['name'] : $slug;
+		$n     = isset( $item['n'] ) ? (int) $item['n'] : 0;
+		$days  = isset( $item['days'] ) ? (int) $item['days'] : 0;
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : topic_note( $item );
+		$pct   = timeline_height( $days, $max );
+		$html .= sprintf(
+			'<button type="button" class="pk-time" data-pk-topic="%1$s" data-pk-topic-note="%2$s"><span class="pk-time-bar" style="height: %3$s%%"></span><span class="pk-time-n">%4$s</span><span class="pk-time-label">%5$s</span></button>',
+			esc_attr( $slug ),
+			esc_attr( $note ),
+			esc_attr( (string) $pct ),
+			esc_html( number_format_i18n( $n ) ),
+			esc_html( $name )
+		);
+	}
+	$html .= '</div>';
+	return $html;
+}
+
+/**
  * How often each phrase appears on the open list.
  *
  * @param list<array<string, mixed>> $rows Open rows.
