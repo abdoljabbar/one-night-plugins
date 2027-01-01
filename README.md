@@ -50,7 +50,7 @@ Four polished WordPress plugins for people who live in wp-admin: live team prese
     <td align="center" valign="top" width="50%">
       <a href="plugins/promise-keeper/README.md"><img src="plugins/promise-keeper/docs/banner.svg" alt="Promise Keeper" width="100%"></a>
       <h3><a href="plugins/promise-keeper/README.md">Promise Keeper</a></h3>
-      <p>Finds forgotten “coming soon” promises, then a ledger with a debt clock, and can point an open promise at the post that kept it.</p>
+      <p>Finds forgotten “coming soon” promises, then a ledger with a debt clock, can point an open promise at its answer, and can retire the sentence in the post.</p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/promise-keeper/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Promise Keeper live"></a></p>
     </td>
   </tr>
@@ -140,7 +140,7 @@ Each plugin keeps its own history in `plugins/<slug>/readme.txt`. Recent:
 - **Team Status 2.0.0** — plugin page, subscriber REST checks, a single theme icon, refreshed screenshots
 - **Scroll Meter 4.2.0** — page map, remaining-time estimate, and a finish-line recap
 - **Pocket Tools 4.2.0** — place a library image into post content, with preview and undo
-- **Promise Keeper 4.1.0** — point an open promise at the post that kept it
+- **Promise Keeper 4.2.0** — retire the promise sentence in the post, with preview and undo
 
 ## License
 
