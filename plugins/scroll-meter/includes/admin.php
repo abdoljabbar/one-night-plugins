@@ -435,6 +435,14 @@ function render_page(): void {
 				</ul>
 			</section>
 
+			<section id="scroll-meter-journey" class="sm-card" aria-labelledby="scroll-meter-journey-title">
+				<h2 id="scroll-meter-journey-title"><?php esc_html_e( 'The journey', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-journey-note"><?php echo esc_html( journey_story( $meters ) ); ?></p>
+				<div class="sm-journey-frame">
+					<?php echo journey_svg( $meters ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- journey_svg() escapes every text node. ?>
+				</div>
+			</section>
+
 			<section id="scroll-meter-share" class="sm-card" aria-labelledby="scroll-meter-share-title">
 				<h2 id="scroll-meter-share-title"><?php esc_html_e( 'Share the joke', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub"><?php esc_html_e( 'A postcard of the site-wide journey. Totals only — no visitors on it.', 'scroll-meter' ); ?></p>

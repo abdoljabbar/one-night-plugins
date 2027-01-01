@@ -78,6 +78,8 @@ admin_ok( false !== strpos( $html, 'data-sm-depth="100"' ), 'ending checkpoint' 
 admin_ok( false !== strpos( $html, 'id="scroll-meter-toast"' ), 'toast setting for admin' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-reading"' ), 'progress setting for admin' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-share"' ), 'share card' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-journey"' ), 'journey card' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-journey-svg"' ), 'journey svg' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-share-svg"' ), 'share svg' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-share-svg-dl"' ), 'share svg download' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-share-png"' ), 'share png download' );

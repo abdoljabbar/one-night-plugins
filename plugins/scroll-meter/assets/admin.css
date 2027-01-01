@@ -465,6 +465,24 @@
 	cursor: pointer;
 }
 
+.sm-journey-frame {
+	margin: 0.85rem 0 0;
+	border-radius: 18px;
+	overflow: hidden;
+	background: #10182a;
+	border: 1px solid var(--sm-line);
+}
+
+.sm-journey-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.sm-journey-svg [data-sm-journey-stop] {
+	cursor: pointer;
+}
+
 .sm-share-frame {
 	margin: 0.85rem 0 1rem;
 	border-radius: 18px;
@@ -486,11 +504,14 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.sm-share-svg animate {
+	.sm-share-svg animate,
+	.sm-journey-svg animate,
+	.sm-journey-svg animateMotion {
 		display: none;
 	}
 
-	.sm-share-run {
+	.sm-share-run,
+	.sm-journey-run {
 		stroke-dashoffset: 0;
 	}
 }

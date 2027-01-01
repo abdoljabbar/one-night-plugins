@@ -135,6 +135,18 @@
     firstHeat.classList.add('is-on');
   }
 
+  var journeyNote = document.getElementById('scroll-meter-journey-note');
+  document.querySelectorAll('#scroll-meter-journey-svg [data-sm-journey-stop]').forEach(function (pin) {
+    pin.addEventListener('click', function () {
+      if (journeyNote) {
+        journeyNote.textContent = pin.getAttribute('data-sm-journey-note') || '';
+      }
+      document.querySelectorAll('#scroll-meter-journey-svg [data-sm-journey-stop]').forEach(function (other) {
+        other.classList.toggle('is-on', other === pin);
+      });
+    });
+  });
+
   var filter = document.getElementById('scroll-meter-filter');
   var board = document.querySelector('#scroll-meter-board .sm-board');
   var empty = document.getElementById('scroll-meter-board-empty');

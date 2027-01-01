@@ -82,6 +82,24 @@ units_ok( false !== strpos( $svg, 'Test &lt;b&gt;Site&lt;/b&gt;' ), 'share svg e
 units_ok( false !== strpos( $svg, 'data-sm-share-stop="eiffel"' ), 'share svg marks the Eiffel station' );
 units_ok( false !== strpos( $svg, 'data-sm-share-stop="marathon"' ), 'share svg marks the marathon station' );
 
+units_ok( abs( journey_y( 0.0 ) - 150.0 ) < 0.001, 'journey start sits on the midline' );
+units_ok( abs( journey_lane_t( 0.0 ) ) < 0.001, 'lane starts at zero' );
+units_ok( abs( journey_lane_t( 330.0 ) - 0.25 ) < 0.001, 'Eiffel is a quarter of the lane' );
+units_ok( abs( journey_lane_t( 435.0 ) - 0.5 ) < 0.001, 'Milad is halfway along the lane' );
+units_ok( ( journey_lane_x( 435.0 ) - journey_lane_x( 330.0 ) ) > 50.0, 'Eiffel and Milad are not stacked' );
+units_ok( abs( journey_lane_y( 0.0 ) - 150.0 ) < 0.001, 'lane start sits on the midline' );
+$stops = journey_stops( 400.0 );
+units_ok( 5 === count( $stops ), 'journey has start plus four landmarks' );
+units_ok( 'start' === $stops[0]['key'] && true === $stops[0]['unlocked'], 'start is unlocked' );
+units_ok( 'eiffel' === $stops[1]['key'] && true === $stops[1]['unlocked'], '400 m unlocks Eiffel' );
+units_ok( 'everest' === $stops[3]['key'] && false === $stops[3]['unlocked'], '400 m has not climbed Everest' );
+units_ok( false !== strpos( journey_story( 0.0 ), 'Eiffel' ), 'empty journey aims at the Eiffel Tower' );
+$j_svg = journey_svg( 400.0 );
+units_ok( false !== strpos( $j_svg, 'id="scroll-meter-journey-svg"' ), 'journey svg has a stable id' );
+units_ok( false !== strpos( $j_svg, 'data-sm-journey-stop="eiffel"' ), 'journey svg marks the Eiffel station' );
+units_ok( false !== strpos( $j_svg, 'data-sm-journey-here="1"' ), 'journey svg marks you-are-here' );
+units_ok( false !== strpos( $j_svg, 'data-sm-journey-on="1"' ), 'journey svg flags an unlocked pin' );
+
 units_ok( abs( meters_to_px( 1.0 ) - ( 9600.0 / 2.54 ) ) < 0.0001, 'one metre inverts to CSS pixels' );
 units_ok( abs( px_to_meters( meters_to_px( 12.5 ) ) - 12.5 ) < 0.0001, 'metres round-trip' );
 units_ok( 'short' === length_from_words( 12 ), 'postcard length' );

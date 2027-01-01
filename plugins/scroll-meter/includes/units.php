@@ -413,3 +413,199 @@ function share_card_svg( array $payload ): string {
 		. $dots
 		. '<circle class="sm-share-dot" cx="' . $x_attr . '" cy="478" r="12" fill="#2ee6c8"/></svg>';
 }
+
+/**
+ * Height on the winding dashboard path. Zero metres sits on the midline.
+ *
+ * @param float $meters Site-wide metres.
+ * @param float $mid    Vertical centre.
+ * @param float $amp    Wave amplitude.
+ */
+function journey_y( float $meters, float $mid = 150.0, float $amp = 56.0 ): float {
+	$t = journey_percent( $meters ) / 100.0;
+	return $mid + ( $amp * sin( $t * M_PI * 2.2 ) );
+}
+
+/**
+ * 0–1 progress along the dashboard path, with equal space between landmarks.
+ * The postcard still uses the linear marathon scale.
+ *
+ * @param float $meters Site-wide metres.
+ */
+function journey_lane_t( float $meters ): float {
+	$meters = max( 0.0, $meters );
+	$marks  = array( 0.0 );
+	foreach ( landmarks() as $item ) {
+		$marks[] = (float) $item['meters'];
+	}
+	$last = count( $marks ) - 1;
+	if ( $last < 1 ) {
+		return 0.0;
+	}
+	if ( $meters >= $marks[ $last ] ) {
+		return 1.0;
+	}
+	for ( $i = 1; $i <= $last; $i++ ) {
+		if ( $meters >= $marks[ $i ] ) {
+			continue;
+		}
+		$span = $marks[ $i ] - $marks[ $i - 1 ];
+		$frac = ( $span > 0.0 ) ? ( $meters - $marks[ $i - 1 ] ) / $span : 0.0;
+		return ( ( $i - 1 ) + $frac ) / $last;
+	}
+	return 1.0;
+}
+
+/**
+ * X on the dashboard journey. Landmarks sit equally apart.
+ *
+ * @param float $meters Site-wide metres.
+ * @param float $start  Left of the track.
+ * @param float $span   Track width.
+ */
+function journey_lane_x( float $meters, float $start = 80.0, float $span = 1040.0 ): float {
+	return $start + ( journey_lane_t( $meters ) * $span );
+}
+
+/**
+ * Y on the dashboard journey.
+ *
+ * @param float $meters Site-wide metres.
+ * @param float $mid    Vertical centre.
+ * @param float $amp    Wave amplitude.
+ */
+function journey_lane_y( float $meters, float $mid = 150.0, float $amp = 56.0 ): float {
+	return $mid + ( $amp * sin( journey_lane_t( $meters ) * M_PI * 2.2 ) );
+}
+
+/**
+ * Landmark (and start) pins on the dashboard journey.
+ *
+ * @param float $meters Site-wide metres.
+ * @return list<array{key: string, label: string, meters: float, x: float, y: float, unlocked: bool, note: string}>
+ */
+function journey_stops( float $meters ): array {
+	$meters = max( 0.0, $meters );
+	$out    = array(
+		array(
+			'key'      => 'start',
+			'label'    => __( 'Start', 'scroll-meter' ),
+			'meters'   => 0.0,
+			'x'        => journey_lane_x( 0.0 ),
+			'y'        => journey_lane_y( 0.0 ),
+			'unlocked' => true,
+			'note'     => __( 'Every scroll starts here. Totals only — no visitors on the path.', 'scroll-meter' ),
+		),
+	);
+	foreach ( landmarks() as $key => $item ) {
+		$need  = (float) $item['meters'];
+		$out[] = array(
+			'key'      => (string) $key,
+			'label'    => (string) $item['label'],
+			'meters'   => $need,
+			'x'        => journey_lane_x( $need ),
+			'y'        => journey_lane_y( $need ),
+			'unlocked' => $meters >= $need,
+			'note'     => comparison_line( $meters, $item ),
+		);
+	}
+	return $out;
+}
+
+/**
+ * SVG path from a list of x/y points.
+ *
+ * @param list<array{x: float, y: float}> $points Points.
+ */
+function journey_path_d( array $points ): string {
+	$d = '';
+	foreach ( $points as $point ) {
+		if ( ! is_array( $point ) ) {
+			continue;
+		}
+		$x   = round( (float) $point['x'], 1 );
+		$y   = round( (float) $point['y'], 1 );
+		$cmd = '' === $d ? 'M' : 'L';
+		$d  .= $cmd . ' ' . $x . ' ' . $y . ' ';
+	}
+	return trim( $d );
+}
+
+/**
+ * One-line joke about the next pin on the path.
+ *
+ * @param float $meters Site-wide metres.
+ */
+function journey_story( float $meters ): string {
+	$next = next_landmark( $meters );
+	if ( '' === $next['key'] ) {
+		return __( 'The marathon is behind you. Find a new planet.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: 1: remaining distance, 2: landmark label */
+		__( '%1$s to %2$s. The path keeps going.', 'scroll-meter' ),
+		format_meters( (float) $next['remain'] ),
+		(string) $next['label']
+	);
+}
+
+/**
+ * Animated 1200×320 path through the landmarks. Text is escaped.
+ *
+ * @param float $meters Site-wide metres.
+ */
+function journey_svg( float $meters ): string {
+	$meters = max( 0.0, $meters );
+	$stops  = journey_stops( $meters );
+	$here   = array(
+		'x' => journey_lane_x( $meters ),
+		'y' => journey_lane_y( $meters ),
+	);
+	$walk   = array(
+		array(
+			'x' => journey_lane_x( 0.0 ),
+			'y' => journey_lane_y( 0.0 ),
+		),
+	);
+	foreach ( landmarks() as $item ) {
+		$need = (float) $item['meters'];
+		if ( $meters >= $need ) {
+			$walk[] = array(
+				'x' => journey_lane_x( $need ),
+				'y' => journey_lane_y( $need ),
+			);
+		}
+	}
+	$walk[]   = $here;
+	$full     = esc_attr( journey_path_d( $stops ) );
+	$run      = esc_attr( journey_path_d( $walk ) );
+	$pct      = (string) journey_percent( $meters );
+	$hx       = esc_attr( (string) round( (float) $here['x'], 1 ) );
+	$hy       = esc_attr( (string) round( (float) $here['y'], 1 ) );
+	$title    = esc_html__( 'Site-wide scroll journey', 'scroll-meter' );
+	$here_lbl = esc_html__( 'You are here', 'scroll-meter' );
+	$pins     = '';
+	foreach ( $stops as $stop ) {
+		$cx    = esc_attr( (string) round( (float) $stop['x'], 1 ) );
+		$cy    = esc_attr( (string) round( (float) $stop['y'], 1 ) );
+		$on    = ! empty( $stop['unlocked'] ) ? '1' : '0';
+		$fill  = '1' === $on ? '#fbb020' : 'rgba(255,255,255,0.18)';
+		$pins .= '<g data-sm-journey-stop="' . esc_attr( (string) $stop['key'] ) . '" data-sm-journey-on="' . esc_attr( $on ) . '" data-sm-journey-note="' . esc_attr( (string) $stop['note'] ) . '">';
+		$pins .= '<circle class="sm-journey-hit" cx="' . $cx . '" cy="' . $cy . '" r="22" fill="none" pointer-events="all"/>';
+		$pins .= '<circle cx="' . $cx . '" cy="' . $cy . '" r="9" fill="' . esc_attr( $fill ) . '" stroke="#0c1220" stroke-width="2"/>';
+		$pins .= '<text x="' . esc_attr( (string) round( (float) $stop['x'], 1 ) ) . '" y="' . esc_attr( (string) round( (float) $stop['y'] + 28.0, 1 ) ) . '" text-anchor="middle" fill="#9bb4c8" font-size="13" font-family="system-ui,sans-serif">' . esc_html( (string) $stop['label'] ) . '</text>';
+		$pins .= '</g>';
+	}
+	return '<svg xmlns="http://www.w3.org/2000/svg" id="scroll-meter-journey-svg" class="sm-journey-svg" viewBox="0 0 1200 320" width="100%" role="img"><title>'
+		. $title
+		. '</title><defs><linearGradient id="smJourneyLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2ee6c8"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs>'
+		. '<rect width="1200" height="320" rx="22" fill="#10182a"/>'
+		. '<path fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" d="' . $full . '"/>'
+		. '<path class="sm-journey-run" fill="none" stroke="url(#smJourneyLine)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" pathLength="100" stroke-dasharray="' . esc_attr( $pct ) . ' 100" stroke-dashoffset="' . esc_attr( $pct ) . '" d="' . $run . '">'
+		. '<animate attributeName="stroke-dashoffset" from="' . esc_attr( $pct ) . '" to="0" dur="1.25s" fill="freeze"/>'
+		. '</path>'
+		. $pins
+		. '<circle class="sm-journey-dot" data-sm-journey-here="1" cx="' . $hx . '" cy="' . $hy . '" r="12" fill="#2ee6c8"><title>' . $here_lbl . '</title>'
+		. '<animateMotion dur="1.25s" fill="freeze" path="' . $run . '"/>'
+		. '</circle></svg>';
+}

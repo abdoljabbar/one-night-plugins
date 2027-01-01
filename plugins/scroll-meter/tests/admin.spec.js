@@ -48,6 +48,11 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-toast')).not.toBeChecked();
   await expect(page.locator('#scroll-meter-reading')).toBeVisible();
   await expect(page.locator('#scroll-meter-reading')).not.toBeChecked();
+  await expect(page.locator('#scroll-meter-journey')).toBeVisible();
+  await expect(page.locator('#scroll-meter-journey-svg')).toBeVisible();
+  await expect(page.locator('#scroll-meter-journey-svg [data-sm-journey-stop="eiffel"]')).toBeVisible();
+  await page.locator('#scroll-meter-journey-svg [data-sm-journey-stop="start"] text').click();
+  await expect(page.locator('#scroll-meter-journey-note')).toHaveText(/.+/);
   await expect(page.locator('#scroll-meter-share')).toBeVisible();
   await expect(page.locator('#scroll-meter-share-svg')).toBeVisible();
   await expect(page.locator('#scroll-meter-share-svg-dl')).toBeVisible();
