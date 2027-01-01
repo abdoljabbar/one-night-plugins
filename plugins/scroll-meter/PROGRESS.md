@@ -249,3 +249,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify`: `COLLECTION VERIFY PASSED`
 کامیت: `b3d6c02`
+
+## بندر شب
+
+آخرین ایستگاه مسیر شب بندر است. بازدیدکننده اسکله‌ها را در این مرورگر مهر می‌زند (`#scroll-meter-harbour`) و با روشن شدن همهٔ اسکله‌ها به بندر می‌رسد. پوستر محلی `SVG`/`PNG` و روی تب Share نقشهٔ `#scroll-meter-harbour-svg` از نرخ پایان ذخیره‌شده، نه از آدم‌ها. نسخه `4.6.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `1de4db8`
