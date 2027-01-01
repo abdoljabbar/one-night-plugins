@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, plan, queue, cheer, theme, ooo, place, pair, standup, scene and POST /status under team-status/v1.
+ * Register GET /team, GET /history, plan, queue, cheer, theme, ooo, place, pair, standup, help, scene and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -258,6 +258,22 @@ function register_routes(): void {
 					'type'              => 'string',
 					'default'           => '',
 					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/help',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_help',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'on' => array(
+					'required' => true,
+					'type'     => 'boolean',
 				),
 			),
 		)
@@ -638,6 +654,20 @@ function rest_post_standup( \WP_REST_Request $request ) {
 	set_standup( get_current_user_id(), (string) $request->get_param( 'note' ) );
 	return array(
 		'standups' => (object) team_standups(),
+	);
+}
+
+/**
+ * Toggle need-help. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array
+ */
+function rest_post_help( \WP_REST_Request $request ) {
+	$on = $request->get_param( 'on' );
+	set_help( get_current_user_id(), true === $on || 1 === $on || '1' === $on || 'true' === $on );
+	return array(
+		'help' => team_help(),
 	);
 }
 

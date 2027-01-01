@@ -864,6 +864,29 @@ function team_free(): array {
 }
 
 /**
+ * People asking to be interrupted. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<int, array{id: int, name: string, emoji: string, label: string}>
+ */
+function team_help(): array {
+	$out = array();
+	foreach ( team() as $person ) {
+		$id = (int) $person['id'];
+		if ( ! needs_help( $id ) ) {
+			continue;
+		}
+		$status = get_status( $id );
+		$out[]  = array(
+			'id'    => $id,
+			'name'  => (string) $person['name'],
+			'emoji' => $status['emoji'],
+			'label' => $status['label'],
+		);
+	}
+	return $out;
+}
+
+/**
  * Last-seen unix time: heartbeat stamp, or the logout time stored in choice.
  *
  * @param int $user_id User ID.
@@ -1005,6 +1028,7 @@ function heartbeat_received( $response, $data ) {
 		'pairs'      => (object) team_pairs(),
 		'standups'   => (object) team_standups(),
 		'free'       => team_free(),
+		'help'       => team_help(),
 	);
 	return $response;
 }

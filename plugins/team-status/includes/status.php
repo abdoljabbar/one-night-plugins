@@ -743,6 +743,9 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 	if ( ! empty( $previous['dnd'] ) ) {
 		$record['dnd'] = true;
 	}
+	if ( ! empty( $previous['help'] ) ) {
+		$record['help'] = true;
+	}
 
 	if ( ! empty( $previous['screen'] ) ) {
 		$screen = absint( $previous['screen'] );
@@ -901,8 +904,43 @@ function set_dnd( int $user_id, bool $on ): void {
 	}
 	if ( $on ) {
 		$stored['dnd'] = true;
+		unset( $stored['help'] );
 	} else {
 		unset( $stored['dnd'] );
+	}
+	update_user_meta( $user_id, META_CHOICE, $stored );
+}
+
+/**
+ * Inverse of DND: ask teammates to interrupt. Stored in the same choice row.
+ *
+ * @param int $user_id User ID.
+ */
+function needs_help( int $user_id ): bool {
+	$stored = read_choice( $user_id );
+	return ! empty( $stored['help'] );
+}
+
+/**
+ * Toggle the need-help flag. Turning it on clears DND so the two never both stick.
+ *
+ * @param int  $user_id User ID.
+ * @param bool $on      Whether the person is asking for help.
+ */
+function set_help( int $user_id, bool $on ): void {
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+	if ( $on ) {
+		$stored['help'] = true;
+		unset( $stored['dnd'] );
+	} else {
+		unset( $stored['help'] );
 	}
 	update_user_meta( $user_id, META_CHOICE, $stored );
 }

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Team Status
  * Description:       See who is online in wp-admin and what they are up to.
- * Version:           1.60.0
+ * Version:           1.61.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins

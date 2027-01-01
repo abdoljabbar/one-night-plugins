@@ -105,7 +105,9 @@ function add_admin_bar( $wp_admin_bar ): void {
 	$status    = get_status( get_current_user_id() );
 	$count     = online_count();
 	$hub_class = 'ts-hub';
-	if ( is_dnd( get_current_user_id() ) ) {
+	if ( needs_help( get_current_user_id() ) ) {
+		$hub_class .= ' ts-hub-help';
+	} elseif ( is_dnd( get_current_user_id() ) ) {
 		$hub_class .= ' ts-hub-dnd';
 	}
 	$title = '<span class="' . esc_attr( $hub_class ) . '">'
@@ -140,6 +142,7 @@ function render_person_card( array $person ): void {
 	$online       = $person['online'] ? '1' : '0';
 	$dnd          = $person['online'] && is_dnd( (int) $person['id'] );
 	$ooo          = is_ooo( (int) $person['id'] );
+	$help         = needs_help( (int) $person['id'] );
 	$place_text   = place_text( (int) $person['id'] );
 	$pair_text    = pair_text( (int) $person['id'] );
 	$standup_text = current_standup( (int) $person['id'] );
@@ -150,6 +153,9 @@ function render_person_card( array $person ): void {
 	}
 	if ( $ooo ) {
 		$extra .= ' ts-ooo';
+	}
+	if ( $help ) {
+		$extra .= ' ts-help-card';
 	}
 	if ( $is_you ) {
 		$extra .= ' ts-you';
@@ -163,6 +169,7 @@ function render_person_card( array $person ): void {
 		data-ts-role="<?php echo esc_attr( person_role( (int) $person['id'] ) ); ?>"
 		data-ts-dnd="<?php echo $dnd ? '1' : '0'; ?>"
 		data-ts-ooo="<?php echo $ooo ? '1' : '0'; ?>"
+		data-ts-help="<?php echo $help ? '1' : '0'; ?>"
 	>
 		<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $person['id'] ) ); ?>" aria-hidden="true">
 			<?php echo esc_html( initials( $person['name'] ) ); ?>
@@ -190,6 +197,7 @@ function render_person_card( array $person ): void {
 				<span class="team-status-emoji"><?php echo esc_html( $person['emoji'] ); ?></span>
 				<span class="team-status-label"><?php echo esc_html( $person['label'] ); ?></span>
 				<span class="ts-dnd-badge" <?php echo $dnd ? '' : 'hidden'; ?>><?php esc_html_e( 'DND', 'team-status' ); ?></span>
+				<span class="ts-help-badge" <?php echo $help ? '' : 'hidden'; ?>><?php esc_html_e( 'Help', 'team-status' ); ?></span>
 				<span class="ts-ooo-badge" <?php echo $ooo ? '' : 'hidden'; ?>><?php esc_html_e( 'OOO', 'team-status' ); ?></span>
 				<span class="ts-place-badge" <?php echo '' !== $place_text ? '' : 'hidden'; ?>><?php echo esc_html( $place_text ); ?></span>
 				<span class="ts-pair-badge" <?php echo '' !== $pair_text ? '' : 'hidden'; ?>><?php echo esc_html( $pair_text ); ?></span>
@@ -470,6 +478,34 @@ function render_free( string $wrap_id ): void {
 			<?php endforeach; ?>
 		</ul>
 		<p class="ts-free-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody is free right now.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
+ * Who is asking to be interrupted. Hub Team pane and Team page share the markup.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_help( string $wrap_id ): void {
+	$rows       = team_help();
+	$heading_id = $wrap_id . '-label';
+	?>
+	<aside class="ts-help" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-help-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Need help', 'team-status' ); ?></h3>
+		<ul class="ts-help-list"<?php echo $rows ? '' : ' hidden'; ?>>
+			<?php foreach ( $rows as $row ) : ?>
+				<li class="ts-help-chip" data-team-user="<?php echo esc_attr( (string) $row['id'] ); ?>">
+					<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $row['id'] ) ); ?>" aria-hidden="true">
+						<?php echo esc_html( initials( $row['name'] ) ); ?>
+						<span class="ts-presence"></span>
+					</span>
+					<span class="ts-help-name"><?php echo esc_html( $row['name'] ); ?></span>
+					<span class="team-status-emoji"><?php echo esc_html( $row['emoji'] ); ?></span>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p class="ts-help-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody is asking for help.', 'team-status' ); ?></p>
 	</aside>
 	<?php
 }
@@ -1240,6 +1276,12 @@ function render_panel(): void {
 					<?php esc_html_e( 'Do not disturb', 'team-status' ); ?>
 				</label>
 			</p>
+			<p class="ts-field ts-help-field">
+				<label for="team-status-help">
+					<input type="checkbox" id="team-status-help" value="1" <?php checked( needs_help( get_current_user_id() ) ); ?> />
+					<?php esc_html_e( 'Need help', 'team-status' ); ?>
+				</label>
+			</p>
 			<?php $here = current_place( get_current_user_id() ); ?>
 			<div class="ts-place" id="team-status-place">
 				<p class="ts-group-label" id="team-status-place-label"><?php esc_html_e( 'Working from', 'team-status' ); ?></p>
@@ -1332,6 +1374,7 @@ function render_panel(): void {
 			</div>
 			<?php render_status_chips( 'team-status-hub-chips' ); ?>
 			<?php render_free( 'team-status-hub-free' ); ?>
+			<?php render_help( 'team-status-hub-help' ); ?>
 			<?php render_pairs( 'team-status-hub-pairs' ); ?>
 			<?php render_standups( 'team-status-hub-standup' ); ?>
 			<?php render_world( 'team-status-hub-world' ); ?>
@@ -1449,13 +1492,14 @@ function users_column_content( $output, $column_name, $user_id ) {
 	$online     = is_online( $user_id );
 	$dnd        = $online && is_dnd( $user_id );
 	$ooo        = is_ooo( $user_id );
+	$help       = needs_help( $user_id );
 	$seen_text  = $online ? '' : seen_label( last_seen_stamp( $user_id ) );
 	$cover_text = cover_label_for( $user_id );
 	$place_text = place_text( $user_id );
 	$pair_text  = pair_text( $user_id );
 
 	return sprintf(
-		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-pair-badge"%17$s>%18$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span></span>',
+		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s" data-ts-help="%19$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-help-badge"%20$s>%21$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-pair-badge"%17$s>%18$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span></span>',
 		esc_attr( (string) $user_id ),
 		$online ? '1' : '0',
 		$dnd ? '1' : '0',
@@ -1473,7 +1517,10 @@ function users_column_content( $output, $column_name, $user_id ) {
 		'' !== $place_text ? '' : ' hidden',
 		esc_html( $place_text ),
 		'' !== $pair_text ? '' : ' hidden',
-		esc_html( $pair_text )
+		esc_html( $pair_text ),
+		$help ? '1' : '0',
+		$help ? '' : ' hidden',
+		esc_html__( 'Help', 'team-status' )
 	);
 }
 
@@ -1568,7 +1615,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.60.0';
+	$version = '1.61.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1657,6 +1704,7 @@ function enqueue_assets( $hook = '' ): void {
 			'currentId'       => get_current_user_id(),
 			'idleAfter'       => 5 * MINUTE_IN_SECONDS * 1000,
 			'dndLabel'        => __( 'DND', 'team-status' ),
+			'helpLabel'       => __( 'Help', 'team-status' ),
 			'youLabel'        => __( 'You', 'team-status' ),
 			'chipAll'         => __( 'All', 'team-status' ),
 			'chipOnline'      => __( 'Online', 'team-status' ),
@@ -1707,6 +1755,11 @@ function enqueue_assets( $hook = '' ): void {
 			'worldBehind'     => __( '%s behind', 'team-status' ),
 			'free'            => team_free(),
 			'freeEmpty'       => __( 'Nobody is free right now.', 'team-status' ),
+			'helpUrl'         => rest_url( 'team-status/v1/help' ),
+			'help'            => team_help(),
+			'helpSaved'       => __( 'Need help is on.', 'team-status' ),
+			'helpCleared'     => __( 'Need help is off.', 'team-status' ),
+			'helpEmpty'       => __( 'Nobody is asking for help.', 'team-status' ),
 			'feedMax'         => FEED_MAX,
 			'feedEmpty'       => __( 'No activity this week.', 'team-status' ),
 			'sceneUrl'        => rest_url( 'team-status/v1/scene' ),
@@ -1758,6 +1811,7 @@ function render_team_page(): void {
 		</div>
 		<?php render_status_chips( 'team-status-page-chips' ); ?>
 		<?php render_free( 'team-status-page-free' ); ?>
+		<?php render_help( 'team-status-page-help' ); ?>
 		<?php render_pairs( 'team-status-page-pairs' ); ?>
 		<?php render_standups( 'team-status-page-standup' ); ?>
 		<?php render_world( 'team-status-page-world' ); ?>

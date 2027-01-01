@@ -123,6 +123,8 @@
 	var standupHoldUntil = 0;
 	applyStandups(standups);
 	var lastFree = Array.isArray(settings.free) ? settings.free.slice() : [];
+	var lastHelp = Array.isArray(settings.help) ? settings.help.slice() : [];
+	var helpHoldUntil = 0;
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -513,6 +515,72 @@
 				empty.hidden = rows.length > 0;
 			}
 		});
+	}
+
+	function personNeedsHelp(id) {
+		return lastHelp.some(function (row) {
+			return String(row.id) === String(id);
+		});
+	}
+
+	function fillHelpBadges() {
+		document.querySelectorAll('.ts-card[data-team-user], .ts-user-pill[data-team-user]').forEach(function (node) {
+			var asking = personNeedsHelp(node.getAttribute('data-team-user'));
+			node.classList.toggle('ts-help-card', asking);
+			node.setAttribute('data-ts-help', asking ? '1' : '0');
+			var badge = node.querySelector('.ts-help-badge');
+			if (badge) {
+				badge.hidden = !asking;
+			}
+		});
+		if (hub) {
+			var asking = personNeedsHelp(settings.currentId || 0);
+			hub.classList.toggle('ts-hub-help', asking);
+			if (asking) {
+				hub.classList.remove('ts-hub-dnd');
+			}
+		}
+	}
+
+	function paintHelp() {
+		var wraps = document.querySelectorAll('.ts-help');
+		if (!wraps.length) {
+			fillHelpBadges();
+			return;
+		}
+		var rows = Array.isArray(lastHelp) ? lastHelp : [];
+		wraps.forEach(function (wrap) {
+			var list = wrap.querySelector('.ts-help-list');
+			var empty = wrap.querySelector('.ts-help-empty');
+			if (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+				rows.forEach(function (row) {
+					var li = document.createElement('li');
+					li.className = 'ts-help-chip';
+					li.setAttribute('data-team-user', String(row.id || ''));
+					var chrome = personChrome(row);
+					var avatar = document.createElement('span');
+					avatar.className = 'ts-avatar';
+					avatar.setAttribute('aria-hidden', 'true');
+					avatar.style.setProperty('--ts-hue', String(chrome.hue));
+					avatar.appendChild(document.createTextNode(chrome.initials));
+					var presence = document.createElement('span');
+					presence.className = 'ts-presence';
+					avatar.appendChild(presence);
+					li.appendChild(avatar);
+					appendText(li, 'ts-help-name', row.name || '');
+					appendText(li, 'team-status-emoji', row.emoji || '');
+					list.appendChild(li);
+				});
+				list.hidden = !list.firstChild;
+			}
+			if (empty) {
+				empty.hidden = rows.length > 0;
+			}
+		});
+		fillHelpBadges();
 	}
 
 	function fillSeen(card) {
@@ -1146,6 +1214,11 @@
 		if (away) {
 			row.classList.add('ts-ooo');
 		}
+		var asking = personNeedsHelp(person.id);
+		row.setAttribute('data-ts-help', asking ? '1' : '0');
+		if (asking) {
+			row.classList.add('ts-help-card');
+		}
 		if (settings.currentId && Number(person.id) === Number(settings.currentId)) {
 			row.classList.add('ts-you');
 		}
@@ -1186,6 +1259,8 @@
 		appendText(meta, 'team-status-label', person.label);
 		var badge = appendText(meta, 'ts-dnd-badge', settings.dndLabel || 'DND');
 		badge.hidden = !flag.dnd;
+		var helpBadge = appendText(meta, 'ts-help-badge', settings.helpLabel || 'Help');
+		helpBadge.hidden = !personNeedsHelp(person.id);
 		var oooBadge = appendText(meta, 'ts-ooo-badge', settings.oooLabel || 'OOO');
 		oooBadge.hidden = !away;
 		var placeBadge = appendText(meta, 'ts-place-badge', '');
@@ -1649,6 +1724,7 @@
 		paintToday();
 		paintWorld();
 		paintFree();
+		paintHelp();
 		paintPairs();
 		paintStandups();
 	}
@@ -1680,6 +1756,12 @@
 			var oooBadge = pill.querySelector('.ts-ooo-badge');
 			if (oooBadge) {
 				oooBadge.hidden = !away;
+			}
+			var asking = personNeedsHelp(id);
+			pill.setAttribute('data-ts-help', asking ? '1' : '0');
+			var helpBadge = pill.querySelector('.ts-help-badge');
+			if (helpBadge) {
+				helpBadge.hidden = !asking;
 			}
 			fillUserSeen(pill);
 			var wrap = pill.closest('.ts-user-status');
@@ -1724,6 +1806,9 @@
 				applyStandups(response.team_status.standups || {}, true);
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'free')) {
 					lastFree = Array.isArray(response.team_status.free) ? response.team_status.free.slice() : [];
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'help') && Date.now() >= helpHoldUntil) {
+					lastHelp = Array.isArray(response.team_status.help) ? response.team_status.help.slice() : [];
 				}
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
@@ -1798,6 +1883,7 @@
 	var customEmojiInput = document.getElementById('team-status-custom-emoji');
 	var customLabelInput = document.getElementById('team-status-custom-label');
 	var dndInput = document.getElementById('team-status-dnd');
+	var helpInput = document.getElementById('team-status-help');
 	var tzInput = document.getElementById('team-status-tz');
 	var workFromInput = document.getElementById('team-status-work-from');
 	var workToInput = document.getElementById('team-status-work-to');
@@ -2024,7 +2110,9 @@
 			link.textContent = text;
 		}
 		if (hub) {
-			hub.classList.toggle('ts-hub-dnd', Boolean(dnd));
+			var asking = personNeedsHelp(settings.currentId || 0);
+			hub.classList.toggle('ts-hub-help', asking);
+			hub.classList.toggle('ts-hub-dnd', Boolean(dnd) && !asking);
 		}
 	}
 
@@ -3071,6 +3159,85 @@
 		});
 	}
 
+	function postHelp(on) {
+		if (!settings.helpUrl) {
+			return;
+		}
+		var mine = Number(settings.currentId || 0);
+		if (on) {
+			if (dndInput) {
+				dndInput.checked = false;
+				setLocalDnd(false);
+			}
+			if (mine && !personNeedsHelp(mine)) {
+				var own = document.querySelector('.ts-card[data-team-user="' + mine + '"]');
+				var emojiNode = own ? own.querySelector('.team-status-emoji') : null;
+				lastHelp = lastHelp.concat([
+					{
+						id: mine,
+						name: own ? own.getAttribute('data-ts-name') || '' : '',
+						emoji: emojiNode ? emojiNode.textContent : '',
+						label: ''
+					}
+				]);
+			}
+		} else {
+			lastHelp = lastHelp.filter(function (row) {
+				return Number(row.id) !== mine;
+			});
+		}
+		helpHoldUntil = Date.now() + 8000;
+		if (helpInput) {
+			helpInput.checked = Boolean(on);
+		}
+		paintHelp();
+		fetch(settings.helpUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ on: Boolean(on) })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					if (response.ok) {
+						helpHoldUntil = Date.now() + 8000;
+						lastHelp = Array.isArray(data.help) ? data.help.slice() : [];
+						paintHelp();
+						if (helpInput) {
+							helpInput.checked = personNeedsHelp(mine);
+						}
+						if (message) {
+							message.textContent = on ? settings.helpSaved || '' : settings.helpCleared || '';
+						}
+					} else if (message) {
+						message.textContent = settings.failed;
+					}
+				});
+			})
+			.catch(function () {
+				if (message) {
+					message.textContent = settings.failed;
+				}
+			});
+	}
+
+	if (helpInput) {
+		helpInput.addEventListener('change', function () {
+			postHelp(Boolean(helpInput.checked));
+		});
+	}
+	if (dndInput) {
+		dndInput.addEventListener('change', function () {
+			if (dndInput.checked && helpInput && helpInput.checked) {
+				helpInput.checked = false;
+				postHelp(false);
+			}
+		});
+	}
+
 	function setMinutesSelect(minutes) {
 		if (!minutesInput) {
 			return;
@@ -3870,6 +4037,17 @@
 				setHubStatus(result.data.emoji, result.data.label, body.dnd);
 				patchOwnRoster(result.data);
 				setLocalDnd(body.dnd);
+				if (body.dnd) {
+					var mine = Number(settings.currentId || 0);
+					lastHelp = lastHelp.filter(function (row) {
+						return Number(row.id) !== mine;
+					});
+					helpHoldUntil = Date.now() + 8000;
+					if (helpInput) {
+						helpInput.checked = false;
+					}
+					paintHelp();
+				}
 				var hubClock = link.querySelector('[data-ts-countdown]');
 				if (hubClock) {
 					hubClock.setAttribute('data-ts-expires', String(result.data.expires || 0));
@@ -3990,6 +4168,10 @@
 			];
 			if (flag.dnd && person.online) {
 				metaKids.push(el('span', { key: 'dnd', className: 'ts-dnd-badge' }, settings.dndLabel || 'DND'));
+			}
+			if (personNeedsHelp(person.id)) {
+				className += ' ts-help-card';
+				metaKids.push(el('span', { key: 'help', className: 'ts-help-badge' }, settings.helpLabel || 'Help'));
 			}
 			if (ooo[String(person.id)]) {
 				className += ' ts-ooo';

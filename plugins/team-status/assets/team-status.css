@@ -776,6 +776,76 @@
 	font-size: 12px;
 }
 
+.ts-help {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	margin: 0.65rem 0 0.85rem;
+	padding: 0.75rem 0.85rem;
+	border-radius: 14px;
+	background: rgba(8, 10, 18, 0.38);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ts-help-heading {
+	margin: 0;
+	color: #fdba74;
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ts-help-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ts-help-list[hidden],
+.ts-help-empty[hidden] {
+	display: none;
+}
+
+.ts-help-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	max-inline-size: 100%;
+	padding: 0.28rem 0.55rem 0.28rem 0.3rem;
+	border-radius: 999px;
+	background: rgba(249, 115, 22, 0.16);
+	border: 1px solid rgba(249, 115, 22, 0.32);
+}
+
+.ts-help-chip .ts-avatar {
+	inline-size: 1.65rem;
+	block-size: 1.65rem;
+	font-size: 0.62rem;
+}
+
+.ts-help-chip .ts-presence {
+	border-color: #0b1220;
+}
+
+.ts-help-name {
+	overflow: hidden;
+	color: #ffedd5;
+	font-size: 12px;
+	font-weight: 650;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ts-help-empty {
+	margin: 0;
+	color: var(--ts-panel-muted);
+	font-size: 12px;
+}
+
 .ts-pairs {
 	display: flex;
 	flex-direction: column;
@@ -2630,7 +2700,8 @@ body.admin-color-modern #team-status-widget-sort {
 	font-weight: 600;
 }
 
-.ts-dnd-field input {
+.ts-dnd-field input,
+.ts-help-field input {
 	margin: 0;
 }
 
@@ -2645,10 +2716,21 @@ body.admin-color-modern #team-status-widget-sort {
 }
 
 .ts-dnd-badge[hidden],
+.ts-help-badge[hidden],
 .ts-ooo-badge[hidden],
 .ts-place-badge[hidden],
 .ts-pair-badge[hidden] {
 	display: none;
+}
+
+.ts-help-badge {
+	padding: 0.05rem 0.4rem;
+	border-radius: 999px;
+	background: rgba(249, 115, 22, 0.22);
+	color: #fed7aa;
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.06em;
 }
 
 .ts-ooo-badge {
@@ -2697,10 +2779,22 @@ body.admin-color-modern #team-status-widget-sort {
 	box-shadow: 0 0 0 2px #f43f5e, 0 0 0 5px rgba(244, 63, 94, 0.16);
 }
 
+.ts-card.ts-help-card .ts-avatar {
+	box-shadow: 0 0 0 2px #f97316, 0 0 0 5px rgba(249, 115, 22, 0.18);
+}
+
 #team_status_widget .ts-dnd-badge,
 .ts-page .ts-dnd-badge {
 	background: #ffe4e6;
 	color: #9f1239;
+}
+
+#team_status_widget .ts-help-badge,
+.ts-page .ts-help-badge,
+.ts-profile .ts-help-badge,
+.ts-user-pill .ts-help-badge {
+	background: #ffedd5;
+	color: #9a3412;
 }
 
 #team_status_widget .ts-ooo-badge,
@@ -2729,6 +2823,12 @@ body.admin-color-modern #team-status-widget-sort {
 #wpadminbar #wp-admin-bar-team-status .ts-hub-dnd .ts-hub-dot {
 	background: #f43f5e;
 	box-shadow: 0 0 0 2px var(--ts-bar), 0 0 8px rgba(244, 63, 94, 0.8);
+	animation: none;
+}
+
+#wpadminbar #wp-admin-bar-team-status .ts-hub-help .ts-hub-dot {
+	background: #f97316;
+	box-shadow: 0 0 0 2px var(--ts-bar), 0 0 8px rgba(249, 115, 22, 0.8);
 	animation: none;
 }
 
@@ -3016,6 +3116,32 @@ body.admin-color-modern #team-status-widget-sort {
 }
 
 .ts-page .ts-free-empty {
+	color: #64748b;
+}
+
+.ts-page .ts-help {
+	background: #f8fafc;
+	border-color: #e2e8f0;
+}
+
+.ts-page .ts-help-heading {
+	color: #c2410c;
+}
+
+.ts-page .ts-help-chip {
+	background: #fff7ed;
+	border-color: #fdba74;
+}
+
+.ts-page .ts-help-chip .ts-presence {
+	border-color: #fff7ed;
+}
+
+.ts-page .ts-help-name {
+	color: #9a3412;
+}
+
+.ts-page .ts-help-empty {
 	color: #64748b;
 }
 
@@ -3732,6 +3858,32 @@ body.admin-color-modern .ts-user-pill {
 }
 
 #team-status-panel[data-ts-theme='light'] .ts-free-empty {
+	color: #64748b;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-help {
+	background: #f8fafc;
+	border-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-help-heading {
+	color: #c2410c;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-help-chip {
+	background: #fff7ed;
+	border-color: #fdba74;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-help-chip .ts-presence {
+	border-color: #fff7ed;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-help-name {
+	color: #9a3412;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-help-empty {
 	color: #64748b;
 }
 

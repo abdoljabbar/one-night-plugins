@@ -69,6 +69,7 @@ Shipped on `team-status-pro`:
 - Comments list: who is on the parent post, from the existing screen meta
 - Working with: name a teammate you are pairing with, inside the existing choice meta
 - Today's focus: a daily line that survives status changes, inside the existing choice meta
+- Need help: ask to be interrupted, inverse of Do not disturb, inside the existing choice meta
 
 Next, if they stay substantial and keep `./check 6` green:
 
