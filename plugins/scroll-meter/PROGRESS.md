@@ -256,3 +256,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify`: `COLLECTION VERIFY PASSED`
 کامیت: `1de4db8`
+
+## فری شب
+
+جدول زمانی مسیر شب. بازدیدکننده دقیقهٔ باقی‌مانده و ایستگاه مهر‌نخورده را می‌بیند (`#scroll-meter-ferry`). دقیقه‌ها از شمار واژه است (`200` واژه در دقیقه)، نه از آدم. پوستر محلی `SVG`/`PNG` و روی تب Share نقشهٔ `#scroll-meter-ferry-svg` از متر ذخیره‌شده. نسخه `4.7.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `434a93b`
