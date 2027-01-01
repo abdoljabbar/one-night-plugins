@@ -431,3 +431,9 @@
 ستون `Here` روی `edit-comments.php` کسانی را نشان می‌دهد که روی پست والد هستند؛ کلاس `.ts-comment-editors` است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `0f2163a`
+
+## کار با همکار
+
+`#team-status-pair` همکار pairing را در همان `_team_status_choice` نگه می‌دارد؛ نشان `.ts-pair-badge` و نوار `#team-status-hub-pairs` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `8209b39`
