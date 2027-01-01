@@ -206,3 +206,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `0b5d794`
+
+## دستور پخت تصویر با پیش‌نمایش و برگرداندن
+
+کارت `#pt-recipe` چرخش، آینه، سیاه‌وسفید و JPEG را روی یک تصویر کتابخانه پشت‌سرهم می‌چیند. پیش‌نمایش فقط فایل موقت است؛ ذخیره یک کپی می‌سازد؛ Undo همان کپی را به سطل می‌برد. اصل می‌ماند. مسیرهای `REST` برابر `/recipe-list`، `/recipe-preview`، `/recipe` و `/recipe-undo`. نسخه `3.9.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `02d9727`
