@@ -17,6 +17,9 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-oldest')).toContainText('The great sequel');
   await expect(page.locator('#pk-authors')).toBeVisible();
   await expect(page.locator('#pk-serial')).toContainText('The great sequel');
+  await expect(page.locator('#pk-years')).toBeVisible();
+  await expect(page.locator('[data-pk-year-filter="2019"]')).toBeVisible();
+  await expect(page.locator('#pk-waking')).toContainText('Snoozed next week');
   await expect(page.locator('[data-pk-type-filter="page"]')).toBeVisible();
   await page.locator('#promise-keeper-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
@@ -51,6 +54,26 @@ test('the author scoreboard filters the open list', async ({ browser }) => {
   await page.locator('#pk-authors [data-pk-author-board]', { hasText: 'Maya' }).click();
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' }).first()).toBeVisible();
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' })).toHaveCount(0);
+  await context.close();
+});
+
+test('a year chip keeps only that year’s promises', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await page.click('[data-pk-year-filter="2019"]');
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' }).first()).toBeVisible();
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' })).toHaveCount(0);
+  await page.click('[data-pk-year-filter="all"]');
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' }).first()).toBeVisible();
+  await context.close();
+});
+
+test('the year query opens that year filter', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper&pk_year=2019');
+  await expect(page.locator('[data-pk-year-filter="2019"]')).toHaveClass(/is-on/);
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' }).first()).toBeVisible();
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' })).toHaveCount(0);
   await context.close();
 });
 

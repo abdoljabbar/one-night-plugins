@@ -62,6 +62,7 @@
   var statusFilter = 'open';
   var phraseFilter = 'all';
   var typeFilter = 'all';
+  var yearFilter = 'all';
   var searchNeedle = '';
 
   function queryParam(name) {
@@ -104,6 +105,7 @@
     setParam('pk_status', statusFilter, 'open');
     setParam('pk_phrase', phraseFilter, 'all');
     setParam('pk_author', authorFilter, 'all');
+    setParam('pk_year', yearFilter, 'all');
     window.history.replaceState({}, '', url.toString());
   }
 
@@ -133,8 +135,9 @@
       var authorOk = 'all' === authorFilter || row.getAttribute('data-pk-author') === authorFilter;
       var phraseOk = 'all' === phraseFilter || row.getAttribute('data-pk-phrase') === phraseFilter;
       var typeOk = 'all' === typeFilter || row.getAttribute('data-pk-type') === typeFilter;
+      var yearOk = 'all' === yearFilter || row.getAttribute('data-pk-year') === yearFilter;
       var searchOk = !needle || rowHaystack(row).toLowerCase().indexOf(needle) !== -1;
-      var show = statusOk && ageOk && authorOk && phraseOk && typeOk && searchOk;
+      var show = statusOk && ageOk && authorOk && phraseOk && typeOk && yearOk && searchOk;
       row.hidden = !show;
       if (show) {
         visible += 1;
@@ -193,6 +196,16 @@
     btn.addEventListener('click', function () {
       typeFilter = btn.getAttribute('data-pk-type-filter') || 'all';
       document.querySelectorAll('[data-pk-type-filter]').forEach(function (other) {
+        other.classList.toggle('is-on', other === btn);
+      });
+      applyFilters();
+    });
+  });
+
+  document.querySelectorAll('[data-pk-year-filter]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      yearFilter = btn.getAttribute('data-pk-year-filter') || 'all';
+      document.querySelectorAll('[data-pk-year-filter]').forEach(function (other) {
         other.classList.toggle('is-on', other === btn);
       });
       applyFilters();
@@ -308,9 +321,14 @@
   statusFilter = allowedValue(queryParam('pk_status'), ['open', 'kept', 'dismissed'], 'open');
   phraseFilter = queryParam('pk_phrase') || 'all';
   authorFilter = queryParam('pk_author') || 'all';
+  yearFilter = queryParam('pk_year') || 'all';
+  if (yearFilter !== 'all' && !/^\d{4}$/.test(yearFilter)) {
+    yearFilter = 'all';
+  }
   pickChip('data-pk-age-filter', ageFilter);
   pickChip('data-pk-type-filter', typeFilter);
   pickChip('data-pk-status-filter', statusFilter);
+  pickChip('data-pk-year-filter', yearFilter);
   if (phraseFilter !== 'all') {
     pickChip('data-pk-phrase-filter', phraseFilter);
   }

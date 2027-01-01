@@ -112,6 +112,9 @@ foreach ( author_scoreboard( open_promises() ) as $item ) {
 	$board_ids[] = (int) $item['id'];
 }
 store_ok( in_array( (int) $jabbar->ID, $board_ids, true ), 'author board includes jabbar' );
+$years = year_counts( open_promises() );
+store_ok( isset( $years[2019] ) && $years[2019] >= 1, '2019 year count' );
+store_ok( 2019 === row_year( $mine[0] ), 'row year 2019' );
 $oldest = oldest_open();
 store_ok( ! empty( $oldest ) && 'ancient' === age_bucket( (int) $oldest['when'] ), 'oldest is ancient' );
 store_ok( (int) $fresh_id !== (int) $oldest['post_id'] && (int) $page_id !== (int) $oldest['post_id'], 'oldest is not a fresh row' );
@@ -152,8 +155,18 @@ store_ok( count( $mine_later ) >= 1, 'timing post indexed' );
 $hash_later = $mine_later[0]['hash'];
 $one        = apply_action( (int) $later, $hash_later, 'snooze', 1 );
 store_ok( ! is_wp_error( $one ) && abs( (int) $one['snooze'] - ( time() + DAY_IN_SECONDS ) ) < 5, 'snooze one day' );
+$wake_ids = array();
+foreach ( waking_snoozes() as $item ) {
+	$wake_ids[] = (int) $item['post_id'];
+}
+store_ok( in_array( (int) $later, $wake_ids, true ), 'waking includes one-day snooze' );
 $month = apply_action( (int) $later, $hash_later, 'snooze', 30 );
 store_ok( ! is_wp_error( $month ) && abs( (int) $month['snooze'] - ( time() + ( 30 * DAY_IN_SECONDS ) ) ) < 5, 'snooze one month' );
+$wake_ids = array();
+foreach ( waking_snoozes() as $item ) {
+	$wake_ids[] = (int) $item['post_id'];
+}
+store_ok( ! in_array( (int) $later, $wake_ids, true ), 'month snooze is not waking this week' );
 $fallback = apply_action( (int) $later, $hash_later, 'snooze', 99 );
 store_ok( ! is_wp_error( $fallback ) && abs( (int) $fallback['snooze'] - ( time() + SNOOZE_SECONDS ) ) < 5, 'invalid days fall back to a week' );
 $kept_later = apply_action( (int) $later, $hash_later, 'kept' );

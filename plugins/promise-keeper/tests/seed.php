@@ -15,7 +15,7 @@ if ( is_array( $old ) ) {
 		wp_delete_post( (int) $pid, true );
 	}
 }
-foreach ( array( 'The great sequel', 'قسمت بعد', 'The sequel', 'Hot take coming soon', 'We shipped it', 'Stay tuned page' ) as $title ) {
+foreach ( array( 'The great sequel', 'قسمت بعد', 'The sequel', 'Hot take coming soon', 'We shipped it', 'Stay tuned page', 'Snoozed next week' ) as $title ) {
 	$found = get_posts(
 		array(
 			'post_type'   => array( 'post', 'page' ),
@@ -85,7 +85,16 @@ $page = wp_insert_post(
 	)
 );
 
-update_option( 'promise_keeper_seed', array( (int) $en, (int) $fa, (int) $now, (int) $shipped, (int) $page ), false );
+$snooze = wp_insert_post(
+	array(
+		'post_title'   => 'Snoozed next week',
+		'post_status'  => 'publish',
+		'post_content' => 'Stay tuned — this one is napping.',
+		'post_name'    => 'snoozed-next-week',
+	)
+);
+
+update_option( 'promise_keeper_seed', array( (int) $en, (int) $fa, (int) $now, (int) $shipped, (int) $page, (int) $snooze ), false );
 $after = 0;
 do {
 	$batch = scan_batch( $after );
@@ -99,5 +108,12 @@ foreach ( open_promises() as $row ) {
 	}
 }
 
-echo 'SEED OK ' . (int) $en . ' ' . (int) $fa . ' ' . (int) $now . ' ' . (int) $shipped . ' ' . (int) $page . "\n";
+foreach ( index_rows() as $row ) {
+	if ( (int) $row['post_id'] === (int) $snooze ) {
+		apply_action( (int) $snooze, (string) $row['hash'], 'snooze', 1 );
+		break;
+	}
+}
+
+echo 'SEED OK ' . (int) $en . ' ' . (int) $fa . ' ' . (int) $now . ' ' . (int) $shipped . ' ' . (int) $page . ' ' . (int) $snooze . "\n";
 echo 'open ' . count( open_promises() ) . "\n";

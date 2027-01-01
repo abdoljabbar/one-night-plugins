@@ -256,6 +256,39 @@ function promises_by_status( string $status, int $limit = 50 ): array {
 }
 
 /**
+ * Snoozed promises that wake within a week. Already-open ones are not listed.
+ *
+ * @param int $limit Max rows.
+ * @return list<array<string, mixed>>
+ */
+function waking_snoozes( int $limit = 8 ): array {
+	$now  = time();
+	$stop = $now + ( 7 * DAY_IN_SECONDS );
+	$out  = array();
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
+		$snooze = isset( $row['snooze'] ) ? (int) $row['snooze'] : 0;
+		if ( 'snoozed' !== $status ) {
+			continue;
+		}
+		if ( $snooze <= $now || $snooze > $stop ) {
+			continue;
+		}
+		$out[] = $row;
+	}
+	usort(
+		$out,
+		static function ( $a, $b ) {
+			return ( (int) $a['snooze'] ) <=> ( (int) $b['snooze'] );
+		}
+	);
+	return array_slice( $out, 0, $limit );
+}
+
+/**
  * How often each phrase appears on the open list.
  *
  * @param list<array<string, mixed>> $rows Open rows.
@@ -379,6 +412,39 @@ function type_counts( array $rows ): array {
 			++$out[ $type ];
 		}
 	}
+	return $out;
+}
+
+/**
+ * Publication year in the site timezone.
+ *
+ * @param array<string, mixed> $row Index row.
+ */
+function row_year( array $row ): int {
+	$when = isset( $row['when'] ) ? (int) $row['when'] : 0;
+	if ( $when <= 0 ) {
+		return 0;
+	}
+	return (int) wp_date( 'Y', $when );
+}
+
+/**
+ * @param list<array<string, mixed>> $rows Open rows.
+ * @return array<int, int> Year => count.
+ */
+function year_counts( array $rows ): array {
+	$out = array();
+	foreach ( $rows as $row ) {
+		$year = row_year( $row );
+		if ( $year < 1970 ) {
+			continue;
+		}
+		if ( ! isset( $out[ $year ] ) ) {
+			$out[ $year ] = 0;
+		}
+		++$out[ $year ];
+	}
+	ksort( $out, SORT_NUMERIC );
 	return $out;
 }
 

@@ -210,6 +210,8 @@ function render_page(): void {
 	$oldest    = oldest_open();
 	$board     = author_scoreboard( $rows );
 	$serial    = serial_posts( $rows );
+	$years     = year_counts( $rows );
+	$waking    = waking_snoozes();
 	$kept      = promises_by_status( 'kept', 80 );
 	$dismissed = promises_by_status( 'dismissed', 80 );
 	$saved     = isset( $_GET['promise_keeper_saved'] ) && '1' === $_GET['promise_keeper_saved']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display flag after verified POST.
@@ -293,6 +295,22 @@ function render_page(): void {
 					<?php endif; ?>
 				</section>
 			</div>
+			<section id="pk-waking" class="pk-card" aria-labelledby="pk-waking-title">
+				<h2 id="pk-waking-title"><?php esc_html_e( 'Waking this week', 'promise-keeper' ); ?></h2>
+				<p class="pk-sub"><?php esc_html_e( 'Snoozed promises whose alarm rings in the next seven days.', 'promise-keeper' ); ?></p>
+				<?php if ( ! $waking ) : ?>
+					<p class="pk-empty"><?php esc_html_e( 'Nothing is snoozed for the coming week. Either you are brave, or you never snooze.', 'promise-keeper' ); ?></p>
+				<?php else : ?>
+					<ul class="pk-score">
+						<?php foreach ( $waking as $item ) : ?>
+							<li data-pk-waking="<?php echo esc_attr( (string) (int) $item['post_id'] ); ?>">
+								<a href="<?php echo esc_url( (string) $item['edit'] ); ?>"><?php echo esc_html( (string) $item['title'] ); ?></a>
+								<span><?php echo esc_html( wp_date( get_option( 'date_format' ), (int) $item['snooze'] ) ); ?></span>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
+			</section>
 			<div class="pk-toolbar">
 				<button type="button" class="pk-btn pk-btn-accent" id="pk-scan"><?php esc_html_e( 'Scan posts', 'promise-keeper' ); ?></button>
 				<a class="pk-btn" id="pk-csv" href="<?php echo esc_url( csv_url() ); ?>"><?php esc_html_e( 'Download CSV', 'promise-keeper' ); ?></a>
@@ -338,6 +356,15 @@ function render_page(): void {
 						<button type="button" class="pk-chip" data-pk-type-filter="<?php echo esc_attr( $kind ); ?>">
 							<?php echo esc_html( type_label( $kind ) ); ?>
 							<span><?php echo esc_html( number_format_i18n( (int) $types[ $kind ] ) ); ?></span>
+						</button>
+					<?php endforeach; ?>
+				</div>
+				<div id="pk-years" class="pk-filters" role="group" aria-label="<?php esc_attr_e( 'Filter by year', 'promise-keeper' ); ?>">
+					<button type="button" class="pk-chip is-on" data-pk-year-filter="all"><?php esc_html_e( 'Any year', 'promise-keeper' ); ?></button>
+					<?php foreach ( $years as $year => $n ) : ?>
+						<button type="button" class="pk-chip" data-pk-year-filter="<?php echo esc_attr( (string) (int) $year ); ?>">
+							<?php echo esc_html( (string) (int) $year ); ?>
+							<span><?php echo esc_html( number_format_i18n( (int) $n ) ); ?></span>
 						</button>
 					<?php endforeach; ?>
 				</div>
@@ -448,7 +475,7 @@ function render_row( array $row, string $mode = 'open' ): void {
 		$status = 'open';
 	}
 	?>
-	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>">
+	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>">
 		<?php if ( 'open' === $mode ) : ?>
 			<label class="pk-pick">
 				<input type="checkbox" data-pk-pick value="1">

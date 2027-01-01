@@ -50,6 +50,9 @@ admin_ok( false !== strpos( $html, 'data-pk-phrase-filter="all"' ), 'any-phrase 
 admin_ok( false !== strpos( $html, 'id="pk-oldest"' ), 'hall of shame' );
 admin_ok( false !== strpos( $html, 'id="pk-authors"' ), 'author scoreboard' );
 admin_ok( false !== strpos( $html, 'id="pk-serial"' ), 'repeat offenders' );
+admin_ok( false !== strpos( $html, 'id="pk-years"' ), 'year chips' );
+admin_ok( false !== strpos( $html, 'data-pk-year-filter="all"' ), 'any-year chip' );
+admin_ok( false !== strpos( $html, 'id="pk-waking"' ), 'waking snoozes' );
 admin_ok( false !== strpos( $html, 'data-pk-type-filter="page"' ), 'page type chip' );
 admin_ok( false !== strpos( $html, 'id="pk-phrases"' ), 'phrase list' );
 

@@ -115,7 +115,7 @@ A slightly rude editorial assistant. It scans posts and pages for “coming soon
 - Batch scan so a large archive does not time out; saving a post rescans that post
 - Highlighted sentence, post link, mark kept / snooze 1–30 days / dismiss / reopen
 - Search, age buckets, author filter, post vs page chips, phrase chips, kept/dismissed archive, bulk keep/dismiss, and a CSV of the open list
-- Promises column on Posts and Pages, a hall of shame, an author scoreboard, repeat-offender posts, and an ancient count in the admin bar that opens that filter
+- Promises column on Posts and Pages, a hall of shame, an author scoreboard, repeat-offender posts, year chips, snoozes waking this week, and an ancient count in the admin bar that opens that filter
 - Editable phrase list
 - Dashboard widget of the oldest broken promises
 - Block editor sidebar (and a classic meta box) while you write
