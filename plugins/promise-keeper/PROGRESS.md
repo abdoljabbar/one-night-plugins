@@ -234,3 +234,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `da6affe`
+
+## کانبان تحریریه
+
+کارت `#pk-board` وعده‌ها را در سه ستون Open / Snoozed / Kept نشان می‌دهد؛ با پیش‌نمایش جابه‌جا می‌شوند و Undo وضعیت قبلی را برمی‌گرداند. جمله نقل نمی‌شود. مسیرهای `REST` برابر `/board`، `/board-preview` و `/board-undo`. نسخه `4.4.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `401a69f`
