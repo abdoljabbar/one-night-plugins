@@ -233,6 +233,8 @@ test('turning reading progress on draws a bar, even with Do Not Track', async ({
     await expect(view.locator('#scroll-meter-heads')).toBeVisible();
     await expect(view.locator('#scroll-meter-heads [data-sm-head="0"]')).toHaveText('The first ridge');
     await expect(view.locator('#scroll-meter-heads [data-sm-head="1"]')).toHaveText('The last valley');
+    await expect(view.locator('#scroll-meter-dock')).toHaveCount(0);
+    await expect(view.locator('#scroll-meter-ride #scroll-meter-lantern')).toBeVisible();
     await scrollPage(view, 4000);
     await expect(view.locator('[data-sm-progress-fill]')).not.toHaveCSS('width', '0px');
     await view.screenshot({

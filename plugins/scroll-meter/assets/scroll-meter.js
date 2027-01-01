@@ -1471,16 +1471,42 @@
     return el;
   }
 
+  function pruneDock() {
+    var dock = document.getElementById('scroll-meter-dock');
+    if (dock && dock.parentNode && dock.childElementCount === 0) {
+      dock.parentNode.removeChild(dock);
+    }
+  }
+
+  function extrasHome() {
+    var ride = document.getElementById('scroll-meter-ride');
+    if (ride) {
+      pruneDock();
+      return ride;
+    }
+    var dock = document.getElementById('scroll-meter-dock');
+    if (!dock) {
+      dock = document.createElement('div');
+      dock.id = 'scroll-meter-dock';
+      dock.className = 'scroll-meter-dock';
+      dock.setAttribute('role', 'toolbar');
+      dock.setAttribute('aria-label', (cfg.strings && cfg.strings.dock) || 'Reading extras');
+      document.body.appendChild(dock);
+    }
+    return dock;
+  }
+
   function ensureHarbourButton() {
     if (!harbourWanted()) {
       var leftover = document.getElementById('scroll-meter-harbour');
       if (leftover && leftover.parentNode) {
         leftover.parentNode.removeChild(leftover);
       }
+      pruneDock();
       return null;
     }
     var btn = document.getElementById('scroll-meter-harbour');
-    var ride = document.getElementById('scroll-meter-ride');
+    var home = extrasHome();
     if (!btn) {
       btn = document.createElement('button');
       btn.type = 'button';
@@ -1507,10 +1533,8 @@
         }
       });
     }
-    if (ride && btn.parentNode !== ride) {
-      ride.appendChild(btn);
-    } else if (!ride && btn.parentNode !== document.body) {
-      document.body.appendChild(btn);
+    if (home && btn.parentNode !== home) {
+      home.appendChild(btn);
     }
     return btn;
   }
@@ -2169,10 +2193,11 @@
       if (leftover && leftover.parentNode) {
         leftover.parentNode.removeChild(leftover);
       }
+      pruneDock();
       return null;
     }
     var btn = document.getElementById('scroll-meter-ferry');
-    var ride = document.getElementById('scroll-meter-ride');
+    var home = extrasHome();
     if (!btn) {
       btn = document.createElement('button');
       btn.type = 'button';
@@ -2199,10 +2224,8 @@
         }
       });
     }
-    if (ride && btn.parentNode !== ride) {
-      ride.appendChild(btn);
-    } else if (!ride && btn.parentNode !== document.body) {
-      document.body.appendChild(btn);
+    if (home && btn.parentNode !== home) {
+      home.appendChild(btn);
     }
     return btn;
   }
@@ -2905,9 +2928,11 @@
       if (leftover && leftover.parentNode) {
         leftover.parentNode.removeChild(leftover);
       }
+      pruneDock();
       return null;
     }
     var btn = document.getElementById('scroll-meter-lantern');
+    var home = extrasHome();
     var ride = document.getElementById('scroll-meter-ride');
     if (!btn) {
       btn = document.createElement('button');
@@ -2934,11 +2959,9 @@
         }
       });
     }
-    btn.className = ride ? 'scroll-meter-lantern is-inline' : 'scroll-meter-lantern is-fab';
-    if (ride && btn.parentNode !== ride) {
-      ride.appendChild(btn);
-    } else if (!ride && btn.parentNode !== document.body) {
-      document.body.appendChild(btn);
+    btn.className = ride ? 'scroll-meter-lantern is-inline' : 'scroll-meter-lantern';
+    if (home && btn.parentNode !== home) {
+      home.appendChild(btn);
     }
     return btn;
   }

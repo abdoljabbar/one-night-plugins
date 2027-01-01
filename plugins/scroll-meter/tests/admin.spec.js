@@ -57,6 +57,24 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-app')).toBeVisible();
   await expect(page.locator('#scroll-meter-tabs')).toBeVisible();
   await expect(page.locator('#scroll-meter-tabs [data-sm-tab="overview"]')).toHaveClass(/is-on/);
+  await expect(page.locator('#scroll-meter-brief-glance')).toBeVisible();
+  await expect(page.locator('#scroll-meter-brief-glance-story')).toHaveText(/.+/);
+  await expect(page.locator('#scroll-meter-brief-open')).toBeVisible();
+  await page.locator('#scroll-meter-brief-open').click();
+  await expect(page.locator('#scroll-meter-tabs [data-sm-tab="brief"]')).toHaveClass(/is-on/);
+  await expect(page.locator('#scroll-meter-brief')).toBeVisible();
+  await expect(page.locator('#scroll-meter-brief-mix')).toBeVisible();
+  await expect(page.locator('#scroll-meter-brief-story')).toHaveText(/.+/);
+  await expect(page.locator('#scroll-meter-brief [data-sm-brief]').filter({ hasText: 'Scroll Meter Teaser' })).toBeVisible();
+  await expect(page.locator('#scroll-meter-brief [data-sm-brief]').filter({ hasText: 'Scroll Meter Teaser' })).toHaveAttribute('data-sm-brief-fix', 'open');
+  await page.locator('#scroll-meter-brief [data-sm-brief]').filter({ hasText: 'Scroll Meter Teaser' }).click();
+  await expect(page.locator('#scroll-meter-brief-note')).toHaveText(/.+/);
+  await expect(page.locator('#scroll-meter-brief script')).toHaveCount(0);
+  await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])')).toContainText('Scroll Meter Teaser');
+  await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])', { hasText: 'Scroll Meter Tall Tale' })).toHaveCount(0);
+  await page.locator('#scroll-meter-brief [data-sm-brief]').filter({ hasText: 'Scroll Meter Teaser' }).click();
+  await expect(page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Tall Tale' })).toBeVisible();
+  await openSmTab(page, 'overview');
   await expect(page.locator('#scroll-meter-total')).not.toHaveText('');
   await expect(page.locator('#scroll-meter-spark')).toBeVisible();
   await expect(page.locator('#scroll-meter-spark-svg')).toBeVisible();
@@ -221,6 +239,8 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Tall Tale' }).locator('.sm-heat-svg').click();
   await openSmTab(page, 'overview');
   await shotApp(page, path.join(__dirname, '../docs/dashboard.png'));
+  await openSmTab(page, 'brief');
+  await shotApp(page, path.join(__dirname, '../docs/brief.png'), '#scroll-meter-brief-mix');
   await openSmTab(page, 'time');
   await shotApp(page, path.join(__dirname, '../docs/calendars.png'), '#scroll-meter-hours');
   await openSmTab(page, 'share');
@@ -232,6 +252,22 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await page.setViewportSize({ width: 390, height: 844 });
   await openSmTab(page, 'overview');
   await shotApp(page, path.join(__dirname, '../docs/mobile.png'));
+  await context.close();
+});
+
+test('a briefing row filters the leaderboard without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await openSmTab(page, 'brief');
+  const row = page.locator('#scroll-meter-brief [data-sm-brief]').filter({ hasText: 'Scroll Meter Teaser' });
+  await expect(row).toBeVisible();
+  await expect(row).toHaveAttribute('data-sm-brief-fix', 'open');
+  await row.click();
+  await expect(page.locator('#scroll-meter-brief-note')).toHaveText(/Teaser/i);
+  await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])', { hasText: 'Scroll Meter Teaser' })).toBeVisible();
+  await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])', { hasText: 'Scroll Meter Tall Tale' })).toHaveCount(0);
+  await row.click();
+  await expect(page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Tall Tale' })).toBeVisible();
   await context.close();
 });
 
@@ -380,6 +416,9 @@ test('the editor metabox shows depth for the seeded post', async ({ browser }) =
   await expect(page.locator('#scroll-meter-drop [data-sm-drop-band="100"]')).toBeAttached();
   await expect(page.locator('#scroll-meter-drop-note')).toHaveText(/.+/);
   await expect(page.locator('#scroll-meter-drop script')).toHaveCount(0);
+  await expect(page.locator('#scroll-meter-brief-box')).toBeVisible();
+  await expect(page.locator('#scroll-meter-brief-fix')).toHaveText(/.+/);
+  await expect(page.locator('#scroll-meter-brief-box script')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-next-post')).toBeVisible();
   await expect(page.locator('#scroll-meter-next-post option[value="0"]')).toHaveCount(1);
   await context.close();

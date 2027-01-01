@@ -74,7 +74,7 @@
     });
   }
 
-  var tabNames = ['overview', 'time', 'posts', 'share'];
+  var tabNames = ['overview', 'brief', 'time', 'posts', 'share'];
   var currentTab = 'overview';
 
   function queryParam(name) {
@@ -272,6 +272,8 @@
   var harbourNote = document.getElementById('scroll-meter-harbour-note');
   var ferryNote = document.getElementById('scroll-meter-ferry-note');
   var ferryBoardNote = document.getElementById('scroll-meter-ferry-board-note');
+  var briefNote = document.getElementById('scroll-meter-brief-note');
+  var briefEdit = document.getElementById('scroll-meter-brief-edit');
 
   function applyBoardFilters() {
     if (!board) {
@@ -372,6 +374,10 @@
     });
     document.querySelectorAll('#scroll-meter-ferry-svg [data-sm-ferry-stop]').forEach(function (other) {
       var on = 'all' !== plotFilter && other.getAttribute('data-sm-ferry-stop') === plotFilter;
+      other.classList.toggle('is-on', on);
+    });
+    document.querySelectorAll('#scroll-meter-brief [data-sm-brief]').forEach(function (other) {
+      var on = 'all' !== plotFilter && other.getAttribute('data-sm-brief') === plotFilter;
       other.classList.toggle('is-on', on);
     });
   }
@@ -736,6 +742,38 @@
         lineNote.textContent = '';
       }
       applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('#scroll-meter-brief [data-sm-brief]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('data-sm-brief') || 'all';
+      plotFilter = (plotFilter === next) ? 'all' : next;
+      paintPlotChips();
+      if (briefNote) {
+        briefNote.textContent = ( 'all' === plotFilter ) ? '' : (btn.getAttribute('data-sm-brief-note') || '');
+      }
+      if (briefEdit) {
+        var href = btn.getAttribute('data-sm-brief-edit') || '';
+        if ( 'all' === plotFilter || !href ) {
+          briefEdit.hidden = true;
+          briefEdit.removeAttribute('href');
+        } else {
+          briefEdit.hidden = false;
+          briefEdit.setAttribute('href', href);
+        }
+      }
+      if (plotNote) {
+        plotNote.textContent = '';
+      }
+      applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('[data-sm-open-tab]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      showTab(btn.getAttribute('data-sm-open-tab') || 'overview');
+      writeTabQuery();
     });
   });
 

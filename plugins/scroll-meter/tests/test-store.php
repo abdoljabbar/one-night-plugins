@@ -266,6 +266,27 @@ foreach ( $done as $item ) {
 store_ok( in_array( (int) $finisher, $done_ids, true ), 'full reads land on the finisher board' );
 store_ok( ! in_array( (int) $tease, $done_ids, true ), 'shallow teaser is not a finisher' );
 
+$brief     = brief_posts();
+$brief_ids = array();
+$tease_row = array();
+foreach ( $brief as $item ) {
+	$brief_ids[] = (int) $item['id'];
+	if ( (int) $item['id'] === (int) $tease ) {
+		$tease_row = $item;
+	}
+}
+store_ok( in_array( (int) $tease, $brief_ids, true ), 'teaser lands on the briefing' );
+store_ok( isset( $tease_row['fix'] ) && 'open' === $tease_row['fix'], 'teaser briefing is fix the opening' );
+store_ok( false !== strpos( brief_advice( 'open' ), 'payoff' ), 'opening advice names the payoff' );
+store_ok( false !== strpos( brief_markup( $brief ), 'data-sm-brief="' . (string) (int) $tease . '"' ), 'brief markup marks the teaser' );
+store_ok( false === strpos( brief_markup( $brief ), '<script' ), 'brief markup has no script tags' );
+$fin_item = brief_for_post( (int) $finisher );
+store_ok( isset( $fin_item['fix'] ) && 'keep' === $fin_item['fix'], 'finished read is keep this' );
+scrolled_query_posts( true );
+$scan_a = scrolled_query_posts();
+$scan_b = scrolled_query_posts();
+store_ok( $scan_a === $scan_b && count( $scan_a ) >= 2, 'scrolled scan is request-cached' );
+
 $novel = wp_insert_post(
 	array(
 		'post_title'   => 'Meter Novel',
@@ -277,6 +298,20 @@ $novel = wp_insert_post(
 record( 900, (int) $novel, 1.0 );
 store_ok( 'long' === length_from_post( (int) $novel ), 'five hundred words is a novel' );
 store_ok( 1 === state()['lengths']['long']['ending'], 'a finished novel counts an ending' );
+
+$cliff = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Opening Cliff',
+		'post_status'  => 'publish',
+		'post_content' => str_repeat( 'Word ', 500 ),
+		'post_type'    => 'post',
+	)
+);
+record( 80, (int) $cliff, 0.1 );
+record( 80, (int) $cliff, 0.12 );
+$cliff_item = brief_for_post( (int) $cliff );
+store_ok( isset( $cliff_item['fix'] ) && 'split' === $cliff_item['fix'], 'long opening cliff suggests a split' );
+store_ok( false !== strpos( brief_box_html( $cliff_item ), 'data-sm-brief-fix="split"' ), 'metabox briefing names the split' );
 
 $pace_row             = empty_state();
 $pace_row['total_px'] = 0;
@@ -601,6 +636,7 @@ wp_delete_post( (int) $draft, true );
 wp_delete_post( (int) $tease, true );
 wp_delete_post( (int) $finisher, true );
 wp_delete_post( (int) $novel, true );
+wp_delete_post( (int) $cliff, true );
 wp_delete_post( (int) $quiet_id, true );
 wp_delete_post( (int) $stop_id, true );
 wipe();

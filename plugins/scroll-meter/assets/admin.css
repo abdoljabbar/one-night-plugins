@@ -1250,6 +1250,45 @@
 	line-height: 1.4;
 }
 
+.sm-brief-glance #scroll-meter-brief-glance-fix,
+.sm-brief-box #scroll-meter-brief-fix {
+	margin: 0.35rem 0 0.7rem;
+	padding: 0.7rem 0.85rem;
+	border-radius: 14px;
+	border: 1px solid rgba(46, 230, 200, 0.28);
+	background: rgba(46, 230, 200, 0.08);
+	color: #e8fbff;
+	font-weight: 650;
+	line-height: 1.45;
+}
+
+.sm-brief-kicker {
+	margin: 0.55rem 0 0;
+	color: #ffd27a;
+	font-size: 0.68rem;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+#scroll-meter-brief-list .sm-topic span:last-child {
+	color: var(--sm-accent);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+#scroll-meter-brief-edit {
+	display: inline-flex;
+	margin-block-start: 0.35rem;
+}
+
+#scroll-meter-brief-edit[hidden] {
+	display: none;
+}
+
+.sm-brief-box {
+	margin: 0.75rem 0 0;
+}
+
 @keyframes sm-rise {
 	from {
 		opacity: 0;

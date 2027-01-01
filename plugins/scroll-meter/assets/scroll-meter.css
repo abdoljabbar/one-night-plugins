@@ -442,6 +442,28 @@
 	box-shadow: 0 16px 36px rgba(8, 14, 28, 0.4);
 }
 
+.scroll-meter-dock {
+	position: fixed;
+	z-index: 100003;
+	inset-block-end: 1.15rem;
+	inset-inline-end: 1.15rem;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	gap: 0.4rem;
+}
+
+.scroll-meter-dock .scroll-meter-lantern,
+.scroll-meter-dock .scroll-meter-harbour,
+.scroll-meter-dock .scroll-meter-ferry {
+	padding: 0.45rem 0.7rem 0.45rem 0.5rem;
+	box-shadow: 0 16px 36px rgba(8, 14, 28, 0.4);
+}
+
+body:has(#scroll-meter-ride) .scroll-meter-atlas {
+	inset-block-start: 5.6rem;
+}
+
 .scroll-meter-lantern-glyph {
 	display: block;
 	width: 0.9rem;
@@ -1186,6 +1208,15 @@
 	.scroll-meter-lantern.is-fab {
 		inset-block-end: 0.75rem;
 		inset-inline-end: 0.75rem;
+	}
+
+	.scroll-meter-dock {
+		inset-block-end: 0.75rem;
+		inset-inline-end: 0.75rem;
+	}
+
+	body:has(#scroll-meter-ride) .scroll-meter-atlas {
+		inset-block-start: auto;
 	}
 
 	.scroll-meter-lantern-card {

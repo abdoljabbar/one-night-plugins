@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Scroll Meter
- * Description:       Measures how far visitors scroll, in real meters, maps the page as they go, issues a boarding pass at the ending, can send finishers along a named night ride, keeps a night sky of this browser's finishes, lights a harbour when every station is stamped, and times the crossing on a night ferry.
- * Version:           4.7.0
+ * Description:       Measures how far visitors scroll, in real meters, then tells editors where readers stop and what to rewrite. Maps the page as they go without stacking extra travel chrome.
+ * Version:           4.8.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\ScrollMeter;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE     = __FILE__;
-const VERSION         = '4.7.0';
+const VERSION         = '4.8.0';
 const FERRY_WPM       = 200;
 const OPTION_STATE    = 'scroll_meter_state';
 const OPTION_SETTINGS = 'scroll_meter_settings';
@@ -49,6 +49,9 @@ const STICK_SCAN      = 40;
 const STICK_MAX       = 8;
 const DENSE_SCAN      = 40;
 const DENSE_MAX       = 8;
+const BRIEF_SCAN      = 40;
+const BRIEF_MAX       = 8;
+const BRIEF_KEEP      = 12;
 const HEAD_MAX        = 8;
 const LAB_TEXT        = 400;
 const LAB_SCAN        = 20;

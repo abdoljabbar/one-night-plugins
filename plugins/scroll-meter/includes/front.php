@@ -156,6 +156,7 @@ function enqueue_front(): void {
 				'ferryLeft'       => __( '%s min left', 'scroll-meter' ),
 				/* translators: %s: minutes */
 				'ferryMin'        => __( '%s min', 'scroll-meter' ),
+				'dock'            => __( 'Reading extras', 'scroll-meter' ),
 			),
 		)
 	);

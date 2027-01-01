@@ -8,10 +8,10 @@
   <img src="https://img.shields.io/badge/WordPress-6.4%2B-21759b" alt="WordPress 6.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4" alt="PHP 7.4+">
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
-  <img src="https://img.shields.io/badge/version-4.7.0-2ee6c8" alt="4.7.0">
+  <img src="https://img.shields.io/badge/version-4.8.0-2ee6c8" alt="4.8.0">
 </p>
 
-How far did people actually travel down the page? Scroll Meter converts CSS pixels to centimetres using the CSS reference pixel, adds that up site-wide, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon. At the ending they get a boarding pass of this visit. Name a night ride and the pass sends them along the line. Finishing lights a star in this browser's night sky. Stamp every station and this browser makes harbour. The night ferry times the remaining crossings from the writing, never from a person.
+How far did people actually travel down the page? Scroll Meter converts CSS pixels to centimetres using the CSS reference pixel, adds that up site-wide, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon. Editors get a briefing of where stored pings go cold and what to rewrite. At the ending visitors still get a boarding pass of this visit. Name a night ride and the pass sends them along the line. Finishing lights a star in this browser's night sky. Stamp every station and this browser makes harbour. The night ferry times the remaining crossings from the writing, never from a person.
 
 The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they obviously are.
 
@@ -25,40 +25,45 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 
 ## Screenshots
 
-| Night-stage dashboard | Calendars |
+| Night-stage dashboard | Editorial briefing |
 | --- | --- |
-| <img src="docs/dashboard.png" alt="Hero with distance, sparkline, and Scroll Interest Index" width="360"> | <img src="docs/calendars.png" alt="Thirty-day calendar and twelve-month year strip" width="360"> |
+| <img src="docs/dashboard.png" alt="Hero with distance, sparkline, and Scroll Interest Index" width="360"> | <img src="docs/brief.png" alt="Brief tab ranking posts by drop-off with a rewrite" width="360"> |
 
-| Share postcard | Phone |
+| Calendars | Share postcard |
 | --- | --- |
-| <img src="docs/share.png" alt="Shareable SVG postcard of the site-wide journey" width="360"> | <img src="docs/mobile.png" alt="Scroll Meter dashboard on a narrow viewport" width="360"> |
+| <img src="docs/calendars.png" alt="Thirty-day calendar and twelve-month year strip" width="360"> | <img src="docs/share.png" alt="Shareable SVG postcard of the site-wide journey" width="360"> |
 
-| Page map | Boarding pass |
+| Phone | Page map |
 | --- | --- |
-| <img src="docs/atlas.png" alt="Visitor page map with remaining metres and depth stops" width="360"> | <img src="docs/ticket.png" alt="Boarding pass at the ending with a next-stop link" width="360"> |
+| <img src="docs/mobile.png" alt="Scroll Meter dashboard on a narrow viewport" width="360"> | <img src="docs/atlas.png" alt="Visitor page map with remaining metres and depth stops" width="360"> |
 
-| Night ride | Ride map |
+| Boarding pass | Night ride |
 | --- | --- |
-| <img src="docs/ride.png" alt="Visitor night-ride station map on a post" width="360"> | <img src="docs/ride-board.png" alt="Share tab map of the named night ride" width="360"> |
+| <img src="docs/ticket.png" alt="Boarding pass at the ending with a next-stop link" width="360"> | <img src="docs/ride.png" alt="Visitor night-ride station map on a post" width="360"> |
 
-| Night sky | Constellation |
+| Ride map | Night sky |
 | --- | --- |
-| <img src="docs/lantern.png" alt="Visitor night sky of finishes in this browser" width="360"> | <img src="docs/sky.png" alt="Share tab constellation of stored ride miles" width="360"> |
+| <img src="docs/ride-board.png" alt="Share tab map of the named night ride" width="360"> | <img src="docs/lantern.png" alt="Visitor night sky of finishes in this browser" width="360"> |
 
-| Night harbour | Harbour chart |
+| Constellation | Night harbour |
 | --- | --- |
-| <img src="docs/harbour.png" alt="Visitor night harbour after stamping every station in this browser" width="360"> | <img src="docs/harbour-board.png" alt="Share tab harbour of stored finish rates" width="360"> |
+| <img src="docs/sky.png" alt="Share tab constellation of stored ride miles" width="360"> | <img src="docs/harbour.png" alt="Visitor night harbour after stamping every station in this browser" width="360"> |
 
-| Night ferry | Ferry timetable |
+| Harbour chart | Night ferry |
 | --- | --- |
-| <img src="docs/ferry.png" alt="Visitor night ferry timetable with remaining minutes and the next crossing" width="360"> | <img src="docs/ferry-board.png" alt="Share tab ferry of stored miles and crossing times" width="360"> |
+| <img src="docs/harbour-board.png" alt="Share tab harbour of stored finish rates" width="360"> | <img src="docs/ferry.png" alt="Visitor night ferry timetable with remaining minutes and the next crossing" width="360"> |
+
+| Ferry timetable |
+| --- |
+| <img src="docs/ferry-board.png" alt="Share tab ferry of stored miles and crossing times" width="360"> |
 
 ## Features
 
 - REST beacon with a nonce, a rate limit, and no cookies or personal data
 - Administrators, Do Not Track, and Global Privacy Control are skipped; editors can pause the beacon on a single post
 - Night-stage dashboard: a strong hero with a fourteen-day sparkline, sticky tabs that stay above the cards, polished empty states, and reduced-motion
-- Tabbed report (Overview, Calendars, Posts, Share) so every board stays reachable
+- Tabbed report (Overview, Brief, Calendars, Posts, Share) so every board stays reachable
+- Editorial briefing: ranks recent scrolled posts by the steepest stored drop and names a rewrite. Overview glance, editor metabox, CSV. Totals only. Never a visitor
 - Per-post leaderboard, daily chart, badges, optional “you scrolled 4.2 m” toast, a page map with remaining metres, a local remaining-time estimate, a boarding-pass recap, a local continue button, and heading jumps
 - Depth histogram, a Scroll column on Posts and Pages, and an editor metabox with a per-post pause, a two-lead reading experiment, mile notes at 25/50/75/100, a next-stop picker, and a drop-off atlas of stored depth rates
 - Page atlas: a visitor map of the page with clickable 25/50/75/100 stops. Local UI, `textContent`, no extra beacon

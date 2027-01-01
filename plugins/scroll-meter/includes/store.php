@@ -1956,6 +1956,358 @@ function drop_atlas_html( array $rates ): string {
 }
 
 /**
+ * H2 landmarks in the writing, never a visitor.
+ *
+ * @param int $post_id Post.
+ */
+function post_heading_count( int $post_id ): int {
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return 0;
+	}
+	$n = preg_match_all( '/<h2\b/i', (string) $post->post_content );
+	return is_int( $n ) ? $n : 0;
+}
+
+/**
+ * Stable rewrite key from a drop and the writing, never a person.
+ *
+ * @param array{from: int, to: int, lost: int, ending: int, words: int, heads: int, notes: bool, next: bool, length: string} $item Brief fields.
+ */
+function brief_fix( array $item ): string {
+	$lost   = isset( $item['lost'] ) ? (int) $item['lost'] : 0;
+	$ending = isset( $item['ending'] ) ? (int) $item['ending'] : 0;
+	$from   = isset( $item['from'] ) ? (int) $item['from'] : 0;
+	$words  = isset( $item['words'] ) ? (int) $item['words'] : 0;
+	$heads  = isset( $item['heads'] ) ? (int) $item['heads'] : 0;
+	$notes  = ! empty( $item['notes'] );
+	$next   = ! empty( $item['next'] );
+	$length = isset( $item['length'] ) ? (string) $item['length'] : '';
+	if ( $lost < BRIEF_KEEP && $ending >= 50 ) {
+		return 'keep';
+	}
+	if ( 0 === $from ) {
+		return ( 'long' === $length ) ? 'split' : 'open';
+	}
+	if ( 25 === $from ) {
+		if ( $heads < 1 && $words >= 80 ) {
+			return 'headings';
+		}
+		return 'middle';
+	}
+	if ( 50 === $from ) {
+		return $notes ? 'sag' : 'notes';
+	}
+	if ( 75 === $from ) {
+		return $next ? 'close' : 'next';
+	}
+	return 'open';
+}
+
+/**
+ * Short chip for a rewrite key.
+ *
+ * @param string $fix brief_fix() output.
+ */
+function brief_label( string $fix ): string {
+	if ( 'keep' === $fix ) {
+		return __( 'Keep this', 'scroll-meter' );
+	}
+	if ( 'split' === $fix ) {
+		return __( 'Split this', 'scroll-meter' );
+	}
+	if ( 'open' === $fix ) {
+		return __( 'Fix the opening', 'scroll-meter' );
+	}
+	if ( 'headings' === $fix ) {
+		return __( 'Add headings', 'scroll-meter' );
+	}
+	if ( 'middle' === $fix ) {
+		return __( 'Raise the hook', 'scroll-meter' );
+	}
+	if ( 'notes' === $fix ) {
+		return __( 'Add a mile note', 'scroll-meter' );
+	}
+	if ( 'sag' === $fix ) {
+		return __( 'Cut the middle', 'scroll-meter' );
+	}
+	if ( 'next' === $fix ) {
+		return __( 'Pick a next post', 'scroll-meter' );
+	}
+	if ( 'close' === $fix ) {
+		return __( 'Tighten the ending', 'scroll-meter' );
+	}
+	return __( 'Rewrite this', 'scroll-meter' );
+}
+
+/**
+ * One editorial action. Totals and the writing, never a visitor.
+ *
+ * @param string $fix brief_fix() output.
+ */
+function brief_advice( string $fix ): string {
+	if ( 'keep' === $fix ) {
+		return __( 'Readers stay to the ending. Keep this shape and copy the opening into weaker posts.', 'scroll-meter' );
+	}
+	if ( 'split' === $fix ) {
+		return __( 'The opening loses readers on a long piece. Cut the first screen or split this into two posts.', 'scroll-meter' );
+	}
+	if ( 'open' === $fix ) {
+		return __( 'Readers bounce before a glance. Put the payoff in the first two sentences.', 'scroll-meter' );
+	}
+	if ( 'headings' === $fix ) {
+		return __( 'They stall after a glance. Add H2 headings so the page has landmarks.', 'scroll-meter' );
+	}
+	if ( 'middle' === $fix ) {
+		return __( 'The first quarter is a cliff. Shorten the lead or add a heading around 25%.', 'scroll-meter' );
+	}
+	if ( 'notes' === $fix ) {
+		return __( 'The middle sags. Add a mile note at 50% or move the best paragraph up.', 'scroll-meter' );
+	}
+	if ( 'sag' === $fix ) {
+		return __( 'The middle loses readers. Split that section or cut about 200 words around halfway.', 'scroll-meter' );
+	}
+	if ( 'next' === $fix ) {
+		return __( 'They almost finish. Pick a next post so the last screen has somewhere to go.', 'scroll-meter' );
+	}
+	if ( 'close' === $fix ) {
+		return __( 'The last quarter is a drop. Tighten the ending or move the conclusion up.', 'scroll-meter' );
+	}
+	return __( 'Rewrite the cold stretch named in the heat map.', 'scroll-meter' );
+}
+
+/**
+ * @param array{title?: string, lost?: int, fix?: string, advice?: string} $item Row.
+ */
+function brief_note( array $item ): string {
+	$title  = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$lost   = isset( $item['lost'] ) ? (int) $item['lost'] : 0;
+	$advice = isset( $item['advice'] ) ? (string) $item['advice'] : brief_advice( isset( $item['fix'] ) ? (string) $item['fix'] : '' );
+	$from   = isset( $item['from'] ) ? (int) $item['from'] : 0;
+	$to     = isset( $item['to'] ) ? (int) $item['to'] : 25;
+	return sprintf(
+		/* translators: 1: post title, 2: percent lost, 3: earlier checkpoint, 4: later checkpoint, 5: editorial action */
+		__( '%1$s · %2$s%% fade between %3$s and %4$s. %5$s', 'scroll-meter' ),
+		$title,
+		number_format_i18n( $lost ),
+		heat_gate_label( $from ),
+		heat_gate_label( $to ),
+		$advice
+	);
+}
+
+/**
+ * One post's rewrite card. Empty when there are not enough pings. Totals only.
+ *
+ * @param int             $post_id Post.
+ * @param string          $title   Title.
+ * @param int             $px      Stored pixels.
+ * @param int             $hits    Ping count.
+ * @param array<int, int> $depth   Depth buckets.
+ * @param string          $url     Permalink.
+ * @return array<string, mixed>
+ */
+function brief_item( int $post_id, string $title, int $px, int $hits, array $depth, string $url ): array {
+	if ( $post_id < 1 || $hits < 2 ) {
+		return array();
+	}
+	$rates          = heat_rates( $depth, $hits );
+	$drop           = heat_drop( $rates );
+	$words          = post_word_count( $post_id );
+	$edit_link      = get_edit_post_link( $post_id, 'raw' );
+	$item           = array(
+		'id'     => $post_id,
+		'title'  => $title,
+		'px'     => $px,
+		'hits'   => $hits,
+		'url'    => $url,
+		'words'  => $words,
+		'heads'  => post_heading_count( $post_id ),
+		'length' => length_from_words( $words ),
+		'notes'  => post_has_notes( $post_id ),
+		'next'   => next_stop_id( $post_id ) > 0,
+		'rates'  => $rates,
+		'from'   => (int) $drop['from'],
+		'to'     => (int) $drop['to'],
+		'lost'   => (int) $drop['lost'],
+		'ending' => depth_rate( $depth, $hits, 100 ),
+		'edit'   => is_string( $edit_link ) ? $edit_link : '',
+	);
+	$item['fix']    = brief_fix( $item );
+	$item['advice'] = brief_advice( (string) $item['fix'] );
+	$item['note']   = brief_note( $item );
+	$item['score']  = (int) $item['lost'] * (int) $item['hits'];
+	return $item;
+}
+
+/**
+ * @param int $post_id Public post or page.
+ * @return array<string, mixed>
+ */
+function brief_for_post( int $post_id ): array {
+	if ( $post_id <= 0 || ! post_is_public( $post_id ) ) {
+		return array();
+	}
+	return brief_item(
+		$post_id,
+		get_the_title( $post_id ),
+		(int) get_post_meta( $post_id, META_PX, true ),
+		(int) get_post_meta( $post_id, META_HITS, true ),
+		post_depth( $post_id ),
+		(string) get_permalink( $post_id )
+	);
+}
+
+/**
+ * Metabox rewrite note. Totals only. HTML bars stay in drop_atlas_html().
+ *
+ * @param array<string, mixed> $item brief_for_post() output.
+ */
+function brief_box_html( array $item ): string {
+	$empty = __( 'Two pings on this post and this names a rewrite. Until then, the atlas is the map.', 'scroll-meter' );
+	if ( array() === $item ) {
+		return '<div id="scroll-meter-brief-box" class="sm-brief-box" data-sm-brief-fix=""><p id="scroll-meter-brief-fix">' . esc_html( $empty ) . '</p></div>';
+	}
+	$fix   = isset( $item['fix'] ) ? (string) $item['fix'] : '';
+	$html  = '<div id="scroll-meter-brief-box" class="sm-brief-box" data-sm-brief-fix="' . esc_attr( $fix ) . '" data-sm-brief-from="' . esc_attr( (string) (int) $item['from'] ) . '" data-sm-brief-to="' . esc_attr( (string) (int) $item['to'] ) . '">';
+	$html .= '<p class="sm-brief-kicker">' . esc_html( brief_label( $fix ) ) . '</p>';
+	$html .= '<p id="scroll-meter-brief-fix">' . esc_html( (string) $item['advice'] ) . '</p>';
+	$html .= '</div>';
+	return $html;
+}
+
+/**
+ * @param list<array{fix?: string}> $rows Board.
+ */
+function brief_story( array $rows ): string {
+	$n = 0;
+	foreach ( $rows as $item ) {
+		if ( 'keep' !== ( isset( $item['fix'] ) ? (string) $item['fix'] : '' ) ) {
+			++$n;
+		}
+	}
+	if ( $n < 1 ) {
+		return __( 'No rewrite queue. Either nobody has scrolled, or the writing is holding readers.', 'scroll-meter' );
+	}
+	$top = isset( $rows[0]['title'] ) ? (string) $rows[0]['title'] : '';
+	return sprintf(
+		/* translators: 1: how many posts, 2: title of the worst drop */
+		_n( '%1$s post needs a rewrite. Start with %2$s.', '%1$s posts need a rewrite. Start with %2$s.', $n, 'scroll-meter' ),
+		number_format_i18n( $n ),
+		$top
+	);
+}
+
+/**
+ * Site-wide cold stretch from stored depth rates. Never people.
+ *
+ * @param mixed $buckets Site depth buckets.
+ * @param int   $hits    Site pings.
+ */
+function brief_mix_story( $buckets, int $hits ): string {
+	$buckets = sanitize_depth_buckets( $buckets );
+	if ( $hits < 2 ) {
+		return __( 'Site-wide depth is still a rumour. Two pings and this names the cold stretch.', 'scroll-meter' );
+	}
+	$drop = heat_drop( heat_rates( $buckets, $hits ) );
+	if ( (int) $drop['lost'] < BRIEF_KEEP ) {
+		return __( 'Site-wide, pings hold to the ending. Copy the posts that already work.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: 1: percent of pings lost, 2: earlier checkpoint, 3: later checkpoint */
+		__( 'Site-wide, %1$s%% of pings fade between %2$s and %3$s. The briefing below names the writing to fix first.', 'scroll-meter' ),
+		number_format_i18n( (int) $drop['lost'] ),
+		heat_gate_label( (int) $drop['from'] ),
+		heat_gate_label( (int) $drop['to'] )
+	);
+}
+
+/**
+ * Posts ranked by how hard they drop, with a rewrite. Derived, never stored, never visitors.
+ *
+ * @return list<array<string, mixed>>
+ */
+function brief_posts( int $limit = 8 ): array {
+	$limit = max( 1, min( BRIEF_MAX, $limit ) );
+	$items = array();
+	foreach ( scrolled_query_posts() as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id   = (int) $post->ID;
+		$px   = (int) get_post_meta( $id, META_PX, true );
+		$hits = (int) get_post_meta( $id, META_HITS, true );
+		$row  = brief_item( $id, get_the_title( $post ), $px, $hits, post_depth( $id ), (string) get_permalink( $post ) );
+		if ( array() === $row ) {
+			continue;
+		}
+		$items[] = $row;
+	}
+	usort(
+		$items,
+		static function ( $a, $b ) {
+			$as = isset( $a['score'] ) ? (int) $a['score'] : 0;
+			$bs = isset( $b['score'] ) ? (int) $b['score'] : 0;
+			if ( $as !== $bs ) {
+				return $bs <=> $as;
+			}
+			$al = isset( $a['lost'] ) ? (int) $a['lost'] : 0;
+			$bl = isset( $b['lost'] ) ? (int) $b['lost'] : 0;
+			if ( $al !== $bl ) {
+				return $bl <=> $al;
+			}
+			return (int) $b['hits'] <=> (int) $a['hits'];
+		}
+	);
+	return array_slice( $items, 0, $limit );
+}
+
+/**
+ * Rewrite list. Escapes every text node. Totals only.
+ *
+ * @param list<array<string, mixed>> $rows Board.
+ */
+function brief_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = brief_posts();
+	}
+	$html = '<ul class="sm-silent sm-brief-list" id="scroll-meter-brief-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$fix   = isset( $item['fix'] ) ? (string) $item['fix'] : '';
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$lost  = isset( $item['lost'] ) ? (int) $item['lost'] : 0;
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : brief_note( $item );
+		$edit  = isset( $item['edit'] ) ? (string) $item['edit'] : '';
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-brief="%1$s" data-sm-brief-fix="%2$s" data-sm-brief-from="%3$s" data-sm-brief-to="%4$s" data-sm-brief-lost="%5$s" data-sm-brief-title="%6$s" data-sm-brief-note="%7$s" data-sm-brief-edit="%8$s"><span>%9$s</span><span>%10$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $fix ),
+			esc_attr( (string) (int) $item['from'] ),
+			esc_attr( (string) (int) $item['to'] ),
+			esc_attr( (string) $lost ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_attr( $edit ),
+			esc_html( $title ),
+			esc_html(
+				sprintf(
+					/* translators: 1: percent lost, 2: short rewrite chip */
+					__( '%1$s%% · %2$s', 'scroll-meter' ),
+					number_format_i18n( $lost ),
+					brief_label( $fix )
+				)
+			)
+		);
+	}
+	$html .= '</ul>';
+	return $html;
+}
+
+/**
  * @param int $post_id Post.
  * @return array<int, int>
  */
@@ -3629,20 +3981,8 @@ function stick_story( array $rows ): string {
  */
 function stick_posts( int $limit = 8 ): array {
 	$limit = max( 1, min( STICK_MAX, $limit ) );
-	$query = new \WP_Query(
-		array(
-			'post_type'              => array( 'post', 'page' ),
-			'post_status'            => 'publish',
-			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- stickiness is a small meta lookup on the admin page.
-			'orderby'                => 'meta_value_num',
-			'order'                  => 'DESC',
-			'posts_per_page'         => STICK_SCAN,
-			'no_found_rows'          => true,
-			'update_post_term_cache' => false,
-		)
-	);
 	$items = array();
-	foreach ( $query->posts as $post ) {
+	foreach ( scrolled_query_posts() as $post ) {
 		if ( ! $post instanceof \WP_Post ) {
 			continue;
 		}
@@ -3768,20 +4108,8 @@ function density_story( array $rows ): string {
  */
 function density_posts( int $limit = 8 ): array {
 	$limit = max( 1, min( DENSE_MAX, $limit ) );
-	$query = new \WP_Query(
-		array(
-			'post_type'              => array( 'post', 'page' ),
-			'post_status'            => 'publish',
-			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- density is a small meta lookup on the admin page.
-			'orderby'                => 'meta_value_num',
-			'order'                  => 'DESC',
-			'posts_per_page'         => DENSE_SCAN,
-			'no_found_rows'          => true,
-			'update_post_term_cache' => false,
-		)
-	);
 	$items = array();
-	foreach ( $query->posts as $post ) {
+	foreach ( scrolled_query_posts() as $post ) {
 		if ( ! $post instanceof \WP_Post ) {
 			continue;
 		}
@@ -3944,21 +4272,12 @@ function funnel_story( array $tally ): string {
  */
 function funnel_tally( int $scan = 40 ): array {
 	$scan  = max( 1, min( FUNNEL_SCAN, $scan ) );
-	$query = new \WP_Query(
-		array(
-			'post_type'              => array( 'post', 'page' ),
-			'post_status'            => 'publish',
-			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- funnel is a small meta lookup on the admin page.
-			'orderby'                => 'meta_value_num',
-			'order'                  => 'DESC',
-			'posts_per_page'         => $scan,
-			'no_found_rows'          => true,
-			'update_post_term_cache' => false,
-		)
-	);
 	$n     = 0;
 	$steps = empty_depth();
-	foreach ( $query->posts as $post ) {
+	foreach ( scrolled_query_posts() as $post ) {
+		if ( $n >= $scan ) {
+			break;
+		}
 		if ( ! $post instanceof \WP_Post ) {
 			continue;
 		}
@@ -4441,6 +4760,7 @@ function record( int $px, int $post_id, float $depth, string $viewport = '' ): a
 		$hits = (int) get_post_meta( $post_id, META_HITS, true );
 		update_post_meta( $post_id, META_HITS, $hits + 1 );
 		update_post_meta( $post_id, META_DEPTH, bump_depth( post_depth( $post_id ), $depth ) );
+		clear_scrolled_cache();
 	}
 
 	return $row;
@@ -4459,6 +4779,50 @@ function prune_daily( array $daily ): array {
 	}
 	ksort( $daily );
 	return $daily;
+}
+
+/**
+ * Drop the per-request scan of scrolled posts. record() and wipe() call this.
+ */
+function clear_scrolled_cache(): void {
+	scrolled_query_posts( true );
+}
+
+/**
+ * One WP_Query per request for recent scrolled posts. Boards slice this.
+ *
+ * @param bool $reset True to forget the cached posts.
+ * @return list<\WP_Post>
+ */
+function scrolled_query_posts( bool $reset = false ): array {
+	static $posts = null;
+	if ( $reset ) {
+		$posts = null;
+		return array();
+	}
+	if ( is_array( $posts ) ) {
+		return $posts;
+	}
+	$scan  = max( BOARD_SIZE, TOPIC_SCAN, STICK_SCAN, DENSE_SCAN, FUNNEL_SCAN, BRIEF_SCAN );
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one shared lookup for the admin boards.
+			'orderby'                => 'meta_value_num',
+			'order'                  => 'DESC',
+			'posts_per_page'         => $scan,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$posts = array();
+	foreach ( $query->posts as $post ) {
+		if ( $post instanceof \WP_Post ) {
+			$posts[] = $post;
+		}
+	}
+	return $posts;
 }
 
 /**
@@ -4481,23 +4845,9 @@ function post_is_public( int $post_id ): bool {
  * @return list<array{id: int, title: string, px: int, hits: int, depth: array<int, int>, url: string}>
  */
 function leaderboard( int $limit = BOARD_SIZE ): array {
-	$query = new \WP_Query(
-		array(
-			'post_type'              => array( 'post', 'page' ),
-			'post_status'            => 'publish',
-			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- leaderboard is a small meta lookup on the admin page.
-			'orderby'                => 'meta_value_num',
-			'order'                  => 'DESC',
-			'posts_per_page'         => $limit,
-			'no_found_rows'          => true,
-			'update_post_term_cache' => false,
-		)
-	);
+	$limit = max( 1, $limit );
 	$rows  = array();
-	foreach ( $query->posts as $post ) {
-		if ( ! $post instanceof \WP_Post ) {
-			continue;
-		}
+	foreach ( scrolled_query_posts() as $post ) {
 		$px = (int) get_post_meta( $post->ID, META_PX, true );
 		if ( $px <= 0 ) {
 			continue;
@@ -4511,6 +4861,9 @@ function leaderboard( int $limit = BOARD_SIZE ): array {
 			'depth' => post_depth( (int) $post->ID ),
 			'url'   => (string) get_permalink( $post ),
 		);
+		if ( count( $rows ) >= $limit ) {
+			break;
+		}
 	}
 	return $rows;
 }
@@ -4591,4 +4944,5 @@ function wipe(): void {
 	delete_metadata( 'post', 0, META_NOTES, '', true );
 	delete_metadata( 'post', 0, META_NEXT, '', true );
 	clear_rate();
+	clear_scrolled_cache();
 }

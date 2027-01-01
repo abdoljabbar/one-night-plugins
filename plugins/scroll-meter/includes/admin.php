@@ -231,6 +231,26 @@ function handle_csv(): void {
 			)
 		);
 	}
+	foreach ( brief_posts() as $item ) {
+		echo csv_line( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
+			array(
+				'brief',
+				(string) $item['title'],
+				(string) (int) $item['from'],
+				(string) (int) $item['lost'],
+				(string) (int) $item['hits'],
+			)
+		);
+		echo csv_line( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
+			array(
+				'brief-fix',
+				(string) $item['title'],
+				(string) $item['fix'],
+				(string) $item['advice'],
+				(string) (int) $item['hits'],
+			)
+		);
+	}
 	exit;
 }
 
@@ -383,6 +403,7 @@ function render_widget(): void {
 function report_tabs(): array {
 	return array(
 		'overview' => __( 'Overview', 'scroll-meter' ),
+		'brief'    => __( 'Brief', 'scroll-meter' ),
 		'time'     => __( 'Calendars', 'scroll-meter' ),
 		'posts'    => __( 'Posts', 'scroll-meter' ),
 		'share'    => __( 'Share', 'scroll-meter' ),
@@ -407,7 +428,7 @@ function render_tab_nav(): void {
 /**
  * Hide non-overview cards until their tab is clicked.
  *
- * @param string $key overview, time, posts, or share.
+ * @param string $key overview, brief, time, posts, or share.
  */
 function pane_attr( string $key ): void {
 	echo ' data-sm-pane="' . esc_attr( $key ) . '"';
@@ -424,42 +445,44 @@ function render_page(): void {
 		wp_die( esc_html__( 'You are not allowed to view Scroll Meter.', 'scroll-meter' ) );
 	}
 
-	$row       = state();
-	$meters    = px_to_meters( (float) $row['total_px'] );
-	$index     = site_interest( $row );
-	$board     = leaderboard();
-	$week      = week_compare( $row['daily'] );
-	$peak      = peak_hour( $row['hours'] );
-	$next      = next_landmark( $meters );
-	$viewports = sanitize_viewports( $row['viewports'] );
-	$kinds     = sanitize_kinds( $row['kinds'] );
-	$weekdays  = sanitize_weekdays( $row['weekdays'] );
-	$left      = abandoned_posts();
-	$writers   = author_board( $row['authors'] );
-	$topics    = topic_board();
-	$written   = written_board();
-	$plot      = plot_points();
-	$silent    = silent_posts();
-	$lab_rows  = lab_board();
-	$line_rows = line_board();
-	$ride_rows = ride_board();
-	$ride      = ride_get();
-	$stick     = stick_posts();
-	$dense     = density_posts();
-	$funnel    = funnel_tally();
-	$skips     = sanitize_skips( $row['skips'] );
-	$lengths   = sanitize_lengths( $row['lengths'] );
-	$forecast  = landmark_forecast( $row );
-	$dayparts  = dayparts_from_hours( $row['hours'] );
-	$done      = finishers_posts();
-	$streak    = scroll_streak( $row['daily'] );
-	$quiet     = quiet_days( $row['daily'] );
-	$quiet_run = quiet_run( $row['daily'] );
-	$badge     = next_badge( $meters );
-	$busy      = busiest_day( $row['daily'] );
-	$mix       = engagement_mix( $row['depth'], (int) $row['hits'] );
-	$settings  = settings();
-	$saved     = isset( $_GET['scroll_meter_saved'] ) && '1' === $_GET['scroll_meter_saved']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only flag after a verified POST redirect.
+	$row        = state();
+	$meters     = px_to_meters( (float) $row['total_px'] );
+	$index      = site_interest( $row );
+	$board      = leaderboard();
+	$week       = week_compare( $row['daily'] );
+	$peak       = peak_hour( $row['hours'] );
+	$next       = next_landmark( $meters );
+	$viewports  = sanitize_viewports( $row['viewports'] );
+	$kinds      = sanitize_kinds( $row['kinds'] );
+	$weekdays   = sanitize_weekdays( $row['weekdays'] );
+	$left       = abandoned_posts();
+	$writers    = author_board( $row['authors'] );
+	$topics     = topic_board();
+	$written    = written_board();
+	$plot       = plot_points();
+	$silent     = silent_posts();
+	$lab_rows   = lab_board();
+	$line_rows  = line_board();
+	$ride_rows  = ride_board();
+	$ride       = ride_get();
+	$stick      = stick_posts();
+	$dense      = density_posts();
+	$funnel     = funnel_tally();
+	$brief      = brief_posts();
+	$skips      = sanitize_skips( $row['skips'] );
+	$lengths    = sanitize_lengths( $row['lengths'] );
+	$forecast   = landmark_forecast( $row );
+	$dayparts   = dayparts_from_hours( $row['hours'] );
+	$done       = finishers_posts();
+	$streak     = scroll_streak( $row['daily'] );
+	$quiet      = quiet_days( $row['daily'] );
+	$quiet_run  = quiet_run( $row['daily'] );
+	$badge      = next_badge( $meters );
+	$busy       = busiest_day( $row['daily'] );
+	$mix        = engagement_mix( $row['depth'], (int) $row['hits'] );
+	$settings   = settings();
+	$site_depth = sanitize_depth_buckets( isset( $row['depth'] ) ? $row['depth'] : array() );
+	$saved      = isset( $_GET['scroll_meter_saved'] ) && '1' === $_GET['scroll_meter_saved']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only flag after a verified POST redirect.
 	?>
 	<div class="wrap" id="scroll-meter-page">
 		<div id="scroll-meter-app" class="sm-app">
@@ -508,6 +531,49 @@ function render_page(): void {
 				</div>
 			</section>
 			<?php render_tab_nav(); ?>
+
+			<?php
+			$brief_top = array();
+			foreach ( $brief as $brief_row ) {
+				if ( 'keep' !== (string) $brief_row['fix'] ) {
+					$brief_top = $brief_row;
+					break;
+				}
+			}
+			if ( array() === $brief_top && $brief ) {
+				$brief_top = $brief[0];
+			}
+			?>
+			<section id="scroll-meter-brief-glance" class="sm-card sm-brief-glance"<?php pane_attr( 'overview' ); ?> aria-labelledby="scroll-meter-brief-glance-title">
+				<h2 id="scroll-meter-brief-glance-title"><?php esc_html_e( 'Editorial briefing', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-brief-glance-story"><?php echo esc_html( brief_story( $brief ) ); ?></p>
+				<?php if ( $brief_top ) : ?>
+					<p id="scroll-meter-brief-glance-fix" data-sm-brief-fix="<?php echo esc_attr( (string) $brief_top['fix'] ); ?>" data-sm-brief="<?php echo esc_attr( (string) (int) $brief_top['id'] ); ?>">
+						<?php echo esc_html( (string) $brief_top['advice'] ); ?>
+					</p>
+					<button type="button" class="sm-save" id="scroll-meter-brief-open" data-sm-open-tab="brief"><?php esc_html_e( 'Open the briefing', 'scroll-meter' ); ?></button>
+				<?php endif; ?>
+			</section>
+
+			<section id="scroll-meter-brief-mix" class="sm-card"<?php pane_attr( 'brief' ); ?> aria-labelledby="scroll-meter-brief-mix-title">
+				<h2 id="scroll-meter-brief-mix-title"><?php esc_html_e( 'Where the site goes cold', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-brief-mix-story"><?php echo esc_html( brief_mix_story( $site_depth, (int) $row['hits'] ) ); ?></p>
+				<?php echo drop_atlas_html( heat_rates( $site_depth, (int) $row['hits'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- drop_atlas_html() escapes its story and uses plugin colours. ?>
+			</section>
+
+			<section id="scroll-meter-brief" class="sm-card"<?php pane_attr( 'brief' ); ?> aria-labelledby="scroll-meter-brief-title">
+				<h2 id="scroll-meter-brief-title"><?php esc_html_e( 'What to rewrite', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-brief-story"><?php echo esc_html( brief_story( $brief ) ); ?></p>
+				<?php if ( ! $brief ) : ?>
+					<p class="sm-empty"><?php esc_html_e( 'Two pings on a post and this names a rewrite. Totals only — never a visitor.', 'scroll-meter' ); ?></p>
+				<?php else : ?>
+					<?php echo brief_markup( $brief ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- brief_markup() escapes every text node. ?>
+					<p class="sm-cal-note" id="scroll-meter-brief-note" role="status"></p>
+					<p>
+						<a class="sm-widget-link" id="scroll-meter-brief-edit" hidden href="#"><?php esc_html_e( 'Edit this post', 'scroll-meter' ); ?></a>
+					</p>
+				<?php endif; ?>
+			</section>
 
 			<section id="scroll-meter-landmarks" class="sm-card"<?php pane_attr( 'overview' ); ?> aria-labelledby="scroll-meter-landmarks-title">
 				<h2 id="scroll-meter-landmarks-title"><?php esc_html_e( 'In human units', 'scroll-meter' ); ?></h2>
@@ -1689,6 +1755,7 @@ function render_metabox( \WP_Post $post ): void {
 			<?php endforeach; ?>
 		</ul>
 		<?php echo drop_atlas_html( heat_rates( $depth, $hits ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- drop_atlas_html() escapes its story and uses plugin colours. ?>
+		<?php echo brief_box_html( brief_for_post( (int) $post->ID ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- brief_box_html() escapes the rewrite line. ?>
 	</div>
 	<?php
 }
