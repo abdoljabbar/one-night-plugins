@@ -241,3 +241,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `401a69f`
+
+## تالار عمومی وعده‌های نگهداشته
+
+صفحهٔ `#pk-hall-page` روی `index.php?pk_hall=1` عنوان نوشته‌های نگهداشته را نشان می‌دهد؛ جمله نقل نمی‌شود. کارت `#pk-hall` در تب Share لینک عمومی را می‌دهد. مسیر `REST` برابر `/hall` (خواندنی برای مهمان). نسخه `4.5.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `6401705`
