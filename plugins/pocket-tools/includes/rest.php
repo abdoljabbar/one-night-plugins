@@ -199,6 +199,71 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/outline-posts',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_outline_posts',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/outline-preview',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_outline_preview',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'post'  => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'codes' => array(
+					'required'          => true,
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_outline_codes',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/outline',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_outline',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'post'  => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'codes' => array(
+					'required'          => true,
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_outline_codes',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/outline-undo',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_outline_undo',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'post' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/unused',
 		array(
 			'methods'             => 'GET',
@@ -1305,6 +1370,53 @@ function rest_audit( \WP_REST_Request $request ) {
  */
 function rest_audit_undo( \WP_REST_Request $request ) {
 	$result = audit_undo( (int) $request->get_param( 'post' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_outline_posts() {
+	$result = outline_posts();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_outline_preview( \WP_REST_Request $request ) {
+	$result = outline_preview( (int) $request->get_param( 'post' ), (array) $request->get_param( 'codes' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_outline( \WP_REST_Request $request ) {
+	$result = outline_keep( (int) $request->get_param( 'post' ), (array) $request->get_param( 'codes' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_outline_undo( \WP_REST_Request $request ) {
+	$result = outline_undo( (int) $request->get_param( 'post' ) );
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

@@ -81,6 +81,7 @@ cap_ok( false !== strpos( $editor, 'id="pt-place"' ), 'editor sees place in a po
 cap_ok( false !== strpos( $editor, 'id="pt-swap"' ), 'editor sees swap the picture' );
 cap_ok( false !== strpos( $editor, 'id="pt-twins"' ), 'editor sees compare twins' );
 cap_ok( false !== strpos( $editor, 'id="pt-audit"' ), 'editor sees content auditor' );
+cap_ok( false !== strpos( $editor, 'id="pt-outline"' ), 'editor sees heading outline' );
 cap_ok( false !== strpos( $editor, 'id="pt-palette"' ), 'editor sees command palette' );
 cap_ok( false !== strpos( $editor, 'id="pt-palette-open"' ), 'editor sees jump button' );
 cap_ok( false !== strpos( $editor, 'data-pt-filter="fav"' ), 'editor sees favorites chip' );
@@ -106,6 +107,7 @@ cap_ok( false !== strpos( $uninstall_src, '_pocket_tools_place' ), 'uninstall de
 cap_ok( false !== strpos( $uninstall_src, '_pocket_tools_swap' ), 'uninstall deletes swap meta' );
 cap_ok( false !== strpos( $uninstall_src, 'pocket_tools_twins' ), 'uninstall deletes twin extras' );
 cap_ok( false !== strpos( $uninstall_src, '_pocket_tools_audit' ), 'uninstall deletes audit meta' );
+cap_ok( false !== strpos( $uninstall_src, '_pocket_tools_outline' ), 'uninstall deletes outline meta' );
 
 $counts = tool_counts();
 cap_ok( (int) $counts['all'] > 0, 'catalog has a total' );

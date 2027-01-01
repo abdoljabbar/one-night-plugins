@@ -191,6 +191,11 @@ function tools_catalog(): array {
 			'group' => 'text',
 			'cap'   => 'upload',
 		),
+		'outline'    => array(
+			'label' => __( 'Heading outline', 'pocket-tools' ),
+			'group' => 'text',
+			'cap'   => 'upload',
+		),
 		'diff'       => array(
 			'label' => __( 'Line diff', 'pocket-tools' ),
 			'group' => 'text',

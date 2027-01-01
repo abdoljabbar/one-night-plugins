@@ -88,6 +88,13 @@ function seed_playground(): array {
 				'post_content' => 'A quiet post waiting for a picture.',
 			)
 		);
+		wp_insert_post(
+			array(
+				'post_title'   => 'Playground outline target',
+				'post_status'  => 'publish',
+				'post_content' => '<h3>Quiet start</h3><p>A quiet paragraph for the outline.</p><h5>Too deep</h5>',
+			)
+		);
 	}
 
 	return array(
