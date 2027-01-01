@@ -743,6 +743,87 @@ store_ok( 200 === $retire_rest->get_status(), 'editor can retire over rest' );
 $retire_undo_rest = rest_do_request( $retire_undo_req );
 store_ok( 200 === $retire_undo_rest->get_status(), 'editor can undo a retirement over rest' );
 
+$link_src = wp_insert_post(
+	array(
+		'post_title'   => 'Link origin fixture',
+		'post_status'  => 'publish',
+		'post_content' => 'Stay tuned — this one becomes a link.',
+	)
+);
+$link_ans = wp_insert_post(
+	array(
+		'post_title'   => 'Link answer fixture',
+		'post_status'  => 'publish',
+		'post_content' => 'The linked handbook is the published answer.',
+	)
+);
+store_ok( $link_src > 0 && $link_ans > 0, 'published link fixtures' );
+$after_link = 0;
+do {
+	$batch      = scan_batch( $after_link );
+	$after_link = (int) $batch['after'];
+} while ( empty( $batch['done'] ) );
+$link_mine = pk_mine( open_promises(), (int) $link_src );
+store_ok( count( $link_mine ) >= 1, 'link origin is open' );
+$hash_link = (string) $link_mine[0]['hash'];
+store_ok( is_wp_error( link_preview( (int) $link_src, $hash_link, (int) $link_src ) ), 'same post link is rejected' );
+$link_dry = link_preview( (int) $link_src, $hash_link, (int) $link_ans );
+store_ok( ! is_wp_error( $link_dry ), 'link preview works' );
+store_ok( is_array( $link_dry ) && 0 === (int) $link_dry['saved'], 'link preview is not saved' );
+store_ok( is_array( $link_dry ) && 0 === (int) $link_dry['same'], 'link preview is not already linked' );
+store_ok( is_array( $link_dry ) && false !== strpos( (string) $link_dry['note'], 'Would replace' ), 'link preview names the dry-run' );
+store_ok( is_array( $link_dry ) && false === strpos( strtolower( (string) $link_dry['note'] ), 'stay tuned' ), 'link preview note does not quote' );
+store_ok( is_array( $link_dry ) && false === strpos( strtolower( (string) $link_dry['answerTitle'] ), 'stay tuned' ), 'link preview copy does not quote' );
+store_ok( is_array( $link_dry ) && false === strpos( strtolower( (string) $link_dry['kicker'] ), 'stay tuned' ), 'link preview kicker does not quote' );
+store_ok( count( pk_mine( open_promises(), (int) $link_src ) ) >= 1, 'link preview leaves the promise open' );
+$fresh_link = get_post( (int) $link_src );
+store_ok( $fresh_link instanceof \WP_Post && false !== strpos( (string) $fresh_link->post_content, 'Stay tuned' ), 'link preview leaves the sentence' );
+$linked = link_keep( (int) $link_src, $hash_link, (int) $link_ans );
+store_ok( ! is_wp_error( $linked ), 'link save works' );
+store_ok( is_array( $linked ) && 1 === (int) $linked['saved'], 'link save is marked saved' );
+store_ok( 0 === count( pk_mine( open_promises(), (int) $link_src ) ), 'link leaves the open list' );
+$linked_post = get_post( (int) $link_src );
+store_ok( $linked_post instanceof \WP_Post && false !== strpos( (string) $linked_post->post_content, 'pk-link-answer' ), 'link writes the answer class' );
+store_ok( $linked_post instanceof \WP_Post && false !== strpos( (string) $linked_post->post_content, 'Link answer fixture' ), 'link names the answer' );
+store_ok( $linked_post instanceof \WP_Post && false === strpos( strtolower( (string) $linked_post->post_content ), 'stay tuned' ), 'link removes the promise wording' );
+store_ok( isset( link_map( (int) $link_src )[ $hash_link ] ), 'link stores undo meta' );
+store_ok( is_wp_error( link_keep( (int) $link_src, $hash_link, (int) $link_ans ) ), 'already linked is rejected' );
+$link_titles = array();
+foreach ( link_undo_rows() as $item ) {
+	$link_titles[] = (string) $item['title'];
+}
+store_ok( in_array( 'Link origin fixture', $link_titles, true ), 'link undo list names the post' );
+$link_preview_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/link-preview' );
+$link_preview_req->set_param( 'post_id', (int) $link_src );
+$link_preview_req->set_param( 'hash', $hash_link );
+$link_preview_req->set_param( 'answer', (int) $link_ans );
+$link_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/link' );
+$link_req->set_param( 'post_id', (int) $link_src );
+$link_req->set_param( 'hash', $hash_link );
+$link_req->set_param( 'answer', (int) $link_ans );
+$link_undo_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/link-undo' );
+$link_undo_req->set_param( 'post_id', (int) $link_src );
+$link_undo_req->set_param( 'hash', $hash_link );
+$link_open_req = new \WP_REST_Request( 'GET', '/promise-keeper/v1/link-open' );
+$link_posts_req = new \WP_REST_Request( 'GET', '/promise-keeper/v1/link-posts' );
+$undone_link = link_undo( (int) $link_src, $hash_link );
+store_ok( ! is_wp_error( $undone_link ), 'link undo works' );
+store_ok( count( pk_mine( open_promises(), (int) $link_src ) ) >= 1, 'link undo reopens the promise' );
+$restored_link = get_post( (int) $link_src );
+store_ok( $restored_link instanceof \WP_Post && false !== strpos( (string) $restored_link->post_content, 'Stay tuned' ), 'link undo restores the sentence' );
+store_ok( $restored_link instanceof \WP_Post && false === strpos( (string) $restored_link->post_content, 'pk-link-answer' ), 'link undo removes the answer class' );
+store_ok( array() === link_map( (int) $link_src ), 'link undo deletes meta' );
+$link_preview_rest = rest_do_request( $link_preview_req );
+store_ok( 200 === $link_preview_rest->get_status(), 'editor can preview a link over rest' );
+$link_rest = rest_do_request( $link_req );
+store_ok( 200 === $link_rest->get_status(), 'editor can link over rest' );
+$link_undo_rest = rest_do_request( $link_undo_req );
+store_ok( 200 === $link_undo_rest->get_status(), 'editor can undo a link over rest' );
+$link_open_rest = rest_do_request( $link_open_req );
+store_ok( 200 === $link_open_rest->get_status(), 'editor can list link origins over rest' );
+$link_posts_rest = rest_do_request( $link_posts_req );
+store_ok( 200 === $link_posts_rest->get_status(), 'editor can list link answers over rest' );
+
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a promise' );
 wp_delete_post( (int) $demo['post_id'], true );
@@ -815,6 +896,23 @@ $guest_retire_save_rest = rest_do_request( $retire_req );
 store_ok( 401 === $guest_retire_save_rest->get_status() || 403 === $guest_retire_save_rest->get_status(), 'guest cannot hit retire route' );
 $guest_retire_undo_rest = rest_do_request( $retire_undo_req );
 store_ok( 401 === $guest_retire_undo_rest->get_status() || 403 === $guest_retire_undo_rest->get_status(), 'guest cannot hit retire-undo route' );
+$guest_link = link_preview( (int) $link_src, $hash_link, (int) $link_ans );
+store_ok( is_wp_error( $guest_link ), 'guest cannot preview a link' );
+$guest_link_keep = link_keep( (int) $link_src, $hash_link, (int) $link_ans );
+store_ok( is_wp_error( $guest_link_keep ), 'guest cannot save a link' );
+$guest_link_undo = link_undo( (int) $link_src, $hash_link );
+store_ok( is_wp_error( $guest_link_undo ), 'guest cannot undo a link' );
+store_ok( array() === link_undo_rows(), 'guest link undo list is empty' );
+$guest_link_rest = rest_do_request( $link_preview_req );
+store_ok( 401 === $guest_link_rest->get_status() || 403 === $guest_link_rest->get_status(), 'guest cannot hit link-preview route' );
+$guest_link_save_rest = rest_do_request( $link_req );
+store_ok( 401 === $guest_link_save_rest->get_status() || 403 === $guest_link_save_rest->get_status(), 'guest cannot hit link route' );
+$guest_link_undo_rest = rest_do_request( $link_undo_req );
+store_ok( 401 === $guest_link_undo_rest->get_status() || 403 === $guest_link_undo_rest->get_status(), 'guest cannot hit link-undo route' );
+$guest_link_open_rest = rest_do_request( $link_open_req );
+store_ok( 401 === $guest_link_open_rest->get_status() || 403 === $guest_link_open_rest->get_status(), 'guest cannot hit link-open route' );
+$guest_link_posts_rest = rest_do_request( $link_posts_req );
+store_ok( 401 === $guest_link_posts_rest->get_status() || 403 === $guest_link_posts_rest->get_status(), 'guest cannot hit link-posts route' );
 $guest_assign = assign_promise( $post, $hash, (int) $maya->ID );
 store_ok( is_wp_error( $guest_assign ), 'guest cannot assign' );
 $guest_assign_rest = rest_do_request( $assign_req );
@@ -838,6 +936,8 @@ wp_delete_post( (int) $fulfil_id, true );
 wp_delete_post( (int) $point_src, true );
 wp_delete_post( (int) $point_ans, true );
 wp_delete_post( (int) $retire_id, true );
+wp_delete_post( (int) $link_src, true );
+wp_delete_post( (int) $link_ans, true );
 wp_delete_post( (int) $page_id, true );
 wp_delete_post( (int) $double_id, true );
 wp_delete_post( (int) $bday_id, true );

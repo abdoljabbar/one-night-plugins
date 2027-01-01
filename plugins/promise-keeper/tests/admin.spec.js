@@ -61,6 +61,9 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-point-posts [data-pk-point-answer]', { hasText: 'Promise Keeper Point Answer' })).toBeVisible();
   await expect(page.locator('#pk-retire')).toBeVisible();
   await expect(page.locator('#pk-retire-list [data-pk-retire-hash]', { hasText: 'Promise Keeper Retire Note' })).toBeVisible();
+  await expect(page.locator('#pk-link')).toBeVisible();
+  await expect(page.locator('#pk-link-open [data-pk-link-hash]', { hasText: 'Promise Keeper Link Source' })).toBeVisible();
+  await expect(page.locator('#pk-link-posts [data-pk-link-answer]', { hasText: 'Promise Keeper Link Answer' })).toBeVisible();
   await expect(page.locator('#pk-remind-card')).toBeVisible();
   await expect(page.locator('#pk-remind-card [data-pk-remind-id]').first()).toBeVisible();
   await expect(page.locator('#pk-debt')).toBeVisible();
@@ -704,6 +707,49 @@ test('retire the sentence previews, patches the post, and undoes without quoting
   await front.reload({ waitUntil: 'domcontentloaded' });
   await expect(article).toContainText(/Stay tuned/i);
   await expect(article).not.toContainText('The handbook shipped on Friday.');
+  await front.close();
+  await context.close();
+});
+
+test('link the answer previews, patches the post, and undoes without quoting', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const origin = page.locator('#pk-link-open [data-pk-link-hash]', { hasText: 'Promise Keeper Link Source' });
+  const answer = page.locator('#pk-link-posts [data-pk-link-answer]', { hasText: 'Promise Keeper Link Answer' });
+  await expect(origin).toBeVisible();
+  await origin.click();
+  await expect(answer).toBeVisible();
+  await answer.click();
+  await page.click('#pk-link-preview');
+  await expect(page.locator('#pk-link-note')).toHaveText(/Would replace the promise/i);
+  await expect(page.locator('#pk-link-note')).toContainText('Promise Keeper Link Source');
+  await expect(page.locator('#pk-link-copy')).toHaveText('Promise Keeper Link Answer');
+  await expect(page.locator('#pk-link-note')).not.toHaveText(/Stay tuned/i);
+  await expect(page.locator('#pk-link-copy')).not.toHaveText(/Stay tuned/i);
+  await expect(page.locator('#pk-link-go')).toBeEnabled();
+  await page.click('#pk-link-go');
+  await expect(page.locator('#pk-link-note')).toHaveText(/Linked/i);
+  await expect(page.locator('#pk-list .pk-row:not([hidden])', { hasText: 'Promise Keeper Link Source' })).toHaveCount(0);
+  await expect(page.locator('#pk-link-note script')).toHaveCount(0);
+  await expect(page.locator('#pk-link-copy script')).toHaveCount(0);
+  const lookup = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=promise-keeper-link-source');
+  const posts = await lookup.json();
+  if (!Array.isArray(posts) || !posts[0] || !posts[0].link) {
+    throw new Error('link seed post missing');
+  }
+  const front = await context.newPage();
+  await front.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  const article = front.locator('.entry-content, .wp-block-post-content').first();
+  await expect(article.locator('a.pk-link-answer')).toBeVisible();
+  await expect(article.locator('a.pk-link-answer')).toHaveText('Promise Keeper Link Answer');
+  await expect(article).not.toContainText(/Stay tuned/i);
+  const undo = page.locator('#pk-link-done [data-pk-link-undo]', { hasText: 'Promise Keeper Link Source' });
+  await expect(undo).toBeVisible();
+  await undo.click();
+  await expect(page.locator('#pk-link-note')).toHaveText(/Moved the answer link/i);
+  await front.reload({ waitUntil: 'domcontentloaded' });
+  await expect(article).toContainText(/Stay tuned/i);
+  await expect(article.locator('a.pk-link-answer')).toHaveCount(0);
   await front.close();
   await context.close();
 });

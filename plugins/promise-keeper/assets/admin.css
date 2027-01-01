@@ -976,6 +976,7 @@
 
 #pk-fulfil-copy,
 #pk-point-copy,
-#pk-retire-copy {
+#pk-retire-copy,
+#pk-link-copy {
 	unicode-bidi: plaintext;
 }

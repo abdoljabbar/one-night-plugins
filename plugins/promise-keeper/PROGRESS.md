@@ -227,3 +227,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `796922b`
+
+## لینک به نوشتهٔ پاسخ
+
+کارت `#pk-link` وعدهٔ باز را با پیش‌نمایش عنوان‌ها به لینک نوشتهٔ پاسخ عوض می‌کند، `kept` می‌کند و Undo متن قبلی را برمی‌گرداند. جمله نقل نمی‌شود. مسیرهای `REST` برابر `/link-open`، `/link-posts`، `/link-preview`، `/link` و `/link-undo`. نسخه `4.3.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `da6affe`

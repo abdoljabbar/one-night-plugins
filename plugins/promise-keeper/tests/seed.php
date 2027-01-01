@@ -15,7 +15,7 @@ if ( is_array( $old ) ) {
 		wp_delete_post( (int) $pid, true );
 	}
 }
-foreach ( array( 'The great sequel', 'Follow-up: The great sequel', 'Follow-up: Hot take coming soon', 'قسمت بعد', 'The sequel', 'Hot take coming soon', 'We shipped it', 'Stay tuned page', 'Snoozed next week', 'Promise Keeper Fulfil Note', 'Promise Keeper Point Source', 'Promise Keeper Point Answer', 'Promise Keeper Retire Note' ) as $title ) {
+foreach ( array( 'The great sequel', 'Follow-up: The great sequel', 'Follow-up: Hot take coming soon', 'قسمت بعد', 'The sequel', 'Hot take coming soon', 'We shipped it', 'Stay tuned page', 'Snoozed next week', 'Promise Keeper Fulfil Note', 'Promise Keeper Point Source', 'Promise Keeper Point Answer', 'Promise Keeper Retire Note', 'Promise Keeper Link Source', 'Promise Keeper Link Answer' ) as $title ) {
 	$found = get_posts(
 		array(
 			'post_type'   => array( 'post', 'page' ),
@@ -151,7 +151,25 @@ $retire = wp_insert_post(
 	)
 );
 
-update_option( 'promise_keeper_seed', array( (int) $en, (int) $fa, (int) $now, (int) $shipped, (int) $page, (int) $snooze, (int) $fulfil, (int) $point_src, (int) $point_ans, (int) $retire ), false );
+$link_src = wp_insert_post(
+	array(
+		'post_title'   => 'Promise Keeper Link Source',
+		'post_status'  => 'publish',
+		'post_content' => 'Stay tuned for the linked answer.',
+		'post_name'    => 'promise-keeper-link-source',
+	)
+);
+
+$link_ans = wp_insert_post(
+	array(
+		'post_title'   => 'Promise Keeper Link Answer',
+		'post_status'  => 'publish',
+		'post_content' => 'The linked handbook is the published answer.',
+		'post_name'    => 'promise-keeper-link-answer',
+	)
+);
+
+update_option( 'promise_keeper_seed', array( (int) $en, (int) $fa, (int) $now, (int) $shipped, (int) $page, (int) $snooze, (int) $fulfil, (int) $point_src, (int) $point_ans, (int) $retire, (int) $link_src, (int) $link_ans ), false );
 $after = 0;
 do {
 	$batch = scan_batch( $after );
@@ -179,5 +197,5 @@ foreach ( open_promises() as $row ) {
 	}
 }
 
-echo 'SEED OK ' . (int) $en . ' ' . (int) $fa . ' ' . (int) $now . ' ' . (int) $shipped . ' ' . (int) $page . ' ' . (int) $snooze . ' ' . (int) $fulfil . ' ' . (int) $point_src . ' ' . (int) $point_ans . ' ' . (int) $retire . "\n";
+echo 'SEED OK ' . (int) $en . ' ' . (int) $fa . ' ' . (int) $now . ' ' . (int) $shipped . ' ' . (int) $page . ' ' . (int) $snooze . ' ' . (int) $fulfil . ' ' . (int) $point_src . ' ' . (int) $point_ans . ' ' . (int) $retire . ' ' . (int) $link_src . ' ' . (int) $link_ans . "\n";
 echo 'open ' . count( open_promises() ) . "\n";

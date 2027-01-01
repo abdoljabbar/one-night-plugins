@@ -1063,6 +1063,14 @@
         }
       }
     });
+    document.querySelectorAll('#pk-link-open [data-pk-link-hash="' + hash + '"]').forEach(function (btn) {
+      if (btn.getAttribute('data-pk-link-post') === String(postId)) {
+        var li = btn.closest('li');
+        if (li) {
+          li.hidden = true;
+        }
+      }
+    });
   }
 
   function addFulfilUndo(postId, hash, title) {
@@ -1483,4 +1491,154 @@
   }
 
   syncRetireButtons();
+
+  var linkPost = 0;
+  var linkHash = '';
+  var linkAnswer = 0;
+  var linkReady = false;
+
+  function syncLinkButtons() {
+    var preview = document.getElementById('pk-link-preview');
+    var go = document.getElementById('pk-link-go');
+    var has = linkPost && linkHash && linkAnswer;
+    if (preview) {
+      preview.disabled = !has;
+    }
+    if (go) {
+      go.disabled = !linkReady;
+    }
+  }
+
+  function markLinkOpen(hash) {
+    document.querySelectorAll('#pk-link-open [data-pk-link-hash]').forEach(function (btn) {
+      btn.classList.toggle('is-on', btn.getAttribute('data-pk-link-hash') === hash);
+    });
+  }
+
+  function markLinkAnswer(id) {
+    document.querySelectorAll('#pk-link-posts [data-pk-link-answer]').forEach(function (btn) {
+      btn.classList.toggle('is-on', btn.getAttribute('data-pk-link-answer') === String(id));
+    });
+  }
+
+  function addLinkUndo(postId, hash, title) {
+    var box = document.getElementById('pk-link-done');
+    if (!box) {
+      return;
+    }
+    var li = document.createElement('li');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pk-score-btn';
+    btn.setAttribute('data-pk-link-undo', '');
+    btn.setAttribute('data-pk-link-post', String(postId));
+    btn.setAttribute('data-pk-link-hash', hash);
+    btn.textContent = (strings.linkUndo || 'Undo answer link') + ' · ' + (title || '');
+    li.appendChild(btn);
+    box.appendChild(li);
+  }
+
+  document.querySelectorAll('#pk-link-open [data-pk-link-hash]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      linkPost = parseInt(btn.getAttribute('data-pk-link-post') || '0', 10) || 0;
+      linkHash = btn.getAttribute('data-pk-link-hash') || '';
+      linkReady = false;
+      markLinkOpen(linkHash);
+      syncLinkButtons();
+    });
+  });
+
+  document.querySelectorAll('#pk-link-posts [data-pk-link-answer]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      linkAnswer = parseInt(btn.getAttribute('data-pk-link-answer') || '0', 10) || 0;
+      linkReady = false;
+      markLinkAnswer(linkAnswer);
+      syncLinkButtons();
+    });
+  });
+
+  var linkPreview = document.getElementById('pk-link-preview');
+  if (linkPreview) {
+    linkPreview.addEventListener('click', function () {
+      if (!linkPost || !linkHash || !linkAnswer) {
+        setText(document.getElementById('pk-link-note'), strings.linkNeed || '');
+        return;
+      }
+      setText(document.getElementById('pk-link-note'), '…');
+      rest('/link-preview', { post_id: linkPost, hash: linkHash, answer: linkAnswer }).then(function (data) {
+        setText(document.getElementById('pk-link-note'), data.note || '');
+        setText(document.getElementById('pk-link-kicker'), data.kicker || '');
+        setText(document.getElementById('pk-link-copy'), data.answerTitle || '');
+        var kicker = document.getElementById('pk-link-kicker');
+        var copy = document.getElementById('pk-link-copy');
+        if (kicker) {
+          kicker.hidden = !(data.kicker || '');
+        }
+        if (copy) {
+          copy.hidden = !(data.answerTitle || '');
+        }
+        linkReady = !data.same;
+        syncLinkButtons();
+      }).catch(function (err) {
+        linkReady = false;
+        setText(document.getElementById('pk-link-note'), err.message);
+        syncLinkButtons();
+      });
+    });
+  }
+
+  var linkGo = document.getElementById('pk-link-go');
+  if (linkGo) {
+    linkGo.addEventListener('click', function () {
+      if (!linkPost || !linkHash || !linkAnswer || !linkReady) {
+        setText(document.getElementById('pk-link-note'), strings.linkNeed || '');
+        return;
+      }
+      setText(document.getElementById('pk-link-note'), '…');
+      rest('/link', { post_id: linkPost, hash: linkHash, answer: linkAnswer }).then(function (data) {
+        setText(document.getElementById('pk-link-note'), data.note || '');
+        hideOpenRow(linkPost, linkHash);
+        addLinkUndo(linkPost, linkHash, data.title || '');
+        linkReady = false;
+        syncLinkButtons();
+      }).catch(function (err) {
+        setText(document.getElementById('pk-link-note'), err.message);
+      });
+    });
+  }
+
+  var linkDone = document.getElementById('pk-link-done');
+  if (linkDone) {
+    linkDone.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pk-link-undo]');
+      if (!btn || !linkDone.contains(btn)) {
+        return;
+      }
+      var postId = parseInt(btn.getAttribute('data-pk-link-post') || '0', 10) || 0;
+      var hash = btn.getAttribute('data-pk-link-hash') || '';
+      if (!postId || !hash) {
+        return;
+      }
+      setText(document.getElementById('pk-link-note'), '…');
+      rest('/link-undo', { post_id: postId, hash: hash }).then(function (data) {
+        setText(document.getElementById('pk-link-note'), data.note || '');
+        var li = btn.closest('li');
+        if (li) {
+          li.hidden = true;
+        }
+        var kicker = document.getElementById('pk-link-kicker');
+        var copy = document.getElementById('pk-link-copy');
+        if (kicker) {
+          kicker.hidden = true;
+        }
+        if (copy) {
+          copy.hidden = true;
+        }
+      }).catch(function (err) {
+        setText(document.getElementById('pk-link-note'), err.message);
+      });
+    });
+  }
+
+  syncLinkButtons();
 })();
