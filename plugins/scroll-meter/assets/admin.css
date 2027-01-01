@@ -993,6 +993,29 @@
 	height: auto;
 }
 
+.sm-sky-frame {
+	margin: 0.85rem 0 0;
+	border-radius: 18px;
+	overflow: hidden;
+	background: #10182a;
+	border: 1px solid var(--sm-line);
+}
+
+.sm-sky-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+#scroll-meter-sky-svg [data-sm-sky-star] {
+	cursor: pointer;
+}
+
+#scroll-meter-sky-svg [data-sm-sky-star].is-on .sm-sky-core {
+	fill: #2ee6c8;
+	stroke: #e8fbff;
+}
+
 .sm-ride-picks {
 	margin: 0.4rem 0 1rem;
 	padding: 0;

@@ -114,6 +114,9 @@ test('guests get the tracker and no toast by default', async ({ browser }) => {
   await waitForMeter(page);
   await expect(page.locator('#scroll-meter-ride')).toBeVisible();
   await expect(page.locator('#scroll-meter-ride-title')).toHaveText('The Night Ride');
+  await expect(page.locator('#scroll-meter-lantern')).toBeVisible();
+  await expect(page.locator('#scroll-meter-lantern')).toHaveAttribute('data-sm-lantern-count', '0');
+  await expect(page.locator('#scroll-meter-lantern-panel')).toBeHidden();
   await expect(page.locator('#scroll-meter-progress')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-atlas')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-done')).toHaveCount(0);
@@ -286,6 +289,8 @@ test('the page map jumps to a depth and the finish recap stays local', async ({ 
     await expect(view.locator('#scroll-meter-next-stop .scroll-meter-next-stop-title')).toHaveText('Scroll Meter Finisher');
     await expect(view.locator('#scroll-meter-ticket-svg-dl')).toBeVisible();
     await expect(view.locator('#scroll-meter-ticket-png')).toBeVisible();
+    await expect(view.locator('#scroll-meter-ticket-lantern')).toBeVisible();
+    await expect(view.locator('#scroll-meter-lantern')).toHaveAttribute('data-sm-lantern-count', '1');
     await expect(view.locator('#scroll-meter-done script')).toHaveCount(0);
     await expect(view.locator('#scroll-meter-ticket script')).toHaveCount(0);
     await view.screenshot({
@@ -322,6 +327,21 @@ test('a night ride names the stations and stamps this browser at the ending', as
     await view.locator('#scroll-meter-atlas-track [data-sm-atlas-stop="100"]').click();
     await expect(view.locator('#scroll-meter-ride [aria-current="true"]')).toHaveAttribute('data-sm-on', '1');
     await expect(view.locator('#scroll-meter-ticket-ride')).toHaveText(/The Night Ride/);
+    await expect(view.locator('#scroll-meter-lantern')).toHaveAttribute('data-sm-lantern-count', '1');
+    await view.click('#scroll-meter-lantern');
+    await expect(view.locator('#scroll-meter-lantern-panel')).toBeVisible();
+    await expect(view.locator('#scroll-meter-lantern-title')).toHaveText('The Night Ride');
+    await expect(view.locator('#scroll-meter-lantern-list [data-sm-lantern-star][data-sm-on="1"] .scroll-meter-lantern-star-title')).toHaveText('Scroll Meter Tall Tale');
+    await expect(view.locator('#scroll-meter-lantern-svg')).toBeVisible();
+    await expect(view.locator('#scroll-meter-lantern-svg [data-sm-lantern-star][data-sm-on="1"]').first()).toBeVisible();
+    await expect(view.locator('#scroll-meter-lantern-svg-dl')).toBeVisible();
+    await expect(view.locator('#scroll-meter-lantern-panel script')).toHaveCount(0);
+    await view.screenshot({
+      path: path.join(__dirname, '../docs/lantern.png'),
+      animations: 'disabled',
+    });
+    await view.click('#scroll-meter-lantern-close');
+    await expect(view.locator('#scroll-meter-lantern-panel')).toBeHidden();
   } finally {
     await guest.close();
     await setShareFlag(browser, '#scroll-meter-reading', false);

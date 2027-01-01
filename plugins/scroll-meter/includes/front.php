@@ -73,30 +73,31 @@ function enqueue_front(): void {
 		'scroll-meter',
 		'scrollMeter',
 		array(
-			'endpoint'  => esc_url_raw( rest_url( REST_NAMESPACE . '/beacon' ) ),
-			'nonce'     => wp_create_nonce( NONCE_ACTION ),
-			'postId'    => $post_id,
-			'labArm'    => ( $track && $lab ) ? lab_view_arm( $post_id ) : '',
-			'track'     => $track,
-			'toast'     => $track && ! empty( $settings['toast'] ),
-			'progress'  => $progress,
-			'tall'      => $tall,
-			'notes'     => $notes ? notes_front( $post_id ) : array(),
-			'headsMax'  => HEAD_MAX,
-			'marks'     => landmark_front(),
-			'postTitle' => $post_id > 0 ? ticket_text( get_the_title( $post_id ) ) : '',
-			'next'      => $post_id > 0 ? next_stop_front( $post_id ) : array(
+			'endpoint'   => esc_url_raw( rest_url( REST_NAMESPACE . '/beacon' ) ),
+			'nonce'      => wp_create_nonce( NONCE_ACTION ),
+			'postId'     => $post_id,
+			'labArm'     => ( $track && $lab ) ? lab_view_arm( $post_id ) : '',
+			'track'      => $track,
+			'toast'      => $track && ! empty( $settings['toast'] ),
+			'progress'   => $progress,
+			'tall'       => $tall,
+			'notes'      => $notes ? notes_front( $post_id ) : array(),
+			'headsMax'   => HEAD_MAX,
+			'lanternMax' => LANTERN_MAX,
+			'marks'      => landmark_front(),
+			'postTitle'  => $post_id > 0 ? ticket_text( get_the_title( $post_id ) ) : '',
+			'next'       => $post_id > 0 ? next_stop_front( $post_id ) : array(
 				'id'    => 0,
 				'title' => '',
 				'url'   => '',
 			),
-			'ride'      => $post_id > 0 ? ride_front( $post_id ) : array(
+			'ride'       => $post_id > 0 ? ride_front( $post_id ) : array(
 				'name'  => '',
 				'pitch' => '',
 				'here'  => -1,
 				'stops' => array(),
 			),
-			'strings'   => array(
+			'strings'    => array(
 				'toast'           => __( 'You scrolled %s', 'scroll-meter' ),
 				'progress'        => __( 'Reading progress', 'scroll-meter' ),
 				'tall'            => __( 'This page is %s tall.', 'scroll-meter' ),
@@ -132,6 +133,11 @@ function enqueue_front(): void {
 				'ride'            => __( 'Night ride', 'scroll-meter' ),
 				/* translators: 1: station number, 2: how many stations, 3: ride name */
 				'rideStation'     => __( 'Station %1$s of %2$s · %3$s', 'scroll-meter' ),
+				'lantern'         => __( 'Night sky', 'scroll-meter' ),
+				'lanternOpen'     => __( 'Open the night sky', 'scroll-meter' ),
+				'lanternEmpty'    => __( 'Walk to the ending to light a star in this browser.', 'scroll-meter' ),
+				'lanternTotal'    => __( 'This browser walked %s', 'scroll-meter' ),
+				'lanternClear'    => __( 'Forget this sky', 'scroll-meter' ),
 			),
 		)
 	);

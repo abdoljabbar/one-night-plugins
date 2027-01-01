@@ -268,6 +268,7 @@
   var labNote = document.getElementById('scroll-meter-lab-note');
   var lineNote = document.getElementById('scroll-meter-line-note');
   var rideNote = document.getElementById('scroll-meter-ride-note');
+  var skyNote = document.getElementById('scroll-meter-sky-note');
 
   function applyBoardFilters() {
     if (!board) {
@@ -352,6 +353,10 @@
     });
     document.querySelectorAll('#scroll-meter-ride-board [data-sm-ride]').forEach(function (other) {
       var on = 'all' !== plotFilter && other.getAttribute('data-sm-ride') === plotFilter;
+      other.classList.toggle('is-on', on);
+    });
+    document.querySelectorAll('#scroll-meter-sky-svg [data-sm-sky-star]').forEach(function (other) {
+      var on = 'all' !== plotFilter && other.getAttribute('data-sm-sky-star') === plotFilter;
       other.classList.toggle('is-on', on);
     });
   }
@@ -516,6 +521,42 @@
       paintPlotChips();
       if (rideNote) {
         rideNote.textContent = ( 'all' === plotFilter ) ? '' : (btn.getAttribute('data-sm-ride-note') || '');
+      }
+      if (skyNote) {
+        skyNote.textContent = '';
+      }
+      if (plotNote) {
+        plotNote.textContent = '';
+      }
+      if (silentNote) {
+        silentNote.textContent = '';
+      }
+      if (stickNote) {
+        stickNote.textContent = '';
+      }
+      if (denseNote) {
+        denseNote.textContent = '';
+      }
+      if (labNote) {
+        labNote.textContent = '';
+      }
+      if (lineNote) {
+        lineNote.textContent = '';
+      }
+      applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('#scroll-meter-sky-svg [data-sm-sky-star]').forEach(function (star) {
+    star.addEventListener('click', function () {
+      var next = star.getAttribute('data-sm-sky-star') || 'all';
+      plotFilter = (plotFilter === next) ? 'all' : next;
+      paintPlotChips();
+      if (skyNote) {
+        skyNote.textContent = ( 'all' === plotFilter ) ? '' : (star.getAttribute('data-sm-sky-note') || '');
+      }
+      if (rideNote) {
+        rideNote.textContent = '';
       }
       if (plotNote) {
         plotNote.textContent = '';

@@ -190,6 +190,11 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-ride-card')).toBeVisible();
   await expect(page.locator('#scroll-meter-ride-svg')).toBeVisible();
   await expect(page.locator('#scroll-meter-ride-svg [data-sm-ride-stop]').first()).toBeVisible();
+  await expect(page.locator('#scroll-meter-sky-card')).toBeVisible();
+  await expect(page.locator('#scroll-meter-sky-svg')).toBeVisible();
+  await expect(page.locator('#scroll-meter-sky-svg [data-sm-sky-star]').first()).toBeVisible();
+  await page.locator('#scroll-meter-sky-svg [data-sm-sky-star]').first().click();
+  await expect(page.locator('#scroll-meter-sky-note')).toHaveText(/.+/);
   await expect(page.locator('#scroll-meter-ride-name')).toHaveValue('The Night Ride');
   await expect(page.locator('#scroll-meter-ride-pitch')).toHaveValue('Three stops after dark.');
   await expect(page.locator('#scroll-meter-ride-stop-1')).toBeVisible();
@@ -201,6 +206,7 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await openSmTab(page, 'share');
   await shotApp(page, path.join(__dirname, '../docs/share.png'), '#scroll-meter-share');
   await shotApp(page, path.join(__dirname, '../docs/ride-board.png'), '#scroll-meter-ride-card');
+  await shotApp(page, path.join(__dirname, '../docs/sky.png'), '#scroll-meter-sky-card');
   await page.setViewportSize({ width: 390, height: 844 });
   await openSmTab(page, 'overview');
   await shotApp(page, path.join(__dirname, '../docs/mobile.png'));
@@ -292,6 +298,7 @@ test('an editor can view the meter but not the toast setting', async ({ browser 
   await expect(page.locator('#scroll-meter-badge')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-ride-name')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-ride-board')).toHaveCount(1);
+  await expect(page.locator('#scroll-meter-sky-card')).toHaveCount(1);
   await context.close();
 });
 

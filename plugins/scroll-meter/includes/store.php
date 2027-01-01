@@ -907,6 +907,150 @@ function ride_map_svg( array $rows = array(), string $name = '' ): string {
 }
 
 /**
+ * Fixed seats for a constellation of up to eight stations.
+ *
+ * @param int $n How many stars.
+ * @return list<array{0: int, 1: int}>
+ */
+function sky_star_points( int $n ): array {
+	$all = array(
+		array( 168, 268 ),
+		array( 268, 148 ),
+		array( 388, 210 ),
+		array( 508, 118 ),
+		array( 628, 198 ),
+		array( 748, 142 ),
+		array( 838, 248 ),
+		array( 438, 312 ),
+	);
+	if ( $n < 1 ) {
+		return array();
+	}
+	return array_slice( $all, 0, min( 8, $n ) );
+}
+
+/**
+ * @param array{title?: string, index?: int, px?: int} $item Station.
+ * @param string                                       $name Ride name.
+ */
+function sky_note( array $item, string $name ): string {
+	$n = (int) ( isset( $item['index'] ) ? $item['index'] : 0 ) + 1;
+	return sprintf(
+		/* translators: 1: station number, 2: ride name, 3: post title, 4: formatted distance */
+		__( 'Star %1$s on %2$s: %3$s. %4$s of stored miles. Totals only.', 'scroll-meter' ),
+		number_format_i18n( $n ),
+		$name,
+		isset( $item['title'] ) ? (string) $item['title'] : '',
+		format_px( (float) ( isset( $item['px'] ) ? (int) $item['px'] : 0 ) )
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Stations.
+ */
+function sky_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No night sky yet. Name a ride, then stored miles on those posts become stars. Never people.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: 1: how many stars, 2: ride name */
+		_n( '%1$s star on %2$s. Stored miles, never people. Click a star.', '%1$s stars on %2$s. Stored miles, never people. Click a star.', $n, 'scroll-meter' ),
+		number_format_i18n( $n ),
+		ride_get()['name']
+	);
+}
+
+/**
+ * Constellation of stored ride miles. Derived, never a visitor.
+ *
+ * @param list<array{id: int, title: string, px: int, index?: int}> $rows Stations.
+ * @param string                                                   $name Ride name.
+ */
+function sky_svg( array $rows = array(), string $name = '' ): string {
+	if ( array() === $rows ) {
+		$rows = ride_board();
+	}
+	if ( '' === $name ) {
+		$name = ride_get()['name'];
+	}
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return '';
+	}
+	$max_px = 1;
+	foreach ( $rows as $item ) {
+		$px = isset( $item['px'] ) ? (int) $item['px'] : 0;
+		if ( $px > $max_px ) {
+			$max_px = $px;
+		}
+	}
+	$points = sky_star_points( $n );
+	$kicker = esc_html__( 'Night sky', 'scroll-meter' );
+	$title  = esc_html( ticket_text( $name ) );
+	$poly   = array();
+	$parts  = array();
+	$dust   = array(
+		array( 92, 88 ),
+		array( 140, 176 ),
+		array( 220, 64 ),
+		array( 310, 96 ),
+		array( 360, 300 ),
+		array( 470, 72 ),
+		array( 560, 310 ),
+		array( 670, 64 ),
+		array( 720, 300 ),
+		array( 800, 88 ),
+		array( 880, 180 ),
+		array( 900, 320 ),
+	);
+	foreach ( $dust as $speck ) {
+		$parts[] = '<circle cx="' . esc_attr( (string) $speck[0] ) . '" cy="' . esc_attr( (string) $speck[1] ) . '" r="1.6" fill="#e8fbff" fill-opacity="0.35"/>';
+	}
+	foreach ( $rows as $i => $item ) {
+		if ( ! isset( $points[ $i ] ) ) {
+			continue;
+		}
+		$x       = (int) $points[ $i ][0];
+		$y       = (int) $points[ $i ][1];
+		$poly[]  = $x . ',' . $y;
+		$id      = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		$px      = isset( $item['px'] ) ? (int) $item['px'] : 0;
+		$r       = 8.0 + ( ( $px / $max_px ) * 10.0 );
+		$label   = esc_html( ride_text( isset( $item['title'] ) ? (string) $item['title'] : '', 18 ) );
+		$dist    = esc_html( format_px( (float) $px ) );
+		$num     = esc_html( (string) ( $i + 1 ) );
+		$note    = sky_note( $item, $name );
+		$x_s     = esc_attr( (string) $x );
+		$y_s     = esc_attr( (string) $y );
+		$r_s     = esc_attr( number_format( $r, 2, '.', '' ) );
+		$g_s     = esc_attr( number_format( $r + 10, 2, '.', '' ) );
+		$parts[] = '<g data-sm-sky-star="' . esc_attr( (string) $id ) . '" data-sm-post="' . esc_attr( (string) $id ) . '" data-sm-sky-note="' . esc_attr( $note ) . '">';
+		$parts[] = '<circle class="sm-sky-glow" cx="' . $x_s . '" cy="' . $y_s . '" r="' . $g_s . '" fill="#2ee6c8" fill-opacity="0.16"/>';
+		$parts[] = '<circle class="sm-sky-core" cx="' . $x_s . '" cy="' . $y_s . '" r="' . $r_s . '" fill="#ffd27a" stroke="#ffb020" stroke-width="2"/>';
+		$parts[] = '<text x="' . $x_s . '" y="' . esc_attr( (string) ( $y + 4 ) ) . '" fill="#201808" font-size="11" font-family="system-ui,sans-serif" font-weight="800" text-anchor="middle">' . $num . '</text>';
+		$parts[] = '<text x="' . $x_s . '" y="' . esc_attr( (string) ( $y + (int) round( $r ) + 18 ) ) . '" fill="#e8fbff" font-size="13" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $label . '</text>';
+		$parts[] = '<text x="' . $x_s . '" y="' . esc_attr( (string) ( $y + (int) round( $r ) + 34 ) ) . '" fill="#2ee6c8" font-size="11" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $dist . '</text>';
+		$parts[] = '</g>';
+	}
+	$line = '';
+	if ( count( $poly ) >= 2 ) {
+		$line = '<polyline points="' . esc_attr( implode( ' ', $poly ) ) . '" fill="none" stroke="#2ee6c8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.55"/>';
+	}
+	return '<svg xmlns="http://www.w3.org/2000/svg" id="scroll-meter-sky-svg" class="sm-sky-svg" viewBox="0 0 960 420" width="100%" role="img"><title>'
+		. esc_html__( 'Night sky of stored miles', 'scroll-meter' )
+		. '</title><defs><linearGradient id="smSkyBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10182a"/><stop offset="1" stop-color="#1a2744"/></linearGradient></defs>'
+		. '<rect width="960" height="420" rx="28" fill="url(#smSkyBg)"/>'
+		. '<circle cx="860" cy="70" r="36" fill="#e8fbff" fill-opacity="0.12"/>'
+		. '<circle cx="848" cy="62" r="28" fill="#10182a"/>'
+		. '<text x="72" y="48" fill="#ffd27a" font-size="12" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="3">' . $kicker . '</text>'
+		. '<text x="200" y="50" fill="#e8fbff" font-size="22" font-family="system-ui,sans-serif" font-weight="700">' . $title . '</text>'
+		. $line
+		. implode( '', $parts )
+		. '</svg>';
+}
+
+/**
  * Add miles to one arm. Never stores who scrolled.
  *
  * @param int    $post_id Post.

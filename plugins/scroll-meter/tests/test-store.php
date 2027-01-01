@@ -535,8 +535,14 @@ store_ok( false !== strpos( $ride_html, 'Meter Store Post' ), 'ride markup names
 store_ok( false === strpos( $ride_html, '<script' ), 'ride markup does not inject a script' );
 store_ok( false !== strpos( ride_map_svg( ride_board(), 'Night Ride' ), 'id="scroll-meter-ride-svg"' ), 'ride map svg' );
 store_ok( false !== strpos( ride_map_svg( ride_board(), 'Night Ride' ), 'data-sm-ride-stop="' . (string) (int) $post_id . '"' ), 'ride map marks the station' );
+store_ok( 2 === count( sky_star_points( 2 ) ), 'sky seats two stars' );
+store_ok( false !== strpos( sky_svg( ride_board(), 'Night Ride' ), 'id="scroll-meter-sky-svg"' ), 'sky svg' );
+store_ok( false !== strpos( sky_svg( ride_board(), 'Night Ride' ), 'data-sm-sky-star="' . (string) (int) $post_id . '"' ), 'sky marks the station' );
+store_ok( false === strpos( sky_svg( ride_board(), 'Night Ride' ), '<script' ), 'sky svg does not inject a script' );
+store_ok( false === strpos( sky_note( ride_board()[0], 'Night Ride' ), '<' ), 'sky note is plain text' );
 wp_set_current_user( 0 );
 store_ok( array() === ride_board(), 'guest ride board is empty' );
+store_ok( '' === sky_svg(), 'guest sky svg is empty' );
 wp_set_current_user( (int) $jabbar->ID );
 save_ride( '', '', array() );
 store_ok( false === ride_is_live(), 'empty ride is not live' );

@@ -4,11 +4,11 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 4.4.0
+Stable tag: 4.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Measures how far visitors scroll, in real meters, and jokes that more scrolling means more interest.
+Measures how far visitors scroll, in real meters, and keeps a night sky of finishes in this browser.
 
 == Description ==
 
@@ -16,7 +16,7 @@ Scroll Meter converts CSS pixels into centimetres using the CSS reference pixel 
 
 The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they are. It is a joke with a dashboard, not a surveillance product.
 
-The dashboard is split into Overview, Calendars, Posts, and Share tabs so the boards stay reachable without a mile of scrolling. Site-wide totals, the leaderboard, and reading heat stay under the tabs on every screen. The optional reading companion is a page map: remaining metres, a local time estimate, heading jumps, and a boarding pass of this visit. Editors can pick the next post, or name a night ride of up to eight posts so finishers follow the line. The Share tab shows a sample ticket and the ride map. Editors see a matching drop-off silhouette on the post.
+The dashboard is split into Overview, Calendars, Posts, and Share tabs so the boards stay reachable without a mile of scrolling. Site-wide totals, the leaderboard, and reading heat stay under the tabs on every screen. The optional reading companion is a page map: remaining metres, a local time estimate, heading jumps, and a boarding pass of this visit. Editors can pick the next post, or name a night ride of up to eight posts so finishers follow the line. Finishing lights a star in this browser's night sky. The Share tab shows a sample ticket, the ride map, and a constellation of stored miles. Editors see a matching drop-off silhouette on the post.
 
 What it stores:
 
@@ -25,7 +25,7 @@ What it stores:
 * Optional two-lead reading experiment (`_scroll_meter_lab`): which version was shown is a coin-flip per view; only A/B totals are stored
 * Optional mile notes (`_scroll_meter_notes`): four short lines at 25/50/75/100. Shown locally as the visitor crosses each depth. No extra beacon.
 * Optional next stop (`_scroll_meter_next`): one published post or page. Shown on the boarding pass as a link. Editorial only.
-* Optional night ride (`scroll_meter_ride`): a name, a pitch, and two to eight published posts. Shown on those pages as a station map. Finishing stamps this browser. The pass names the station. Editorial only.
+* Optional night ride (`scroll_meter_ride`): a name, a pitch, and two to eight published posts. Shown on those pages as a station map. Finishing stamps this browser and lights a star in its night sky. The pass names the station. Editorial only. The Share-tab constellation uses stored miles, never people.
 * Settings flags for an optional front-end toast, a reading progress bar, an article-height note, and a post-mileage badge (all off by default)
 
 What it does not store: visitor names, IPs (only a short HMAC for rate limits), cookies, fingerprints, or form fields. Post authors are counted because they wrote the page, not because they visited.
@@ -66,7 +66,11 @@ Yes. The editor metabox has a next-stop list of published posts and pages. The b
 
 = What is a night ride? =
 
-A named line of two to eight published posts. Visitors on those pages see the stations. Finishing stamps this browser only. If a post has no next stop of its own, the pass uses the next station. The dashboard map shows stored miles, never people.
+A named line of two to eight published posts. Visitors on those pages see the stations. Finishing stamps this browser only and lights a star in a local night sky. If a post has no next stop of its own, the pass uses the next station. The dashboard map and constellation show stored miles, never people.
+
+= What is the night sky? =
+
+A local lantern of pages this browser finished. It stays in `localStorage`. The visitor can open the constellation, download a poster, or forget it. The Share tab sky is stored post miles, not people.
 
 = Can a page say how tall it is? =
 
@@ -85,6 +89,10 @@ Yes. The editor metabox has a pause checkbox. That post sends no beacon. Distinc
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 4.5.0 =
+* Night sky: finishing lights a star in this browser. Visitors open a constellation (`#scroll-meter-lantern`), download a local SVG/PNG, or forget the sky. Ride posts show the lantern on the HUD. The page map also logs any finished post.
+* Share-tab constellation of stored ride miles. Totals only. Click a star to filter. Never a visitor.
 
 = 4.4.0 =
 * Night ride: name a line of up to eight published posts. Visitors on those pages see the stations. Finishing stamps this browser. The boarding pass names the station and uses the next ride stop when no per-post next stop is set.

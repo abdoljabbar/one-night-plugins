@@ -564,6 +564,19 @@ function render_page(): void {
 				<?php endif; ?>
 			</section>
 
+			<section id="scroll-meter-sky-card" class="sm-card"<?php pane_attr( 'share' ); ?> aria-labelledby="scroll-meter-sky-card-title">
+				<h2 id="scroll-meter-sky-card-title"><?php esc_html_e( 'Night sky', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-sky-story"><?php echo esc_html( sky_story( $ride_rows ) ); ?></p>
+				<?php if ( $ride_rows ) : ?>
+					<div class="sm-share-frame sm-sky-frame">
+						<?php echo sky_svg( $ride_rows, (string) $ride['name'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- sky_svg() escapes every text node. ?>
+					</div>
+				<?php else : ?>
+					<p class="sm-empty"><?php echo esc_html( sky_story( array() ) ); ?></p>
+				<?php endif; ?>
+				<p class="sm-cal-note" id="scroll-meter-sky-note" role="status"></p>
+			</section>
+
 			<?php render_depth_card( $row['depth'], (int) $row['hits'], 'scroll-meter-depth' ); ?>
 
 			<section id="scroll-meter-week" class="sm-card"<?php pane_attr( 'overview' ); ?> data-sm-delta="<?php echo esc_attr( (string) $week['delta'] ); ?>" aria-labelledby="scroll-meter-week-title">
@@ -1145,7 +1158,7 @@ function render_page(): void {
 						</label>
 						<label class="sm-switch" for="scroll-meter-reading">
 							<input id="scroll-meter-reading" name="scroll_meter_progress" type="checkbox" value="1" <?php checked( $settings['progress'] ); ?>>
-							<span><?php esc_html_e( 'Show a page map, remaining metres, a local continue button, heading jumps, and a boarding pass at the ending. Off by default. The place is stored in this browser only.', 'scroll-meter' ); ?></span>
+							<span><?php esc_html_e( 'Show a page map, remaining metres, a local continue button, heading jumps, a boarding pass at the ending, and a night sky of finishes in this browser. Off by default. The place and the sky stay in this browser only.', 'scroll-meter' ); ?></span>
 						</label>
 						<label class="sm-switch" for="scroll-meter-tall">
 							<input id="scroll-meter-tall" name="scroll_meter_tall" type="checkbox" value="1" <?php checked( $settings['tall'] ); ?>>
@@ -1161,7 +1174,7 @@ function render_page(): void {
 
 				<section id="scroll-meter-ride-form" class="sm-card"<?php pane_attr( 'share' ); ?> aria-labelledby="scroll-meter-ride-form-title">
 					<h2 id="scroll-meter-ride-form-title"><?php esc_html_e( 'Compose the night ride', 'scroll-meter' ); ?></h2>
-					<p class="sm-sub"><?php esc_html_e( 'Name a line of up to eight published posts. Visitors on those pages see the stations. A finish stamps this browser only. The boarding pass uses the next station when no per-post next stop is set.', 'scroll-meter' ); ?></p>
+					<p class="sm-sub"><?php esc_html_e( 'Name a line of up to eight published posts. Visitors on those pages see the stations. A finish stamps this browser and lights a star in its night sky. The boarding pass uses the next station when no per-post next stop is set.', 'scroll-meter' ); ?></p>
 					<form method="post" action="">
 						<?php wp_nonce_field( 'scroll_meter_ride' ); ?>
 						<label class="sm-box-lab" for="scroll-meter-ride-name">
@@ -1586,6 +1599,9 @@ function render_metabox( \WP_Post $post ): void {
 					<?php endforeach; ?>
 				</select>
 			</label>
+			<p class="sm-box-hits" id="scroll-meter-lantern-meta">
+				<?php esc_html_e( 'Finishing lights a star in this browser\'s night sky. The sky never leaves the visitor\'s machine.', 'scroll-meter' ); ?>
+			</p>
 			<?php
 			$ride_at = ride_index( (int) $post->ID );
 			if ( $ride_at >= 0 && ride_is_live() ) :

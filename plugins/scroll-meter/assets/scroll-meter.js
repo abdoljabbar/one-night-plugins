@@ -23,6 +23,8 @@
   var toasted = false;
   var velSamples = [];
   var doneDismissed = false;
+  var lanternStamped = false;
+  var lanternHeld = false;
 
   function docHeight() {
     var el = document.documentElement;
@@ -205,6 +207,7 @@
     paintDone();
     paintMile();
     paintRide();
+    paintLantern();
   }
 
   function atlasCopy() {
@@ -889,6 +892,705 @@
     }
   }
 
+  function lanternWanted() {
+    var ride = ridePayload();
+    if (ride.name && ride.stops.length >= 2 && ride.here >= 0) {
+      return true;
+    }
+    return !!cfg.progress;
+  }
+
+  function lanternStoreKey() {
+    return 'scroll-meter-lantern';
+  }
+
+  function lanternCap() {
+    var n = parseInt(cfg.lanternMax, 10);
+    return n > 0 ? n : 24;
+  }
+
+  function clipLanternTitle(text) {
+    text = String(text || '').replace(/\s+/g, ' ').trim();
+    if (text.length > 80) {
+      return text.slice(0, 79) + '…';
+    }
+    return text;
+  }
+
+  function readLantern() {
+    if (!window.localStorage) {
+      return [];
+    }
+    try {
+      var raw = window.localStorage.getItem(lanternStoreKey());
+      var parsed = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+      var out = [];
+      var i;
+      for (i = 0; i < parsed.length; i++) {
+        var row = parsed[i];
+        if (!row || typeof row !== 'object') {
+          continue;
+        }
+        var id = parseInt(row.id, 10) || 0;
+        if (id < 1) {
+          continue;
+        }
+        out.push({
+          id: id,
+          title: clipLanternTitle(row.title),
+          px: Math.max(0, parseInt(row.px, 10) || 0),
+          at: parseInt(row.at, 10) || 0,
+          ride: clipLanternTitle(row.ride),
+          station: parseInt(row.station, 10) || 0,
+          url: typeof row.url === 'string' ? row.url : ''
+        });
+      }
+      return out;
+    } catch (err) {
+      return [];
+    }
+  }
+
+  function writeLantern(rows) {
+    if (!window.localStorage) {
+      return;
+    }
+    var cap = lanternCap();
+    if (rows.length > cap) {
+      rows = rows.slice(rows.length - cap);
+    }
+    try {
+      window.localStorage.setItem(lanternStoreKey(), JSON.stringify(rows));
+    } catch (err) {
+      // Quota or private-mode failures must not break the page.
+    }
+  }
+
+  function stampLantern() {
+    if (lanternHeld || lanternStamped) {
+      return;
+    }
+    var id = parseInt(cfg.postId, 10) || 0;
+    if (id < 1) {
+      return;
+    }
+    var ride = ridePayload();
+    var onRide = !!(ride.name && ride.here >= 0);
+    if (!cfg.progress && !onRide) {
+      return;
+    }
+    var rows = readLantern();
+    var next = [];
+    var i;
+    for (i = 0; i < rows.length; i++) {
+      if (rows[i].id !== id) {
+        next.push(rows[i]);
+      }
+    }
+    var href = '';
+    try {
+      href = String(window.location.href || '').split('#')[0];
+    } catch (err) {
+      href = '';
+    }
+    next.push({
+      id: id,
+      title: clipLanternTitle(cfg.postTitle),
+      px: Math.floor(session),
+      at: Date.now(),
+      ride: onRide ? clipLanternTitle(ride.name) : '',
+      station: onRide ? ride.here + 1 : 0,
+      url: href
+    });
+    writeLantern(next);
+    lanternStamped = true;
+  }
+
+  function lanternStarSeats() {
+    return [
+      [168, 268],
+      [268, 148],
+      [388, 210],
+      [508, 118],
+      [628, 198],
+      [748, 142],
+      [838, 248],
+      [438, 312]
+    ];
+  }
+
+  function lanternRowsForSky() {
+    var logs = readLantern();
+    var byId = {};
+    var i;
+    for (i = 0; i < logs.length; i++) {
+      byId[String(logs[i].id)] = logs[i];
+    }
+    var ride = ridePayload();
+    var out = [];
+    var seen = {};
+    if (ride.name && ride.stops.length >= 2) {
+      for (i = 0; i < ride.stops.length && out.length < 8; i++) {
+        var stop = ride.stops[i];
+        var sid = parseInt(stop.id, 10) || 0;
+        if (sid < 1) {
+          continue;
+        }
+        var hit = byId[String(sid)];
+        out.push({
+          id: sid,
+          title: clipLanternTitle(stop.title || (hit ? hit.title : '')),
+          px: hit ? hit.px : 0,
+          lit: !!hit,
+          url: stop.url || (hit ? hit.url : ''),
+          station: i + 1,
+          ride: ride.name
+        });
+        seen[String(sid)] = true;
+      }
+    }
+    for (i = 0; i < logs.length && out.length < 8; i++) {
+      if (seen[String(logs[i].id)]) {
+        continue;
+      }
+      out.push({
+        id: logs[i].id,
+        title: logs[i].title,
+        px: logs[i].px,
+        lit: true,
+        url: logs[i].url,
+        station: logs[i].station,
+        ride: logs[i].ride
+      });
+      seen[String(logs[i].id)] = true;
+    }
+    return out;
+  }
+
+  function lanternTotalPx(rows) {
+    var sum = 0;
+    var i;
+    for (i = 0; i < rows.length; i++) {
+      if (rows[i].lit) {
+        sum += rows[i].px;
+      }
+    }
+    return sum;
+  }
+
+  function lanternClose() {
+    var panel = document.getElementById('scroll-meter-lantern-panel');
+    if (panel) {
+      panel.hidden = true;
+    }
+    var btn = document.getElementById('scroll-meter-lantern');
+    if (btn) {
+      btn.setAttribute('aria-expanded', 'false');
+      btn.focus();
+    }
+  }
+
+  function lanternOpen() {
+    var panel = ensureLanternPanel();
+    if (!panel) {
+      return;
+    }
+    panel.hidden = false;
+    var btn = document.getElementById('scroll-meter-lantern');
+    if (btn) {
+      btn.setAttribute('aria-expanded', 'true');
+    }
+    paintLanternSky();
+    var close = document.getElementById('scroll-meter-lantern-close');
+    if (close) {
+      close.focus();
+    }
+  }
+
+  function paintLanternSky() {
+    var frame = document.getElementById('scroll-meter-lantern-frame');
+    var list = document.getElementById('scroll-meter-lantern-list');
+    var empty = document.getElementById('scroll-meter-lantern-empty');
+    var total = document.getElementById('scroll-meter-lantern-total');
+    var title = document.getElementById('scroll-meter-lantern-title');
+    var note = document.getElementById('scroll-meter-lantern-note');
+    if (!frame || !list) {
+      return;
+    }
+    var ride = ridePayload();
+    var rows = lanternRowsForSky();
+    var logs = readLantern();
+    if (title) {
+      title.textContent = ride.name || ((cfg.strings && cfg.strings.lantern) || 'Night sky');
+    }
+    if (total) {
+      var tpl = (cfg.strings && cfg.strings.lanternTotal) || 'This browser walked %s';
+      total.textContent = logs.length ? tpl.replace('%s', formatMeters(lanternTotalPx(rows))) : '';
+      total.hidden = logs.length < 1;
+    }
+    if (empty) {
+      empty.textContent = (cfg.strings && cfg.strings.lanternEmpty) || 'Walk to the ending to light a star in this browser.';
+      empty.hidden = logs.length > 0;
+    }
+    if (note) {
+      note.textContent = '';
+    }
+    list.textContent = '';
+    rows.forEach(function (row) {
+      var item = document.createElement('li');
+      var link = document.createElement(row.url ? 'a' : 'button');
+      if (!row.url) {
+        link.type = 'button';
+      } else {
+        link.setAttribute('href', row.url);
+        link.setAttribute('rel', 'noopener');
+      }
+      link.setAttribute('data-sm-lantern-star', String(row.id));
+      if (row.lit) {
+        link.setAttribute('data-sm-on', '1');
+      }
+      var nameEl = document.createElement('span');
+      nameEl.className = 'scroll-meter-lantern-star-title';
+      nameEl.textContent = row.title;
+      var distEl = document.createElement('span');
+      distEl.className = 'scroll-meter-lantern-star-dist';
+      distEl.textContent = row.lit ? formatMeters(row.px) : '';
+      link.appendChild(nameEl);
+      link.appendChild(distEl);
+      link.addEventListener('click', function (ev) {
+        if (row.url && row.id === (parseInt(cfg.postId, 10) || 0)) {
+          ev.preventDefault();
+        }
+        highlightLanternStar(row.id);
+      });
+      item.appendChild(link);
+      list.appendChild(item);
+    });
+    var old = document.getElementById('scroll-meter-lantern-svg');
+    if (old && old.parentNode) {
+      old.parentNode.removeChild(old);
+    }
+    frame.appendChild(lanternSvgNode(rows, ride.name));
+  }
+
+  function highlightLanternStar(id) {
+    var key = String(id);
+    var note = document.getElementById('scroll-meter-lantern-note');
+    var links = document.querySelectorAll('#scroll-meter-lantern-list [data-sm-lantern-star]');
+    var i;
+    var pick = null;
+    for (i = 0; i < links.length; i++) {
+      if (links[i].getAttribute('data-sm-lantern-star') === key) {
+        links[i].setAttribute('aria-current', 'true');
+        pick = links[i];
+      } else {
+        links[i].removeAttribute('aria-current');
+      }
+    }
+    var stars = document.querySelectorAll('#scroll-meter-lantern-svg [data-sm-lantern-star]');
+    for (i = 0; i < stars.length; i++) {
+      if (stars[i].getAttribute('data-sm-lantern-star') === key) {
+        stars[i].setAttribute('data-sm-on', stars[i].getAttribute('data-sm-on') || '0');
+        stars[i].classList.add('is-on');
+      } else {
+        stars[i].classList.remove('is-on');
+      }
+    }
+    if (note && pick) {
+      var label = pick.querySelector('.scroll-meter-lantern-star-title');
+      note.textContent = label ? label.textContent : '';
+    }
+  }
+
+  function lanternSvgNode(rows, rideName) {
+    var strings = cfg.strings || {};
+    var svg = svgNode('svg', {
+      xmlns: 'http://www.w3.org/2000/svg',
+      id: 'scroll-meter-lantern-svg',
+      viewBox: '0 0 960 420',
+      width: '960',
+      height: '420',
+      role: 'img'
+    });
+    var defs = svgNode('defs');
+    var bg = svgNode('linearGradient', { id: 'smLanternBg', x1: '0', y1: '0', x2: '0', y2: '1' });
+    bg.appendChild(svgNode('stop', { offset: '0', 'stop-color': '#10182a' }));
+    bg.appendChild(svgNode('stop', { offset: '1', 'stop-color': '#1a2744' }));
+    defs.appendChild(bg);
+    svg.appendChild(defs);
+    svg.appendChild(svgNode('rect', { width: '960', height: '420', rx: '28', fill: 'url(#smLanternBg)' }));
+    svg.appendChild(svgNode('circle', { cx: '860', cy: '70', r: '36', fill: '#e8fbff', 'fill-opacity': '0.12' }));
+    svg.appendChild(svgNode('circle', { cx: '848', cy: '62', r: '28', fill: '#10182a' }));
+    var dust = [
+      [92, 88], [140, 176], [220, 64], [310, 96], [360, 300], [470, 72],
+      [560, 310], [670, 64], [720, 300], [800, 88], [880, 180], [900, 320]
+    ];
+    dust.forEach(function (speck) {
+      svg.appendChild(svgNode('circle', {
+        cx: String(speck[0]),
+        cy: String(speck[1]),
+        r: '1.6',
+        fill: '#e8fbff',
+        'fill-opacity': '0.35'
+      }));
+    });
+    svg.appendChild(svgNode('text', {
+      x: '72',
+      y: '48',
+      fill: '#ffd27a',
+      'font-size': '12',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '700',
+      'letter-spacing': '3'
+    }, strings.lantern || 'Night sky'));
+    svg.appendChild(svgNode('text', {
+      x: '200',
+      y: '50',
+      fill: '#e8fbff',
+      'font-size': '22',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '700'
+    }, rideName || (strings.brand || 'Scroll Meter')));
+    var seats = lanternStarSeats();
+    var maxPx = 1;
+    rows.forEach(function (row) {
+      if (row.px > maxPx) {
+        maxPx = row.px;
+      }
+    });
+    var poly = [];
+    rows.forEach(function (row, i) {
+      if (!seats[i]) {
+        return;
+      }
+      poly.push(seats[i][0] + ',' + seats[i][1]);
+    });
+    if (poly.length >= 2) {
+      svg.appendChild(svgNode('polyline', {
+        points: poly.join(' '),
+        fill: 'none',
+        stroke: '#2ee6c8',
+        'stroke-width': '2',
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round',
+        'stroke-opacity': '0.55'
+      }));
+    }
+    rows.forEach(function (row, i) {
+      if (!seats[i]) {
+        return;
+      }
+      var x = seats[i][0];
+      var y = seats[i][1];
+      var r = 8 + ((row.px || (row.lit ? maxPx : 0)) / maxPx) * 10;
+      if (!row.lit) {
+        r = 7;
+      }
+      var g = svgNode('g', { 'data-sm-lantern-star': String(row.id) });
+      if (row.lit) {
+        g.setAttribute('data-sm-on', '1');
+      }
+      g.appendChild(svgNode('circle', {
+        class: 'sm-sky-glow',
+        cx: String(x),
+        cy: String(y),
+        r: String(r + 10),
+        fill: row.lit ? '#2ee6c8' : '#7f93ad',
+        'fill-opacity': row.lit ? '0.2' : '0.1'
+      }));
+      g.appendChild(svgNode('circle', {
+        class: 'sm-sky-core',
+        cx: String(x),
+        cy: String(y),
+        r: String(r),
+        fill: row.lit ? '#ffd27a' : '#1a2744',
+        stroke: row.lit ? '#ffb020' : '#7f93ad',
+        'stroke-width': '2'
+      }));
+      g.appendChild(svgNode('text', {
+        x: String(x),
+        y: String(y + 4),
+        fill: row.lit ? '#201808' : '#9bb4c8',
+        'font-size': '11',
+        'font-family': 'system-ui,sans-serif',
+        'font-weight': '800',
+        'text-anchor': 'middle'
+      }, String(i + 1)));
+      g.appendChild(svgNode('text', {
+        x: String(x),
+        y: String(y + Math.round(r) + 18),
+        fill: '#e8fbff',
+        'font-size': '13',
+        'font-family': 'system-ui,sans-serif',
+        'font-weight': '700',
+        'text-anchor': 'middle'
+      }, clipLanternTitle(row.title).slice(0, 18)));
+      g.appendChild(svgNode('text', {
+        x: String(x),
+        y: String(y + Math.round(r) + 34),
+        fill: '#2ee6c8',
+        'font-size': '11',
+        'font-family': 'system-ui,sans-serif',
+        'font-weight': '700',
+        'text-anchor': 'middle'
+      }, row.lit ? formatMeters(row.px) : ''));
+      g.addEventListener('click', function () {
+        highlightLanternStar(row.id);
+      });
+      svg.appendChild(g);
+    });
+    return svg;
+  }
+
+  function downloadLantern(kind) {
+    var ride = ridePayload();
+    var svg = lanternSvgNode(lanternRowsForSky(), ride.name);
+    var xml = new XMLSerializer().serializeToString(svg);
+    if ('png' !== kind) {
+      downloadBlob(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }), 'scroll-meter-sky.svg');
+      return;
+    }
+    var img = new Image();
+    img.onload = function () {
+      var canvas = document.createElement('canvas');
+      canvas.width = 960;
+      canvas.height = 420;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#10182a';
+      ctx.fillRect(0, 0, 960, 420);
+      ctx.drawImage(img, 0, 0, 960, 420);
+      canvas.toBlob(function (blob) {
+        if (blob) {
+          downloadBlob(blob, 'scroll-meter-sky.png');
+        }
+      });
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+  }
+
+  function forgetLantern() {
+    lanternHeld = true;
+    lanternStamped = true;
+    try {
+      if (window.localStorage) {
+        window.localStorage.removeItem(lanternStoreKey());
+        window.localStorage.removeItem(rideStampKey());
+      }
+    } catch (err) {
+      // Private-mode failures must not break the page.
+    }
+    paintRide();
+    paintLanternSky();
+    paintLantern();
+  }
+
+  function ensureLanternPanel() {
+    var el = document.getElementById('scroll-meter-lantern-panel');
+    if (el) {
+      return el;
+    }
+    var strings = cfg.strings || {};
+    el = document.createElement('aside');
+    el.id = 'scroll-meter-lantern-panel';
+    el.className = 'scroll-meter-lantern-panel';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'scroll-meter-lantern-title');
+    el.hidden = true;
+    el.addEventListener('click', function (ev) {
+      if (ev.target === el) {
+        lanternClose();
+      }
+    });
+
+    var card = document.createElement('div');
+    card.className = 'scroll-meter-lantern-card';
+
+    var kicker = document.createElement('p');
+    kicker.className = 'scroll-meter-lantern-kicker';
+    kicker.textContent = strings.lantern || 'Night sky';
+
+    var name = document.createElement('p');
+    name.id = 'scroll-meter-lantern-title';
+    name.className = 'scroll-meter-lantern-title';
+
+    var total = document.createElement('p');
+    total.id = 'scroll-meter-lantern-total';
+    total.className = 'scroll-meter-lantern-total';
+    total.setAttribute('role', 'status');
+
+    var frame = document.createElement('div');
+    frame.id = 'scroll-meter-lantern-frame';
+    frame.className = 'scroll-meter-lantern-frame';
+
+    var note = document.createElement('p');
+    note.id = 'scroll-meter-lantern-note';
+    note.className = 'scroll-meter-lantern-note';
+    note.setAttribute('role', 'status');
+
+    var empty = document.createElement('p');
+    empty.id = 'scroll-meter-lantern-empty';
+    empty.className = 'scroll-meter-lantern-empty';
+
+    var list = document.createElement('ol');
+    list.id = 'scroll-meter-lantern-list';
+    list.className = 'scroll-meter-lantern-list';
+
+    var actions = document.createElement('div');
+    actions.className = 'scroll-meter-lantern-actions';
+    var svgBtn = document.createElement('button');
+    svgBtn.type = 'button';
+    svgBtn.id = 'scroll-meter-lantern-svg-dl';
+    svgBtn.textContent = strings.ticketSvg || 'Download SVG';
+    var pngBtn = document.createElement('button');
+    pngBtn.type = 'button';
+    pngBtn.id = 'scroll-meter-lantern-png';
+    pngBtn.textContent = strings.ticketPng || 'Download PNG';
+    var clearBtn = document.createElement('button');
+    clearBtn.type = 'button';
+    clearBtn.id = 'scroll-meter-lantern-clear';
+    clearBtn.textContent = strings.lanternClear || 'Forget this sky';
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.id = 'scroll-meter-lantern-close';
+    close.textContent = strings.doneClose || 'Close';
+    svgBtn.addEventListener('click', function () {
+      downloadLantern('svg');
+    });
+    pngBtn.addEventListener('click', function () {
+      downloadLantern('png');
+    });
+    clearBtn.addEventListener('click', function () {
+      forgetLantern();
+    });
+    close.addEventListener('click', function () {
+      lanternClose();
+    });
+    actions.appendChild(svgBtn);
+    actions.appendChild(pngBtn);
+    actions.appendChild(clearBtn);
+    actions.appendChild(close);
+    card.appendChild(kicker);
+    card.appendChild(name);
+    card.appendChild(total);
+    card.appendChild(frame);
+    card.appendChild(note);
+    card.appendChild(empty);
+    card.appendChild(list);
+    card.appendChild(actions);
+    el.appendChild(card);
+    document.body.appendChild(el);
+    if (!document.body.getAttribute('data-sm-lantern-esc')) {
+      document.body.setAttribute('data-sm-lantern-esc', '1');
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') {
+          return;
+        }
+        var open = document.getElementById('scroll-meter-lantern-panel');
+        if (open && !open.hidden) {
+          ev.preventDefault();
+          lanternClose();
+        }
+      });
+    }
+    return el;
+  }
+
+  function ensureLanternButton() {
+    if (!lanternWanted()) {
+      var leftover = document.getElementById('scroll-meter-lantern');
+      if (leftover && leftover.parentNode) {
+        leftover.parentNode.removeChild(leftover);
+      }
+      return null;
+    }
+    var btn = document.getElementById('scroll-meter-lantern');
+    var ride = document.getElementById('scroll-meter-ride');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'scroll-meter-lantern';
+      btn.setAttribute('aria-haspopup', 'dialog');
+      btn.setAttribute('aria-controls', 'scroll-meter-lantern-panel');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('aria-label', (cfg.strings && cfg.strings.lantern) || 'Night sky');
+      var glyph = document.createElement('span');
+      glyph.className = 'scroll-meter-lantern-glyph';
+      glyph.setAttribute('aria-hidden', 'true');
+      var count = document.createElement('span');
+      count.id = 'scroll-meter-lantern-count';
+      count.className = 'scroll-meter-lantern-count';
+      btn.appendChild(glyph);
+      btn.appendChild(count);
+      btn.addEventListener('click', function () {
+        var panel = document.getElementById('scroll-meter-lantern-panel');
+        if (panel && !panel.hidden) {
+          lanternClose();
+        } else {
+          lanternOpen();
+        }
+      });
+    }
+    btn.className = ride ? 'scroll-meter-lantern is-inline' : 'scroll-meter-lantern is-fab';
+    if (ride && btn.parentNode !== ride) {
+      ride.appendChild(btn);
+    } else if (!ride && btn.parentNode !== document.body) {
+      document.body.appendChild(btn);
+    }
+    return btn;
+  }
+
+  function paintLantern() {
+    if (!lanternWanted()) {
+      return;
+    }
+    if (depth() >= 0.98) {
+      stampLantern();
+    }
+    ensureLanternPanel();
+    var btn = ensureLanternButton();
+    if (!btn) {
+      return;
+    }
+    var n = readLantern().length;
+    btn.setAttribute('data-sm-lantern-count', String(n));
+    var count = document.getElementById('scroll-meter-lantern-count');
+    if (count) {
+      count.textContent = String(n);
+    }
+    var panel = document.getElementById('scroll-meter-lantern-panel');
+    if (panel && !panel.hidden) {
+      paintLanternSky();
+    }
+  }
+
+  function paintTicketLantern() {
+    var actions = document.querySelector('#scroll-meter-ticket .scroll-meter-ticket-actions');
+    if (!actions) {
+      return;
+    }
+    var btn = document.getElementById('scroll-meter-ticket-lantern');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'scroll-meter-ticket-lantern';
+      btn.textContent = (cfg.strings && cfg.strings.lanternOpen) || 'Open the night sky';
+      btn.addEventListener('click', function () {
+        lanternOpen();
+      });
+      var close = document.getElementById('scroll-meter-done-dismiss');
+      if (close && close.parentNode === actions) {
+        actions.insertBefore(btn, close);
+      } else {
+        actions.appendChild(btn);
+      }
+    }
+    btn.hidden = !lanternWanted();
+  }
+
   function downloadBlob(blob, name) {
     var a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -1270,7 +1972,9 @@
       }
     }
     paintRide();
+    paintLantern();
     paintNextStop();
+    paintTicketLantern();
   }
 
   function showToast() {
@@ -1365,6 +2069,7 @@
     paintDone();
     paintMile();
     paintRide();
+    paintLantern();
     saveResume();
     if (delta < 1) {
       return;
@@ -1390,6 +2095,7 @@
   paintEta();
   paintDone();
   paintRide();
+  paintLantern();
   window.addEventListener('resize', function () {
     headsBuilt = false;
     paintTall();
@@ -1399,6 +2105,7 @@
     paintEta();
     paintMile();
     paintRide();
+    paintLantern();
   });
 
   var ticking = false;

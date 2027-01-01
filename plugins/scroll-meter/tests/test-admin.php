@@ -107,6 +107,10 @@ admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-note"' ), 'night-ride 
 admin_ok( false !== strpos( $html, 'data-sm-ride="' . (string) (int) $post_id . '"' ), 'night-ride row' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-card"' ), 'night-ride share card' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-svg"' ), 'night-ride map svg' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-sky-card"' ), 'night-sky share card' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-sky-svg"' ), 'night-sky svg' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-sky-note"' ), 'night-sky note' );
+admin_ok( false !== strpos( $html, 'data-sm-sky-star="' . (string) (int) $post_id . '"' ), 'night-sky star' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-form"' ), 'night-ride composer' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-name"' ), 'night-ride name field' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-stop-1"' ), 'night-ride first station' );
@@ -187,6 +191,7 @@ admin_ok( false !== strpos( $box, 'id="scroll-meter-note-25"' ), 'metabox quarte
 admin_ok( false !== strpos( $box, 'id="scroll-meter-note-100"' ), 'metabox ending note' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-drop"' ), 'metabox drop atlas' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-next-post"' ), 'metabox next stop' );
+admin_ok( false !== strpos( $box, 'id="scroll-meter-lantern-meta"' ), 'metabox names the night sky' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-ride-meta"' ), 'metabox names the ride station' );
 admin_ok( false !== strpos( $box, 'data-sm-drop-band="100"' ), 'metabox drop ending band' );
 admin_ok( false !== strpos( $html, 'data-sm-skip="pause"' ), 'pause skip row' );
@@ -201,6 +206,7 @@ admin_ok( false === strpos( $editor, 'id="scroll-meter-reading"' ), 'editor has 
 admin_ok( false === strpos( $editor, 'id="scroll-meter-tall"' ), 'editor has no article height setting' );
 admin_ok( false === strpos( $editor, 'id="scroll-meter-badge"' ), 'editor has no mileage setting' );
 admin_ok( false !== strpos( $editor, 'id="scroll-meter-ride-board"' ), 'editor can view the ride board' );
+admin_ok( false !== strpos( $editor, 'id="scroll-meter-sky-card"' ), 'editor can view the night sky' );
 admin_ok( false === strpos( $editor, 'id="scroll-meter-ride-name"' ), 'editor has no ride composer' );
 
 $uninstall = dirname( __DIR__ ) . '/uninstall.php';
