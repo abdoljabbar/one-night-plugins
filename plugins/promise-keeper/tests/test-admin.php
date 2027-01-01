@@ -45,6 +45,8 @@ admin_ok( false !== strpos( $html, 'data-pk-status-filter="kept"' ), 'kept chip'
 admin_ok( false !== strpos( $html, 'data-pk-snooze-days' ), 'snooze durations' );
 admin_ok( false !== strpos( $html, 'id="pk-bulk-kept"' ), 'bulk keep' );
 admin_ok( false !== strpos( $html, 'data-pk-do="reopen"' ) || false !== strpos( $html, 'id="pk-archive"' ), 'reopen or empty archive' );
+admin_ok( false !== strpos( $html, 'id="pk-freq"' ), 'phrase chips' );
+admin_ok( false !== strpos( $html, 'data-pk-phrase-filter="all"' ), 'any-phrase chip' );
 admin_ok( false !== strpos( $html, 'id="pk-phrases"' ), 'phrase list' );
 
 $columns = posts_columns( array( 'title' => 'Title' ) );

@@ -60,6 +60,7 @@
   var ageFilter = 'all';
   var authorFilter = 'all';
   var statusFilter = 'open';
+  var phraseFilter = 'all';
   var searchNeedle = '';
 
   function rowHaystack(row) {
@@ -86,8 +87,9 @@
       var statusOk = status === statusFilter;
       var ageOk = 'all' === ageFilter || row.getAttribute('data-pk-age') === ageFilter;
       var authorOk = 'all' === authorFilter || row.getAttribute('data-pk-author') === authorFilter;
+      var phraseOk = 'all' === phraseFilter || row.getAttribute('data-pk-phrase') === phraseFilter;
       var searchOk = !needle || rowHaystack(row).toLowerCase().indexOf(needle) !== -1;
-      var show = statusOk && ageOk && authorOk && searchOk;
+      var show = statusOk && ageOk && authorOk && phraseOk && searchOk;
       row.hidden = !show;
       if (show) {
         visible += 1;
@@ -125,6 +127,16 @@
     btn.addEventListener('click', function () {
       statusFilter = btn.getAttribute('data-pk-status-filter') || 'open';
       document.querySelectorAll('[data-pk-status-filter]').forEach(function (other) {
+        other.classList.toggle('is-on', other === btn);
+      });
+      applyFilters();
+    });
+  });
+
+  document.querySelectorAll('[data-pk-phrase-filter]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      phraseFilter = btn.getAttribute('data-pk-phrase-filter') || 'all';
+      document.querySelectorAll('[data-pk-phrase-filter]').forEach(function (other) {
         other.classList.toggle('is-on', other === btn);
       });
       applyFilters();

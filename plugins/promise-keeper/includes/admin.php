@@ -302,19 +302,21 @@ function render_page(): void {
 					<p id="pk-archive-empty" class="pk-empty" hidden><?php esc_html_e( 'No promises match that filter.', 'promise-keeper' ); ?></p>
 				<?php endif; ?>
 			</section>
-			<?php if ( $freq ) : ?>
-				<section id="pk-freq" class="pk-card" aria-labelledby="pk-freq-title">
-					<h2 id="pk-freq-title"><?php esc_html_e( 'Favourite excuses', 'promise-keeper' ); ?></h2>
-					<ul class="pk-freq">
-						<?php foreach ( $freq as $phrase => $n ) : ?>
-							<li>
-								<span class="pk-freq-phrase"><?php echo esc_html( $phrase ); ?></span>
-								<span class="pk-freq-n"><?php echo esc_html( number_format_i18n( (int) $n ) ); ?></span>
-							</li>
-						<?php endforeach; ?>
-					</ul>
-				</section>
-			<?php endif; ?>
+			<section id="pk-freq" class="pk-card" aria-labelledby="pk-freq-title">
+				<h2 id="pk-freq-title"><?php esc_html_e( 'Favourite excuses', 'promise-keeper' ); ?></h2>
+				<p class="pk-lede"><?php esc_html_e( 'Tap a phrase to keep only those promises.', 'promise-keeper' ); ?></p>
+				<div class="pk-filters pk-freq" role="group" aria-label="<?php esc_attr_e( 'Filter by phrase', 'promise-keeper' ); ?>">
+					<button type="button" class="pk-chip is-on" data-pk-phrase-filter="all">
+						<?php esc_html_e( 'Any phrase', 'promise-keeper' ); ?>
+					</button>
+					<?php foreach ( $freq as $phrase => $n ) : ?>
+						<button type="button" class="pk-chip" data-pk-phrase-filter="<?php echo esc_attr( $phrase ); ?>">
+							<span class="pk-freq-phrase"><?php echo esc_html( $phrase ); ?></span>
+							<span><?php echo esc_html( number_format_i18n( (int) $n ) ); ?></span>
+						</button>
+					<?php endforeach; ?>
+				</div>
+			</section>
 			<?php if ( can_manage() ) : ?>
 				<section class="pk-card" id="pk-settings" aria-labelledby="pk-settings-title">
 					<h2 id="pk-settings-title"><?php esc_html_e( 'Phrase list', 'promise-keeper' ); ?></h2>
@@ -357,6 +359,7 @@ function render_row( array $row, string $mode = 'open' ): void {
 	$author  = row_author( $row );
 	$bucket  = age_bucket( (int) $row['when'] );
 	$status  = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
+	$phrase  = isset( $row['phrase'] ) ? (string) $row['phrase'] : '';
 	if ( 'snoozed' === $status ) {
 		$status = 'open';
 	}
@@ -364,7 +367,7 @@ function render_row( array $row, string $mode = 'open' ): void {
 		$status = 'open';
 	}
 	?>
-	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>">
+	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>">
 		<?php if ( 'open' === $mode ) : ?>
 			<label class="pk-pick">
 				<input type="checkbox" data-pk-pick value="1">
@@ -447,4 +450,42 @@ function posts_column( string $column, int $post_id ): void {
 		)
 	);
 	echo '</span>';
+}
+
+/**
+ * Ancient-promise count in the admin bar.
+ *
+ * @param \WP_Admin_Bar $bar Toolbar.
+ */
+function admin_bar( \WP_Admin_Bar $bar ): void {
+	if ( ! can_view() || ! is_admin_bar_showing() ) {
+		return;
+	}
+	$n = ancient_open_count();
+	$bar->add_node(
+		array(
+			'id'    => 'promise-keeper',
+			'title' => esc_html(
+				sprintf(
+					/* translators: %s: number of open promises older than a year */
+					_n( '%s ancient', '%s ancient', $n, 'promise-keeper' ),
+					number_format_i18n( $n )
+				)
+			),
+			'href'  => admin_url( 'admin.php?page=promise-keeper' ),
+			'meta'  => array(
+				'title' => __( 'Promise Keeper', 'promise-keeper' ),
+			),
+		)
+	);
+}
+
+/**
+ * Colour the admin-bar count without a second stylesheet on the front.
+ */
+function admin_bar_css(): void {
+	if ( ! can_view() || ! is_admin_bar_showing() ) {
+		return;
+	}
+	echo '<style id="promise-keeper-ab-css">#wp-admin-bar-promise-keeper .ab-item{font-variant-numeric:tabular-nums;font-weight:700}#wp-admin-bar-promise-keeper .ab-item,#wp-admin-bar-promise-keeper .ab-item:hover,#wp-admin-bar-promise-keeper .ab-item:focus{color:#fb7185}</style>';
 }

@@ -78,6 +78,7 @@ function pk_mine( array $rows, int $post_id ): array {
 
 $mine = pk_mine( open_promises(), (int) $id );
 store_ok( count( $mine ) >= 1, 'open list' );
+store_ok( ancient_open_count() >= 1, 'ancient open count' );
 $hash = $mine[0]['hash'];
 $post = (int) $id;
 

@@ -338,6 +338,31 @@ function age_counts( array $rows ): array {
 }
 
 /**
+ * Open promises older than a year, across the whole index.
+ */
+function ancient_open_count(): int {
+	$n   = 0;
+	$now = time();
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$status = isset( $row['status'] ) ? (string) $row['status'] : 'open';
+		$snooze = isset( $row['snooze'] ) ? (int) $row['snooze'] : 0;
+		if ( 'kept' === $status || 'dismissed' === $status ) {
+			continue;
+		}
+		if ( 'snoozed' === $status && $snooze > $now ) {
+			continue;
+		}
+		if ( 'ancient' === age_bucket( (int) $row['when'] ) ) {
+			++$n;
+		}
+	}
+	return $n;
+}
+
+/**
  * Open findings for one post.
  *
  * @param int $post_id Post.

@@ -4,7 +4,7 @@ Tags: editorial, content, reminders, dashboard, writing
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.3.0
+Stable tag: 1.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,7 +21,7 @@ The report is deliberately a little mean:
 * A link to the post
 * Mark kept, snooze for a day / week / month, or dismiss
 
-The scan runs in batches of 12 so a large archive does not time out. Saving a post rescans that post. The phrase list is editable. The block editor has a sidebar warning while you write; classic editor gets a meta box. A dashboard widget lists the oldest open promises. Search the report, filter by age or author, snooze for a day, a week, or a month, browse kept and dismissed archives, reopen a closed one, keep or dismiss several at once, export CSV, and see an open-promise count on Posts and Pages.
+The scan runs in batches of 12 so a large archive does not time out. Saving a post rescans that post. The phrase list is editable. The block editor has a sidebar warning while you write; classic editor gets a meta box. A dashboard widget lists the oldest open promises. Search the report, filter by age, author, or favourite phrase, snooze for a day, a week, or a month, browse kept and dismissed archives, reopen a closed one, keep or dismiss several at once, export CSV, see an open-promise count on Posts and Pages, and an ancient count in the admin bar.
 
 == Installation ==
 
@@ -30,6 +30,10 @@ The scan runs in batches of 12 so a large archive does not time out. Saving a po
 3. Open **Promises** in wp-admin and run a scan.
 
 == Changelog ==
+
+= 1.4.0 =
+* Phrase-frequency chips filter the open list.
+* Admin bar shows how many open promises are older than a year.
 
 = 1.3.0 =
 * Reopen a kept or dismissed promise.

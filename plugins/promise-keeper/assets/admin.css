@@ -216,29 +216,11 @@
 }
 
 .pk-freq {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-	display: grid;
-	gap: 0.45rem;
-}
-
-.pk-freq li {
-	display: flex;
-	justify-content: space-between;
-	gap: 1rem;
-	padding: 0.35rem 0;
-	border-block-end: 1px solid var(--pk-line);
+	margin-block-end: 0;
 }
 
 .pk-freq-phrase {
 	unicode-bidi: plaintext;
-}
-
-.pk-freq-n {
-	color: var(--pk-accent-2);
-	font-variant-numeric: tabular-nums;
-	font-weight: 700;
 }
 
 .pk-flash {

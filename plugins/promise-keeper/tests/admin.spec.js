@@ -20,6 +20,26 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await context.close();
 });
 
+test('a phrase chip keeps only matching promises', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await page.click('[data-pk-phrase-filter="coming soon"]');
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' }).first()).toBeVisible();
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' })).toHaveCount(0);
+  await page.click('[data-pk-phrase-filter="all"]');
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' }).first()).toBeVisible();
+  await context.close();
+});
+
+test('the admin bar shows the ancient count', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/index.php');
+  await expect(page.locator('#wp-admin-bar-promise-keeper')).toBeVisible();
+  await expect(page.locator('#wp-admin-bar-promise-keeper a')).toHaveAttribute('href', /page=promise-keeper/);
+  await expect(page.locator('#wp-admin-bar-promise-keeper')).toContainText(/ancient/i);
+  await context.close();
+});
+
 test('age chips hide promises that are not that old', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
