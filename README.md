@@ -122,6 +122,7 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 - QR codes from a bundled encoder — no external API
 - CSV → SVG chart, with SVG and PNG download
 - Sideload a public http(s) URL into the Media Library (`wp_safe_remote_get`, size/MIME limits, private hosts refused)
+- Paste an image: drop, pick, or clipboard into the Media Library; images only, 2 MB, no remote fetch
 - Colour, slug, regex, Base64, SHA-256, JSON, a line-level diff, a timestamp lab, a URL lab, a permalink lab, a KSES lab, an email lab, a command palette with favorites, a read-only cron list, and a Site pulse of autoload weight
 
 ```

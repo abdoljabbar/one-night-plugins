@@ -31,6 +31,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-rotate')).toBeVisible();
   await expect(page.locator('#pt-exif')).toBeVisible();
   await expect(page.locator('[data-pt-tool="sideload"]')).toBeVisible();
+  await expect(page.locator('#pt-paste')).toBeVisible();
   await expect(page.locator('#pt-alt')).toBeVisible();
   await expect(page.locator('#pt-palette-open')).toBeVisible();
   await expect(page.locator('[data-pt-filter="fav"]')).toBeVisible();
@@ -431,4 +432,19 @@ test('an editor does not see cron; a subscriber cannot open the page', async ({ 
   await sub.page.goto('/wp-admin/tools.php?page=pocket-tools');
   await expect(sub.page.locator('#pocket-tools-app')).toHaveCount(0);
   await sub.context.close();
+});
+
+test('paste image saves a file without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  await page.setInputFiles('#pt-paste-file', {
+    name: 'pocket-tools-paste.png',
+    mimeType: 'image/png',
+    buffer: png,
+  });
+  await expect(page.locator('#pt-paste-out')).toHaveText(/Saved/i);
+  await expect(page.locator('#pt-paste-out')).toContainText('http');
+  await expect(page.locator('#pt-paste-out script')).toHaveCount(0);
+  await context.close();
 });

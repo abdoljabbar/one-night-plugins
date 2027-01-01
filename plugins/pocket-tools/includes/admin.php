@@ -164,6 +164,8 @@ function enqueue_admin( string $hook ): void {
 				'exifNeed'      => __( 'Choose an image first.', 'pocket-tools' ),
 				'exifHad'       => __( 'Camera metadata was present. Copy is clean.', 'pocket-tools' ),
 				'exifNone'      => __( 'No camera metadata on the original. Copy still saved.', 'pocket-tools' ),
+				'pasteNeed'     => __( 'Choose an image first.', 'pocket-tools' ),
+				'pasteOk'       => __( 'Saved', 'pocket-tools' ),
 				'star'          => __( 'Favorite this tool', 'pocket-tools' ),
 				'paletteEmpty'  => __( 'No tool matches that.', 'pocket-tools' ),
 			),
@@ -255,6 +257,7 @@ function render_page(): void {
 				<?php render_rotate_card(); ?>
 				<?php render_exif_card(); ?>
 				<?php render_sideload_card(); ?>
+				<?php render_paste_card(); ?>
 				<?php render_alt_card(); ?>
 				<?php render_qr_card(); ?>
 				<?php render_chart_card(); ?>
@@ -1086,6 +1089,23 @@ function render_sideload_card(): void {
 		</label>
 		<button type="button" class="pt-btn pt-btn-accent" id="pt-sideload-go"><?php esc_html_e( 'Sideload', 'pocket-tools' ); ?></button>
 		<p class="pt-out" id="pt-sideload-out" role="status"></p>
+	</section>
+	<?php
+}
+
+/**
+ * Paste or drop a local image. No remote fetch.
+ */
+function render_paste_card(): void {
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="paste" data-pt-group="media" id="pt-paste">
+		<h2><?php esc_html_e( 'Paste an image', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Drop a file, pick one, or paste a screenshot. It stays on this site. JPEG, PNG, GIF, and WebP, up to 2 MB. Nothing is fetched from the network.', 'pocket-tools' ); ?></p>
+		<label class="pt-drop" id="pt-paste-drop" for="pt-paste-file">
+			<span><?php esc_html_e( 'Drop an image here, or choose a file', 'pocket-tools' ); ?></span>
+			<input id="pt-paste-file" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
+		</label>
+		<p class="pt-out" id="pt-paste-out" role="status"></p>
 	</section>
 	<?php
 }

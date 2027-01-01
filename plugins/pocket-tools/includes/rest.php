@@ -398,6 +398,15 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/paste',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_paste',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/sideload',
 		array(
 			'methods'             => 'POST',
@@ -934,6 +943,20 @@ function rest_where( \WP_REST_Request $request ) {
  */
 function rest_unused_trash( \WP_REST_Request $request ) {
 	$result = trash_unused_attachment( (int) $request->get_param( 'id' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_paste( \WP_REST_Request $request ) {
+	$files  = $request->get_file_params();
+	$file   = ( isset( $files['file'] ) && is_array( $files['file'] ) ) ? $files['file'] : array();
+	$result = paste_image( $file );
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

@@ -112,6 +112,27 @@
 	outline-offset: 2px;
 }
 
+.pt-drop {
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+	margin: 0.7rem 0;
+	padding: 0.85rem;
+	border: 1px dashed var(--pt-line);
+	border-radius: 14px;
+	color: var(--pt-muted);
+	cursor: pointer;
+}
+
+.pt-drop.is-on {
+	border-color: var(--pt-accent);
+	color: #fff;
+}
+
+.pt-drop input[type="file"] {
+	width: 100%;
+}
+
 .pt-star {
 	position: absolute;
 	top: 0.65rem;

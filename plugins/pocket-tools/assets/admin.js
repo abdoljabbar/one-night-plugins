@@ -1681,6 +1681,79 @@
     });
   }
 
+  function restFile(path, file) {
+    var body = new FormData();
+    body.append('file', file, file.name || 'paste.png');
+    return fetch((cfg.rest || '').replace(/\/$/, '') + path, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'X-WP-Nonce': cfg.nonce || ''
+      },
+      body: body
+    }).then(function (res) {
+      return res.json().then(function (data) {
+        if (!res.ok) {
+          var msg = (data && (data.message || data.code)) || strings.failed || 'Error';
+          throw new Error(msg);
+        }
+        return data;
+      });
+    });
+  }
+
+  function sendPaste(file) {
+    if (!file) {
+      setText($('pt-paste-out'), strings.pasteNeed || '');
+      return;
+    }
+    setText($('pt-paste-out'), '…');
+    restFile('/paste', file).then(function (data) {
+      var note = data.note || strings.pasteOk || 'Saved';
+      setText($('pt-paste-out'), note + (data.url ? ' · ' + data.url : ''));
+    }).catch(function (err) {
+      setText($('pt-paste-out'), err.message);
+    });
+  }
+
+  var pasteFile = $('pt-paste-file');
+  if (pasteFile) {
+    pasteFile.addEventListener('change', function () {
+      var files = pasteFile.files;
+      sendPaste(files && files[0] ? files[0] : null);
+      pasteFile.value = '';
+    });
+  }
+
+  var pasteDrop = $('pt-paste-drop');
+  if (pasteDrop) {
+    pasteDrop.addEventListener('dragover', function (ev) {
+      ev.preventDefault();
+      pasteDrop.classList.add('is-on');
+    });
+    pasteDrop.addEventListener('dragleave', function () {
+      pasteDrop.classList.remove('is-on');
+    });
+    pasteDrop.addEventListener('drop', function (ev) {
+      ev.preventDefault();
+      pasteDrop.classList.remove('is-on');
+      var files = ev.dataTransfer ? ev.dataTransfer.files : null;
+      sendPaste(files && files[0] ? files[0] : null);
+    });
+  }
+
+  var pasteCard = $('pt-paste');
+  if (pasteCard) {
+    pasteCard.addEventListener('paste', function (ev) {
+      var clip = ev.clipboardData ? ev.clipboardData.files : null;
+      if (!clip || !clip[0]) {
+        return;
+      }
+      ev.preventDefault();
+      sendPaste(clip[0]);
+    });
+  }
+
   var sideloadGo = $('pt-sideload-go');
   if (sideloadGo) {
     sideloadGo.addEventListener('click', function () {

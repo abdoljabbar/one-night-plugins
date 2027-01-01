@@ -785,6 +785,52 @@ $exif_req->set_param( 'id', (int) $exif_id );
 $exif_rest = rest_do_request( $exif_req );
 media_ok( 200 === $exif_rest->get_status(), 'editor can strip over rest' );
 
+$empty_paste = paste_image( array() );
+media_ok( is_wp_error( $empty_paste ), 'empty paste is rejected' );
+$txt_tmp = wp_tempnam( 'paste.txt' );
+file_put_contents( $txt_tmp, 'hello' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- test fixture.
+$txt_paste = paste_image(
+	array(
+		'name'     => 'hello.txt',
+		'type'     => 'text/plain',
+		'tmp_name' => $txt_tmp,
+		'error'    => 0,
+		'size'     => 5,
+	)
+);
+media_ok( is_wp_error( $txt_paste ), 'text paste is rejected' );
+$png_tmp = wp_tempnam( 'paste.png' );
+file_put_contents( $png_tmp, $png ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- test fixture.
+$pasted = paste_image(
+	array(
+		'name'     => 'Pocket Tools Paste Shot.png',
+		'type'     => 'image/png',
+		'tmp_name' => $png_tmp,
+		'error'    => 0,
+		'size'     => strlen( $png ),
+	)
+);
+media_ok( ! is_wp_error( $pasted ), 'paste image works' );
+media_ok( is_array( $pasted ) && $pasted['id'] > 0, 'paste attachment id' );
+media_ok( is_array( $pasted ) && false !== strpos( (string) $pasted['url'], 'http' ), 'paste url' );
+media_ok( is_array( $pasted ) && false !== strpos( (string) $pasted['note'], 'Saved' ), 'paste note names the file' );
+$paste_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/paste' );
+$paste_tmp = wp_tempnam( 'paste-rest.png' );
+file_put_contents( $paste_tmp, $png ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- test fixture.
+$paste_req->set_file_params(
+	array(
+		'file' => array(
+			'name'     => 'paste-rest.png',
+			'type'     => 'image/png',
+			'tmp_name' => $paste_tmp,
+			'error'    => 0,
+			'size'     => strlen( $png ),
+		),
+	)
+);
+$paste_rest = rest_do_request( $paste_req );
+media_ok( 200 === $paste_rest->get_status(), 'editor can paste over rest' );
+
 $demo = seed_playground();
 media_ok( (int) $demo['post_id'] > 0, 'playground seed published an image' );
 wp_delete_post( (int) $demo['post_id'], true );
@@ -874,6 +920,18 @@ $guest_gray_rest = rest_do_request( $gr_req );
 media_ok( 401 === $guest_gray_rest->get_status() || 403 === $guest_gray_rest->get_status(), 'guest cannot hit gray route' );
 $guest_gray_list_rest = rest_do_request( $gr_list_req );
 media_ok( 401 === $guest_gray_list_rest->get_status() || 403 === $guest_gray_list_rest->get_status(), 'guest cannot hit gray-list route' );
+$guest_paste = paste_image(
+	array(
+		'name'     => 'guest.png',
+		'type'     => 'image/png',
+		'tmp_name' => $png_tmp,
+		'error'    => 0,
+		'size'     => strlen( $png ),
+	)
+);
+media_ok( is_wp_error( $guest_paste ), 'guest cannot paste' );
+$guest_paste_rest = rest_do_request( $paste_req );
+media_ok( 401 === $guest_paste_rest->get_status() || 403 === $guest_paste_rest->get_status(), 'guest cannot hit paste route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

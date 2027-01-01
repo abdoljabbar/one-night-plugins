@@ -767,6 +767,96 @@ function sideload_url( $url ) {
 }
 
 /**
+ * MIME types a pasted file may use. Images only — no PDF, no remote fetch.
+ *
+ * @return list<string>
+ */
+function paste_mimes(): array {
+	return array(
+		'image/jpeg',
+		'image/png',
+		'image/gif',
+		'image/webp',
+	);
+}
+
+/**
+ * Save a local image into the Media Library. The bytes never leave this site.
+ *
+ * @param array<string, mixed> $file PHP file array (name, type, tmp_name, error, size).
+ * @return array{id: int, url: string, bytes: int, note: string}|\WP_Error
+ */
+function paste_image( array $file ) {
+	if ( ! can_upload() ) {
+		return new \WP_Error( 'pocket_tools_caps', __( 'You are not allowed to upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	load_media_api();
+	$error = isset( $file['error'] ) ? (int) $file['error'] : \UPLOAD_ERR_NO_FILE;
+	if ( \UPLOAD_ERR_OK !== $error ) {
+		return new \WP_Error( 'pocket_tools_upload', __( 'Choose an image first.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$tmp = isset( $file['tmp_name'] ) ? (string) $file['tmp_name'] : '';
+	if ( '' === $tmp || ! is_readable( $tmp ) ) {
+		return new \WP_Error( 'pocket_tools_upload', __( 'Choose an image first.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$size = isset( $file['size'] ) ? (int) $file['size'] : (int) filesize( $tmp );
+	if ( $size < 1 ) {
+		return new \WP_Error( 'pocket_tools_upload', __( 'Choose an image first.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	if ( $size > SIDELOAD_MAX ) {
+		return new \WP_Error( 'pocket_tools_http', __( 'That file is larger than 2 MB.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$name  = isset( $file['name'] ) ? (string) $file['name'] : 'paste.png';
+	$check = wp_check_filetype_and_ext( $tmp, $name );
+	$type  = isset( $check['type'] ) ? (string) $check['type'] : '';
+	$ext   = isset( $check['ext'] ) ? (string) $check['ext'] : '';
+	if ( '' === $type || '' === $ext || ! in_array( $type, paste_mimes(), true ) ) {
+		return new \WP_Error( 'pocket_tools_mime', __( 'Only JPEG, PNG, GIF, and WebP can be pasted.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$safe = sanitize_file_name( (string) pathinfo( $name, PATHINFO_FILENAME ) );
+	if ( '' === $safe ) {
+		$safe = 'paste';
+	}
+	$filename = $safe . '.' . $ext;
+	$copy     = wp_tempnam( $filename );
+	if ( ! $copy ) {
+		return new \WP_Error( 'pocket_tools_tmp', __( 'Could not create a temporary file.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$copied = copy( $tmp, $copy );
+	if ( ! $copied ) {
+		return new \WP_Error( 'pocket_tools_tmp', __( 'Could not write the temporary file.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$id = media_handle_sideload(
+		array(
+			'name'     => $filename,
+			'type'     => $type,
+			'tmp_name' => $copy,
+			'error'    => 0,
+			'size'     => $size,
+		),
+		0,
+		null,
+		array( 'post_title' => $safe )
+	);
+	if ( is_wp_error( $id ) ) {
+		if ( file_exists( $copy ) ) {
+			wp_delete_file( $copy );
+		}
+		return $id;
+	}
+	return array(
+		'id'    => (int) $id,
+		'url'   => (string) wp_get_attachment_url( (int) $id ),
+		'bytes' => $size,
+		'note'  => sprintf(
+			/* translators: %s: file name */
+			__( 'Saved %s.', 'pocket-tools' ),
+			$filename
+		),
+	);
+}
+
+/**
  * Alternative text stored on an image attachment.
  *
  * @param int $attachment_id Attachment.
