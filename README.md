@@ -36,7 +36,7 @@ Four polished WordPress plugins for people who live in wp-admin: live team prese
     <td align="center" valign="top" width="50%">
       <a href="plugins/scroll-meter/README.md"><img src="plugins/scroll-meter/docs/banner.svg" alt="Scroll Meter" width="100%"></a>
       <h3><a href="plugins/scroll-meter/README.md">Scroll Meter</a></h3>
-      <p>How far visitors actually travel down the page, in real metres, with a page map, a boarding pass, a named night ride, a night sky of this browser's finishes, and a harbour when every station is stamped.</p>
+      <p>How far visitors actually travel down the page, in real metres, with a page map, a boarding pass, a named night ride, a night sky of this browser's finishes, a harbour when every station is stamped, and a ferry that times the remaining crossings.</p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/scroll-meter/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Scroll Meter live"></a></p>
     </td>
   </tr>
@@ -138,7 +138,7 @@ Each plugin keeps its own history in `plugins/<slug>/readme.txt`. Recent:
 
 - **Collection** — GitHub home is a four-plugin landing page with a look-inside strip
 - **Team Status 2.0.0** — plugin page, subscriber REST checks, a single theme icon, refreshed screenshots
-- **Scroll Meter 4.6.0** — a night harbour at the end of the ride: stamp every station in this browser to light the docks
+- **Scroll Meter 4.7.0** — a night ferry timetable of the ride: remaining minutes from the writing, and the next unstamped crossing in this browser
 - **Pocket Tools 4.5.0** — audit posts for missing alt, empty links, empty excerpts, and a missing featured image
 - **Promise Keeper 4.4.0** — move promises on an editorial kanban, with preview and undo
 

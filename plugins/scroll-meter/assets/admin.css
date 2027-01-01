@@ -1046,6 +1046,38 @@
 	fill: #2ee6c8;
 }
 
+.sm-ferry-frame {
+	margin: 0.85rem 0 0;
+	border-radius: 18px;
+	overflow: hidden;
+	background: #0e1a2e;
+	border: 1px solid var(--sm-line);
+}
+
+.sm-ferry-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+#scroll-meter-ferry-svg > rect,
+#scroll-meter-ferry-svg > path,
+#scroll-meter-ferry-svg > circle,
+#scroll-meter-ferry-svg > text,
+#scroll-meter-ferry-svg > ellipse,
+#scroll-meter-ferry-svg > polygon {
+	pointer-events: none;
+}
+
+#scroll-meter-ferry-svg [data-sm-ferry-stop] {
+	cursor: pointer;
+	pointer-events: all;
+}
+
+#scroll-meter-ferry-svg [data-sm-ferry-stop].is-on .sm-ferry-lamp {
+	fill: #7ad7ff;
+}
+
 .sm-ride-picks {
 	margin: 0.4rem 0 1rem;
 	padding: 0;

@@ -127,6 +127,10 @@ units_ok( 'short' === length_from_words( 12 ), 'postcard length' );
 units_ok( 'medium' === length_from_words( 120 ), 'essay length' );
 units_ok( 'long' === length_from_words( 500 ), 'novel length' );
 units_ok( '' === length_from_words( 0 ), 'empty has no length' );
+units_ok( 0 === ferry_minutes( 0 ), 'empty writing has no crossing time' );
+units_ok( 1 === ferry_minutes( 1 ), 'a glance still takes a minute' );
+units_ok( 1 === ferry_minutes( 200 ), 'two hundred words is one minute' );
+units_ok( 2 === ferry_minutes( 201 ), 'two hundred and one words is two minutes' );
 
 $failed = (int) $GLOBALS['scroll_meter_test_failures'];
 echo esc_html( $failed ? 'UNITS PHP FAILED' : 'UNITS PHP PASSED' ) . "\n";

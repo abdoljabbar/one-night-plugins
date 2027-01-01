@@ -122,6 +122,10 @@ test('guests get the tracker and no toast by default', async ({ browser }) => {
   await expect(page.locator('#scroll-meter-harbour')).toHaveAttribute('data-sm-harbour-need', '3');
   await expect(page.locator('#scroll-meter-harbour')).toHaveAttribute('data-sm-harbour-complete', '0');
   await expect(page.locator('#scroll-meter-harbour-panel')).toBeHidden();
+  await expect(page.locator('#scroll-meter-ferry')).toBeVisible();
+  await expect(page.locator('#scroll-meter-ferry')).toHaveAttribute('data-sm-ferry-done', '0');
+  await expect(page.locator('#scroll-meter-ferry')).toHaveAttribute('data-sm-ferry-left', /^[1-9]\d*$/);
+  await expect(page.locator('#scroll-meter-ferry-panel')).toBeHidden();
   await expect(page.locator('#scroll-meter-progress')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-atlas')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-done')).toHaveCount(0);
@@ -335,6 +339,19 @@ test('a night ride names the stations and stamps this browser at the ending', as
     await expect(view.locator('#scroll-meter-lantern')).toHaveAttribute('data-sm-lantern-count', '1');
     await expect(view.locator('#scroll-meter-harbour')).toHaveAttribute('data-sm-harbour-done', '1');
     await expect(view.locator('#scroll-meter-harbour')).toHaveAttribute('data-sm-harbour-complete', '0');
+    await expect(view.locator('#scroll-meter-ferry')).toBeVisible();
+    await expect(view.locator('#scroll-meter-ferry')).toHaveAttribute('data-sm-ferry-done', '0');
+    await expect(view.locator('#scroll-meter-ticket-ferry')).toBeVisible();
+    await expect(view.locator('#scroll-meter-ticket-ferry')).toHaveText(/min left/i);
+    await expect(view.locator('#scroll-meter-ticket-ferry-open')).toBeVisible();
+    await view.click('#scroll-meter-ferry');
+    await expect(view.locator('#scroll-meter-ferry-panel')).toBeVisible();
+    await expect(view.locator('#scroll-meter-ferry-next')).toBeVisible();
+    await expect(view.locator('#scroll-meter-ferry-next')).toHaveAttribute('href', await finisherPostUrl(view));
+    await expect(view.locator('#scroll-meter-ferry-list [data-sm-ferry-stop][aria-current="true"] .scroll-meter-ferry-stop-title')).toHaveText('Scroll Meter Finisher');
+    await expect(view.locator('#scroll-meter-ferry-panel script')).toHaveCount(0);
+    await view.click('#scroll-meter-ferry-close');
+    await expect(view.locator('#scroll-meter-ferry-panel')).toBeHidden();
     await view.click('#scroll-meter-lantern');
     await expect(view.locator('#scroll-meter-lantern-panel')).toBeVisible();
     await expect(view.locator('#scroll-meter-lantern-title')).toHaveText('The Night Ride');
@@ -397,6 +414,23 @@ test('stamping every night-ride station makes harbour in this browser', async ({
     });
     await view.click('#scroll-meter-harbour-close');
     await expect(view.locator('#scroll-meter-harbour-panel')).toBeHidden();
+    await expect(view.locator('#scroll-meter-ferry')).toHaveAttribute('data-sm-ferry-done', '1');
+    await expect(view.locator('#scroll-meter-ticket-ferry')).toHaveText(/timetable/i);
+    await view.click('#scroll-meter-ferry');
+    await expect(view.locator('#scroll-meter-ferry-panel')).toBeVisible();
+    await expect(view.locator('#scroll-meter-ferry-done')).toBeVisible();
+    await expect(view.locator('#scroll-meter-ferry-list [data-sm-ferry-stop][data-sm-on="1"]')).toHaveCount(3);
+    await expect(view.locator('#scroll-meter-ferry-svg')).toBeVisible();
+    await expect(view.locator('#scroll-meter-ferry-svg [data-sm-ferry-stop][data-sm-on="1"]').first()).toBeVisible();
+    await expect(view.locator('#scroll-meter-ferry-svg-dl')).toBeVisible();
+    await expect(view.locator('#scroll-meter-ferry-next')).toBeHidden();
+    await expect(view.locator('#scroll-meter-ferry-panel script')).toHaveCount(0);
+    await view.screenshot({
+      path: path.join(__dirname, '../docs/ferry.png'),
+      animations: 'disabled',
+    });
+    await view.click('#scroll-meter-ferry-close');
+    await expect(view.locator('#scroll-meter-ferry-panel')).toBeHidden();
   } finally {
     await guest.close();
     await setShareFlag(browser, '#scroll-meter-reading', false);

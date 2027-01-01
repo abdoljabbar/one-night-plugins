@@ -898,6 +898,7 @@
       }
     }
     paintHarbour();
+    paintFerry();
   }
 
   function harbourWanted() {
@@ -981,6 +982,7 @@
 
   function harbourOpen() {
     lanternClose();
+    ferryClose();
     var panel = ensureHarbourPanel();
     if (!panel) {
       return;
@@ -1008,6 +1010,7 @@
     paintRide();
     paintHarbourChart();
     paintTicketHarbour();
+    paintFerry();
   }
 
   function highlightHarbourDock(id) {
@@ -1452,6 +1455,12 @@
         if (ev.key !== 'Escape') {
           return;
         }
+        var ferry = document.getElementById('scroll-meter-ferry-panel');
+        if (ferry && !ferry.hidden) {
+          ev.preventDefault();
+          ferryClose();
+          return;
+        }
         var harbour = document.getElementById('scroll-meter-harbour-panel');
         if (harbour && !harbour.hidden) {
           ev.preventDefault();
@@ -1567,6 +1576,706 @@
       }
     }
     btn.hidden = !prog.complete;
+  }
+
+  function ferryWanted() {
+    var ride = ridePayload();
+    return !!(ride.name && ride.stops.length >= 2 && ride.here >= 0);
+  }
+
+  function ferryBerthPoints(n) {
+    var out = [];
+    var i;
+    var left = 120;
+    var right = 840;
+    var t;
+    for (i = 0; i < n; i++) {
+      t = 1 === n ? 0.5 : (i / (n - 1));
+      out.push(left + Math.round((right - left) * t));
+    }
+    return out;
+  }
+
+  function stopMinutes(stop) {
+    var n = parseInt(stop && stop.minutes, 10);
+    return n > 0 ? n : 0;
+  }
+
+  function ferryRows() {
+    var ride = ridePayload();
+    var stamps = readStamps();
+    var logs = readLantern();
+    var byId = {};
+    var i;
+    for (i = 0; i < logs.length; i++) {
+      byId[String(logs[i].id)] = logs[i];
+    }
+    var out = [];
+    if (!ride.name || ride.stops.length < 2) {
+      return out;
+    }
+    for (i = 0; i < ride.stops.length; i++) {
+      var stop = ride.stops[i];
+      var id = parseInt(stop.id, 10) || 0;
+      if (id < 1) {
+        continue;
+      }
+      var hit = byId[String(id)];
+      out.push({
+        id: id,
+        title: clipLanternTitle(stop.title || (hit ? hit.title : '')),
+        px: hit ? hit.px : 0,
+        lit: !!stamps[String(id)],
+        url: stop.url || (hit ? hit.url : ''),
+        minutes: stopMinutes(stop),
+        station: i + 1
+      });
+    }
+    return out;
+  }
+
+  function ferryProgress() {
+    var rows = ferryRows();
+    var total = 0;
+    var left = 0;
+    var next = null;
+    var done = 0;
+    var i;
+    for (i = 0; i < rows.length; i++) {
+      total += rows[i].minutes;
+      if (rows[i].lit) {
+        done += 1;
+      } else {
+        left += rows[i].minutes;
+        if (!next) {
+          next = rows[i];
+        }
+      }
+    }
+    return {
+      done: done,
+      need: rows.length,
+      total: total,
+      left: left,
+      next: next,
+      complete: rows.length >= 2 && done >= rows.length
+    };
+  }
+
+  function ferryClose() {
+    var panel = document.getElementById('scroll-meter-ferry-panel');
+    if (panel) {
+      panel.hidden = true;
+    }
+    var btn = document.getElementById('scroll-meter-ferry');
+    if (btn) {
+      btn.setAttribute('aria-expanded', 'false');
+      btn.focus();
+    }
+  }
+
+  function ferryOpen() {
+    lanternClose();
+    harbourClose();
+    var panel = ensureFerryPanel();
+    if (!panel) {
+      return;
+    }
+    panel.hidden = false;
+    var btn = document.getElementById('scroll-meter-ferry');
+    if (btn) {
+      btn.setAttribute('aria-expanded', 'true');
+    }
+    paintFerryChart();
+    var close = document.getElementById('scroll-meter-ferry-close');
+    if (close) {
+      close.focus();
+    }
+  }
+
+  function highlightFerryStop(id) {
+    var key = String(id);
+    var note = document.getElementById('scroll-meter-ferry-note');
+    var links = document.querySelectorAll('#scroll-meter-ferry-list [data-sm-ferry-stop]');
+    var i;
+    var pick = null;
+    for (i = 0; i < links.length; i++) {
+      var on = (links[i].getAttribute('data-sm-ferry-stop') || '') === key;
+      links[i].classList.toggle('is-on', on);
+      if (on) {
+        pick = links[i];
+      }
+    }
+    var berths = document.querySelectorAll('#scroll-meter-ferry-svg [data-sm-ferry-stop]');
+    for (i = 0; i < berths.length; i++) {
+      berths[i].classList.toggle('is-on', (berths[i].getAttribute('data-sm-ferry-stop') || '') === key);
+    }
+    if (note) {
+      if (pick) {
+        var label = pick.querySelector('.scroll-meter-ferry-stop-title');
+        var dist = pick.querySelector('.scroll-meter-ferry-stop-dist');
+        var bits = [];
+        if (label && label.textContent) {
+          bits.push(label.textContent);
+        }
+        if (dist && dist.textContent) {
+          bits.push(dist.textContent);
+        }
+        note.textContent = bits.join(' · ');
+      } else {
+        note.textContent = '';
+      }
+    }
+  }
+
+  function ferrySvgNode(rows, rideName, prog) {
+    var strings = cfg.strings || {};
+    var svg = svgNode('svg', {
+      xmlns: 'http://www.w3.org/2000/svg',
+      id: 'scroll-meter-ferry-svg',
+      viewBox: '0 0 960 420',
+      width: '100%',
+      role: 'img'
+    });
+    var defs = svgNode('defs');
+    var sky = svgNode('linearGradient', { id: 'smFerryDlSky', x1: '0', y1: '0', x2: '0', y2: '1' });
+    sky.appendChild(svgNode('stop', { offset: '0', 'stop-color': '#0e1a2e' }));
+    sky.appendChild(svgNode('stop', { offset: '1', 'stop-color': '#12344c' }));
+    var water = svgNode('linearGradient', { id: 'smFerryDlWater', x1: '0', y1: '0', x2: '0', y2: '1' });
+    water.appendChild(svgNode('stop', { offset: '0', 'stop-color': '#0f3a4c' }));
+    water.appendChild(svgNode('stop', { offset: '1', 'stop-color': '#0b1c2e' }));
+    defs.appendChild(sky);
+    defs.appendChild(water);
+    svg.appendChild(defs);
+    svg.appendChild(svgNode('rect', { width: '960', height: '420', rx: '28', fill: 'url(#smFerryDlSky)' }));
+    svg.appendChild(svgNode('circle', { cx: '872', cy: '64', r: '36', fill: '#e8fbff', 'fill-opacity': '0.14' }));
+    svg.appendChild(svgNode('circle', { cx: '860', cy: '56', r: '28', fill: '#0e1a2e' }));
+    var dust = [
+      [70, 58], [150, 96], [230, 40], [340, 78], [470, 36],
+      [590, 88], [720, 44], [850, 70], [910, 28]
+    ];
+    dust.forEach(function (speck) {
+      svg.appendChild(svgNode('circle', {
+        cx: String(speck[0]),
+        cy: String(speck[1]),
+        r: '1.5',
+        fill: '#e8fbff',
+        'fill-opacity': '0.4'
+      }));
+    });
+    svg.appendChild(svgNode('path', {
+      d: 'M0 300 C 180 278, 360 318, 540 292 S 820 270, 960 304 L 960 420 L 0 420 Z',
+      fill: 'url(#smFerryDlWater)'
+    }));
+    svg.appendChild(svgNode('path', {
+      d: 'M0 312 C 200 334, 400 300, 600 322 S 840 308, 960 330',
+      fill: 'none',
+      stroke: '#2ee6c8',
+      'stroke-width': '2',
+      'stroke-opacity': '0.22'
+    }));
+    svg.appendChild(svgNode('text', {
+      x: '72',
+      y: '44',
+      fill: '#ffd27a',
+      'font-size': '12',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '700',
+      'letter-spacing': '3'
+    }, strings.ferry || 'Night ferry'));
+    svg.appendChild(svgNode('text', {
+      x: '220',
+      y: '46',
+      fill: '#e8fbff',
+      'font-size': '22',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '700'
+    }, rideName || (strings.brand || 'Scroll Meter')));
+    var leftTpl = strings.ferryLeft || '%s min left';
+    svg.appendChild(svgNode('text', {
+      x: '72',
+      y: '72',
+      fill: '#2ee6c8',
+      'font-size': '14',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '700'
+    }, prog.complete ? (strings.ferryDone || 'Last crossing.') : leftTpl.replace('%s', String(prog.left))));
+    var ratio = prog.need > 0 ? (prog.done / prog.need) : 0;
+    var boatX = 160 + Math.round(ratio * 640);
+    svg.appendChild(svgNode('ellipse', {
+      cx: String(boatX),
+      cy: '318',
+      rx: '92',
+      ry: '16',
+      fill: '#2ee6c8',
+      'fill-opacity': '0.12'
+    }));
+    svg.appendChild(svgNode('path', {
+      d: 'M' + String(boatX - 74) + ' 292 L ' + String(boatX + 86) + ' 292 L ' + String(boatX + 54) + ' 328 L ' + String(boatX - 50) + ' 328 Z',
+      fill: '#15284a',
+      stroke: '#2ee6c8',
+      'stroke-width': '3'
+    }));
+    svg.appendChild(svgNode('rect', {
+      x: String(boatX - 18),
+      y: '262',
+      width: '42',
+      height: '30',
+      rx: '5',
+      fill: '#10182a',
+      stroke: '#ffd27a',
+      'stroke-width': '2'
+    }));
+    svg.appendChild(svgNode('polygon', {
+      points: String(boatX) + ',232 ' + String(boatX + 16) + ',262 ' + String(boatX - 16) + ',262',
+      fill: '#ffd27a'
+    }));
+    var seats = ferryBerthPoints(rows.length);
+    var minTpl = strings.ferryMin || '%s min';
+    rows.forEach(function (row, i) {
+      if (typeof seats[i] === 'undefined') {
+        return;
+      }
+      var x = seats[i];
+      var lamp = row.lit ? '#2ee6c8' : '#7f93ad';
+      var glow = row.lit ? '0.6' : '0.14';
+      var bar = row.lit ? 114 : 40;
+      var g = svgNode('g', { 'data-sm-ferry-stop': String(row.id), 'pointer-events': 'all' });
+      if (row.lit) {
+        g.setAttribute('data-sm-on', '1');
+      }
+      if (prog.next && prog.next.id === row.id) {
+        g.setAttribute('aria-current', 'true');
+      }
+      g.appendChild(svgNode('line', {
+        x1: String(x),
+        y1: String(248 - bar),
+        x2: String(x),
+        y2: '248',
+        stroke: '#2ee6c8',
+        'stroke-width': '4',
+        'stroke-linecap': 'round',
+        'stroke-opacity': '0.55'
+      }));
+      g.appendChild(svgNode('rect', {
+        x: String(x - 22),
+        y: '236',
+        width: '44',
+        height: '14',
+        rx: '4',
+        fill: '#1a2744',
+        stroke: '#2ee6c8',
+        'stroke-width': '2'
+      }));
+      g.appendChild(svgNode('circle', {
+        class: 'sm-ferry-lamp',
+        cx: String(x),
+        cy: String(248 - bar),
+        r: '16',
+        fill: lamp,
+        'fill-opacity': glow
+      }));
+      g.appendChild(svgNode('circle', {
+        cx: String(x),
+        cy: String(248 - bar),
+        r: '11',
+        fill: '#10182a',
+        stroke: lamp,
+        'stroke-width': '2'
+      }));
+      g.appendChild(svgNode('text', {
+        x: String(x),
+        y: String(248 - bar + 4),
+        fill: '#e8fbff',
+        'font-size': '11',
+        'font-family': 'system-ui,sans-serif',
+        'font-weight': '800',
+        'text-anchor': 'middle'
+      }, String(row.station || i + 1)));
+      g.appendChild(svgNode('text', {
+        x: String(x),
+        y: '348',
+        fill: '#e8fbff',
+        'font-size': '13',
+        'font-family': 'system-ui,sans-serif',
+        'font-weight': '700',
+        'text-anchor': 'middle'
+      }, clipLanternTitle(row.title).slice(0, 16)));
+      g.appendChild(svgNode('text', {
+        x: String(x),
+        y: '368',
+        fill: '#2ee6c8',
+        'font-size': '12',
+        'font-family': 'system-ui,sans-serif',
+        'font-weight': '700',
+        'text-anchor': 'middle'
+      }, minTpl.replace('%s', String(row.minutes))));
+      g.addEventListener('click', function () {
+        highlightFerryStop(row.id);
+      });
+      svg.appendChild(g);
+    });
+    return svg;
+  }
+
+  function downloadFerry(kind) {
+    var ride = ridePayload();
+    var rows = ferryRows();
+    var svg = ferrySvgNode(rows, ride.name, ferryProgress());
+    svg.setAttribute('width', '960');
+    svg.setAttribute('height', '420');
+    var xml = new XMLSerializer().serializeToString(svg);
+    if ('png' !== kind) {
+      downloadBlob(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }), 'scroll-meter-ferry.svg');
+      return;
+    }
+    var img = new Image();
+    img.onload = function () {
+      var canvas = document.createElement('canvas');
+      canvas.width = 960;
+      canvas.height = 420;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0e1a2e';
+      ctx.fillRect(0, 0, 960, 420);
+      ctx.drawImage(img, 0, 0, 960, 420);
+      canvas.toBlob(function (blob) {
+        if (blob) {
+          downloadBlob(blob, 'scroll-meter-ferry.png');
+        }
+      });
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+  }
+
+  function paintFerryChart() {
+    var frame = document.getElementById('scroll-meter-ferry-frame');
+    var list = document.getElementById('scroll-meter-ferry-list');
+    var empty = document.getElementById('scroll-meter-ferry-empty');
+    var story = document.getElementById('scroll-meter-ferry-story');
+    var title = document.getElementById('scroll-meter-ferry-title');
+    var done = document.getElementById('scroll-meter-ferry-done');
+    var note = document.getElementById('scroll-meter-ferry-note');
+    var nextLink = document.getElementById('scroll-meter-ferry-next');
+    var ride = ridePayload();
+    var rows = ferryRows();
+    var prog = ferryProgress();
+    var strings = cfg.strings || {};
+    if (title) {
+      title.textContent = ride.name || (strings.ferry || 'Night ferry');
+    }
+    if (story) {
+      story.textContent = fillTwo(
+        strings.ferryStory || '%1$s min left of %2$s',
+        String(prog.left),
+        String(prog.total)
+      );
+    }
+    if (done) {
+      done.hidden = !prog.complete;
+      done.textContent = prog.complete ? (strings.ferryDone || 'Last crossing. You made the timetable.') : '';
+    }
+    if (empty) {
+      empty.hidden = rows.length > 0;
+      empty.textContent = strings.ferryEmpty || '';
+    }
+    if (note) {
+      note.textContent = '';
+    }
+    if (nextLink) {
+      if (prog.next && prog.next.url && !prog.complete) {
+        nextLink.hidden = false;
+        nextLink.setAttribute('href', prog.next.url);
+        var kicker = nextLink.querySelector('.scroll-meter-ferry-next-kicker');
+        var nextTitle = nextLink.querySelector('.scroll-meter-ferry-next-title');
+        if (kicker) {
+          kicker.textContent = strings.ferryNext || 'Your crossing';
+        }
+        if (nextTitle) {
+          nextTitle.textContent = prog.next.title || '';
+        }
+      } else {
+        nextLink.hidden = true;
+        nextLink.removeAttribute('href');
+      }
+    }
+    if (list) {
+      while (list.firstChild) {
+        list.removeChild(list.firstChild);
+      }
+      rows.forEach(function (row) {
+        var item = document.createElement('li');
+        var link = document.createElement(row.url ? 'a' : 'button');
+        if (row.url) {
+          link.setAttribute('href', row.url);
+          link.setAttribute('rel', 'noopener');
+        } else {
+          link.type = 'button';
+        }
+        link.setAttribute('data-sm-ferry-stop', String(row.id));
+        if (row.lit) {
+          link.setAttribute('data-sm-on', '1');
+        }
+        if (prog.next && prog.next.id === row.id) {
+          link.setAttribute('aria-current', 'true');
+        }
+        var nameEl = document.createElement('span');
+        nameEl.className = 'scroll-meter-ferry-stop-title';
+        nameEl.textContent = row.title;
+        var distEl = document.createElement('span');
+        distEl.className = 'scroll-meter-ferry-stop-dist';
+        distEl.textContent = (strings.ferryMin || '%s min').replace('%s', String(row.minutes));
+        link.appendChild(nameEl);
+        link.appendChild(distEl);
+        link.addEventListener('click', function (ev) {
+          if (!row.url) {
+            ev.preventDefault();
+          }
+          highlightFerryStop(row.id);
+        });
+        item.appendChild(link);
+        list.appendChild(item);
+      });
+    }
+    var old = document.getElementById('scroll-meter-ferry-svg');
+    if (old && old.parentNode) {
+      old.parentNode.removeChild(old);
+    }
+    if (frame && rows.length) {
+      frame.appendChild(ferrySvgNode(rows, ride.name, prog));
+    }
+  }
+
+  function ensureFerryPanel() {
+    var el = document.getElementById('scroll-meter-ferry-panel');
+    if (el) {
+      return el;
+    }
+    var strings = cfg.strings || {};
+    el = document.createElement('div');
+    el.id = 'scroll-meter-ferry-panel';
+    el.className = 'scroll-meter-lantern-panel scroll-meter-ferry-panel';
+    el.hidden = true;
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'scroll-meter-ferry-title');
+
+    var card = document.createElement('div');
+    card.className = 'scroll-meter-lantern-card';
+
+    var kicker = document.createElement('p');
+    kicker.className = 'scroll-meter-lantern-kicker';
+    kicker.textContent = strings.ferry || 'Night ferry';
+
+    var name = document.createElement('p');
+    name.id = 'scroll-meter-ferry-title';
+    name.className = 'scroll-meter-lantern-title';
+
+    var story = document.createElement('p');
+    story.id = 'scroll-meter-ferry-story';
+    story.className = 'scroll-meter-lantern-total';
+    story.setAttribute('role', 'status');
+
+    var done = document.createElement('p');
+    done.id = 'scroll-meter-ferry-done';
+    done.className = 'scroll-meter-ferry-done';
+    done.hidden = true;
+
+    var frame = document.createElement('div');
+    frame.id = 'scroll-meter-ferry-frame';
+    frame.className = 'scroll-meter-lantern-frame';
+
+    var note = document.createElement('p');
+    note.id = 'scroll-meter-ferry-note';
+    note.className = 'scroll-meter-lantern-note';
+    note.setAttribute('role', 'status');
+
+    var empty = document.createElement('p');
+    empty.id = 'scroll-meter-ferry-empty';
+    empty.className = 'scroll-meter-lantern-empty';
+
+    var list = document.createElement('ol');
+    list.id = 'scroll-meter-ferry-list';
+    list.className = 'scroll-meter-lantern-list';
+
+    var nextLink = document.createElement('a');
+    nextLink.id = 'scroll-meter-ferry-next';
+    nextLink.className = 'scroll-meter-ferry-next';
+    nextLink.setAttribute('rel', 'noopener');
+    nextLink.hidden = true;
+    var nextKicker = document.createElement('span');
+    nextKicker.className = 'scroll-meter-ferry-next-kicker';
+    var nextTitle = document.createElement('span');
+    nextTitle.className = 'scroll-meter-ferry-next-title';
+    nextLink.appendChild(nextKicker);
+    nextLink.appendChild(nextTitle);
+
+    var actions = document.createElement('div');
+    actions.className = 'scroll-meter-lantern-actions';
+    var svgBtn = document.createElement('button');
+    svgBtn.type = 'button';
+    svgBtn.id = 'scroll-meter-ferry-svg-dl';
+    svgBtn.textContent = strings.ticketSvg || 'Download SVG';
+    var pngBtn = document.createElement('button');
+    pngBtn.type = 'button';
+    pngBtn.id = 'scroll-meter-ferry-png';
+    pngBtn.textContent = strings.ticketPng || 'Download PNG';
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.id = 'scroll-meter-ferry-close';
+    close.textContent = strings.doneClose || 'Close';
+    svgBtn.addEventListener('click', function () {
+      downloadFerry('svg');
+    });
+    pngBtn.addEventListener('click', function () {
+      downloadFerry('png');
+    });
+    close.addEventListener('click', function () {
+      ferryClose();
+    });
+    actions.appendChild(svgBtn);
+    actions.appendChild(pngBtn);
+    actions.appendChild(close);
+    card.appendChild(kicker);
+    card.appendChild(name);
+    card.appendChild(story);
+    card.appendChild(done);
+    card.appendChild(frame);
+    card.appendChild(note);
+    card.appendChild(empty);
+    card.appendChild(list);
+    card.appendChild(nextLink);
+    card.appendChild(actions);
+    el.appendChild(card);
+    document.body.appendChild(el);
+    if (!document.body.getAttribute('data-sm-ferry-esc')) {
+      document.body.setAttribute('data-sm-ferry-esc', '1');
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key !== 'Escape') {
+          return;
+        }
+        var ferry = document.getElementById('scroll-meter-ferry-panel');
+        if (ferry && !ferry.hidden) {
+          ev.preventDefault();
+          ferryClose();
+        }
+      });
+    }
+    return el;
+  }
+
+  function ensureFerryButton() {
+    if (!ferryWanted()) {
+      var leftover = document.getElementById('scroll-meter-ferry');
+      if (leftover && leftover.parentNode) {
+        leftover.parentNode.removeChild(leftover);
+      }
+      return null;
+    }
+    var btn = document.getElementById('scroll-meter-ferry');
+    var ride = document.getElementById('scroll-meter-ride');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'scroll-meter-ferry';
+      btn.className = 'scroll-meter-ferry';
+      btn.setAttribute('aria-haspopup', 'dialog');
+      btn.setAttribute('aria-controls', 'scroll-meter-ferry-panel');
+      btn.setAttribute('aria-expanded', 'false');
+      btn.setAttribute('aria-label', (cfg.strings && cfg.strings.ferry) || 'Night ferry');
+      var glyph = document.createElement('span');
+      glyph.className = 'scroll-meter-ferry-glyph';
+      glyph.setAttribute('aria-hidden', 'true');
+      var count = document.createElement('span');
+      count.id = 'scroll-meter-ferry-count';
+      count.className = 'scroll-meter-ferry-count';
+      btn.appendChild(glyph);
+      btn.appendChild(count);
+      btn.addEventListener('click', function () {
+        var panel = document.getElementById('scroll-meter-ferry-panel');
+        if (panel && !panel.hidden) {
+          ferryClose();
+        } else {
+          ferryOpen();
+        }
+      });
+    }
+    if (ride && btn.parentNode !== ride) {
+      ride.appendChild(btn);
+    } else if (!ride && btn.parentNode !== document.body) {
+      document.body.appendChild(btn);
+    }
+    return btn;
+  }
+
+  function paintFerry() {
+    if (!ferryWanted()) {
+      var leftover = document.getElementById('scroll-meter-ferry');
+      if (leftover && leftover.parentNode) {
+        leftover.parentNode.removeChild(leftover);
+      }
+      return;
+    }
+    ensureFerryPanel();
+    var btn = ensureFerryButton();
+    if (!btn) {
+      return;
+    }
+    var prog = ferryProgress();
+    btn.setAttribute('data-sm-ferry-left', String(prog.left));
+    btn.setAttribute('data-sm-ferry-total', String(prog.total));
+    btn.setAttribute('data-sm-ferry-done', prog.complete ? '1' : '0');
+    if (prog.next) {
+      btn.setAttribute('data-sm-ferry-next', String(prog.next.id));
+    } else {
+      btn.removeAttribute('data-sm-ferry-next');
+    }
+    var count = document.getElementById('scroll-meter-ferry-count');
+    if (count) {
+      count.textContent = String(prog.left) + 'm';
+    }
+    var panel = document.getElementById('scroll-meter-ferry-panel');
+    if (panel && !panel.hidden) {
+      paintFerryChart();
+    }
+    paintTicketFerry();
+  }
+
+  function paintTicketFerry() {
+    var el = document.getElementById('scroll-meter-ticket-ferry');
+    var prog = ferryProgress();
+    var strings = cfg.strings || {};
+    if (el) {
+      if (ferryWanted()) {
+        el.hidden = false;
+        el.textContent = prog.complete
+          ? (strings.ferryDone || 'Last crossing. You made the timetable.')
+          : (strings.ferryLeft || '%s min left').replace('%s', String(prog.left));
+      } else {
+        el.hidden = true;
+        el.textContent = '';
+      }
+    }
+    var actions = document.querySelector('#scroll-meter-ticket .scroll-meter-ticket-actions');
+    if (!actions) {
+      return;
+    }
+    var btn = document.getElementById('scroll-meter-ticket-ferry-open');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'scroll-meter-ticket-ferry-open';
+      btn.textContent = strings.ferryOpen || 'Open the ferry timetable';
+      btn.addEventListener('click', function () {
+        ferryOpen();
+      });
+      var close = document.getElementById('scroll-meter-done-dismiss');
+      if (close && close.parentNode === actions) {
+        actions.insertBefore(btn, close);
+      } else {
+        actions.appendChild(btn);
+      }
+    }
+    btn.hidden = !ferryWanted();
   }
 
   function lanternWanted() {
@@ -1772,6 +2481,7 @@
 
   function lanternOpen() {
     harbourClose();
+    ferryClose();
     var panel = ensureLanternPanel();
     if (!panel) {
       return;
@@ -2165,6 +2875,12 @@
       document.body.setAttribute('data-sm-lantern-esc', '1');
       document.addEventListener('keydown', function (ev) {
         if (ev.key !== 'Escape') {
+          return;
+        }
+        var ferry = document.getElementById('scroll-meter-ferry-panel');
+        if (ferry && !ferry.hidden) {
+          ev.preventDefault();
+          ferryClose();
           return;
         }
         var harbour = document.getElementById('scroll-meter-harbour-panel');
@@ -2562,6 +3278,10 @@
       harbourMeta.id = 'scroll-meter-ticket-harbour';
       harbourMeta.className = 'scroll-meter-ticket-harbour';
       harbourMeta.hidden = true;
+      var ferryMeta = document.createElement('p');
+      ferryMeta.id = 'scroll-meter-ticket-ferry';
+      ferryMeta.className = 'scroll-meter-ticket-ferry';
+      ferryMeta.hidden = true;
       var nextLink = document.createElement('a');
       nextLink.id = 'scroll-meter-next-stop';
       nextLink.className = 'scroll-meter-next-stop';
@@ -2602,6 +3322,7 @@
       body.appendChild(mood);
       body.appendChild(rideMeta);
       body.appendChild(harbourMeta);
+      body.appendChild(ferryMeta);
       body.appendChild(nextLink);
       body.appendChild(actions);
       pass.appendChild(stub);
@@ -2662,6 +3383,7 @@
     }
     paintRide();
     paintLantern();
+    paintFerry();
     paintNextStop();
     paintTicketLantern();
   }

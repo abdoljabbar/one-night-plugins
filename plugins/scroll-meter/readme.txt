@@ -4,11 +4,11 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 4.6.0
+Stable tag: 4.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Measures how far visitors scroll, in real meters, and lights a harbour when this browser finishes the night ride.
+Measures how far visitors scroll, in real meters, and times the night ride on a ferry when this browser stamps the stations.
 
 == Description ==
 
@@ -16,7 +16,7 @@ Scroll Meter converts CSS pixels into centimetres using the CSS reference pixel 
 
 The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they are. It is a joke with a dashboard, not a surveillance product.
 
-The dashboard is split into Overview, Calendars, Posts, and Share tabs so the boards stay reachable without a mile of scrolling. Site-wide totals, the leaderboard, and reading heat stay under the tabs on every screen. The optional reading companion is a page map: remaining metres, a local time estimate, heading jumps, and a boarding pass of this visit. Editors can pick the next post, or name a night ride of up to eight posts so finishers follow the line. Finishing lights a star in this browser's night sky. Stamp every station and this browser makes harbour. The Share tab shows a sample ticket, the ride map, a constellation of stored miles, and a harbour of stored finish rates. Editors see a matching drop-off silhouette on the post.
+The dashboard is split into Overview, Calendars, Posts, and Share tabs so the boards stay reachable without a mile of scrolling. Site-wide totals, the leaderboard, and reading heat stay under the tabs on every screen. The optional reading companion is a page map: remaining metres, a local time estimate, heading jumps, and a boarding pass of this visit. Editors can pick the next post, or name a night ride of up to eight posts so finishers follow the line. Finishing lights a star in this browser's night sky. Stamp every station and this browser makes harbour. The night ferry times remaining crossings from the writing and points this browser at the next unstamped berth. The Share tab shows a sample ticket, the ride map, a constellation of stored miles, a harbour of stored finish rates, and a ferry of stored miles. Editors see a matching drop-off silhouette on the post.
 
 What it stores:
 
@@ -25,7 +25,7 @@ What it stores:
 * Optional two-lead reading experiment (`_scroll_meter_lab`): which version was shown is a coin-flip per view; only A/B totals are stored
 * Optional mile notes (`_scroll_meter_notes`): four short lines at 25/50/75/100. Shown locally as the visitor crosses each depth. No extra beacon.
 * Optional next stop (`_scroll_meter_next`): one published post or page. Shown on the boarding pass as a link. Editorial only.
-* Optional night ride (`scroll_meter_ride`): a name, a pitch, and two to eight published posts. Shown on those pages as a station map. Finishing stamps this browser, lights a star in its night sky, and lights a dock in its harbour. The last station is the harbour. The pass names the station. Editorial only. The Share-tab constellation and harbour use stored miles and finish rates, never people.
+* Optional night ride (`scroll_meter_ride`): a name, a pitch, and two to eight published posts. Shown on those pages as a station map. Finishing stamps this browser, lights a star in its night sky, lights a dock in its harbour, and updates tonight's ferry timetable. Crossing minutes come from word counts, never from a visitor. The last station is the harbour. The pass names the station. Editorial only. The Share-tab constellation, harbour, and ferry use stored miles and finish rates, never people.
 * Settings flags for an optional front-end toast, a reading progress bar, an article-height note, and a post-mileage badge (all off by default)
 
 What it does not store: visitor names, IPs (only a short HMAC for rate limits), cookies, fingerprints, or form fields. Post authors are counted because they wrote the page, not because they visited.
@@ -76,6 +76,10 @@ A local lantern of pages this browser finished. It stays in `localStorage`. The 
 
 The last station of the night ride. Stamping every station in this browser lights the docks and makes harbour. The chart stays in `localStorage`. The visitor can open it, download a poster, or reset the voyage. The Share tab harbour is stored finish rates, not people.
 
+= What is the night ferry? =
+
+A timetable of the night ride. Each crossing is minutes from the writing (200 words a minute). This browser's stamps decide how many minutes are left and which berth is next. The visitor can open it, download a poster, or follow the next crossing. The Share tab ferry is stored miles, not people.
+
 = Can a page say how tall it is? =
 
 Yes, optionally. It converts the document height from CSS pixels to meters on the visitor’s machine. Off by default. No extra beacon. Do Not Track still shows it, because it is the page, not the visitor.
@@ -93,6 +97,9 @@ Yes. The editor metabox has a pause checkbox. That post sends no beacon. Distinc
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 4.7.0 =
+* Night ferry: a timetable of the night ride. Visitors see remaining minutes and the next unstamped crossing (`#scroll-meter-ferry`). Minutes come from word counts (200 wpm). Local SVG/PNG download. Share-tab chart of stored miles. Totals only. Never a visitor.
 
 = 4.6.0 =
 * Night harbour: the last station of the night ride is the harbour. Visitors stamp docks in this browser (`#scroll-meter-harbour`). Lighting every dock makes harbour. Local SVG/PNG download. Share-tab chart of stored finish rates. Totals only. Never a visitor.

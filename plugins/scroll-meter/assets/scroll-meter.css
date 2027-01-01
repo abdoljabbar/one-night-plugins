@@ -405,6 +405,17 @@
 	display: none;
 }
 
+.scroll-meter-ticket-ferry {
+	margin: 0.15rem 0 0;
+	color: #7ad7ff;
+	font-size: 0.9rem;
+	font-weight: 800;
+}
+
+.scroll-meter-ticket-ferry[hidden] {
+	display: none;
+}
+
 .scroll-meter-lantern {
 	appearance: none;
 	display: inline-flex;
@@ -520,6 +531,106 @@
 
 #scroll-meter-harbour-clear,
 #scroll-meter-harbour-close {
+	background: transparent;
+}
+
+.scroll-meter-ferry {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+	padding: 0.2rem 0.55rem 0.2rem 0.35rem;
+	border-radius: 999px;
+	border: 1px solid rgba(122, 215, 255, 0.45);
+	background:
+		radial-gradient(circle at 30% 30%, rgba(122, 215, 255, 0.28), transparent 55%),
+		rgba(12, 18, 32, 0.92);
+	color: #7ad7ff;
+	font: 800 0.72rem/1 system-ui, -apple-system, Segoe UI, sans-serif;
+	cursor: pointer;
+}
+
+.scroll-meter-ferry[data-sm-ferry-done='1'] {
+	border-color: rgba(46, 230, 200, 0.7);
+	background:
+		radial-gradient(circle at 30% 30%, rgba(46, 230, 200, 0.38), transparent 55%),
+		rgba(12, 18, 32, 0.92);
+	color: #2ee6c8;
+	box-shadow: 0 0 0 4px rgba(46, 230, 200, 0.16);
+}
+
+.scroll-meter-ferry-glyph {
+	display: block;
+	width: 1rem;
+	height: 0.72rem;
+	background: currentColor;
+	clip-path: polygon(8% 42%, 78% 42%, 96% 68%, 86% 92%, 12% 92%, 2% 68%, 38% 8%, 52% 8%, 52% 42%);
+	filter: drop-shadow(0 0 6px rgba(122, 215, 255, 0.7));
+}
+
+.scroll-meter-ferry[data-sm-ferry-done='1'] .scroll-meter-ferry-glyph {
+	filter: drop-shadow(0 0 8px rgba(46, 230, 200, 0.85));
+	animation: scroll-meter-pulse 1.8s ease-in-out infinite;
+}
+
+.scroll-meter-ferry-count {
+	min-inline-size: 1.5rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.scroll-meter-ferry-done {
+	margin: 0.2rem 0 0.55rem;
+	color: #2ee6c8;
+	font-size: 1.05rem;
+	font-weight: 800;
+}
+
+.scroll-meter-ferry-done[hidden] {
+	display: none;
+}
+
+.scroll-meter-ferry-next {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	margin: 0.55rem 0 0;
+	padding: 0.65rem 0.8rem;
+	border-radius: 14px;
+	border: 1px solid rgba(122, 215, 255, 0.45);
+	background: linear-gradient(135deg, rgba(122, 215, 255, 0.16), rgba(46, 230, 200, 0.08));
+	color: #e8fbff;
+	text-decoration: none;
+}
+
+.scroll-meter-ferry-next[hidden] {
+	display: none;
+}
+
+.scroll-meter-ferry-next-kicker {
+	color: #7ad7ff;
+	font-size: 0.68rem;
+	font-weight: 800;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.scroll-meter-ferry-next-title {
+	font-weight: 800;
+	unicode-bidi: plaintext;
+}
+
+#scroll-meter-ferry-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+#scroll-meter-ferry-svg [data-sm-ferry-stop] {
+	cursor: pointer;
+}
+
+#scroll-meter-ferry-close {
 	background: transparent;
 }
 
@@ -907,7 +1018,8 @@
 	.scroll-meter-atlas-here,
 	.scroll-meter-ride-stop[aria-current='true'] .scroll-meter-ride-num,
 	.scroll-meter-lantern-glyph,
-	.scroll-meter-harbour[data-sm-harbour-complete='1'] .scroll-meter-harbour-glyph {
+	.scroll-meter-harbour[data-sm-harbour-complete='1'] .scroll-meter-harbour-glyph,
+	.scroll-meter-ferry[data-sm-ferry-done='1'] .scroll-meter-ferry-glyph {
 		animation: none;
 	}
 }

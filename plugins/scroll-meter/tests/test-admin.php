@@ -115,6 +115,13 @@ admin_ok( false !== strpos( $html, 'id="scroll-meter-harbour-card"' ), 'night-ha
 admin_ok( false !== strpos( $html, 'id="scroll-meter-harbour-svg"' ), 'night-harbour svg' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-harbour-note"' ), 'night-harbour note' );
 admin_ok( false !== strpos( $html, 'data-sm-harbour-dock="' . (string) (int) $post_id . '"' ), 'night-harbour dock' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-ferry-board"' ), 'night-ferry board' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-ferry-board-note"' ), 'night-ferry board note' );
+admin_ok( false !== strpos( $html, 'data-sm-ferry="' . (string) (int) $post_id . '"' ), 'night-ferry row' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-ferry-card"' ), 'night-ferry share card' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-ferry-svg"' ), 'night-ferry svg' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-ferry-note"' ), 'night-ferry note' );
+admin_ok( false !== strpos( $html, 'data-sm-ferry-stop="' . (string) (int) $post_id . '"' ), 'night-ferry berth' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-form"' ), 'night-ride composer' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-name"' ), 'night-ride name field' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-stop-1"' ), 'night-ride first station' );
@@ -198,6 +205,7 @@ admin_ok( false !== strpos( $box, 'id="scroll-meter-next-post"' ), 'metabox next
 admin_ok( false !== strpos( $box, 'id="scroll-meter-lantern-meta"' ), 'metabox names the night sky' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-ride-meta"' ), 'metabox names the ride station' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-harbour-meta"' ), 'metabox names the harbour' );
+admin_ok( false !== strpos( $box, 'id="scroll-meter-ferry-meta"' ), 'metabox names the ferry' );
 admin_ok( false !== strpos( $box, 'data-sm-drop-band="100"' ), 'metabox drop ending band' );
 admin_ok( false !== strpos( $html, 'data-sm-skip="pause"' ), 'pause skip row' );
 
@@ -213,6 +221,8 @@ admin_ok( false === strpos( $editor, 'id="scroll-meter-badge"' ), 'editor has no
 admin_ok( false !== strpos( $editor, 'id="scroll-meter-ride-board"' ), 'editor can view the ride board' );
 admin_ok( false !== strpos( $editor, 'id="scroll-meter-sky-card"' ), 'editor can view the night sky' );
 admin_ok( false !== strpos( $editor, 'id="scroll-meter-harbour-card"' ), 'editor can view the harbour' );
+admin_ok( false !== strpos( $editor, 'id="scroll-meter-ferry-card"' ), 'editor can view the ferry' );
+admin_ok( false !== strpos( $editor, 'id="scroll-meter-ferry-board"' ), 'editor can view the ferry board' );
 admin_ok( false === strpos( $editor, 'id="scroll-meter-ride-name"' ), 'editor has no ride composer' );
 
 $uninstall = dirname( __DIR__ ) . '/uninstall.php';

@@ -8,10 +8,10 @@
   <img src="https://img.shields.io/badge/WordPress-6.4%2B-21759b" alt="WordPress 6.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4" alt="PHP 7.4+">
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
-  <img src="https://img.shields.io/badge/version-4.6.0-2ee6c8" alt="4.6.0">
+  <img src="https://img.shields.io/badge/version-4.7.0-2ee6c8" alt="4.7.0">
 </p>
 
-How far did people actually travel down the page? Scroll Meter converts CSS pixels to centimetres using the CSS reference pixel, adds that up site-wide, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon. At the ending they get a boarding pass of this visit. Name a night ride and the pass sends them along the line. Finishing lights a star in this browser's night sky. Stamp every station and this browser makes harbour.
+How far did people actually travel down the page? Scroll Meter converts CSS pixels to centimetres using the CSS reference pixel, adds that up site-wide, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon. At the ending they get a boarding pass of this visit. Name a night ride and the pass sends them along the line. Finishing lights a star in this browser's night sky. Stamp every station and this browser makes harbour. The night ferry times the remaining crossings from the writing, never from a person.
 
 The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they obviously are.
 
@@ -20,7 +20,7 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 </p>
 
 <p align="center">
-  <img src="docs/demo.gif" alt="Scroll Meter dashboard, night ride, night harbour, night sky, boarding pass, and share postcard" width="720">
+  <img src="docs/demo.gif" alt="Scroll Meter dashboard, night ride, night ferry, night harbour, night sky, boarding pass, and share postcard" width="720">
 </p>
 
 ## Screenshots
@@ -49,6 +49,10 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 | --- | --- |
 | <img src="docs/harbour.png" alt="Visitor night harbour after stamping every station in this browser" width="360"> | <img src="docs/harbour-board.png" alt="Share tab harbour of stored finish rates" width="360"> |
 
+| Night ferry | Ferry timetable |
+| --- | --- |
+| <img src="docs/ferry.png" alt="Visitor night ferry timetable with remaining minutes and the next crossing" width="360"> | <img src="docs/ferry-board.png" alt="Share tab ferry of stored miles and crossing times" width="360"> |
+
 ## Features
 
 - REST beacon with a nonce, a rate limit, and no cookies or personal data
@@ -63,6 +67,7 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 - Night ride: name a line of up to eight published posts. Visitors on those pages see the stations. Finishing stamps this browser. The pass names the station and uses the next ride stop when no per-post next stop is set. Share map and Posts board use stored miles. Never a visitor
 - Night sky: finishing lights a star in this browser. Open the lantern for a constellation, download a local SVG/PNG, or forget the sky. The Share tab sky is stored ride miles, never people. Local UI, `textContent`, no extra beacon
 - Night harbour: the last station of the night ride is the harbour. Stamp every station in this browser to light the docks. Open the lighthouse for a harbour chart, download a local SVG/PNG, or reset the voyage. The Share tab harbour is stored finish rates, never people. Local UI, `textContent`, no extra beacon
+- Night ferry: a timetable of the night ride. Each crossing is minutes from the writing (200 words a minute). This browser's stamps decide how many minutes are left and which berth is next. Open the ferry, download a local SVG/PNG, or follow Your crossing. The Share tab ferry is stored miles, never people. Local UI, `textContent`, no extra beacon
 - Mile notes: four short lines that appear as a visitor crosses each depth. Local copy, `textContent`, no extra beacon
 - Reading experiment: one of two leads per view (`wp_rand`, no cookie); dashboard compares A vs B metres; totals only
 - This week versus last week, hour-of-day chart, daypart mix, CSS-width viewport buckets, weekday heatmap, next-landmark remainder, posts vs pages, a streak, quiet days, a thirty-day calendar, a twelve-month year strip, a category board, a writing-age board, a words-versus-metres scatter, silent posts, a completion funnel, stickiness, density, abandoned reads, finishers, post-author board, quiet-refusal counts, word-count buckets, a days-to-landmark forecast, the next badge, a shareable SVG/PNG postcard, a per-post reading heat map, an animated landmark journey, CSV export, and an admin-bar total

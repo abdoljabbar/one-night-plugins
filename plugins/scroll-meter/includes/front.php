@@ -145,6 +145,17 @@ function enqueue_front(): void {
 				'harbourDone'     => __( 'You made harbour.', 'scroll-meter' ),
 				'harbourClear'    => __( 'Reset this voyage', 'scroll-meter' ),
 				'harbourLast'     => __( 'Harbour', 'scroll-meter' ),
+				'ferry'           => __( 'Night ferry', 'scroll-meter' ),
+				'ferryOpen'       => __( 'Open the ferry timetable', 'scroll-meter' ),
+				'ferryEmpty'      => __( 'Stamp stations of the night ride to fill tonight\'s timetable in this browser.', 'scroll-meter' ),
+				/* translators: 1: remaining minutes, 2: total minutes */
+				'ferryStory'      => __( '%1$s min left of %2$s', 'scroll-meter' ),
+				'ferryDone'       => __( 'Last crossing. You made the timetable.', 'scroll-meter' ),
+				'ferryNext'       => __( 'Your crossing', 'scroll-meter' ),
+				/* translators: %s: minutes */
+				'ferryLeft'       => __( '%s min left', 'scroll-meter' ),
+				/* translators: %s: minutes */
+				'ferryMin'        => __( '%s min', 'scroll-meter' ),
 			),
 		)
 	);

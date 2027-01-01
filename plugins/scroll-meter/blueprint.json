@@ -2,7 +2,7 @@
   "$schema": "https://playground.wordpress.net/blueprint-schema.json",
   "meta": {
     "title": "Scroll Meter",
-    "description": "How far visitors actually travelled down the page, in honest CSS pixels converted to meters.",
+    "description": "How far visitors actually travelled down the page, in honest CSS pixels converted to meters, with a night ferry for the ride.",
     "author": "abdoljabbar",
     "categories": [
       "analytics",

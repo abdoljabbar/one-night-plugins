@@ -701,7 +701,7 @@ function ride_choices(): array {
  * Front payload. Empty name means the HUD stays off.
  *
  * @param int $post_id Current post, or 0.
- * @return array{name: string, pitch: string, here: int, stops: list<array{id: int, title: string, url: string, index: int}>}
+ * @return array{name: string, pitch: string, here: int, stops: list<array{id: int, title: string, url: string, index: int, words: int, minutes: int}>}
  */
 function ride_front( int $post_id ): array {
 	$empty = array(
@@ -721,11 +721,14 @@ function ride_front( int $post_id ): array {
 		if ( ! is_string( $url ) || '' === $url ) {
 			continue;
 		}
+		$words   = post_word_count( (int) $id );
 		$stops[] = array(
-			'id'    => (int) $id,
-			'title' => ticket_text( get_the_title( $id ) ),
-			'url'   => $url,
-			'index' => (int) $i,
+			'id'      => (int) $id,
+			'title'   => ticket_text( get_the_title( $id ) ),
+			'url'     => $url,
+			'index'   => (int) $i,
+			'words'   => $words,
+			'minutes' => ferry_minutes( $words ),
 		);
 		if ( (int) $id === $post_id ) {
 			$here = count( $stops ) - 1;
@@ -1247,6 +1250,282 @@ function harbour_svg( array $rows = array(), string $name = '' ): string {
 		. '<path d="M0 304 C 180 322, 360 290, 540 312 S 820 296, 960 320" fill="none" stroke="#2ee6c8" stroke-width="2" stroke-opacity="0.22"/>'
 		. '<text x="72" y="44" fill="#ffd27a" font-size="12" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="3">' . $kicker . '</text>'
 		. '<text x="232" y="46" fill="#e8fbff" font-size="22" font-family="system-ui,sans-serif" font-weight="700">' . $title . '</text>'
+		. implode( '', $parts )
+		. '</svg>';
+}
+
+/**
+ * Silent-reading minutes from the writing, never from a visitor.
+ *
+ * @param int $words Token count of the post.
+ */
+function ferry_minutes( int $words ): int {
+	if ( $words < 1 ) {
+		return 0;
+	}
+	return (int) max( 1, (int) ceil( $words / (float) FERRY_WPM ) );
+}
+
+/**
+ * Crossing time on a board row. Derived on the fly so a visitor is never stored.
+ *
+ * @param array{id?: int, minutes?: int} $item Station.
+ */
+function ferry_row_minutes( array $item ): int {
+	if ( isset( $item['minutes'] ) ) {
+		return max( 0, (int) $item['minutes'] );
+	}
+	$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+	return $id > 0 ? ferry_minutes( post_word_count( $id ) ) : 0;
+}
+
+/**
+ * @param list<array{id?: int, minutes?: int}> $rows Stations.
+ */
+function ferry_minutes_total( array $rows ): int {
+	$sum = 0;
+	foreach ( $rows as $item ) {
+		$sum += ferry_row_minutes( $item );
+	}
+	return $sum;
+}
+
+/**
+ * @param array{title?: string, index?: int, ending?: int, minutes?: int, id?: int} $item Station.
+ * @param string                                                                     $name Ride name.
+ */
+function ferry_note( array $item, string $name ): string {
+	$n   = (int) ( isset( $item['index'] ) ? $item['index'] : 0 ) + 1;
+	$min = ferry_row_minutes( $item );
+	return sprintf(
+		/* translators: 1: station number, 2: ride name, 3: post title, 4: minutes, 5: finish percent */
+		__( 'Crossing %1$s on %2$s: %3$s. %4$s min from the writing. %5$s%% finished. Totals only.', 'scroll-meter' ),
+		number_format_i18n( $n ),
+		$name,
+		isset( $item['title'] ) ? (string) $item['title'] : '',
+		number_format_i18n( $min ),
+		number_format_i18n( isset( $item['ending'] ) ? (int) $item['ending'] : 0 )
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Stations.
+ */
+function ferry_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No ferry yet. Name a night ride; word counts become crossing times. Stored miles, never people.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: 1: total minutes, 2: ride name, 3: how many stations */
+		_n( '%1$s min on %2$s (%3$s crossing). Stored miles, never people. Click a berth.', '%1$s min on %2$s (%3$s crossings). Stored miles, never people. Click a berth.', $n, 'scroll-meter' ),
+		number_format_i18n( ferry_minutes_total( $rows ) ),
+		ride_get()['name'],
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Line shown on the editor metabox. Ride posts only.
+ *
+ * @param int $post_id Current post.
+ */
+function ferry_meta_text( int $post_id ): string {
+	if ( $post_id <= 0 || ! ride_is_live() ) {
+		return '';
+	}
+	$at = ride_index( $post_id );
+	if ( $at < 0 ) {
+		return '';
+	}
+	$ride  = ride_get();
+	$here  = ferry_minutes( post_word_count( $post_id ) );
+	$total = 0;
+	foreach ( $ride['stops'] as $id ) {
+		$total += ferry_minutes( post_word_count( (int) $id ) );
+	}
+	return sprintf(
+		/* translators: 1: minutes for this post, 2: station number, 3: how many stations, 4: ride name, 5: total minutes */
+		__( 'This crossing is %1$s min (station %2$s of %3$s on %4$s). The whole ferry is %5$s min from the writing, never from a visitor.', 'scroll-meter' ),
+		number_format_i18n( $here ),
+		number_format_i18n( $at + 1 ),
+		number_format_i18n( count( $ride['stops'] ) ),
+		$ride['name'],
+		number_format_i18n( $total )
+	);
+}
+
+/**
+ * Stations with crossing minutes. Derived, never stored as a board. Never visitors.
+ *
+ * @return list<array{id: int, index: int, title: string, px: int, hits: int, ending: int, words: int, minutes: int, note: string}>
+ */
+function ferry_board(): array {
+	$out = array();
+	foreach ( ride_board() as $item ) {
+		$id              = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		$words           = $id > 0 ? post_word_count( $id ) : 0;
+		$item['words']   = $words;
+		$item['minutes'] = ferry_minutes( $words );
+		$item['note']    = ferry_note( $item, ride_get()['name'] );
+		$out[]           = $item;
+	}
+	return $out;
+}
+
+/**
+ * Timetable list. Escapes every text node. Totals only.
+ *
+ * @param list<array{id: int, title: string, minutes?: int, note: string}> $rows Board.
+ */
+function ferry_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = ferry_board();
+	}
+	$html = '<ol class="sm-silent sm-ferry-list" id="scroll-meter-ferry-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$min   = sprintf(
+			/* translators: %s: minutes */
+			__( '%s min', 'scroll-meter' ),
+			number_format_i18n( ferry_row_minutes( $item ) )
+		);
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : ferry_note( $item, ride_get()['name'] );
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-ferry="%1$s" data-sm-ferry-title="%2$s" data-sm-ferry-note="%3$s"><span>%4$s</span><span>%5$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_html( $title ),
+			esc_html( $min )
+		);
+	}
+	$html .= '</ol>';
+	return $html;
+}
+
+/**
+ * Seats along the water. Kept even so a two-stop ferry still has room for the hull.
+ *
+ * @param int $n How many stations.
+ * @return list<int> x positions.
+ */
+function ferry_berth_points( int $n ): array {
+	$n = max( 0, min( 8, $n ) );
+	if ( $n < 1 ) {
+		return array();
+	}
+	$out   = array();
+	$left  = 120;
+	$right = 840;
+	for ( $i = 0; $i < $n; $i++ ) {
+		$t     = ( 1 === $n ) ? 0.5 : ( $i / ( $n - 1 ) );
+		$out[] = $left + (int) round( ( $right - $left ) * $t );
+	}
+	return $out;
+}
+
+/**
+ * Ferry timetable of stored miles and word-count minutes. Derived, never a visitor.
+ *
+ * @param list<array{id: int, title: string, px: int, index?: int, ending?: int, minutes?: int}> $rows Stations.
+ * @param string                                                                                  $name Ride name.
+ */
+function ferry_svg( array $rows = array(), string $name = '' ): string {
+	if ( array() === $rows ) {
+		$rows = ferry_board();
+	}
+	if ( '' === $name ) {
+		$name = ride_get()['name'];
+	}
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return '';
+	}
+	$points = ferry_berth_points( $n );
+	$kicker = esc_html__( 'Night ferry', 'scroll-meter' );
+	$title  = esc_html( ticket_text( $name ) );
+	$total  = ferry_minutes_total( $rows );
+	$time   = esc_html(
+		sprintf(
+			/* translators: %s: minutes */
+			__( '%s min on the water', 'scroll-meter' ),
+			number_format_i18n( $total )
+		)
+	);
+	$sum_end = 0;
+	foreach ( $rows as $item ) {
+		$sum_end += isset( $item['ending'] ) ? max( 0, min( 100, (int) $item['ending'] ) ) : 0;
+	}
+	$progress = $n > 0 ? ( $sum_end / ( $n * 100 ) ) : 0;
+	$boat_x   = 160 + (int) round( $progress * 640 );
+	$parts    = array();
+	$dust     = array(
+		array( 70, 58 ),
+		array( 150, 96 ),
+		array( 230, 40 ),
+		array( 340, 78 ),
+		array( 470, 36 ),
+		array( 590, 88 ),
+		array( 720, 44 ),
+		array( 850, 70 ),
+		array( 910, 28 ),
+	);
+	foreach ( $dust as $speck ) {
+		$parts[] = '<circle cx="' . esc_attr( (string) $speck[0] ) . '" cy="' . esc_attr( (string) $speck[1] ) . '" r="1.5" fill="#e8fbff" fill-opacity="0.4"/>';
+	}
+	$wake_x  = esc_attr( (string) $boat_x );
+	$parts[] = '<ellipse cx="' . $wake_x . '" cy="318" rx="92" ry="16" fill="#2ee6c8" fill-opacity="0.12"/>';
+	$parts[] = '<path d="M' . esc_attr( (string) ( $boat_x - 74 ) ) . ' 292 L ' . esc_attr( (string) ( $boat_x + 86 ) ) . ' 292 L ' . esc_attr( (string) ( $boat_x + 54 ) ) . ' 328 L ' . esc_attr( (string) ( $boat_x - 50 ) ) . ' 328 Z" fill="#15284a" stroke="#2ee6c8" stroke-width="3"/>';
+	$parts[] = '<rect x="' . esc_attr( (string) ( $boat_x - 18 ) ) . '" y="262" width="42" height="30" rx="5" fill="#10182a" stroke="#ffd27a" stroke-width="2"/>';
+	$parts[] = '<polygon points="' . esc_attr( (string) $boat_x ) . ',232 ' . esc_attr( (string) ( $boat_x + 16 ) ) . ',262 ' . esc_attr( (string) ( $boat_x - 16 ) ) . ',262" fill="#ffd27a"/>';
+	foreach ( $rows as $i => $item ) {
+		if ( ! isset( $points[ $i ] ) ) {
+			continue;
+		}
+		$x      = (int) $points[ $i ];
+		$id     = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		$ending = isset( $item['ending'] ) ? max( 0, min( 100, (int) $item['ending'] ) ) : 0;
+		$min    = ferry_row_minutes( $item );
+		$lamp   = $ending >= 50 ? '#2ee6c8' : '#7f93ad';
+		$glow   = number_format( 0.14 + ( $ending / 100 ) * 0.6, 2, '.', '' );
+		$label  = esc_html( ride_text( isset( $item['title'] ) ? (string) $item['title'] : '', 16 ) );
+		$clock  = esc_html(
+			sprintf(
+				/* translators: %s: minutes */
+				__( '%s min', 'scroll-meter' ),
+				number_format_i18n( $min )
+			)
+		);
+		$num     = esc_html( (string) ( $i + 1 ) );
+		$note    = ferry_note( $item, $name );
+		$x_s     = esc_attr( (string) $x );
+		$bar     = 28 + (int) round( ( $ending / 100 ) * 86 );
+		$parts[] = '<g data-sm-ferry-stop="' . esc_attr( (string) $id ) . '" data-sm-post="' . esc_attr( (string) $id ) . '" data-sm-ferry-note="' . esc_attr( $note ) . '" pointer-events="all">';
+		$parts[] = '<line x1="' . $x_s . '" y1="' . esc_attr( (string) ( 248 - $bar ) ) . '" x2="' . $x_s . '" y2="248" stroke="#2ee6c8" stroke-width="4" stroke-linecap="round" stroke-opacity="0.55"/>';
+		$parts[] = '<rect x="' . esc_attr( (string) ( $x - 22 ) ) . '" y="236" width="44" height="14" rx="4" fill="#1a2744" stroke="#2ee6c8" stroke-width="2"/>';
+		$parts[] = '<circle class="sm-ferry-lamp" cx="' . $x_s . '" cy="' . esc_attr( (string) ( 248 - $bar ) ) . '" r="16" fill="' . esc_attr( $lamp ) . '" fill-opacity="' . esc_attr( $glow ) . '"/>';
+		$parts[] = '<circle cx="' . $x_s . '" cy="' . esc_attr( (string) ( 248 - $bar ) ) . '" r="11" fill="#10182a" stroke="' . esc_attr( $lamp ) . '" stroke-width="2"/>';
+		$parts[] = '<text x="' . $x_s . '" y="' . esc_attr( (string) ( 248 - $bar + 4 ) ) . '" fill="#e8fbff" font-size="11" font-family="system-ui,sans-serif" font-weight="800" text-anchor="middle">' . $num . '</text>';
+		$parts[] = '<text x="' . $x_s . '" y="348" fill="#e8fbff" font-size="13" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $label . '</text>';
+		$parts[] = '<text x="' . $x_s . '" y="368" fill="#2ee6c8" font-size="12" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $clock . '</text>';
+		$parts[] = '</g>';
+	}
+	return '<svg xmlns="http://www.w3.org/2000/svg" id="scroll-meter-ferry-svg" class="sm-ferry-svg" viewBox="0 0 960 420" width="100%" role="img"><title>'
+		. esc_html__( 'Night ferry of stored miles and crossing times', 'scroll-meter' )
+		. '</title><defs><linearGradient id="smFerrySky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1a2e"/><stop offset="1" stop-color="#12344c"/></linearGradient><linearGradient id="smFerryWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f3a4c"/><stop offset="1" stop-color="#0b1c2e"/></linearGradient></defs>'
+		. '<rect width="960" height="420" rx="28" fill="url(#smFerrySky)" pointer-events="none"/>'
+		. '<circle cx="872" cy="64" r="36" fill="#e8fbff" fill-opacity="0.14"/>'
+		. '<circle cx="860" cy="56" r="28" fill="#0e1a2e"/>'
+		. '<path d="M0 300 C 180 278, 360 318, 540 292 S 820 270, 960 304 L 960 420 L 0 420 Z" fill="url(#smFerryWater)"/>'
+		. '<path d="M0 312 C 200 334, 400 300, 600 322 S 840 308, 960 330" fill="none" stroke="#2ee6c8" stroke-width="2" stroke-opacity="0.22"/>'
+		. '<text x="72" y="44" fill="#ffd27a" font-size="12" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="3">' . $kicker . '</text>'
+		. '<text x="220" y="46" fill="#e8fbff" font-size="22" font-family="system-ui,sans-serif" font-weight="700">' . $title . '</text>'
+		. '<text x="72" y="72" fill="#2ee6c8" font-size="14" font-family="system-ui,sans-serif" font-weight="700">' . $time . '</text>'
 		. implode( '', $parts )
 		. '</svg>';
 }

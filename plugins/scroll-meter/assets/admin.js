@@ -270,6 +270,8 @@
   var rideNote = document.getElementById('scroll-meter-ride-note');
   var skyNote = document.getElementById('scroll-meter-sky-note');
   var harbourNote = document.getElementById('scroll-meter-harbour-note');
+  var ferryNote = document.getElementById('scroll-meter-ferry-note');
+  var ferryBoardNote = document.getElementById('scroll-meter-ferry-board-note');
 
   function applyBoardFilters() {
     if (!board) {
@@ -362,6 +364,14 @@
     });
     document.querySelectorAll('#scroll-meter-harbour-svg [data-sm-harbour-dock]').forEach(function (other) {
       var on = 'all' !== plotFilter && other.getAttribute('data-sm-harbour-dock') === plotFilter;
+      other.classList.toggle('is-on', on);
+    });
+    document.querySelectorAll('#scroll-meter-ferry-board [data-sm-ferry]').forEach(function (other) {
+      var on = 'all' !== plotFilter && other.getAttribute('data-sm-ferry') === plotFilter;
+      other.classList.toggle('is-on', on);
+    });
+    document.querySelectorAll('#scroll-meter-ferry-svg [data-sm-ferry-stop]').forEach(function (other) {
+      var on = 'all' !== plotFilter && other.getAttribute('data-sm-ferry-stop') === plotFilter;
       other.classList.toggle('is-on', on);
     });
   }
@@ -533,6 +543,12 @@
       if (harbourNote) {
         harbourNote.textContent = '';
       }
+      if (ferryNote) {
+        ferryNote.textContent = '';
+      }
+      if (ferryBoardNote) {
+        ferryBoardNote.textContent = '';
+      }
       if (plotNote) {
         plotNote.textContent = '';
       }
@@ -566,6 +582,12 @@
       if (harbourNote) {
         harbourNote.textContent = '';
       }
+      if (ferryNote) {
+        ferryNote.textContent = '';
+      }
+      if (ferryBoardNote) {
+        ferryBoardNote.textContent = '';
+      }
       if (rideNote) {
         rideNote.textContent = '';
       }
@@ -598,6 +620,96 @@
       paintPlotChips();
       if (harbourNote) {
         harbourNote.textContent = ( 'all' === plotFilter ) ? '' : (dock.getAttribute('data-sm-harbour-note') || '');
+      }
+      if (skyNote) {
+        skyNote.textContent = '';
+      }
+      if (rideNote) {
+        rideNote.textContent = '';
+      }
+      if (plotNote) {
+        plotNote.textContent = '';
+      }
+      if (silentNote) {
+        silentNote.textContent = '';
+      }
+      if (stickNote) {
+        stickNote.textContent = '';
+      }
+      if (denseNote) {
+        denseNote.textContent = '';
+      }
+      if (labNote) {
+        labNote.textContent = '';
+      }
+      if (lineNote) {
+        lineNote.textContent = '';
+      }
+      if (ferryNote) {
+        ferryNote.textContent = '';
+      }
+      if (ferryBoardNote) {
+        ferryBoardNote.textContent = '';
+      }
+      applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('#scroll-meter-ferry-board [data-sm-ferry]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('data-sm-ferry') || 'all';
+      plotFilter = (plotFilter === next) ? 'all' : next;
+      paintPlotChips();
+      if (ferryBoardNote) {
+        ferryBoardNote.textContent = ( 'all' === plotFilter ) ? '' : (btn.getAttribute('data-sm-ferry-note') || '');
+      }
+      if (ferryNote) {
+        ferryNote.textContent = '';
+      }
+      if (harbourNote) {
+        harbourNote.textContent = '';
+      }
+      if (skyNote) {
+        skyNote.textContent = '';
+      }
+      if (rideNote) {
+        rideNote.textContent = '';
+      }
+      if (plotNote) {
+        plotNote.textContent = '';
+      }
+      if (silentNote) {
+        silentNote.textContent = '';
+      }
+      if (stickNote) {
+        stickNote.textContent = '';
+      }
+      if (denseNote) {
+        denseNote.textContent = '';
+      }
+      if (labNote) {
+        labNote.textContent = '';
+      }
+      if (lineNote) {
+        lineNote.textContent = '';
+      }
+      applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('#scroll-meter-ferry-svg [data-sm-ferry-stop]').forEach(function (stop) {
+    stop.addEventListener('click', function () {
+      var next = stop.getAttribute('data-sm-ferry-stop') || 'all';
+      plotFilter = (plotFilter === next) ? 'all' : next;
+      paintPlotChips();
+      if (ferryNote) {
+        ferryNote.textContent = ( 'all' === plotFilter ) ? '' : (stop.getAttribute('data-sm-ferry-note') || '');
+      }
+      if (ferryBoardNote) {
+        ferryBoardNote.textContent = '';
+      }
+      if (harbourNote) {
+        harbourNote.textContent = '';
       }
       if (skyNote) {
         skyNote.textContent = '';

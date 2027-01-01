@@ -590,6 +590,19 @@ function render_page(): void {
 				<p class="sm-cal-note" id="scroll-meter-harbour-note" role="status"></p>
 			</section>
 
+			<section id="scroll-meter-ferry-card" class="sm-card"<?php pane_attr( 'share' ); ?> aria-labelledby="scroll-meter-ferry-card-title">
+				<h2 id="scroll-meter-ferry-card-title"><?php esc_html_e( 'Night ferry', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-ferry-story"><?php echo esc_html( ferry_story( $ride_rows ) ); ?></p>
+				<?php if ( $ride_rows ) : ?>
+					<div class="sm-share-frame sm-ferry-frame">
+						<?php echo ferry_svg( $ride_rows, (string) $ride['name'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ferry_svg() escapes every text node. ?>
+					</div>
+				<?php else : ?>
+					<p class="sm-empty"><?php echo esc_html( ferry_story( array() ) ); ?></p>
+				<?php endif; ?>
+				<p class="sm-cal-note" id="scroll-meter-ferry-note" role="status"></p>
+			</section>
+
 			<?php render_depth_card( $row['depth'], (int) $row['hits'], 'scroll-meter-depth' ); ?>
 
 			<section id="scroll-meter-week" class="sm-card"<?php pane_attr( 'overview' ); ?> data-sm-delta="<?php echo esc_attr( (string) $week['delta'] ); ?>" aria-labelledby="scroll-meter-week-title">
@@ -966,6 +979,15 @@ function render_page(): void {
 					<?php echo ride_markup( $ride_rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ride_markup() escapes every text node. ?>
 				<?php endif; ?>
 				<p class="sm-cal-note" id="scroll-meter-ride-note" role="status"></p>
+			</section>
+
+			<section id="scroll-meter-ferry-board" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-ferry-board-title">
+				<h2 id="scroll-meter-ferry-board-title"><?php esc_html_e( 'Night ferry', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-ferry-board-story"><?php echo esc_html( ferry_story( $ride_rows ) ); ?></p>
+				<?php if ( $ride_rows ) : ?>
+					<?php echo ferry_markup( ferry_board() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ferry_markup() escapes every text node. ?>
+				<?php endif; ?>
+				<p class="sm-cal-note" id="scroll-meter-ferry-board-note" role="status"></p>
 			</section>
 
 			<section id="scroll-meter-silent" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-silent-title">
@@ -1635,6 +1657,9 @@ function render_metabox( \WP_Post $post ): void {
 				</p>
 				<p class="sm-box-hits" id="scroll-meter-harbour-meta">
 					<?php echo esc_html( harbour_meta_text( (int) $post->ID ) ); ?>
+				</p>
+				<p class="sm-box-hits" id="scroll-meter-ferry-meta">
+					<?php echo esc_html( ferry_meta_text( (int) $post->ID ) ); ?>
 				</p>
 			<?php endif; ?>
 			<?php if ( (int) $lab['a_hits'] + (int) $lab['b_hits'] > 0 ) : ?>
