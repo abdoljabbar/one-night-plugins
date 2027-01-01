@@ -64,14 +64,14 @@ WordPress.org-style notes live in [`readme.txt`](readme.txt). The six screenshot
 
 ## Test results
 
-Plugin tests run in the sandbox WordPress at `http://127.0.0.1:8947`. Wrap-up checks in `tests/test-wrap.php` and `tests/wrap.spec.js` keep the 2.0.0 plugin page, subscriber REST, and a single theme icon green. Frozen contract `./check 6` still passes: six locked status keys, `[data-team-status]` count 6, `team()` / `get_status()` shapes unchanged, minutes `7` still 400, and phase 5 still sees exactly four usermeta rows matching `%team_status%`.
+Plugin tests run in the sandbox WordPress at `http://127.0.0.1:8947`. Wrap-up checks in `tests/test-wrap.php` and `tests/wrap.spec.js` keep the 2.0.0 plugin page, subscriber REST, and a single theme icon green. Frozen shapes stay: six locked status keys, `[data-team-status]` count 6, `team()` / `get_status()` unchanged, minutes `7` still 400, and phase 5 still sees exactly four usermeta rows matching `%team_status%`.
 
 ```
-cd one-night-plugins
-./sandbox wp plugin activate team-status --path=/var/www/html
-./plugins/team-status/tests/run
-./check 6
+./sandbox wp plugin activate team-status
+plugins/team-status/tests/run
 ```
+
+On the collection `main` branch, use collection `verify` instead of `./check 6`.
 
 ## Roadmap
 

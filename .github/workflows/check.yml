@@ -22,6 +22,40 @@ jobs:
       - name: PHP syntax
         run: find plugins -name '*.php' -print0 | xargs -0 -n1 php -l
 
+  landing:
+    name: Collection landing
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Landing files and links
+        run: |
+          set -euo pipefail
+          test -s README.md
+          grep -q 'leftover AI tokens' README.md
+          grep -q 'docs/collection-banner.png' README.md
+          grep -q 'docs/look-team-status.png' README.md
+          grep -q 'docs/look-scroll-meter.png' README.md
+          grep -q 'docs/look-pocket-tools.png' README.md
+          grep -q 'docs/look-promise-keeper.png' README.md
+          ! grep -q '/home/user' README.md
+          for f in \
+            docs/collection-banner.png \
+            docs/look-team-status.png \
+            docs/look-scroll-meter.png \
+            docs/look-pocket-tools.png \
+            docs/look-promise-keeper.png \
+            plugins/team-status/README.md \
+            plugins/scroll-meter/README.md \
+            plugins/pocket-tools/README.md \
+            plugins/promise-keeper/README.md \
+            plugins/team-status/blueprint.json \
+            plugins/scroll-meter/blueprint.json \
+            plugins/pocket-tools/blueprint.json \
+            plugins/promise-keeper/blueprint.json
+          do
+            test -s "$f"
+          done
+
   standard:
     name: Coding standard
     runs-on: ubuntu-latest

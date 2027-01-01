@@ -13,6 +13,31 @@
 
 This collection was vibe-coded in one night to burn leftover AI tokens. Four small WordPress plugins, not a product.
 
+## Look inside
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <a href="plugins/team-status/README.md"><img src="docs/look-team-status.png" alt="Team Status hub: six statuses and a live team list" width="100%"></a>
+      <p><strong>Team Status</strong> — a glass hub in the admin bar</p>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <a href="plugins/scroll-meter/README.md"><img src="docs/look-scroll-meter.png" alt="Scroll Meter dashboard with metres scrolled and a Scroll Interest Index" width="100%"></a>
+      <p><strong>Scroll Meter</strong> — metres, not pageviews</p>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <a href="plugins/pocket-tools/README.md"><img src="docs/look-pocket-tools.png" alt="Pocket Tools compress and WebP cards in wp-admin" width="100%"></a>
+      <p><strong>Pocket Tools</strong> — a toolbox under Tools</p>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <a href="plugins/promise-keeper/README.md"><img src="docs/look-promise-keeper.png" alt="Promise Keeper debt clock and editorial pile" width="100%"></a>
+      <p><strong>Promise Keeper</strong> — you said next week</p>
+    </td>
+  </tr>
+</table>
+
 ## The plugins
 
 <table>
@@ -62,14 +87,13 @@ This collection was vibe-coded in one night to burn leftover AI tokens. Four sma
 </p>
 
 ```
-/home/user/myapp/onp-runner/verify
 plugins/team-status/tests/run
 plugins/scroll-meter/tests/run
 plugins/pocket-tools/tests/run
 plugins/promise-keeper/tests/run
 ```
 
-PHP syntax and phpcs run for all four plugins in GitHub Actions. Each plugin also builds its own zip. Frozen Team Status contract tests still live in `./check 6`; after this collection merge they reject the extra plugin folders on purpose. Use `verify` on main.
+PHP syntax and phpcs run for all four plugins in GitHub Actions. Each plugin also builds its own zip. The frozen Team Status contract still lives in `./check 6`; on this collection branch it rejects the extra plugin folders on purpose. Collection checks use `verify`.
 
 ## Installation
 
@@ -81,11 +105,7 @@ A disposable local WordPress lives outside the repo at `http://127.0.0.1:8947/wp
 
 ## Contributing
 
-PRs that keep `/home/user/myapp/onp-runner/verify` green are welcome. Do not change the locked contract files (`AGENTS.md`, `PLAN.md`, `check`, `sandbox`, `acceptance/`, `tools/`, `.gitignore`). Do not move the `contract` tag.
-
-```
-/home/user/myapp/onp-runner/verify
-```
+PRs that keep collection `verify` and the GitHub Check workflow green are welcome. Do not change the locked contract files (`AGENTS.md`, `PLAN.md`, `check`, `sandbox`, `acceptance/`, `tools/`, `.gitignore`). Do not move the `contract` tag.
 
 PHP 7.4, WordPress 6.4+, no npm, Composer, or build step inside a plugin.
 
@@ -93,7 +113,7 @@ PHP 7.4, WordPress 6.4+, no npm, Composer, or build step inside a plugin.
 
 Each plugin keeps its own history in `plugins/<slug>/readme.txt`. Recent:
 
-- **Collection** — GitHub home is a four-plugin landing page
+- **Collection** — GitHub home is a four-plugin landing page with a look-inside strip
 - **Team Status 2.0.0** — plugin page, subscriber REST checks, a single theme icon, refreshed screenshots
 - **Scroll Meter 4.0.0** — night-stage dashboard and GitHub page
 - **Pocket Tools 3.9.0** — preview stacked image edits, then undo

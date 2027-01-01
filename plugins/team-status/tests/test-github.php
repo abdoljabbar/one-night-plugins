@@ -79,8 +79,15 @@ github_ok( false !== strpos( $root_txt, 'plugins/team-status/README.md' ), 'root
 github_ok( false !== strpos( $root_txt, 'plugins/scroll-meter/README.md' ), 'root README links Scroll Meter' );
 github_ok( false !== strpos( $root_txt, 'plugins/pocket-tools/README.md' ), 'root README links Pocket Tools' );
 github_ok( false !== strpos( $root_txt, 'plugins/promise-keeper/README.md' ), 'root README links Promise Keeper' );
-$collection_banner = dirname( $dir, 2 ) . '/docs/collection-banner.png';
+github_ok( false === strpos( $root_txt, '/home/user' ), 'root README has no machine path' );
+$docs_root         = dirname( $dir, 2 ) . '/docs/';
+$collection_banner = $docs_root . 'collection-banner.png';
 github_ok( is_readable( $collection_banner ) && filesize( $collection_banner ) > 1000, 'collection banner exists' );
+foreach ( array( 'look-team-status.png', 'look-scroll-meter.png', 'look-pocket-tools.png', 'look-promise-keeper.png' ) as $look ) {
+	$full = $docs_root . $look;
+	github_ok( is_readable( $full ) && filesize( $full ) > 1000, $look . ' exists' );
+	github_ok( false !== strpos( $root_txt, 'docs/' . $look ), 'root README uses ' . $look );
+}
 $plugin_md  = $dir . '/README.md';
 $plugin_txt = '';
 if ( is_readable( $plugin_md ) ) {
