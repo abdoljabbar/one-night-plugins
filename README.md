@@ -160,7 +160,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
-- **2.0.0** — Release wrap: plugin page, subscriber REST checks, and a single theme icon
+- **2.0.0** — Release wrap: plugin page, subscriber REST checks, a single theme icon, and refreshed screenshots
 - **1.84.0** — Get started: a first-run guide for status, hours, and where you work
 - **1.83.0** — Driving a post: claim it, then hand it off to a teammate
 - **1.82.0** — Clearer Week pane: the week board first, then grouped extras

@@ -81,7 +81,7 @@ See [`ROADMAP.md`](ROADMAP.md). Not planned: a settings jungle or extra database
 
 Plugin history lives in [`readme.txt`](readme.txt). Recent:
 
-- **2.0.0** — Release wrap: this plugin page, subscriber REST checks, and a theme toggle that cannot show both icons
+- **2.0.0** — Release wrap: this plugin page, subscriber REST checks, a single theme icon, and refreshed screenshots
 - **1.84.0** — Get started: a first-run guide for status, hours, and where you work
 - **1.83.0** — Driving a post: claim it, then hand it off to a teammate
 - **1.82.0** — Clearer Week pane: the week board first, then grouped extras
