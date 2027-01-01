@@ -269,3 +269,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `24600b8`
+
+## قفسهٔ ترنزینت سایت
+
+کارت `#pt-pantry` در تب `Site` ترنزینت‌های باقی‌مانده را مثل شیشه روی قفسه نشان می‌دهد؛ بعد از پیش‌نمایش خالی می‌شوند و `Undo` مقدار قبلی را برمی‌گرداند. کش به‌روزرسانی هسته دست‌نخورده می‌ماند. مسیرهای `REST` برابر `/pantry`، `/pantry-preview` و `/pantry-undo`. نسخه `4.8.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `f8d3d7d`
