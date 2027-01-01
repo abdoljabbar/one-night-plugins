@@ -557,3 +557,9 @@
 فیلد `#team-status-ooo-handover` نوت را داخل `ooo` در `_team_status_choice` نگه می‌دارد؛ پوشش‌دهنده آن را در `#team-status-covering` می‌بیند و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `daa8a55`
+
+## چیدمان وضعیت
+
+دکمه `#team-status-save` کنار وضعیت می‌ماند؛ بقیه در `#team-status-you-now` / `-away` / `-work` می‌مانند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `e15172d`
