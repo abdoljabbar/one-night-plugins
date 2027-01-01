@@ -772,10 +772,15 @@
 	border: 1px solid var(--sm-line);
 }
 
-.sm-share-svg {
+.sm-share-svg,
+.sm-ticket-svg {
 	display: block;
 	width: 100%;
 	height: auto;
+}
+
+.sm-ticket-frame {
+	background: #0b1220;
 }
 
 .sm-share-actions {
@@ -960,8 +965,13 @@
 }
 
 .sm-box-lab textarea,
-.sm-box-lab input[type='text'] {
+.sm-box-lab input[type='text'],
+.sm-box-lab select {
 	width: 100%;
+}
+
+#scroll-meter-line .sm-topic span:last-child {
+	color: var(--sm-accent);
 }
 
 .sm-box-lab textarea {

@@ -696,6 +696,231 @@
     return strings.moodBrowse || 'Just browsing';
   }
 
+  function svgNode(name, attrs, text) {
+    var node = document.createElementNS('http://www.w3.org/2000/svg', name);
+    var key;
+    for (key in attrs) {
+      if (Object.prototype.hasOwnProperty.call(attrs, key)) {
+        node.setAttribute(key, attrs[key]);
+      }
+    }
+    if (text) {
+      node.textContent = text;
+    }
+    return node;
+  }
+
+  function nextPayload() {
+    var next = cfg.next && typeof cfg.next === 'object' ? cfg.next : {};
+    var url = typeof next.url === 'string' ? next.url : '';
+    var title = typeof next.title === 'string' ? next.title : '';
+    var id = parseInt(next.id, 10) || 0;
+    if (id < 1 || !url) {
+      return null;
+    }
+    return { id: id, url: url, title: title };
+  }
+
+  function downloadBlob(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(function () {
+      URL.revokeObjectURL(a.href);
+    }, 1000);
+  }
+
+  function ticketSvgNode(meters, ratio) {
+    var strings = cfg.strings || {};
+    var title = cfg.postTitle || '';
+    var next = nextPayload();
+    var dest = next && next.title ? next.title : (strings.endLine || 'End of the line');
+    var mood = interestLabel(meters, ratio);
+    var score = Math.round(ratio * 55 + Math.min(45, meters * 8));
+    if (score > 100) {
+      score = 100;
+    }
+    if (score < 0) {
+      score = 0;
+    }
+    var svg = svgNode('svg', {
+      xmlns: 'http://www.w3.org/2000/svg',
+      viewBox: '0 0 960 420',
+      width: '960',
+      height: '420',
+      role: 'img'
+    });
+    var defs = svgNode('defs');
+    var bg = svgNode('linearGradient', { id: 'smTicketDlBg', x1: '0', y1: '0', x2: '1', y2: '1' });
+    bg.appendChild(svgNode('stop', { offset: '0', 'stop-color': '#10182a' }));
+    bg.appendChild(svgNode('stop', { offset: '1', 'stop-color': '#1a2744' }));
+    var stub = svgNode('linearGradient', { id: 'smTicketDlStub', x1: '0', y1: '0', x2: '1', y2: '1' });
+    stub.appendChild(svgNode('stop', { offset: '0', 'stop-color': '#2ee6c8' }));
+    stub.appendChild(svgNode('stop', { offset: '1', 'stop-color': '#ffb020' }));
+    defs.appendChild(bg);
+    defs.appendChild(stub);
+    svg.appendChild(defs);
+    svg.appendChild(svgNode('rect', { width: '960', height: '420', rx: '28', fill: 'url(#smTicketDlBg)' }));
+    svg.appendChild(svgNode('path', { d: 'M0 28a28 28 0 0 1 28-28h150v420H28a28 28 0 0 1-28-28z', fill: 'url(#smTicketDlStub)' }));
+    svg.appendChild(svgNode('text', {
+      x: '88',
+      y: '210',
+      fill: '#102018',
+      'font-size': '22',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '800',
+      'letter-spacing': '4',
+      transform: 'rotate(-90 88 210)'
+    }, strings.brand || 'Scroll Meter'));
+    svg.appendChild(svgNode('text', {
+      x: '214',
+      y: '64',
+      fill: '#ffd27a',
+      'font-size': '16',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '700',
+      'letter-spacing': '4'
+    }, strings.ticket || 'Boarding pass'));
+    svg.appendChild(svgNode('text', {
+      x: '214',
+      y: '118',
+      fill: '#e8fbff',
+      'font-size': '28',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '700'
+    }, title));
+    svg.appendChild(svgNode('text', {
+      x: '214',
+      y: '188',
+      fill: '#ffffff',
+      'font-size': '64',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '800'
+    }, formatMeters(session)));
+    svg.appendChild(svgNode('text', {
+      x: '214',
+      y: '236',
+      fill: '#9bb4c8',
+      'font-size': '18',
+      'font-family': 'system-ui,sans-serif'
+    }, sessionHeadline(meters)));
+    svg.appendChild(svgNode('circle', { cx: '868', cy: '86', r: '46', fill: 'none', stroke: '#2ee6c8', 'stroke-width': '3' }));
+    svg.appendChild(svgNode('text', {
+      x: '868',
+      y: '82',
+      fill: '#2ee6c8',
+      'font-size': '26',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '800',
+      'text-anchor': 'middle'
+    }, String(score)));
+    svg.appendChild(svgNode('text', {
+      x: '868',
+      y: '104',
+      fill: '#ffd27a',
+      'font-size': '11',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '700',
+      'text-anchor': 'middle'
+    }, mood));
+    svg.appendChild(svgNode('text', {
+      x: '214',
+      y: '312',
+      fill: '#7f93ad',
+      'font-size': '12',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '700',
+      'letter-spacing': '2'
+    }, strings.thisPage || 'This page'));
+    svg.appendChild(svgNode('text', {
+      x: '214',
+      y: '342',
+      fill: '#e8fbff',
+      'font-size': '18',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '700'
+    }, title));
+    svg.appendChild(svgNode('text', {
+      x: '560',
+      y: '312',
+      fill: '#7f93ad',
+      'font-size': '12',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '700',
+      'letter-spacing': '2'
+    }, strings.nextStop || 'Next stop'));
+    svg.appendChild(svgNode('text', {
+      x: '560',
+      y: '342',
+      fill: '#2ee6c8',
+      'font-size': '18',
+      'font-family': 'system-ui,sans-serif',
+      'font-weight': '700'
+    }, dest));
+    return svg;
+  }
+
+  function downloadTicket(kind) {
+    var svg = ticketSvgNode(sessionMeters(), depth());
+    var xml = new XMLSerializer().serializeToString(svg);
+    if ('png' !== kind) {
+      downloadBlob(new Blob([xml], { type: 'image/svg+xml;charset=utf-8' }), 'scroll-meter-pass.svg');
+      return;
+    }
+    var img = new Image();
+    img.onload = function () {
+      var canvas = document.createElement('canvas');
+      canvas.width = 960;
+      canvas.height = 420;
+      var ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#10182a';
+      ctx.fillRect(0, 0, 960, 420);
+      ctx.drawImage(img, 0, 0, 960, 420);
+      canvas.toBlob(function (blob) {
+        if (blob) {
+          downloadBlob(blob, 'scroll-meter-pass.png');
+        }
+      });
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(xml);
+  }
+
+  function paintNextStop() {
+    var link = document.getElementById('scroll-meter-next-stop');
+    var next = nextPayload();
+    var strings = cfg.strings || {};
+    if (!link) {
+      return;
+    }
+    if (!next) {
+      link.hidden = true;
+      link.removeAttribute('href');
+      link.textContent = '';
+      return;
+    }
+    link.hidden = false;
+    link.setAttribute('href', next.url);
+    link.setAttribute('rel', 'noopener');
+    var kicker = link.querySelector('.scroll-meter-next-stop-kicker');
+    var title = link.querySelector('.scroll-meter-next-stop-title');
+    if (!kicker) {
+      kicker = document.createElement('span');
+      kicker.className = 'scroll-meter-next-stop-kicker';
+      link.appendChild(kicker);
+    }
+    if (!title) {
+      title = document.createElement('span');
+      title.className = 'scroll-meter-next-stop-title';
+      link.appendChild(title);
+    }
+    kicker.textContent = strings.nextStop || 'Next stop';
+    title.textContent = next.title;
+  }
+
   function paintDone() {
     if (!cfg.progress) {
       return;
@@ -719,9 +944,33 @@
       el.id = 'scroll-meter-done';
       el.className = 'scroll-meter-done';
       el.setAttribute('role', 'status');
+
+      var pass = document.createElement('div');
+      pass.id = 'scroll-meter-ticket';
+      pass.className = 'scroll-meter-ticket';
+
+      var stub = document.createElement('div');
+      stub.className = 'scroll-meter-ticket-stub';
+      var stubBrand = document.createElement('p');
+      stubBrand.className = 'scroll-meter-ticket-brand';
+      stubBrand.textContent = (cfg.strings && cfg.strings.brand) || 'Scroll Meter';
+      var stubIndex = document.createElement('p');
+      stubIndex.id = 'scroll-meter-ticket-score';
+      stubIndex.className = 'scroll-meter-ticket-score';
+      stub.appendChild(stubBrand);
+      stub.appendChild(stubIndex);
+
+      var body = document.createElement('div');
+      body.className = 'scroll-meter-ticket-body';
       var kicker = document.createElement('p');
       kicker.className = 'scroll-meter-done-kicker';
-      kicker.textContent = (cfg.strings && cfg.strings.ending) || 'You reached the ending.';
+      kicker.textContent = (cfg.strings && cfg.strings.ticket) || 'Boarding pass';
+      var ending = document.createElement('p');
+      ending.className = 'scroll-meter-ticket-ending';
+      ending.textContent = (cfg.strings && cfg.strings.ending) || 'You reached the ending.';
+      var pageTitle = document.createElement('p');
+      pageTitle.id = 'scroll-meter-ticket-title';
+      pageTitle.className = 'scroll-meter-ticket-title';
       var walk = document.createElement('p');
       walk.id = 'scroll-meter-done-walk';
       walk.className = 'scroll-meter-done-walk';
@@ -731,6 +980,20 @@
       var mood = document.createElement('p');
       mood.id = 'scroll-meter-done-index';
       mood.className = 'scroll-meter-done-index';
+      var nextLink = document.createElement('a');
+      nextLink.id = 'scroll-meter-next-stop';
+      nextLink.className = 'scroll-meter-next-stop';
+      nextLink.hidden = true;
+      var actions = document.createElement('div');
+      actions.className = 'scroll-meter-ticket-actions';
+      var svgBtn = document.createElement('button');
+      svgBtn.type = 'button';
+      svgBtn.id = 'scroll-meter-ticket-svg-dl';
+      svgBtn.textContent = (cfg.strings && cfg.strings.ticketSvg) || 'Download SVG';
+      var pngBtn = document.createElement('button');
+      pngBtn.type = 'button';
+      pngBtn.id = 'scroll-meter-ticket-png';
+      pngBtn.textContent = (cfg.strings && cfg.strings.ticketPng) || 'Download PNG';
       var close = document.createElement('button');
       close.type = 'button';
       close.id = 'scroll-meter-done-dismiss';
@@ -740,15 +1003,49 @@
         el.hidden = true;
         paintMile();
       });
-      el.appendChild(kicker);
-      el.appendChild(walk);
-      el.appendChild(joke);
-      el.appendChild(mood);
-      el.appendChild(close);
+      svgBtn.addEventListener('click', function () {
+        downloadTicket('svg');
+      });
+      pngBtn.addEventListener('click', function () {
+        downloadTicket('png');
+      });
+      actions.appendChild(svgBtn);
+      actions.appendChild(pngBtn);
+      actions.appendChild(close);
+      body.appendChild(kicker);
+      body.appendChild(ending);
+      body.appendChild(pageTitle);
+      body.appendChild(walk);
+      body.appendChild(joke);
+      body.appendChild(mood);
+      body.appendChild(nextLink);
+      body.appendChild(actions);
+      pass.appendChild(stub);
+      pass.appendChild(body);
+      el.appendChild(pass);
       document.body.appendChild(el);
     }
     el.hidden = false;
+    var mile = document.getElementById('scroll-meter-mile');
+    if (mile) {
+      mile.hidden = true;
+    }
     var meters = sessionMeters();
+    var titleEl = document.getElementById('scroll-meter-ticket-title');
+    if (titleEl) {
+      titleEl.textContent = cfg.postTitle || '';
+    }
+    var scoreEl = document.getElementById('scroll-meter-ticket-score');
+    if (scoreEl) {
+      var score = Math.round(depth() * 55 + Math.min(45, meters * 8));
+      if (score > 100) {
+        score = 100;
+      }
+      if (score < 0) {
+        score = 0;
+      }
+      scoreEl.textContent = String(score);
+    }
     var walkEl = document.getElementById('scroll-meter-done-walk');
     if (walkEl) {
       var walkTpl = (cfg.strings && cfg.strings.doneWalk) || 'This visit walked %s';
@@ -762,6 +1059,7 @@
     if (moodEl) {
       moodEl.textContent = interestLabel(meters, depth());
     }
+    paintNextStop();
   }
 
   function showToast() {

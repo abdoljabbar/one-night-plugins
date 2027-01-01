@@ -12,7 +12,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Fill the dashboard with a fake thirty-day journey so Playground is not empty.
  *
- * @return array{post_id: int, teaser_id: int, state: array<string, mixed>}
+ * @return array{post_id: int, teaser_id: int, next_id: int, state: array<string, mixed>}
  */
 function seed_playground(): array {
 	$row     = empty_state();
@@ -225,9 +225,22 @@ function seed_playground(): array {
 		)
 	);
 
+	$next_id = (int) wp_insert_post(
+		array(
+			'post_title'   => 'Playground Last Valley',
+			'post_status'  => 'publish',
+			'post_content' => str_repeat( "<p>The walk continues here.</p>\n", 8 ),
+			'post_author'  => $author,
+		)
+	);
+	if ( $post_id > 0 && $next_id > 0 ) {
+		save_next_stop( $post_id, $next_id );
+	}
+
 	return array(
 		'post_id'   => $post_id,
 		'teaser_id' => $teaser_id,
+		'next_id'   => $next_id,
 		'state'     => $row,
 	);
 }

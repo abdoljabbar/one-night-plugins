@@ -485,6 +485,43 @@ wipe();
 store_ok( false === post_has_notes( (int) $post_id ), 'wipe deletes mile notes' );
 save_notes( (int) $post_id, array( 25 => 'The ridge is still ahead.', 100 => 'You walked the whole mile.' ) );
 
+$stop_id = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Next Valley',
+		'post_status'  => 'publish',
+		'post_content' => 'Keep walking.',
+		'post_type'    => 'post',
+	)
+);
+save_next_stop( (int) $post_id, (int) $stop_id );
+store_ok( (int) $stop_id === next_stop_id( (int) $post_id ), 'next stop stores a published post' );
+store_ok( false !== strpos( next_stop_front( (int) $post_id )['title'], 'Meter Next Valley' ), 'next stop front names the title' );
+store_ok( false !== strpos( (string) next_stop_front( (int) $post_id )['url'], 'http' ), 'next stop front has a url' );
+save_next_stop( (int) $post_id, (int) $post_id );
+store_ok( 0 === next_stop_id( (int) $post_id ), 'a post cannot point at itself' );
+save_next_stop( (int) $post_id, (int) $draft );
+store_ok( 0 === next_stop_id( (int) $post_id ), 'drafts cannot be a next stop' );
+save_next_stop( (int) $post_id, (int) $stop_id );
+$line_hit = 0;
+foreach ( line_board() as $item ) {
+	if ( (int) $item['id'] === (int) $post_id ) {
+		$line_hit = 1;
+		store_ok( (int) $stop_id === (int) $item['next_id'], 'line board names the next post' );
+		store_ok( false === strpos( (string) $item['note'], '<' ), 'line note is plain text' );
+	}
+}
+store_ok( 1 === $line_hit, 'line board lists the origin post' );
+$line_html = line_markup( line_board() );
+store_ok( false !== strpos( $line_html, 'data-sm-line="' . (string) (int) $post_id . '"' ), 'line markup marks the origin' );
+store_ok( false !== strpos( $line_html, 'Meter Next Valley' ), 'line markup names the next stop' );
+store_ok( false === strpos( $line_html, '<script' ), 'line markup does not inject a script' );
+wp_set_current_user( 0 );
+store_ok( array() === line_board(), 'guest line board is empty' );
+wp_set_current_user( (int) $jabbar->ID );
+save_next_stop( (int) $post_id, 0 );
+store_ok( 0 === next_stop_id( (int) $post_id ), 'zero clears the next stop' );
+save_next_stop( (int) $post_id, (int) $stop_id );
+
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a post' );
 store_ok( (int) $demo['teaser_id'] > 0, 'playground seed published a teaser' );
@@ -493,8 +530,11 @@ store_ok( 12 === count( year_months( $demo['state']['months'] ) ), 'playground s
 store_ok( (int) $demo['state']['total_px'] > 0, 'playground seed has distance' );
 store_ok( true === post_has_notes( (int) $demo['post_id'] ), 'playground seed has mile notes' );
 store_ok( true === settings()['progress'], 'playground turns the page map on' );
+store_ok( (int) $demo['next_id'] > 0, 'playground seed published a next stop' );
+store_ok( (int) $demo['next_id'] === next_stop_id( (int) $demo['post_id'] ), 'playground seed points at the next stop' );
 wp_delete_post( (int) $demo['post_id'], true );
 wp_delete_post( (int) $demo['teaser_id'], true );
+wp_delete_post( (int) $demo['next_id'], true );
 
 if ( $tid > 0 ) {
 	wp_delete_term( $tid, 'category' );
@@ -507,6 +547,7 @@ wp_delete_post( (int) $tease, true );
 wp_delete_post( (int) $finisher, true );
 wp_delete_post( (int) $novel, true );
 wp_delete_post( (int) $quiet_id, true );
+wp_delete_post( (int) $stop_id, true );
 wipe();
 
 $failed = (int) $GLOBALS['scroll_meter_test_failures'];

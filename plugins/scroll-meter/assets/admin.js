@@ -266,6 +266,7 @@
   var denseNote = document.getElementById('scroll-meter-dense-note');
   var funnelNote = document.getElementById('scroll-meter-funnel-note');
   var labNote = document.getElementById('scroll-meter-lab-note');
+  var lineNote = document.getElementById('scroll-meter-line-note');
 
   function applyBoardFilters() {
     if (!board) {
@@ -342,6 +343,10 @@
     });
     document.querySelectorAll('#scroll-meter-lab [data-sm-lab]').forEach(function (other) {
       var on = 'all' !== plotFilter && other.getAttribute('data-sm-lab') === plotFilter;
+      other.classList.toggle('is-on', on);
+    });
+    document.querySelectorAll('#scroll-meter-line [data-sm-line]').forEach(function (other) {
+      var on = 'all' !== plotFilter && other.getAttribute('data-sm-line') === plotFilter;
       other.classList.toggle('is-on', on);
     });
   }
@@ -461,6 +466,36 @@
       }
       if (denseNote) {
         denseNote.textContent = '';
+      }
+      if (lineNote) {
+        lineNote.textContent = '';
+      }
+      applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('#scroll-meter-line [data-sm-line]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('data-sm-line') || 'all';
+      plotFilter = (plotFilter === next) ? 'all' : next;
+      paintPlotChips();
+      if (lineNote) {
+        lineNote.textContent = ( 'all' === plotFilter ) ? '' : (btn.getAttribute('data-sm-line-note') || '');
+      }
+      if (plotNote) {
+        plotNote.textContent = '';
+      }
+      if (silentNote) {
+        silentNote.textContent = '';
+      }
+      if (stickNote) {
+        stickNote.textContent = '';
+      }
+      if (denseNote) {
+        denseNote.textContent = '';
+      }
+      if (labNote) {
+        labNote.textContent = '';
       }
       applyBoardFilters();
     });

@@ -304,6 +304,233 @@ function notes_front( int $post_id ): array {
 }
 
 /**
+ * A published post or page, never the origin, never a draft.
+ *
+ * @param int $from_id Origin post.
+ * @param int $next_id Candidate.
+ */
+function next_choice_valid( int $from_id, int $next_id ): int {
+	if ( $from_id <= 0 || $next_id <= 0 || $from_id === $next_id ) {
+		return 0;
+	}
+	$next = get_post( $next_id );
+	if ( ! $next instanceof \WP_Post ) {
+		return 0;
+	}
+	if ( 'publish' !== $next->post_status ) {
+		return 0;
+	}
+	if ( ! in_array( $next->post_type, array( 'post', 'page' ), true ) ) {
+		return 0;
+	}
+	return (int) $next->ID;
+}
+
+/**
+ * @param int $post_id Origin post.
+ * @param int $next_id Next stop, or 0 to clear.
+ */
+function save_next_stop( int $post_id, int $next_id ): void {
+	if ( $post_id <= 0 ) {
+		return;
+	}
+	$next_id = next_choice_valid( $post_id, $next_id );
+	if ( $next_id < 1 ) {
+		delete_post_meta( $post_id, META_NEXT );
+		return;
+	}
+	update_post_meta( $post_id, META_NEXT, $next_id );
+}
+
+/**
+ * @param int $post_id Origin post.
+ */
+function next_stop_id( int $post_id ): int {
+	if ( $post_id <= 0 ) {
+		return 0;
+	}
+	return next_choice_valid( $post_id, (int) get_post_meta( $post_id, META_NEXT, true ) );
+}
+
+/**
+ * Front payload. Empty id means end of the line.
+ *
+ * @param int $post_id Origin post.
+ * @return array{id: int, title: string, url: string}
+ */
+function next_stop_front( int $post_id ): array {
+	$empty = array(
+		'id'    => 0,
+		'title' => '',
+		'url'   => '',
+	);
+	$id    = next_stop_id( $post_id );
+	if ( $id < 1 ) {
+		return $empty;
+	}
+	$url = get_permalink( $id );
+	if ( ! is_string( $url ) || '' === $url ) {
+		return $empty;
+	}
+	return array(
+		'id'    => $id,
+		'title' => ticket_text( get_the_title( $id ) ),
+		'url'   => $url,
+	);
+}
+
+/**
+ * Recent published writing an editor can point this post at.
+ *
+ * @param int $post_id Origin post.
+ * @return list<array{id: int, title: string}>
+ */
+function next_stop_choices( int $post_id ): array {
+	$current = next_stop_id( $post_id );
+	$out     = array();
+	$seen    = array();
+	if ( $current > 0 ) {
+		$out[]            = array(
+			'id'    => $current,
+			'title' => get_the_title( $current ),
+		);
+		$seen[ $current ] = true;
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'orderby'                => 'date',
+			'order'                  => 'DESC',
+			'posts_per_page'         => NEXT_PICK,
+			'post__not_in'           => $post_id > 0 ? array( $post_id ) : array(),
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id = (int) $post->ID;
+		if ( isset( $seen[ $id ] ) ) {
+			continue;
+		}
+		$out[]       = array(
+			'id'    => $id,
+			'title' => get_the_title( $post ),
+		);
+		$seen[ $id ] = true;
+	}
+	return $out;
+}
+
+/**
+ * @param array{title?: string, next_title?: string} $item Row.
+ */
+function line_note( array $item ): string {
+	return sprintf(
+		/* translators: 1: origin title, 2: next title */
+		__( '%1$s finishes into %2$s.', 'scroll-meter' ),
+		isset( $item['title'] ) ? (string) $item['title'] : '',
+		isset( $item['next_title'] ) ? (string) $item['next_title'] : ''
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Line.
+ */
+function line_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No next stops yet. Pick one in the editor so a finish recap can send people on.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: %s: how many posts */
+		_n( '%s post points at a next stop. Click a row.', '%s posts point at a next stop. Click a row.', $n, 'scroll-meter' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Editorial next stops. Derived from post meta, never visitors.
+ *
+ * @return list<array{id: int, title: string, next_id: int, next_title: string, note: string}>
+ */
+function line_board( int $limit = 8 ): array {
+	$limit = max( 1, min( LINE_MAX, $limit ) );
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'orderby'                => 'modified',
+			'order'                  => 'DESC',
+			'posts_per_page'         => LINE_SCAN,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$items = array();
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id = (int) $post->ID;
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$next = next_stop_front( $id );
+		if ( $next['id'] < 1 ) {
+			continue;
+		}
+		$item         = array(
+			'id'         => $id,
+			'title'      => get_the_title( $post ),
+			'next_id'    => (int) $next['id'],
+			'next_title' => (string) $next['title'],
+			'note'       => '',
+		);
+		$item['note'] = line_note( $item );
+		$items[]      = $item;
+		if ( count( $items ) >= $limit ) {
+			break;
+		}
+	}
+	return $items;
+}
+
+/**
+ * Next-stop list. Escapes every text node. Editorial only.
+ *
+ * @param list<array{id: int, title: string, next_title: string, note: string}> $rows Board.
+ */
+function line_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = line_board();
+	}
+	$html = '<ul class="sm-silent sm-line-list" id="scroll-meter-line-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$next  = isset( $item['next_title'] ) ? (string) $item['next_title'] : '';
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : line_note( $item );
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-line="%1$s" data-sm-line-title="%2$s" data-sm-line-note="%3$s"><span>%4$s</span><span>%5$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_html( $title ),
+			esc_html( $next )
+		);
+	}
+	$html .= '</ul>';
+	return $html;
+}
+
+/**
  * Add miles to one arm. Never stores who scrolled.
  *
  * @param int    $post_id Post.
@@ -3361,5 +3588,6 @@ function wipe(): void {
 	delete_metadata( 'post', 0, META_DEPTH, '', true );
 	delete_metadata( 'post', 0, META_LAB, '', true );
 	delete_metadata( 'post', 0, META_NOTES, '', true );
+	delete_metadata( 'post', 0, META_NEXT, '', true );
 	clear_rate();
 }

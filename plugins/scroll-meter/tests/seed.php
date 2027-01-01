@@ -188,6 +188,9 @@ if ( $fin_id > 0 ) {
 	record( 90000, (int) $fin_id, 0.99 );
 	record( 80000, (int) $fin_id, 0.98 );
 }
+if ( $post_id > 0 && $fin_id > 0 ) {
+	save_next_stop( (int) $post_id, (int) $fin_id );
+}
 if ( $lab_id > 0 ) {
 	save_lab( (int) $lab_id, true, 'Alpha lead stays on the ridge.', 'Beta lead walks the longer valley.' );
 	record( 70000, (int) $lab_id, 0.45 );

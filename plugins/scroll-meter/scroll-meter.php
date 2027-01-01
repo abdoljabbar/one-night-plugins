@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Scroll Meter
- * Description:       Measures how far visitors scroll, in real meters, maps the page as they go, jokes about how interested they must be, and can compare two leads on one post without storing who read which.
- * Version:           4.2.0
+ * Description:       Measures how far visitors scroll, in real meters, maps the page as they go, issues a boarding pass at the ending, and can send finishers on to the next post.
+ * Version:           4.3.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\ScrollMeter;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE     = __FILE__;
-const VERSION         = '4.2.0';
+const VERSION         = '4.3.0';
 const OPTION_STATE    = 'scroll_meter_state';
 const OPTION_SETTINGS = 'scroll_meter_settings';
 const META_PX         = '_scroll_meter_px';
@@ -26,6 +26,7 @@ const META_DEPTH      = '_scroll_meter_depth';
 const META_OFF        = '_scroll_meter_off';
 const META_LAB        = '_scroll_meter_lab';
 const META_NOTES      = '_scroll_meter_notes';
+const META_NEXT       = '_scroll_meter_next';
 const REST_NAMESPACE  = 'scroll-meter/v1';
 const NONCE_ACTION    = 'scroll_meter_beacon';
 const PX_PER_REQUEST  = 50000;
@@ -51,6 +52,10 @@ const LAB_TEXT        = 400;
 const LAB_SCAN        = 20;
 const LAB_BOARD       = 8;
 const NOTE_TEXT       = 120;
+const NEXT_PICK       = 40;
+const LINE_SCAN       = 40;
+const LINE_MAX        = 8;
+const TICKET_TEXT     = 80;
 
 require_once __DIR__ . '/includes/units.php';
 require_once __DIR__ . '/includes/store.php';

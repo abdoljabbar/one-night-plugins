@@ -49,6 +49,7 @@ $maya   = get_user_by( 'login', 'maya' );
 wp_set_current_user( (int) $jabbar->ID );
 save_lab( (int) $post_id, true, 'Alpha admin lead.', 'Beta admin lead.' );
 record_lab( (int) $post_id, 'a', 2400, 0.4 );
+save_next_stop( (int) $post_id, (int) $quiet_id );
 ob_start();
 render_page();
 $html = ob_get_clean();
@@ -97,6 +98,11 @@ admin_ok( false !== strpos( $html, 'id="scroll-meter-plot-svg"' ), 'scatter svg'
 admin_ok( false !== strpos( $html, 'id="scroll-meter-plot-note"' ), 'scatter note' );
 admin_ok( false !== strpos( $html, 'data-sm-plot' ), 'scatter dots' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-lab"' ), 'reading experiments' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-line"' ), 'next-stop board' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-line-note"' ), 'next-stop note' );
+admin_ok( false !== strpos( $html, 'data-sm-line="' . (string) (int) $post_id . '"' ), 'next-stop row' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-ticket"' ), 'boarding pass card' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-ticket-svg"' ), 'boarding pass svg' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-lab-note"' ), 'lab note' );
 admin_ok( false !== strpos( $html, 'data-sm-lab="' . (string) (int) $post_id . '"' ), 'lab row' );
 admin_ok( false === strpos( $html, 'Alpha admin lead.' ), 'lab board does not quote the lead' );
@@ -171,6 +177,7 @@ admin_ok( false !== strpos( $box, 'id="scroll-meter-lab-b"' ), 'metabox version 
 admin_ok( false !== strpos( $box, 'id="scroll-meter-note-25"' ), 'metabox quarter note' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-note-100"' ), 'metabox ending note' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-drop"' ), 'metabox drop atlas' );
+admin_ok( false !== strpos( $box, 'id="scroll-meter-next-post"' ), 'metabox next stop' );
 admin_ok( false !== strpos( $box, 'data-sm-drop-band="100"' ), 'metabox drop ending band' );
 admin_ok( false !== strpos( $html, 'data-sm-skip="pause"' ), 'pause skip row' );
 
@@ -193,6 +200,7 @@ admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_depth' ), 'uninstall 
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_off' ), 'uninstall deletes pause meta' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_lab' ), 'uninstall deletes lab meta' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_notes' ), 'uninstall deletes mile-note meta' );
+admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_next' ), 'uninstall deletes next-stop meta' );
 
 $readme = dirname( __DIR__ ) . '/README.md';
 admin_ok( is_readable( $readme ), 'plugin github page exists' );

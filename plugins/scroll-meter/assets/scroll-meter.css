@@ -303,39 +303,96 @@
 	z-index: 100004;
 	inset-block-end: 1.25rem;
 	inset-inline-end: 1.25rem;
-	display: grid;
-	gap: 0.35rem;
-	width: min(22rem, calc(100vw - 2rem));
+	width: min(28rem, calc(100vw - 2rem));
 	margin: 0;
-	padding: 1rem 1.1rem 1.05rem;
-	border-radius: 22px;
-	border: 1px solid rgba(255, 255, 255, 0.16);
-	background:
-		radial-gradient(circle at 100% 0, rgba(255, 176, 32, 0.22), transparent 46%),
-		radial-gradient(circle at 0 100%, rgba(46, 230, 200, 0.18), transparent 50%),
-		rgba(12, 18, 32, 0.96);
+	padding: 0;
+	border: 0;
+	background: transparent;
 	color: #e8fbff;
 	font: 600 0.9rem/1.35 system-ui, -apple-system, Segoe UI, sans-serif;
-	box-shadow: 0 22px 48px rgba(8, 14, 28, 0.4);
-	backdrop-filter: blur(18px) saturate(1.2);
-	-webkit-backdrop-filter: blur(18px) saturate(1.2);
+	box-shadow: none;
 }
 
 .scroll-meter-done[hidden] {
 	display: none;
 }
 
-.scroll-meter-done-kicker {
+.scroll-meter-ticket {
+	display: flex;
+	overflow: hidden;
+	border-radius: 22px;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	background:
+		radial-gradient(circle at 100% 0, rgba(255, 176, 32, 0.2), transparent 42%),
+		rgba(12, 18, 32, 0.96);
+	box-shadow: 0 22px 48px rgba(8, 14, 28, 0.4);
+	backdrop-filter: blur(18px) saturate(1.2);
+	-webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.scroll-meter-ticket-stub {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.75rem;
+	flex: 0 0 4.1rem;
+	padding: 0.9rem 0.45rem;
+	background: linear-gradient(180deg, #2ee6c8, #ffb020);
+	color: #102018;
+}
+
+.scroll-meter-ticket-brand {
+	margin: 0;
+	writing-mode: vertical-rl;
+	transform: rotate(180deg);
+	font-size: 0.72rem;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	font-weight: 800;
+}
+
+.scroll-meter-ticket-score {
+	margin: 0;
+	font-size: 1.35rem;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+
+.scroll-meter-ticket-body {
+	display: grid;
+	gap: 0.28rem;
+	min-inline-size: 0;
+	flex: 1 1 auto;
+	padding: 0.9rem 1rem 0.95rem;
+}
+
+.scroll-meter-done-kicker,
+.scroll-meter-ticket-ending {
 	margin: 0;
 	color: #ffd27a;
-	font-size: 0.7rem;
-	letter-spacing: 0.1em;
+	font-size: 0.68rem;
+	letter-spacing: 0.12em;
 	text-transform: uppercase;
+}
+
+.scroll-meter-ticket-ending {
+	color: #c9d7ea;
+	letter-spacing: 0.04em;
+	text-transform: none;
+	font-size: 0.78rem;
+}
+
+.scroll-meter-ticket-title {
+	margin: 0;
+	color: #e8fbff;
+	font-size: 1rem;
+	unicode-bidi: plaintext;
 }
 
 .scroll-meter-done-walk {
 	margin: 0;
-	font-size: 1.35rem;
+	font-size: 1.45rem;
 	letter-spacing: -0.03em;
 }
 
@@ -346,10 +403,45 @@
 	font-size: 0.82rem;
 }
 
-#scroll-meter-done-dismiss {
-	appearance: none;
-	justify-self: start;
+.scroll-meter-next-stop {
+	display: flex;
+	flex-direction: column;
+	gap: 0.12rem;
 	margin-block-start: 0.35rem;
+	padding: 0.45rem 0.65rem;
+	border-radius: 14px;
+	border: 1px solid rgba(46, 230, 200, 0.28);
+	background: rgba(46, 230, 200, 0.12);
+	color: inherit;
+	text-decoration: none;
+}
+
+.scroll-meter-next-stop[hidden] {
+	display: none;
+}
+
+.scroll-meter-next-stop-kicker {
+	color: #ffd27a;
+	font-size: 0.65rem;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.scroll-meter-next-stop-title {
+	color: #2ee6c8;
+	font-size: 0.92rem;
+	unicode-bidi: plaintext;
+}
+
+.scroll-meter-ticket-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin-block-start: 0.45rem;
+}
+
+.scroll-meter-ticket-actions button {
+	appearance: none;
 	padding: 0.28rem 0.75rem;
 	border: 1px solid rgba(255, 255, 255, 0.16);
 	border-radius: 999px;
@@ -357,6 +449,10 @@
 	color: #e8fbff;
 	font: inherit;
 	cursor: pointer;
+}
+
+#scroll-meter-done-dismiss {
+	background: transparent;
 }
 
 @keyframes scroll-meter-pulse {
@@ -520,6 +616,11 @@
 	.scroll-meter-done {
 		inset-inline: 0.75rem;
 		width: auto;
+	}
+
+	.scroll-meter-ticket-stub {
+		flex-basis: 3.1rem;
+		padding-block: 0.7rem;
 	}
 
 	.scroll-meter-resume {

@@ -411,6 +411,7 @@ function render_page(): void {
 	$plot      = plot_points();
 	$silent    = silent_posts();
 	$lab_rows  = lab_board();
+	$line_rows = line_board();
 	$stick     = stick_posts();
 	$dense     = density_posts();
 	$funnel    = funnel_tally();
@@ -508,6 +509,14 @@ function render_page(): void {
 				<div class="sm-share-actions">
 					<button type="button" class="sm-save" id="scroll-meter-share-svg-dl"><?php esc_html_e( 'Download SVG', 'scroll-meter' ); ?></button>
 					<button type="button" class="sm-save" id="scroll-meter-share-png"><?php esc_html_e( 'Download PNG', 'scroll-meter' ); ?></button>
+				</div>
+			</section>
+
+			<section id="scroll-meter-ticket" class="sm-card"<?php pane_attr( 'share' ); ?> aria-labelledby="scroll-meter-ticket-title">
+				<h2 id="scroll-meter-ticket-title"><?php esc_html_e( 'Boarding pass', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub"><?php esc_html_e( 'A sample of the pass visitors get at the ending. This one uses site-wide totals. A next stop is editorial, never a person.', 'scroll-meter' ); ?></p>
+				<div class="sm-share-frame sm-ticket-frame">
+					<?php echo ticket_svg( ticket_payload( $meters, $index, (string) get_bloginfo( 'name' ), $line_rows ? (string) $line_rows[0]['next_title'] : '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ticket_svg() escapes every text node. ?>
 				</div>
 			</section>
 
@@ -871,6 +880,15 @@ function render_page(): void {
 				<p class="sm-cal-note" id="scroll-meter-lab-note" role="status"></p>
 			</section>
 
+			<section id="scroll-meter-line" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-line-title">
+				<h2 id="scroll-meter-line-title"><?php esc_html_e( 'Next stop', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-line-story"><?php echo esc_html( line_story( $line_rows ) ); ?></p>
+				<?php if ( $line_rows ) : ?>
+					<?php echo line_markup( $line_rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- line_markup() escapes every text node. ?>
+				<?php endif; ?>
+				<p class="sm-cal-note" id="scroll-meter-line-note" role="status"></p>
+			</section>
+
 			<section id="scroll-meter-silent" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-silent-title">
 				<h2 id="scroll-meter-silent-title"><?php esc_html_e( 'Published, never travelled', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-silent-story"><?php echo esc_html( silent_story( $silent ) ); ?></p>
@@ -1074,7 +1092,7 @@ function render_page(): void {
 						</label>
 						<label class="sm-switch" for="scroll-meter-reading">
 							<input id="scroll-meter-reading" name="scroll_meter_progress" type="checkbox" value="1" <?php checked( $settings['progress'] ); ?>>
-							<span><?php esc_html_e( 'Show a page map, remaining metres, a local continue button, heading jumps, and a finish-line recap. Off by default. The place is stored in this browser only.', 'scroll-meter' ); ?></span>
+							<span><?php esc_html_e( 'Show a page map, remaining metres, a local continue button, heading jumps, and a boarding pass at the ending. Off by default. The place is stored in this browser only.', 'scroll-meter' ); ?></span>
 						</label>
 						<label class="sm-switch" for="scroll-meter-tall">
 							<input id="scroll-meter-tall" name="scroll_meter_tall" type="checkbox" value="1" <?php checked( $settings['tall'] ); ?>>
@@ -1459,6 +1477,15 @@ function render_metabox( \WP_Post $post ): void {
 					<input id="scroll-meter-note-<?php echo esc_attr( (string) $step ); ?>" name="scroll_meter_note_<?php echo esc_attr( (string) $step ); ?>" type="text" maxlength="<?php echo esc_attr( (string) NOTE_TEXT ); ?>" value="<?php echo esc_attr( (string) $notes[ $step ] ); ?>">
 				</label>
 			<?php endforeach; ?>
+			<label class="sm-box-lab" for="scroll-meter-next-post">
+				<span><?php esc_html_e( 'Next stop after they finish. The boarding pass links here. Editorial only.', 'scroll-meter' ); ?></span>
+				<select id="scroll-meter-next-post" name="scroll_meter_next">
+					<option value="0"><?php esc_html_e( 'End of the line', 'scroll-meter' ); ?></option>
+					<?php foreach ( next_stop_choices( (int) $post->ID ) as $choice ) : ?>
+						<option value="<?php echo esc_attr( (string) (int) $choice['id'] ); ?>" <?php selected( next_stop_id( (int) $post->ID ), (int) $choice['id'] ); ?>><?php echo esc_html( (string) $choice['title'] ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</label>
 			<?php if ( (int) $lab['a_hits'] + (int) $lab['b_hits'] > 0 ) : ?>
 				<p class="sm-box-hits" data-sm-lab-score>
 					<?php echo esc_html( lab_note( array_merge( $lab, array( 'title' => get_the_title( $post ) ) ) ) ); ?>
@@ -1535,4 +1562,6 @@ function save_post_pause( $post_id, $post, $update ): void {
 		$notes[ $step ] = isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
 	}
 	save_notes( $post_id, $notes );
+	$next_raw = isset( $_POST['scroll_meter_next'] ) ? absint( sanitize_text_field( wp_unslash( $_POST['scroll_meter_next'] ) ) ) : 0;
+	save_next_stop( $post_id, $next_raw );
 }

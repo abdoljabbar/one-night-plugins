@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 4.2.0
+Stable tag: 4.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -16,7 +16,7 @@ Scroll Meter converts CSS pixels into centimetres using the CSS reference pixel 
 
 The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they are. It is a joke with a dashboard, not a surveillance product.
 
-The dashboard is split into Overview, Calendars, Posts, and Share tabs so the boards stay reachable without a mile of scrolling. Site-wide totals, the leaderboard, and reading heat stay under the tabs on every screen. The optional reading companion is now a page map: remaining metres, a local time estimate, heading jumps, and a finish-line recap of this visit. Editors see a matching drop-off silhouette on the post.
+The dashboard is split into Overview, Calendars, Posts, and Share tabs so the boards stay reachable without a mile of scrolling. Site-wide totals, the leaderboard, and reading heat stay under the tabs on every screen. The optional reading companion is now a page map: remaining metres, a local time estimate, heading jumps, and a boarding pass of this visit. Editors can pick the next post so the pass sends finishers on. The Share tab shows a sample ticket. Editors see a matching drop-off silhouette on the post.
 
 What it stores:
 
@@ -24,6 +24,7 @@ What it stores:
 * Per-post pixel totals, ping counts, and depth buckets for the leaderboard, list table, and editor
 * Optional two-lead reading experiment (`_scroll_meter_lab`): which version was shown is a coin-flip per view; only A/B totals are stored
 * Optional mile notes (`_scroll_meter_notes`): four short lines at 25/50/75/100. Shown locally as the visitor crosses each depth. No extra beacon.
+* Optional next stop (`_scroll_meter_next`): one published post or page. Shown on the boarding pass as a link. Editorial only.
 * Settings flags for an optional front-end toast, a reading progress bar, an article-height note, and a post-mileage badge (all off by default)
 
 What it does not store: visitor names, IPs (only a short HMAC for rate limits), cookies, fingerprints, or form fields. Post authors are counted because they wrote the page, not because they visited.
@@ -56,7 +57,11 @@ Only if an administrator turns it on. It is off by default.
 
 = Is there a reading progress bar? =
 
-Yes, optionally, on single posts and pages. It is local UI, off by default, and does not send an extra beacon. It draws a page map with remaining metres, a local remaining-time estimate, depth ticks, a continue button that remembers the last place in this browser only, jumps for the headings on the page, and a finish-line recap of this visit. Heading titles never leave the browser. Do Not Track still skips measurement, but the local map still draws.
+Yes, optionally, on single posts and pages. It is local UI, off by default, and does not send an extra beacon. It draws a page map with remaining metres, a local remaining-time estimate, depth ticks, a continue button that remembers the last place in this browser only, jumps for the headings on the page, and a boarding pass of this visit with a local SVG/PNG download. Heading titles never leave the browser. Do Not Track still skips measurement, but the local map still draws.
+
+= Can I send finishers to another post? =
+
+Yes. The editor metabox has a next-stop list of published posts and pages. The boarding pass links there. Totals stay anonymous. The Posts tab shows which writing already points onward.
 
 = Can a page say how tall it is? =
 
@@ -75,6 +80,10 @@ Yes. The editor metabox has a pause checkbox. That post sends no beacon. Distinc
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 4.3.0 =
+* Boarding pass: the finish recap is a ticket of this visit, with a local SVG/PNG download. Local UI, no extra beacon, still draws with Do Not Track.
+* Next stop: pick the following post in the editor. Finishers see it on the pass. The Posts tab lists the line. Editorial only.
 
 = 4.2.0 =
 * Page atlas: a visitor page map with remaining metres, a local remaining-time estimate, clickable depth stops, and a finish-line recap of this visit. Local UI, no extra beacon, still draws with Do Not Track.

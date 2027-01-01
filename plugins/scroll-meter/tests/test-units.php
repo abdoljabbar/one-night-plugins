@@ -89,6 +89,20 @@ units_ok( false !== strpos( $svg, 'Test &lt;b&gt;Site&lt;/b&gt;' ), 'share svg e
 units_ok( false !== strpos( $svg, 'data-sm-share-stop="eiffel"' ), 'share svg marks the Eiffel station' );
 units_ok( false !== strpos( $svg, 'data-sm-share-stop="marathon"' ), 'share svg marks the marathon station' );
 
+$pass = ticket_payload( 33.0, 42, 'Walk <b>On</b>', 'Next <i>Ridge</i>', 'Site <b>X</b>' );
+units_ok( 'Walk On' === $pass['title'], 'ticket title strips tags' );
+units_ok( 'Next Ridge' === $pass['next'], 'ticket next strips tags' );
+units_ok( 'Site X' === $pass['site'], 'ticket site strips tags' );
+units_ok( 42 === $pass['index'], 'ticket keeps the interest index' );
+$ticket = ticket_svg( $pass );
+units_ok( false !== strpos( $ticket, 'id="scroll-meter-ticket-svg"' ), 'ticket svg has a stable id' );
+units_ok( false === strpos( $ticket, '<b>' ) && false === strpos( $ticket, '<i>' ), 'ticket svg does not keep raw tags' );
+units_ok( false !== strpos( $ticket, 'data-sm-ticket-next="1"' ), 'ticket svg flags a next stop' );
+units_ok( false !== strpos( $ticket, 'data-sm-ticket-dest="1"' ), 'ticket svg marks the destination' );
+$end_ticket = ticket_svg( ticket_payload( 12.0, 8, 'Quiet Walk', '', 'Demo' ) );
+units_ok( false !== strpos( $end_ticket, 'data-sm-ticket-next="0"' ), 'empty next is the end of the line' );
+units_ok( 'Quiet Walk' === ticket_text( "  Quiet   Walk  " ), 'ticket text collapses space' );
+
 units_ok( abs( journey_y( 0.0 ) - 150.0 ) < 0.001, 'journey start sits on the midline' );
 units_ok( abs( journey_lane_t( 0.0 ) ) < 0.001, 'lane starts at zero' );
 units_ok( abs( journey_lane_t( 330.0 ) - 0.25 ) < 0.001, 'Eiffel is a quarter of the lane' );

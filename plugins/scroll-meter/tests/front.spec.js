@@ -49,6 +49,15 @@ async function milePostUrl(page) {
   return posts[0].link;
 }
 
+async function finisherPostUrl(page) {
+  const res = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=scroll-meter-finisher');
+  const posts = await res.json();
+  if (!Array.isArray(posts) || !posts[0] || !posts[0].link) {
+    throw new Error('finisher seed post missing');
+  }
+  return posts[0].link;
+}
+
 async function privatePostUrl(page) {
   const res = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=scroll-meter-private-note');
   const posts = await res.json();
@@ -264,7 +273,19 @@ test('the page map jumps to a depth and the finish recap stays local', async ({ 
     await expect(view.locator('#scroll-meter-done')).toBeVisible({ timeout: 5000 });
     await expect(view.locator('#scroll-meter-done-walk')).toHaveText(/cm| m|km/i);
     await expect(view.locator('#scroll-meter-done-joke')).not.toHaveText('');
+    await expect(view.locator('#scroll-meter-ticket')).toBeVisible();
+    await expect(view.locator('#scroll-meter-ticket-title')).toHaveText('Scroll Meter Tall Tale');
+    await expect(view.locator('#scroll-meter-next-stop')).toBeVisible();
+    await expect(view.locator('#scroll-meter-next-stop')).toHaveAttribute('href', await finisherPostUrl(view));
+    await expect(view.locator('#scroll-meter-next-stop .scroll-meter-next-stop-title')).toHaveText('Scroll Meter Finisher');
+    await expect(view.locator('#scroll-meter-ticket-svg-dl')).toBeVisible();
+    await expect(view.locator('#scroll-meter-ticket-png')).toBeVisible();
     await expect(view.locator('#scroll-meter-done script')).toHaveCount(0);
+    await expect(view.locator('#scroll-meter-ticket script')).toHaveCount(0);
+    await view.screenshot({
+      path: path.join(__dirname, '../docs/ticket.png'),
+      animations: 'disabled',
+    });
     await view.click('#scroll-meter-done-dismiss');
     await expect(view.locator('#scroll-meter-done')).toBeHidden();
   } finally {

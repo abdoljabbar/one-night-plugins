@@ -228,3 +228,9 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `837b737`
+
+## بلیط پایان و ایستگاه بعدی
+
+پایان نوشته بلیط `#scroll-meter-ticket` می‌شود (دانلود محلی `SVG`/`PNG`) و ویرایشگر یک ایستگاه بعدی انتخاب می‌کند (`#scroll-meter-next-stop`، متا `_scroll_meter_next`). تابلوی `#scroll-meter-line` و نمونه روی تب Share. نسخه `4.3.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
