@@ -338,6 +338,61 @@ function age_counts( array $rows ): array {
 }
 
 /**
+ * Post or page for an index row. Missing type falls back to the post object.
+ *
+ * @param array<string, mixed> $row Index row.
+ */
+function row_type( array $row ): string {
+	$type = isset( $row['type'] ) ? sanitize_key( (string) $row['type'] ) : '';
+	if ( in_array( $type, array( 'post', 'page' ), true ) ) {
+		return $type;
+	}
+	$post = get_post( (int) $row['post_id'] );
+	if ( $post instanceof \WP_Post && 'page' === $post->post_type ) {
+		return 'page';
+	}
+	return 'post';
+}
+
+/**
+ * @param string $type post or page.
+ */
+function type_label( string $type ): string {
+	if ( 'page' === $type ) {
+		return __( 'Pages', 'promise-keeper' );
+	}
+	return __( 'Posts', 'promise-keeper' );
+}
+
+/**
+ * @param list<array<string, mixed>> $rows Open or archive rows.
+ * @return array{post: int, page: int}
+ */
+function type_counts( array $rows ): array {
+	$out = array(
+		'post' => 0,
+		'page' => 0,
+	);
+	foreach ( $rows as $row ) {
+		$type = row_type( $row );
+		if ( isset( $out[ $type ] ) ) {
+			++$out[ $type ];
+		}
+	}
+	return $out;
+}
+
+/**
+ * Oldest open promise, or an empty array.
+ *
+ * @return array<string, mixed>
+ */
+function oldest_open(): array {
+	$rows = open_promises( 1 );
+	return $rows ? $rows[0] : array();
+}
+
+/**
  * Open promises older than a year, across the whole index.
  */
 function ancient_open_count(): int {
@@ -417,6 +472,7 @@ function index_post( \WP_Post $post ): array {
 			'snooze'      => $row['snooze'],
 			'author'      => $author,
 			'author_name' => $author_name,
+			'type'        => 'page' === $post->post_type ? 'page' : 'post',
 		);
 		index_upsert( $entry );
 		$items[] = $entry;

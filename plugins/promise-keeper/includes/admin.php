@@ -144,13 +144,14 @@ function handle_csv(): void {
 	nocache_headers();
 	header( 'Content-Type: text/csv; charset=utf-8' );
 	header( 'Content-Disposition: attachment; filename="promise-keeper.csv"' );
-	echo csv_line( array( 'title', 'author', 'phrase', 'age', 'url', 'when' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
+	echo csv_line( array( 'title', 'author', 'type', 'phrase', 'age', 'url', 'when' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
 	foreach ( open_promises( 500 ) as $row ) {
 		$author = row_author( $row );
 		echo csv_line( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
 			array(
 				(string) $row['title'],
 				$author['name'],
+				row_type( $row ),
 				(string) $row['phrase'],
 				age_line( (int) $row['when'] ),
 				(string) $row['url'],
@@ -203,8 +204,10 @@ function render_page(): void {
 	}
 	$rows      = open_promises( 80 );
 	$counts    = age_counts( $rows );
+	$types     = type_counts( $rows );
 	$authors   = authors_in_rows( $rows );
 	$freq      = phrase_counts( $rows );
+	$oldest    = oldest_open();
 	$kept      = promises_by_status( 'kept', 80 );
 	$dismissed = promises_by_status( 'dismissed', 80 );
 	$saved     = isset( $_GET['promise_keeper_saved'] ) && '1' === $_GET['promise_keeper_saved']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display flag after verified POST.
@@ -222,6 +225,16 @@ function render_page(): void {
 			<?php if ( $saved ) : ?>
 				<p class="pk-flash" role="status"><?php esc_html_e( 'Phrase list saved.', 'promise-keeper' ); ?></p>
 			<?php endif; ?>
+			<section id="pk-oldest" class="pk-card pk-oldest" aria-labelledby="pk-oldest-title">
+				<h2 id="pk-oldest-title"><?php esc_html_e( 'Hall of shame', 'promise-keeper' ); ?></h2>
+				<?php if ( ! $oldest ) : ?>
+					<p class="pk-empty"><?php esc_html_e( 'Nothing old enough to shame. Scan, or enjoy the silence.', 'promise-keeper' ); ?></p>
+				<?php else : ?>
+					<p class="pk-oldest-age" data-pk-oldest-age><?php echo esc_html( age_line( (int) $oldest['when'] ) ); ?></p>
+					<a class="pk-oldest-title" data-pk-oldest-title href="<?php echo esc_url( (string) $oldest['edit'] ); ?>"><?php echo esc_html( (string) $oldest['title'] ); ?></a>
+					<p class="pk-sentence"><?php echo highlight( (string) $oldest['sentence'], (string) $oldest['phrase'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- highlight() escapes then wraps <mark>. ?></p>
+				<?php endif; ?>
+			</section>
 			<div class="pk-toolbar">
 				<button type="button" class="pk-btn pk-btn-accent" id="pk-scan"><?php esc_html_e( 'Scan posts', 'promise-keeper' ); ?></button>
 				<a class="pk-btn" id="pk-csv" href="<?php echo esc_url( csv_url() ); ?>"><?php esc_html_e( 'Download CSV', 'promise-keeper' ); ?></a>
@@ -258,6 +271,15 @@ function render_page(): void {
 						<button type="button" class="pk-chip" data-pk-age-filter="<?php echo esc_attr( $bucket ); ?>">
 							<?php echo esc_html( age_bucket_label( $bucket ) ); ?>
 							<span><?php echo esc_html( number_format_i18n( (int) $counts[ $bucket ] ) ); ?></span>
+						</button>
+					<?php endforeach; ?>
+				</div>
+				<div class="pk-filters" role="group" aria-label="<?php esc_attr_e( 'Filter by type', 'promise-keeper' ); ?>">
+					<button type="button" class="pk-chip is-on" data-pk-type-filter="all"><?php esc_html_e( 'All types', 'promise-keeper' ); ?></button>
+					<?php foreach ( array( 'post', 'page' ) as $kind ) : ?>
+						<button type="button" class="pk-chip" data-pk-type-filter="<?php echo esc_attr( $kind ); ?>">
+							<?php echo esc_html( type_label( $kind ) ); ?>
+							<span><?php echo esc_html( number_format_i18n( (int) $types[ $kind ] ) ); ?></span>
 						</button>
 					<?php endforeach; ?>
 				</div>
@@ -360,6 +382,7 @@ function render_row( array $row, string $mode = 'open' ): void {
 	$bucket  = age_bucket( (int) $row['when'] );
 	$status  = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
 	$phrase  = isset( $row['phrase'] ) ? (string) $row['phrase'] : '';
+	$kind    = row_type( $row );
 	if ( 'snoozed' === $status ) {
 		$status = 'open';
 	}
@@ -367,7 +390,7 @@ function render_row( array $row, string $mode = 'open' ): void {
 		$status = 'open';
 	}
 	?>
-	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>">
+	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>">
 		<?php if ( 'open' === $mode ) : ?>
 			<label class="pk-pick">
 				<input type="checkbox" data-pk-pick value="1">
@@ -472,7 +495,7 @@ function admin_bar( \WP_Admin_Bar $bar ): void {
 					number_format_i18n( $n )
 				)
 			),
-			'href'  => admin_url( 'admin.php?page=promise-keeper' ),
+			'href'  => admin_url( 'admin.php?page=promise-keeper&pk_age=ancient' ),
 			'meta'  => array(
 				'title' => __( 'Promise Keeper', 'promise-keeper' ),
 			),

@@ -78,7 +78,23 @@ function pk_mine( array $rows, int $post_id ): array {
 
 $mine = pk_mine( open_promises(), (int) $id );
 store_ok( count( $mine ) >= 1, 'open list' );
+store_ok( 'post' === row_type( $mine[0] ), 'post type on index' );
 store_ok( ancient_open_count() >= 1, 'ancient open count' );
+$page_id = wp_insert_post(
+	array(
+		'post_title'   => 'Handbook coming soon',
+		'post_status'  => 'publish',
+		'post_type'    => 'page',
+		'post_content' => 'The handbook is coming soon.',
+	)
+);
+$mine_page = pk_mine( open_promises(), (int) $page_id );
+store_ok( count( $mine_page ) >= 1 && 'page' === row_type( $mine_page[0] ), 'page type indexed' );
+$kinds = type_counts( open_promises() );
+store_ok( $kinds['page'] >= 1 && $kinds['post'] >= 1, 'type counts split' );
+$oldest = oldest_open();
+store_ok( ! empty( $oldest ) && 'ancient' === age_bucket( (int) $oldest['when'] ), 'oldest is ancient' );
+store_ok( (int) $fresh_id !== (int) $oldest['post_id'] && (int) $page_id !== (int) $oldest['post_id'], 'oldest is not a fresh row' );
 $hash = $mine[0]['hash'];
 $post = (int) $id;
 
@@ -150,6 +166,7 @@ store_ok( is_wp_error( $guest ), 'guest cannot act' );
 wp_delete_post( (int) $id, true );
 wp_delete_post( (int) $fresh_id, true );
 wp_delete_post( (int) $later, true );
+wp_delete_post( (int) $page_id, true );
 wipe();
 
 $failed = (int) $GLOBALS['promise_keeper_test_failures'];

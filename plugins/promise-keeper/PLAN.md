@@ -13,7 +13,7 @@ Finds forgotten “coming soon” promises in posts and pages, then jokes about 
 | Storage | Option `promise_keeper_phrases`, option `promise_keeper_index`, post meta `_promise_keeper_state` |
 | Actions | kept / dismiss / snooze (1, 7, or 30 days) |
 | Editor | Block editor sidebar + classic meta box |
-| Extra | Age buckets, author filter, CSV export, Posts/Pages column, rescan on `save_post`, search, snooze 1/7/30 days, kept/dismissed archive, phrase frequency chips, reopen, bulk keep/dismiss, admin-bar ancient count |
+| Extra | Age buckets, author filter, CSV export, Posts/Pages column, rescan on `save_post`, search, snooze 1/7/30 days, kept/dismissed archive, phrase frequency chips, reopen, bulk keep/dismiss, admin-bar ancient count, post vs page chips, hall of shame, query-arg filters |
 | Dependencies | None |
 
 Default phrases include English and Persian: coming soon, next week, part 2 is on the way, stay tuned, به‌زودی, هفته‌ی بعد, قسمت دوم در راه است, منتظر باشید.
@@ -27,3 +27,4 @@ Default phrases include English and Persian: coming soon, next week, part 2 is o
 5. Search, snooze 1/7/30 days, kept/dismissed archive, phrase frequency.
 6. Reopen from the archive, and bulk keep/dismiss on the open list.
 7. Phrase-frequency chips filter the report; the admin bar shows the ancient count.
+8. Post vs page chips, hall of shame, and `pk_age` deep links from the admin bar.

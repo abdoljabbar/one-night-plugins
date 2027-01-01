@@ -61,7 +61,50 @@
   var authorFilter = 'all';
   var statusFilter = 'open';
   var phraseFilter = 'all';
+  var typeFilter = 'all';
   var searchNeedle = '';
+
+  function queryParam(name) {
+    try {
+      return new URLSearchParams(window.location.search).get(name) || '';
+    } catch (err) {
+      return '';
+    }
+  }
+
+  function allowedValue(value, list, fallback) {
+    return list.indexOf(value) !== -1 ? value : fallback;
+  }
+
+  function pickChip(attr, value) {
+    document.querySelectorAll('[' + attr + ']').forEach(function (btn) {
+      btn.classList.toggle('is-on', btn.getAttribute(attr) === value);
+    });
+  }
+
+  function writeQuery() {
+    if (!window.history || !window.history.replaceState) {
+      return;
+    }
+    var url;
+    try {
+      url = new URL(window.location.href);
+    } catch (err) {
+      return;
+    }
+    function setParam(key, val, fallback) {
+      if (!val || val === fallback) {
+        url.searchParams.delete(key);
+      } else {
+        url.searchParams.set(key, val);
+      }
+    }
+    setParam('pk_age', ageFilter, 'all');
+    setParam('pk_type', typeFilter, 'all');
+    setParam('pk_status', statusFilter, 'open');
+    setParam('pk_phrase', phraseFilter, 'all');
+    window.history.replaceState({}, '', url.toString());
+  }
 
   function rowHaystack(row) {
     var hay = '';
@@ -88,8 +131,9 @@
       var ageOk = 'all' === ageFilter || row.getAttribute('data-pk-age') === ageFilter;
       var authorOk = 'all' === authorFilter || row.getAttribute('data-pk-author') === authorFilter;
       var phraseOk = 'all' === phraseFilter || row.getAttribute('data-pk-phrase') === phraseFilter;
+      var typeOk = 'all' === typeFilter || row.getAttribute('data-pk-type') === typeFilter;
       var searchOk = !needle || rowHaystack(row).toLowerCase().indexOf(needle) !== -1;
-      var show = statusOk && ageOk && authorOk && phraseOk && searchOk;
+      var show = statusOk && ageOk && authorOk && phraseOk && typeOk && searchOk;
       row.hidden = !show;
       if (show) {
         visible += 1;
@@ -111,6 +155,7 @@
     if (emptyArchive) {
       emptyArchive.hidden = !('open' !== statusFilter && 0 === visible);
     }
+    writeQuery();
   }
 
   document.querySelectorAll('[data-pk-age-filter]').forEach(function (btn) {
@@ -137,6 +182,16 @@
     btn.addEventListener('click', function () {
       phraseFilter = btn.getAttribute('data-pk-phrase-filter') || 'all';
       document.querySelectorAll('[data-pk-phrase-filter]').forEach(function (other) {
+        other.classList.toggle('is-on', other === btn);
+      });
+      applyFilters();
+    });
+  });
+
+  document.querySelectorAll('[data-pk-type-filter]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      typeFilter = btn.getAttribute('data-pk-type-filter') || 'all';
+      document.querySelectorAll('[data-pk-type-filter]').forEach(function (other) {
         other.classList.toggle('is-on', other === btn);
       });
       applyFilters();
@@ -235,6 +290,17 @@
     bulkDismiss.addEventListener('click', function () {
       runBulk('dismiss');
     });
+  }
+
+  ageFilter = allowedValue(queryParam('pk_age'), ['all', 'fresh', 'aging', 'ancient'], 'all');
+  typeFilter = allowedValue(queryParam('pk_type'), ['all', 'post', 'page'], 'all');
+  statusFilter = allowedValue(queryParam('pk_status'), ['open', 'kept', 'dismissed'], 'open');
+  phraseFilter = queryParam('pk_phrase') || 'all';
+  pickChip('data-pk-age-filter', ageFilter);
+  pickChip('data-pk-type-filter', typeFilter);
+  pickChip('data-pk-status-filter', statusFilter);
+  if (phraseFilter !== 'all') {
+    pickChip('data-pk-phrase-filter', phraseFilter);
   }
 
   applyFilters();

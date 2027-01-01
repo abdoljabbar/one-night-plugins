@@ -52,6 +52,32 @@
 	max-width: 40rem;
 }
 
+.pk-oldest {
+	background: rgba(251, 113, 133, 0.1);
+	border-color: rgba(251, 113, 133, 0.28);
+}
+
+.pk-oldest-age {
+	margin: 0 0 0.4rem;
+	color: #fff;
+	font-size: 1.45rem;
+	font-weight: 750;
+	letter-spacing: -0.03em;
+}
+
+.pk-oldest-title {
+	display: inline-block;
+	margin-block-end: 0.45rem;
+	color: var(--pk-accent-2);
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.pk-oldest-title:hover,
+.pk-oldest-title:focus {
+	text-decoration: underline;
+}
+
 .pk-toolbar {
 	display: flex;
 	flex-wrap: wrap;
