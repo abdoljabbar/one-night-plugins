@@ -36,7 +36,7 @@ Four polished WordPress plugins for people who live in wp-admin: live team prese
     <td align="center" valign="top" width="50%">
       <a href="plugins/scroll-meter/README.md"><img src="plugins/scroll-meter/docs/banner.svg" alt="Scroll Meter" width="100%"></a>
       <h3><a href="plugins/scroll-meter/README.md">Scroll Meter</a></h3>
-      <p>How far visitors actually travel down the page, in real metres, plus a briefing and a heading desk of where they stop and what to rewrite.</p>
+      <p>How far visitors actually travel down the page, in real metres, plus a rewrite queue of how many stored pings fade and which heading to fix first.</p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/scroll-meter/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Scroll Meter live"></a></p>
     </td>
   </tr>
@@ -138,7 +138,7 @@ Each plugin keeps its own history in `plugins/<slug>/readme.txt`. Recent:
 
 - **Collection** — GitHub home is a four-plugin landing page with a look-inside strip
 - **Team Status 2.0.0** — plugin page, subscriber REST checks, a single theme icon, refreshed screenshots
-- **Scroll Meter 4.9.0** — a heading desk that names the H2 where stored pings fade, a quieter page map with the progress bar inside it, and cached heading maps per request
+- **Scroll Meter 5.0.0** — a rewrite queue of how many stored pings fade, a quieter page map with stored mileage inside it, and a measured dashboard scan
 - **Pocket Tools 4.6.0** — straighten heading outlines that start too deep, skip a level, or use more than one heading 1, with preview and undo
 - **Promise Keeper 4.6.0** — a private editorial huddle of open titles, plus the public hall and kanban with preview and undo
 

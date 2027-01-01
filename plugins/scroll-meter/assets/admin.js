@@ -276,6 +276,28 @@
   var briefEdit = document.getElementById('scroll-meter-brief-edit');
   var deskNote = document.getElementById('scroll-meter-desk-note');
   var deskEdit = document.getElementById('scroll-meter-desk-edit');
+  var workNote = document.getElementById('scroll-meter-work-note');
+  var workEdit = document.getElementById('scroll-meter-work-edit');
+
+  function hideEditLink(link) {
+    if (!link) {
+      return;
+    }
+    link.hidden = true;
+    link.removeAttribute('href');
+  }
+
+  function showEditLink(link, href) {
+    if (!link) {
+      return;
+    }
+    if (!href) {
+      hideEditLink(link);
+      return;
+    }
+    link.hidden = false;
+    link.setAttribute('href', href);
+  }
 
   function applyBoardFilters() {
     if (!board) {
@@ -384,6 +406,10 @@
     });
     document.querySelectorAll('#scroll-meter-desk [data-sm-desk]').forEach(function (other) {
       var on = 'all' !== plotFilter && other.getAttribute('data-sm-desk') === plotFilter;
+      other.classList.toggle('is-on', on);
+    });
+    document.querySelectorAll('#scroll-meter-work [data-sm-work]').forEach(function (other) {
+      var on = 'all' !== plotFilter && other.getAttribute('data-sm-work') === plotFilter;
       other.classList.toggle('is-on', on);
     });
   }
@@ -759,23 +785,15 @@
       if (briefNote) {
         briefNote.textContent = ( 'all' === plotFilter ) ? '' : (btn.getAttribute('data-sm-brief-note') || '');
       }
-      if (briefEdit) {
-        var href = btn.getAttribute('data-sm-brief-edit') || '';
-        if ( 'all' === plotFilter || !href ) {
-          briefEdit.hidden = true;
-          briefEdit.removeAttribute('href');
-        } else {
-          briefEdit.hidden = false;
-          briefEdit.setAttribute('href', href);
-        }
-      }
+      showEditLink(briefEdit, 'all' === plotFilter ? '' : (btn.getAttribute('data-sm-brief-edit') || ''));
       if (deskNote) {
         deskNote.textContent = '';
       }
-      if (deskEdit) {
-        deskEdit.hidden = true;
-        deskEdit.removeAttribute('href');
+      hideEditLink(deskEdit);
+      if (workNote) {
+        workNote.textContent = '';
       }
+      hideEditLink(workEdit);
       if (plotNote) {
         plotNote.textContent = '';
       }
@@ -791,23 +809,39 @@
       if (deskNote) {
         deskNote.textContent = ( 'all' === plotFilter ) ? '' : (btn.getAttribute('data-sm-desk-note') || '');
       }
-      if (deskEdit) {
-        var href = btn.getAttribute('data-sm-desk-edit') || '';
-        if ( 'all' === plotFilter || !href ) {
-          deskEdit.hidden = true;
-          deskEdit.removeAttribute('href');
-        } else {
-          deskEdit.hidden = false;
-          deskEdit.setAttribute('href', href);
-        }
-      }
+      showEditLink(deskEdit, 'all' === plotFilter ? '' : (btn.getAttribute('data-sm-desk-edit') || ''));
       if (briefNote) {
         briefNote.textContent = '';
       }
-      if (briefEdit) {
-        briefEdit.hidden = true;
-        briefEdit.removeAttribute('href');
+      hideEditLink(briefEdit);
+      if (workNote) {
+        workNote.textContent = '';
       }
+      hideEditLink(workEdit);
+      if (plotNote) {
+        plotNote.textContent = '';
+      }
+      applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('#scroll-meter-work [data-sm-work]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('data-sm-work') || 'all';
+      plotFilter = (plotFilter === next) ? 'all' : next;
+      paintPlotChips();
+      if (workNote) {
+        workNote.textContent = ( 'all' === plotFilter ) ? '' : (btn.getAttribute('data-sm-work-note') || '');
+      }
+      showEditLink(workEdit, 'all' === plotFilter ? '' : (btn.getAttribute('data-sm-work-edit') || ''));
+      if (briefNote) {
+        briefNote.textContent = '';
+      }
+      hideEditLink(briefEdit);
+      if (deskNote) {
+        deskNote.textContent = '';
+      }
+      hideEditLink(deskEdit);
       if (plotNote) {
         plotNote.textContent = '';
       }

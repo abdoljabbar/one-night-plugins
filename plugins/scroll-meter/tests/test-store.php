@@ -351,6 +351,62 @@ store_ok( ( $q2 - $q1 ) < 80, 'desk and brief reuse primed posts' );
 store_ok( ( $q1 - $q0 ) < 120, 'priming the scrolled scan stays bounded' );
 $open_desk = desk_for_post( (int) $tease );
 store_ok( isset( $open_desk['head'] ) && '' === $open_desk['head'], 'headingless teaser desk is the opening' );
+store_ok( 12 === lost_pings( 12, 100 ), 'all pings can fade' );
+store_ok( 0 === lost_pings( 8, 0 ), 'no fade is zero pings' );
+store_ok( 3 === lost_pings( 10, 33 ), 'a third of ten pings is three' );
+
+$busy = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Busy Fade',
+		'post_status'  => 'publish',
+		'post_content' => str_repeat( 'Word ', 40 ),
+		'post_type'    => 'post',
+	)
+);
+$steep = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Steep Fade',
+		'post_status'  => 'publish',
+		'post_content' => 'Hello',
+		'post_type'    => 'post',
+	)
+);
+for ( $i = 0; $i < 12; $i++ ) {
+	record( 90, (int) $busy, 0.4 );
+}
+record( 80, (int) $steep, 0.1 );
+record( 80, (int) $steep, 0.12 );
+record( 80, (int) $steep, 0.08 );
+$busy_item  = work_for_post( (int) $busy );
+$steep_item = work_for_post( (int) $steep );
+store_ok( isset( $busy_item['pings'] ) && 12 === (int) $busy_item['pings'], 'busy post names twelve faded pings' );
+store_ok( isset( $steep_item['pings'] ) && 3 === (int) $steep_item['pings'], 'steep teaser names three faded pings' );
+store_ok( isset( $busy_item['fix'] ) && '' !== (string) $busy_item['fix'], 'busy row still names a rewrite' );
+store_ok( false !== strpos( (string) $busy_item['advice'], '12' ), 'work advice names the ping count' );
+store_ok( false !== strpos( work_box_html( $busy_item ), 'id="scroll-meter-work-bar"' ), 'metabox work has a lost-ping bar' );
+store_ok( false !== strpos( work_box_html( $busy_item ), 'data-sm-work-pings="12"' ), 'metabox work marks faded pings' );
+store_ok( false === strpos( work_markup( array( $busy_item ) ), '<script' ), 'work markup has no script tags' );
+$queue     = work_posts();
+$queue_ids = array();
+foreach ( $queue as $item ) {
+	if ( empty( $item['keep'] ) ) {
+		$queue_ids[] = (int) $item['id'];
+	}
+}
+store_ok( in_array( (int) $busy, $queue_ids, true ), 'busy fade lands on the work queue' );
+store_ok( isset( $queue[0]['id'] ) && (int) $busy === (int) $queue[0]['id'], 'more faded pings outrank a steeper percent' );
+$work_again = work_posts();
+store_ok( $queue === $work_again, 'work queue is request-cached' );
+scrolled_query_posts( true );
+$q3 = get_num_queries();
+prime_scrolled_cache();
+$q4 = get_num_queries();
+work_posts();
+brief_posts();
+desk_posts();
+$q5 = get_num_queries();
+store_ok( ( $q5 - $q4 ) < 80, 'work, desk and brief reuse primed posts' );
+store_ok( ( $q4 - $q3 ) < 120, 'priming before the work queue stays bounded' );
 
 $pace_row             = empty_state();
 $pace_row['total_px'] = 0;

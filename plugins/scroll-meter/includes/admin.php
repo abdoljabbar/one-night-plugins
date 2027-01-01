@@ -254,6 +254,9 @@ function handle_csv(): void {
 	foreach ( desk_csv_rows( desk_posts() ) as $cells ) {
 		echo csv_line( $cells ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
 	}
+	foreach ( work_csv_rows( work_posts() ) as $cells ) {
+		echo csv_line( $cells ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
+	}
 	exit;
 }
 
@@ -401,6 +404,14 @@ function render_widget(): void {
 				<?php echo esc_html( (string) $desk_top['advice'] ); ?>
 			</p>
 		<?php endif; ?>
+		<?php
+		$work_top = work_top_row( work_posts() );
+		if ( $work_top ) :
+			?>
+			<p id="scroll-meter-widget-work" data-sm-work="<?php echo esc_attr( (string) (int) $work_top['id'] ); ?>" data-sm-work-pings="<?php echo esc_attr( (string) (int) $work_top['pings'] ); ?>" data-sm-work-head="<?php echo esc_attr( (string) $work_top['head'] ); ?>">
+				<?php echo esc_html( (string) $work_top['advice'] ); ?>
+			</p>
+		<?php endif; ?>
 		<p><a class="sm-widget-link" href="<?php echo esc_url( $page ); ?>"><?php esc_html_e( 'Open the meter', 'scroll-meter' ); ?></a></p>
 	</div>
 	<?php
@@ -456,6 +467,8 @@ function render_page(): void {
 		wp_die( esc_html__( 'You are not allowed to view Scroll Meter.', 'scroll-meter' ) );
 	}
 
+	$load_t0 = microtime( true );
+	$load_q0 = function_exists( 'get_num_queries' ) ? get_num_queries() : 0;
 	prime_scrolled_cache();
 	$row        = state();
 	$meters     = px_to_meters( (float) $row['total_px'] );
@@ -482,6 +495,7 @@ function render_page(): void {
 	$funnel     = funnel_tally();
 	$brief      = brief_posts();
 	$desk       = desk_posts();
+	$work       = work_posts();
 	$skips      = sanitize_skips( $row['skips'] );
 	$lengths    = sanitize_lengths( $row['lengths'] );
 	$forecast   = landmark_forecast( $row );
@@ -496,6 +510,9 @@ function render_page(): void {
 	$settings   = settings();
 	$site_depth = sanitize_depth_buckets( isset( $row['depth'] ) ? $row['depth'] : array() );
 	$saved      = isset( $_GET['scroll_meter_saved'] ) && '1' === $_GET['scroll_meter_saved']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only flag after a verified POST redirect.
+	$load_ms    = (int) max( 0, round( ( microtime( true ) - $load_t0 ) * 1000 ) );
+	$load_q     = function_exists( 'get_num_queries' ) ? max( 0, get_num_queries() - $load_q0 ) : 0;
+	$load_n     = count( scrolled_query_posts() );
 	?>
 	<div class="wrap" id="scroll-meter-page">
 		<div id="scroll-meter-app" class="sm-app">
@@ -504,7 +521,7 @@ function render_page(): void {
 				<div>
 					<p class="sm-kicker"><?php esc_html_e( 'One Night Plugins', 'scroll-meter' ); ?></p>
 					<h1><?php esc_html_e( 'Scroll Meter', 'scroll-meter' ); ?></h1>
-					<p class="sm-lede"><?php esc_html_e( 'How far people actually travelled down the page, in honest CSS pixels converted to meters. The more they scroll, the more “interested” they obviously are.', 'scroll-meter' ); ?></p>
+					<p class="sm-lede"><?php esc_html_e( 'How far people actually travelled down the page, in honest CSS pixels converted to meters. The briefing names how many stored pings fade and which heading to rewrite.', 'scroll-meter' ); ?></p>
 				</div>
 				<a class="sm-csv" id="scroll-meter-csv" href="<?php echo esc_url( csv_url() ); ?>"><?php esc_html_e( 'Download CSV', 'scroll-meter' ); ?></a>
 			</header>
@@ -544,7 +561,23 @@ function render_page(): void {
 				</div>
 			</section>
 			<?php render_tab_nav(); ?>
+			<p id="scroll-meter-load" class="sm-load" data-sm-load-ms="<?php echo esc_attr( (string) $load_ms ); ?>" data-sm-load-queries="<?php echo esc_attr( (string) $load_q ); ?>" data-sm-load-posts="<?php echo esc_attr( (string) $load_n ); ?>"<?php pane_attr( 'overview' ); ?>>
+				<?php echo esc_html( load_story( $load_ms, $load_q, $load_n ) ); ?>
+			</p>
 
+			<?php
+			$work_top = work_top_row( $work );
+			?>
+			<section id="scroll-meter-work-glance" class="sm-card sm-brief-glance sm-work-glance"<?php pane_attr( 'overview' ); ?> aria-labelledby="scroll-meter-work-glance-title">
+				<h2 id="scroll-meter-work-glance-title"><?php esc_html_e( 'Next rewrite', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-work-glance-story"><?php echo esc_html( work_story( $work ) ); ?></p>
+				<?php if ( $work_top ) : ?>
+					<p id="scroll-meter-work-glance-fix" data-sm-work-pings="<?php echo esc_attr( (string) (int) $work_top['pings'] ); ?>" data-sm-work-head="<?php echo esc_attr( (string) $work_top['head'] ); ?>" data-sm-work="<?php echo esc_attr( (string) (int) $work_top['id'] ); ?>">
+						<?php echo esc_html( (string) $work_top['advice'] ); ?>
+					</p>
+					<button type="button" class="sm-save" id="scroll-meter-work-open" data-sm-open-tab="brief"><?php esc_html_e( 'Open the rewrite queue', 'scroll-meter' ); ?></button>
+				<?php endif; ?>
+			</section>
 			<?php
 			$brief_top = array();
 			foreach ( $brief as $brief_row ) {
@@ -585,6 +618,36 @@ function render_page(): void {
 				<h2 id="scroll-meter-brief-mix-title"><?php esc_html_e( 'Where the site goes cold', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-brief-mix-story"><?php echo esc_html( brief_mix_story( $site_depth, (int) $row['hits'] ) ); ?></p>
 				<?php echo drop_atlas_html( heat_rates( $site_depth, (int) $row['hits'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- drop_atlas_html() escapes its story and uses plugin colours. ?>
+			</section>
+
+			<section id="scroll-meter-work" class="sm-card sm-work"<?php pane_attr( 'brief' ); ?> aria-labelledby="scroll-meter-work-title">
+				<h2 id="scroll-meter-work-title"><?php esc_html_e( 'How many pings fade', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-work-story"><?php echo esc_html( work_story( $work ) ); ?></p>
+				<?php if ( ! $work ) : ?>
+					<p class="sm-empty"><?php esc_html_e( 'Two pings on a post and this names how many stored pings fade, and which heading to rewrite. Totals only — never a visitor.', 'scroll-meter' ); ?></p>
+				<?php else : ?>
+					<?php
+					if ( $work_top ) :
+						$work_fix = isset( $work_top['fix'] ) ? (string) $work_top['fix'] : '';
+						?>
+						<div id="scroll-meter-work-now" class="sm-work-now" data-sm-work="<?php echo esc_attr( (string) (int) $work_top['id'] ); ?>" data-sm-work-pings="<?php echo esc_attr( (string) (int) $work_top['pings'] ); ?>" data-sm-work-head="<?php echo esc_attr( (string) $work_top['head'] ); ?>" data-sm-work-fix="<?php echo esc_attr( $work_fix ); ?>">
+							<p class="sm-brief-kicker"><?php esc_html_e( 'Start here', 'scroll-meter' ); ?></p>
+							<p id="scroll-meter-work-now-title"><?php echo esc_html( (string) $work_top['title'] ); ?></p>
+							<?php echo work_bar_html( (int) $work_top['pings'], (int) $work_top['hits'], true ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- work_bar_html() uses numeric widths. ?>
+							<p id="scroll-meter-work-now-fix"><?php echo esc_html( (string) $work_top['advice'] ); ?></p>
+							<?php if ( ! empty( $work_top['edit'] ) ) : ?>
+								<p>
+									<a class="sm-widget-link" id="scroll-meter-work-now-edit" href="<?php echo esc_url( (string) $work_top['edit'] ); ?>"><?php esc_html_e( 'Edit this post', 'scroll-meter' ); ?></a>
+								</p>
+							<?php endif; ?>
+						</div>
+					<?php endif; ?>
+					<?php echo work_markup( $work ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- work_markup() escapes every text node. ?>
+					<p class="sm-cal-note" id="scroll-meter-work-note" role="status"></p>
+					<p>
+						<a class="sm-widget-link" id="scroll-meter-work-edit" hidden href="#"><?php esc_html_e( 'Edit this heading', 'scroll-meter' ); ?></a>
+					</p>
+				<?php endif; ?>
 			</section>
 
 			<section id="scroll-meter-brief" class="sm-card"<?php pane_attr( 'brief' ); ?> aria-labelledby="scroll-meter-brief-title">
@@ -1299,7 +1362,7 @@ function render_page(): void {
 						</label>
 						<label class="sm-switch" for="scroll-meter-reading">
 							<input id="scroll-meter-reading" name="scroll_meter_progress" type="checkbox" value="1" <?php checked( $settings['progress'] ); ?>>
-							<span><?php esc_html_e( 'Show one page map: remaining metres, heading jumps, a local continue button, a boarding pass at the ending, and a night sky of finishes in this browser. Off by default. The progress bar lives in the map. The place and the sky stay in this browser only.', 'scroll-meter' ); ?></span>
+							<span><?php esc_html_e( 'Show one page map: remaining metres, heading jumps, a local continue button, a boarding pass at the ending, and this post’s stored mileage when that extra is on. Off by default. The progress bar lives in the map. The place stays in this browser only.', 'scroll-meter' ); ?></span>
 						</label>
 						<label class="sm-switch" for="scroll-meter-tall">
 							<input id="scroll-meter-tall" name="scroll_meter_tall" type="checkbox" value="1" <?php checked( $settings['tall'] ); ?>>
@@ -1795,6 +1858,7 @@ function render_metabox( \WP_Post $post ): void {
 			<?php endforeach; ?>
 		</ul>
 		<?php echo drop_atlas_html( heat_rates( $depth, $hits ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- drop_atlas_html() escapes its story and uses plugin colours. ?>
+		<?php echo work_box_html( work_for_post( (int) $post->ID ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- work_box_html() escapes the rewrite line. ?>
 		<?php echo brief_box_html( brief_for_post( (int) $post->ID ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- brief_box_html() escapes the rewrite line. ?>
 		<?php echo desk_box_html( desk_for_post( (int) $post->ID ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- desk_box_html() escapes the heading line. ?>
 	</div>

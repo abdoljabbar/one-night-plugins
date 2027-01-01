@@ -175,6 +175,9 @@ record( 80000, (int) $post_id, 0.3 );
 record( 80000, (int) $post_id, 0.6 );
 record( 80000, (int) $post_id, 0.8 );
 record( 80000, (int) $post_id, 1.0 );
+for ( $extra = 0; $extra < 8; $extra++ ) {
+	record( 80000, (int) $post_id, 0.8 );
+}
 if ( $page_id > 0 ) {
 	record( 220000, (int) $page_id, 0.55 );
 }

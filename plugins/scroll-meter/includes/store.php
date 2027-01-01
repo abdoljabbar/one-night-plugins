@@ -2222,8 +2222,16 @@ function brief_mix_story( $buckets, int $hits ): string {
  *
  * @return list<array<string, mixed>>
  */
-function brief_posts( int $limit = 8 ): array {
+function brief_posts( int $limit = 8, bool $reset = false ): array {
+	static $all = null;
+	if ( $reset ) {
+		$all = null;
+		return array();
+	}
 	$limit = max( 1, min( BRIEF_MAX, $limit ) );
+	if ( is_array( $all ) ) {
+		return array_slice( $all, 0, $limit );
+	}
 	$items = array();
 	foreach ( scrolled_query_posts() as $post ) {
 		if ( ! $post instanceof \WP_Post ) {
@@ -2254,7 +2262,8 @@ function brief_posts( int $limit = 8 ): array {
 			return (int) $b['hits'] <=> (int) $a['hits'];
 		}
 	);
-	return array_slice( $items, 0, $limit );
+	$all = $items;
+	return array_slice( $all, 0, $limit );
 }
 
 /**
@@ -2641,8 +2650,16 @@ function desk_top_row( array $rows ): array {
  *
  * @return list<array<string, mixed>>
  */
-function desk_posts( int $limit = 8 ): array {
+function desk_posts( int $limit = 8, bool $reset = false ): array {
+	static $all = null;
+	if ( $reset ) {
+		$all = null;
+		return array();
+	}
 	$limit = max( 1, min( DESK_MAX, $limit ) );
+	if ( is_array( $all ) ) {
+		return array_slice( $all, 0, $limit );
+	}
 	$items = array();
 	foreach ( scrolled_query_posts() as $post ) {
 		if ( ! $post instanceof \WP_Post ) {
@@ -2673,7 +2690,8 @@ function desk_posts( int $limit = 8 ): array {
 			return (int) $b['hits'] <=> (int) $a['hits'];
 		}
 	);
-	return array_slice( $items, 0, $limit );
+	$all = $items;
+	return array_slice( $all, 0, $limit );
 }
 
 /**
@@ -2751,6 +2769,377 @@ function desk_csv_rows( array $rows ): array {
 		);
 	}
 	return $out;
+}
+
+/**
+ * Stored pings that fade in the steepest drop. Totals only, never a visitor.
+ *
+ * @param int $hits Ping count.
+ * @param int $lost Lost percent from heat_drop().
+ */
+function lost_pings( int $hits, int $lost ): int {
+	$hits = max( 0, $hits );
+	$lost = max( 0, min( 100, $lost ) );
+	return (int) round( $hits * $lost / 100 );
+}
+
+/**
+ * Chip for a work row: heading, opening, or keep.
+ *
+ * @param array{head?: string, keep?: bool} $item Work row.
+ */
+function work_place( array $item ): string {
+	if ( ! empty( $item['keep'] ) && '' === ( isset( $item['head'] ) ? (string) $item['head'] : '' ) ) {
+		return __( 'the ending', 'scroll-meter' );
+	}
+	$head = isset( $item['head'] ) ? (string) $item['head'] : '';
+	return '' === $head ? __( 'the opening', 'scroll-meter' ) : $head;
+}
+
+/**
+ * One editorial action with a ping count. Totals and the writing, never a person.
+ *
+ * @param array<string, mixed> $item Work row.
+ */
+function work_advice( array $item ): string {
+	$pings = isset( $item['pings'] ) ? (int) $item['pings'] : 0;
+	$head  = isset( $item['head'] ) ? (string) $item['head'] : '';
+	$fix   = isset( $item['fix'] ) ? (string) $item['fix'] : '';
+	if ( ! empty( $item['keep'] ) ) {
+		return brief_advice( 'keep' );
+	}
+	if ( '' === $head ) {
+		return sprintf(
+			/* translators: 1: how many stored pings fade, 2: rewrite advice */
+			_n( 'About %1$s stored ping fades before a heading. %2$s', 'About %1$s stored pings fade before a heading. %2$s', $pings, 'scroll-meter' ),
+			number_format_i18n( $pings ),
+			brief_advice( $fix )
+		);
+	}
+	return sprintf(
+		/* translators: 1: how many stored pings fade, 2: heading text, 3: rewrite advice */
+		_n( 'About %1$s stored ping fades after “%2$s”. %3$s', 'About %1$s stored pings fade after “%2$s”. %3$s', $pings, 'scroll-meter' ),
+		number_format_i18n( $pings ),
+		$head,
+		brief_advice( $fix )
+	);
+}
+
+/**
+ * @param array{title?: string, pings?: int, advice?: string} $item Row.
+ */
+function work_note( array $item ): string {
+	$title  = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$pings  = isset( $item['pings'] ) ? (int) $item['pings'] : 0;
+	$advice = isset( $item['advice'] ) ? (string) $item['advice'] : work_advice( $item );
+	$place  = work_place( $item );
+	return sprintf(
+		/* translators: 1: post title, 2: heading or opening, 3: how many stored pings fade, 4: editorial action */
+		_n( '%1$s · after %2$s · %3$s stored ping fades. %4$s', '%1$s · after %2$s · %3$s stored pings fade. %4$s', $pings, 'scroll-meter' ),
+		$title,
+		$place,
+		number_format_i18n( $pings ),
+		$advice
+	);
+}
+
+/**
+ * Pair a briefing with a heading desk. Empty when there are not enough pings.
+ *
+ * @param array<string, mixed> $brief brief_item() output.
+ * @param array<string, mixed> $desk  desk_item() output.
+ * @return array<string, mixed>
+ */
+function work_from_pair( array $brief, array $desk ): array {
+	if ( array() === $brief ) {
+		return array();
+	}
+	$hits  = isset( $brief['hits'] ) ? (int) $brief['hits'] : 0;
+	$lost  = isset( $brief['lost'] ) ? (int) $brief['lost'] : 0;
+	$pings = lost_pings( $hits, $lost );
+	$keep  = ( isset( $brief['fix'] ) && 'keep' === (string) $brief['fix'] ) || ! empty( $desk['keep'] );
+	$item  = array(
+		'id'    => isset( $brief['id'] ) ? (int) $brief['id'] : 0,
+		'title' => isset( $brief['title'] ) ? (string) $brief['title'] : '',
+		'px'    => isset( $brief['px'] ) ? (int) $brief['px'] : 0,
+		'hits'  => $hits,
+		'url'   => isset( $brief['url'] ) ? (string) $brief['url'] : '',
+		'from'  => isset( $brief['from'] ) ? (int) $brief['from'] : 0,
+		'to'    => isset( $brief['to'] ) ? (int) $brief['to'] : 25,
+		'lost'  => $lost,
+		'fix'   => isset( $brief['fix'] ) ? (string) $brief['fix'] : '',
+		'head'  => isset( $desk['head'] ) ? (string) $desk['head'] : '',
+		'at'    => isset( $desk['at'] ) ? (int) $desk['at'] : 0,
+		'keep'  => $keep,
+		'edit'  => isset( $brief['edit'] ) ? (string) $brief['edit'] : '',
+		'pings' => $pings,
+	);
+
+	$item['advice'] = work_advice( $item );
+	$item['note']   = work_note( $item );
+	return $item;
+}
+
+/**
+ * @param int $post_id Public post or page.
+ * @return array<string, mixed>
+ */
+function work_for_post( int $post_id ): array {
+	return work_from_pair( brief_for_post( $post_id ), desk_for_post( $post_id ) );
+}
+
+/**
+ * Kept versus faded pings. HTML bars, not SVG, so the metabox parser keeps them.
+ *
+ * @param int  $pings   Lost ping count.
+ * @param int  $hits    Ping count.
+ * @param bool $with_id True for the one stable id on a screen.
+ */
+function work_bar_html( int $pings, int $hits, bool $with_id = false ): string {
+	$hits  = max( 0, $hits );
+	$pings = max( 0, min( $hits, $pings ) );
+	$lost  = ( $hits > 0 ) ? (int) round( 100 * $pings / $hits ) : 0;
+	$kept  = 100 - $lost;
+	$id    = $with_id ? ' id="scroll-meter-work-bar"' : '';
+	$html  = '<div' . $id . ' class="sm-work-bar" data-sm-work-pings="' . esc_attr( (string) $pings ) . '" data-sm-work-hits="' . esc_attr( (string) $hits ) . '">';
+	$html .= '<span data-sm-work-kept="' . esc_attr( (string) $kept ) . '" style="width:' . esc_attr( (string) $kept ) . '%"></span>';
+	$html .= '<span data-sm-work-lost="' . esc_attr( (string) $lost ) . '" style="width:' . esc_attr( (string) $lost ) . '%"></span>';
+	$html .= '</div>';
+	return $html;
+}
+
+/**
+ * Metabox lost-ping note. Totals and the writing.
+ *
+ * @param array<string, mixed> $item work_for_post() output.
+ */
+function work_box_html( array $item ): string {
+	$empty = __( 'Two pings on this post and this names how many stored pings fade, and which heading to rewrite.', 'scroll-meter' );
+	if ( array() === $item ) {
+		return '<div id="scroll-meter-work-box" class="sm-work-box" data-sm-work-pings=""><p id="scroll-meter-work-fix">' . esc_html( $empty ) . '</p></div>';
+	}
+	$head  = isset( $item['head'] ) ? (string) $item['head'] : '';
+	$fix   = isset( $item['fix'] ) ? (string) $item['fix'] : '';
+	$pings = isset( $item['pings'] ) ? (int) $item['pings'] : 0;
+	$hits  = isset( $item['hits'] ) ? (int) $item['hits'] : 0;
+	$html  = '<div id="scroll-meter-work-box" class="sm-work-box" data-sm-work-pings="' . esc_attr( (string) $pings ) . '" data-sm-work-head="' . esc_attr( $head ) . '" data-sm-work-fix="' . esc_attr( $fix ) . '">';
+	$html .= work_bar_html( $pings, $hits, true );
+	$html .= '<p class="sm-brief-kicker">' . esc_html(
+		sprintf(
+			/* translators: %s: how many stored pings fade */
+			_n( '%s stored ping fades', '%s stored pings fade', $pings, 'scroll-meter' ),
+			number_format_i18n( $pings )
+		)
+	) . '</p>';
+	$html .= '<p id="scroll-meter-work-fix">' . esc_html( (string) $item['advice'] ) . '</p>';
+	$html .= '</div>';
+	return $html;
+}
+
+/**
+ * @param list<array{keep?: bool, title?: string, pings?: int}> $rows Board.
+ */
+function work_story( array $rows ): string {
+	$n = 0;
+	foreach ( $rows as $item ) {
+		if ( empty( $item['keep'] ) ) {
+			++$n;
+		}
+	}
+	if ( $n < 1 ) {
+		return __( 'No stored pings fade hard enough to name a rewrite. Either nobody has scrolled, or the writing is holding readers.', 'scroll-meter' );
+	}
+	$top = work_top_row( $rows );
+	if ( array() === $top ) {
+		return __( 'No stored pings fade hard enough to name a rewrite. Either nobody has scrolled, or the writing is holding readers.', 'scroll-meter' );
+	}
+	$title = isset( $top['title'] ) ? (string) $top['title'] : '';
+	$pings = isset( $top['pings'] ) ? (int) $top['pings'] : 0;
+	$place = work_place( $top );
+	return sprintf(
+		/* translators: 1: how many posts, 2: post title, 3: how many stored pings fade, 4: heading or opening */
+		_n( '%1$s post to rewrite. Start with %2$s — about %3$s stored pings fade after %4$s.', '%1$s posts to rewrite. Start with %2$s — about %3$s stored pings fade after %4$s.', $n, 'scroll-meter' ),
+		number_format_i18n( $n ),
+		$title,
+		number_format_i18n( $pings ),
+		$place
+	);
+}
+
+/**
+ * First rewrite on the queue, skipping keep rows.
+ *
+ * @param list<array<string, mixed>> $rows Board.
+ * @return array<string, mixed>
+ */
+function work_top_row( array $rows ): array {
+	foreach ( $rows as $item ) {
+		if ( empty( $item['keep'] ) ) {
+			return $item;
+		}
+	}
+	return $rows ? $rows[0] : array();
+}
+
+/**
+ * Posts ranked by how many stored pings fade, with a heading and a rewrite. Derived, never stored.
+ *
+ * @param int  $limit How many rows.
+ * @param bool $reset True to forget the cached rows.
+ * @return list<array<string, mixed>>
+ */
+function work_posts( int $limit = 8, bool $reset = false ): array {
+	static $all = null;
+	if ( $reset ) {
+		$all = null;
+		return array();
+	}
+	$limit = max( 1, min( WORK_MAX, $limit ) );
+	if ( is_array( $all ) ) {
+		return array_slice( $all, 0, $limit );
+	}
+	$desk_by = array();
+	foreach ( desk_posts( DESK_MAX ) as $desk ) {
+		$id = isset( $desk['id'] ) ? (int) $desk['id'] : 0;
+		if ( $id > 0 ) {
+			$desk_by[ $id ] = $desk;
+		}
+	}
+	$items = array();
+	foreach ( brief_posts( BRIEF_MAX ) as $brief ) {
+		$id = isset( $brief['id'] ) ? (int) $brief['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$desk = isset( $desk_by[ $id ] ) && is_array( $desk_by[ $id ] ) ? $desk_by[ $id ] : array();
+		$row  = work_from_pair( $brief, $desk );
+		if ( array() === $row ) {
+			continue;
+		}
+		$items[] = $row;
+	}
+	usort(
+		$items,
+		static function ( $a, $b ) {
+			$ak = ! empty( $a['keep'] );
+			$bk = ! empty( $b['keep'] );
+			if ( $ak !== $bk ) {
+				return $ak <=> $bk;
+			}
+			$ap = isset( $a['pings'] ) ? (int) $a['pings'] : 0;
+			$bp = isset( $b['pings'] ) ? (int) $b['pings'] : 0;
+			if ( $ap !== $bp ) {
+				return $bp <=> $ap;
+			}
+			$al = isset( $a['lost'] ) ? (int) $a['lost'] : 0;
+			$bl = isset( $b['lost'] ) ? (int) $b['lost'] : 0;
+			if ( $al !== $bl ) {
+				return $bl <=> $al;
+			}
+			return (int) $b['hits'] <=> (int) $a['hits'];
+		}
+	);
+	$all = $items;
+	return array_slice( $all, 0, $limit );
+}
+
+/**
+ * Lost-ping list. Escapes every text node. Totals only.
+ *
+ * @param list<array<string, mixed>> $rows Board.
+ */
+function work_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = work_posts();
+	}
+	$html = '<ul class="sm-silent sm-brief-list" id="scroll-meter-work-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$head  = isset( $item['head'] ) ? (string) $item['head'] : '';
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$pings = isset( $item['pings'] ) ? (int) $item['pings'] : 0;
+		$fix   = isset( $item['fix'] ) ? (string) $item['fix'] : '';
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : work_note( $item );
+		$edit  = isset( $item['edit'] ) ? (string) $item['edit'] : '';
+		$place = work_place( $item );
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-work="%1$s" data-sm-work-pings="%2$s" data-sm-work-fix="%3$s" data-sm-work-head="%4$s" data-sm-work-from="%5$s" data-sm-work-to="%6$s" data-sm-work-title="%7$s" data-sm-work-note="%8$s" data-sm-work-edit="%9$s"><span>%10$s</span><span>%11$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( (string) $pings ),
+			esc_attr( $fix ),
+			esc_attr( $head ),
+			esc_attr( (string) (int) $item['from'] ),
+			esc_attr( (string) (int) $item['to'] ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_attr( $edit ),
+			esc_html( $title ),
+			esc_html(
+				sprintf(
+					/* translators: 1: how many stored pings fade, 2: heading or opening */
+					_n( '%1$s ping · %2$s', '%1$s pings · %2$s', $pings, 'scroll-meter' ),
+					number_format_i18n( $pings ),
+					$place
+				)
+			)
+		);
+	}
+	$html .= '</ul>';
+	return $html;
+}
+
+/**
+ * CSV cells for the lost-ping queue. Totals and heading text, never a visitor.
+ *
+ * @param list<array<string, mixed>> $rows Board.
+ * @return list<list<string>>
+ */
+function work_csv_rows( array $rows ): array {
+	$out = array();
+	foreach ( $rows as $item ) {
+		$out[] = array(
+			'work',
+			isset( $item['title'] ) ? (string) $item['title'] : '',
+			(string) (int) $item['pings'],
+			(string) (int) $item['lost'],
+			(string) (int) $item['hits'],
+		);
+		$out[] = array(
+			'work-head',
+			isset( $item['title'] ) ? (string) $item['title'] : '',
+			isset( $item['head'] ) ? (string) $item['head'] : '',
+			(string) (int) $item['at'],
+			(string) (int) $item['pings'],
+		);
+		$out[] = array(
+			'work-fix',
+			isset( $item['title'] ) ? (string) $item['title'] : '',
+			isset( $item['fix'] ) ? (string) $item['fix'] : '',
+			isset( $item['advice'] ) ? (string) $item['advice'] : '',
+			(string) (int) $item['pings'],
+		);
+	}
+	return $out;
+}
+
+/**
+ * One line about how this dashboard was built. Numbers only.
+ *
+ * @param int $ms      Milliseconds.
+ * @param int $queries Query count.
+ * @param int $posts   Scanned posts.
+ */
+function load_story( int $ms, int $queries, int $posts ): string {
+	return sprintf(
+		/* translators: 1: scanned posts, 2: milliseconds, 3: query count */
+		__( 'One post scan · %1$s posts · %2$s ms · %3$s queries', 'scroll-meter' ),
+		number_format_i18n( max( 0, $posts ) ),
+		number_format_i18n( max( 0, $ms ) ),
+		number_format_i18n( max( 0, $queries ) )
+	);
 }
 
 /**
@@ -5238,6 +5627,9 @@ function prune_daily( array $daily ): array {
  */
 function clear_scrolled_cache(): void {
 	scrolled_query_posts( true );
+	brief_posts( 1, true );
+	desk_posts( 1, true );
+	work_posts( 1, true );
 }
 
 /**

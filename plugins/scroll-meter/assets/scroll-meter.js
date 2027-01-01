@@ -226,6 +226,34 @@
     return root.querySelector('.scroll-meter-atlas-copy') || root;
   }
 
+  function atlasExtras() {
+    if (!cfg.progress) {
+      return null;
+    }
+    var root = ensureAtlas();
+    if (!root) {
+      return null;
+    }
+    var extra = document.getElementById('scroll-meter-atlas-extras');
+    if (!extra) {
+      extra = document.createElement('div');
+      extra.id = 'scroll-meter-atlas-extras';
+      extra.className = 'scroll-meter-atlas-extras';
+      extra.setAttribute('role', 'toolbar');
+      extra.setAttribute('aria-label', (cfg.strings && cfg.strings.dock) || 'Reading extras');
+      root.appendChild(extra);
+    }
+    return extra;
+  }
+
+  function settleMiles() {
+    var miles = document.getElementById('scroll-meter-miles');
+    var copy = document.getElementById('scroll-meter-atlas') ? atlasCopy() : null;
+    if (miles && copy && miles.parentNode !== copy) {
+      copy.appendChild(miles);
+    }
+  }
+
   function ensureAtlas() {
     if (!cfg.progress) {
       return null;
@@ -1495,6 +1523,11 @@
     if (ride) {
       pruneDock();
       return ride;
+    }
+    var extra = atlasExtras();
+    if (extra) {
+      pruneDock();
+      return extra;
     }
     var dock = document.getElementById('scroll-meter-dock');
     if (!dock) {
@@ -3538,6 +3571,7 @@
   paintHeads();
   paintTall();
   paintMile();
+  settleMiles();
   paintEta();
   paintDone();
   paintRide();
@@ -3550,6 +3584,7 @@
     paintAtlas();
     paintEta();
     paintMile();
+    settleMiles();
     paintRide();
     paintLantern();
   });

@@ -4,11 +4,11 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 4.9.0
+Stable tag: 5.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Measures how far visitors scroll, in real meters, then names the heading where readers stop so editors know what to rewrite.
+Measures how far visitors scroll, in real meters, then names how many stored pings fade and which heading to rewrite.
 
 == Description ==
 
@@ -16,11 +16,11 @@ Scroll Meter converts CSS pixels into centimetres using the CSS reference pixel 
 
 The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they are. It is a joke with a dashboard, not a surveillance product.
 
-The dashboard is split into Overview, Brief, Calendars, Posts, and Share tabs so the boards stay reachable without a mile of scrolling. The Brief tab ranks writing by where stored pings drop and names a rewrite. The heading desk names the H2 in that fade, from the writing and stored depth rates. The same actions sit on the post in the editor. Site-wide totals, the leaderboard, and reading heat stay under the tabs on every screen. The optional reading companion is one page map: remaining metres, a local time estimate, heading jumps, the progress bar, and a boarding pass of this visit. Editors can pick the next post, or name a night ride of up to eight posts so finishers follow the line. Finishing lights a star in this browser's night sky. Stamp every station and this browser makes harbour. The night ferry times remaining crossings from the writing and points this browser at the next unstamped berth. The Share tab shows a sample ticket, the ride map, a constellation of stored miles, a harbour of stored finish rates, and a ferry of stored miles. Editors see a matching drop-off silhouette on the post.
+The dashboard is split into Overview, Brief, Calendars, Posts, and Share tabs so the boards stay reachable without a mile of scrolling. The Brief tab ranks writing by where stored pings drop and names a rewrite. The heading desk names the H2 in that fade. The rewrite queue names how many stored pings fade, then combines that heading with the rewrite so editors know what to fix first. The same actions sit on the post in the editor. Site-wide totals, the leaderboard, and reading heat stay under the tabs on every screen. The optional reading companion is one page map: remaining metres, a local time estimate, heading jumps, stored mileage, the progress bar, and a boarding pass of this visit. Editors can pick the next post, or name a night ride of up to eight posts so finishers follow the line. Finishing lights a star in this browser's night sky. Stamp every station and this browser makes harbour. The night ferry times remaining crossings from the writing and points this browser at the next unstamped berth. The Share tab shows a sample ticket, the ride map, a constellation of stored miles, a harbour of stored finish rates, and a ferry of stored miles. Editors see a matching drop-off silhouette on the post.
 
 What it stores:
 
-* A site-wide pixel total, a ping count, daily buckets, monthly buckets, hour-of-day ping counts, CSS-width viewport buckets (phone/tablet/desktop), post vs page totals, weekday buckets, skip counts, post-author totals, post-length buckets, and depth checkpoints (25/50/75/100). The dashboard category board, writing-age board, words-versus-metres scatter, silent-posts board, completion funnel, metres-per-ping stickiness board, metres-per-thousand-words density board, editorial briefing, and heading desk are derived on the fly and never stored.
+* A site-wide pixel total, a ping count, daily buckets, monthly buckets, hour-of-day ping counts, CSS-width viewport buckets (phone/tablet/desktop), post vs page totals, weekday buckets, skip counts, post-author totals, post-length buckets, and depth checkpoints (25/50/75/100). The dashboard category board, writing-age board, words-versus-metres scatter, silent-posts board, completion funnel, metres-per-ping stickiness board, metres-per-thousand-words density board, editorial briefing, heading desk, and lost-ping work queue are derived on the fly and never stored.
 * Per-post pixel totals, ping counts, and depth buckets for the leaderboard, list table, and editor
 * Optional two-lead reading experiment (`_scroll_meter_lab`): which version was shown is a coin-flip per view; only A/B totals are stored
 * Optional mile notes (`_scroll_meter_notes`): four short lines at 25/50/75/100. Shown locally as the visitor crosses each depth. No extra beacon.
@@ -96,11 +96,20 @@ Yes. The editor metabox has a pause checkbox. That post sends no beacon. Distinc
 
 Yes. It maps stored depth drop-offs onto H2 headings in the writing. Editors see which heading sits in the fade, on the Brief tab and in the editor. Totals and the writing, never a visitor.
 
+= What is the rewrite queue? =
+
+It ranks recent scrolled posts by how many stored pings fade in the steepest drop, then names the heading and the rewrite. A percent on a quiet post does not outrank a smaller drop with more pings. Totals only, never a visitor.
+
 == Screenshots ==
 
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 5.0.0 =
+* Lost-ping work queue: ranks writing by how many stored pings fade (`#scroll-meter-work`). Overview glance, editor bar, CSV. Totals and the writing, never a visitor.
+* Brief, desk, and work rows are cached per request. The dashboard prints that scan (`#scroll-meter-load`).
+* One page map: stored mileage and leftover extras nest inside `#scroll-meter-atlas` when the map is on.
 
 = 4.9.0 =
 * Heading desk: names the H2 where stored pings fade (`#scroll-meter-desk`). Overview glance, editor map, and CSV. Totals and the writing, never a visitor.

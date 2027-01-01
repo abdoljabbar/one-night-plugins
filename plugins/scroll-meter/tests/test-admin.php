@@ -67,6 +67,11 @@ admin_ok( false !== strpos( $html, 'id="scroll-meter-brief"' ), 'brief card' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-desk"' ), 'desk card' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-desk-glance"' ), 'desk glance' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-brief-glance"' ), 'brief glance' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-work"' ), 'work card' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-work-glance"' ), 'work glance' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-work-bar"' ), 'work lost-ping bar' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-load"' ), 'dashboard load line' );
+admin_ok( false !== strpos( $html, 'data-sm-load-queries' ), 'dashboard query count' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-brief-mix"' ), 'brief mix' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-brief-story"' ), 'brief story' );
 admin_ok( false !== strpos( $html, 'data-sm-brief="' . (string) (int) $post_id . '"' ), 'brief row' );
@@ -190,6 +195,7 @@ $widget = ob_get_clean();
 admin_ok( false !== strpos( $widget, 'id="scroll-meter-widget"' ), 'dashboard widget' );
 admin_ok( false !== strpos( $widget, 'data-sm-widget-depth' ), 'widget ending rate' );
 admin_ok( false !== strpos( $widget, 'id="scroll-meter-widget-desk"' ), 'widget heading desk' );
+admin_ok( false !== strpos( $widget, 'id="scroll-meter-widget-work"' ), 'widget work queue' );
 
 $columns = posts_columns( array( 'title' => 'Title' ) );
 admin_ok( isset( $columns['scroll_meter'] ), 'posts column registered' );
@@ -217,6 +223,9 @@ admin_ok( false !== strpos( $box, 'id="scroll-meter-brief-fix"' ), 'metabox rewr
 admin_ok( false !== strpos( $box, 'id="scroll-meter-desk-box"' ), 'metabox heading desk' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-desk-fix"' ), 'metabox heading line' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-desk-map"' ), 'metabox heading map' );
+admin_ok( false !== strpos( $box, 'id="scroll-meter-work-box"' ), 'metabox work queue' );
+admin_ok( false !== strpos( $box, 'id="scroll-meter-work-fix"' ), 'metabox work line' );
+admin_ok( false !== strpos( $box, 'id="scroll-meter-work-bar"' ), 'metabox work bar' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-next-post"' ), 'metabox next stop' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-lantern-meta"' ), 'metabox names the night sky' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-ride-meta"' ), 'metabox names the ride station' );
@@ -240,6 +249,7 @@ admin_ok( false !== strpos( $editor, 'id="scroll-meter-harbour-card"' ), 'editor
 admin_ok( false !== strpos( $editor, 'id="scroll-meter-ferry-card"' ), 'editor can view the ferry' );
 admin_ok( false !== strpos( $editor, 'id="scroll-meter-ferry-board"' ), 'editor can view the ferry board' );
 admin_ok( false !== strpos( $editor, 'id="scroll-meter-desk"' ), 'editor can view the heading desk' );
+admin_ok( false !== strpos( $editor, 'id="scroll-meter-work"' ), 'editor can view the work queue' );
 admin_ok( false === strpos( $editor, 'id="scroll-meter-ride-name"' ), 'editor has no ride composer' );
 
 $uninstall = dirname( __DIR__ ) . '/uninstall.php';

@@ -459,6 +459,34 @@ test('a heading jump scrolls the page without a beacon', async ({ browser }) => 
   }
 });
 
+test('reading progress nests stored mileage inside the page map', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  try {
+    await page.goto('/wp-admin/admin.php?page=scroll-meter', { waitUntil: 'load' });
+    await openSmTab(page, 'share');
+    await page.check('#scroll-meter-reading');
+    await page.check('#scroll-meter-badge');
+    await page.click('#scroll-meter-save');
+    await expect(page.locator('.sm-flash')).toBeVisible();
+  } finally {
+    await context.close();
+  }
+  const guest = await browser.newContext({ extraHTTPHeaders: { DNT: '1' } });
+  try {
+    const view = await guest.newPage();
+    await gotoFront(view, await tallPostUrl(view));
+    await waitForMeter(view);
+    await expect(view.locator('#scroll-meter-atlas')).toBeVisible();
+    await expect(view.locator('#scroll-meter-atlas #scroll-meter-miles')).toHaveCount(1);
+    await expect(view.locator('#scroll-meter-miles')).toHaveText(/cm| m|km|sofa/i);
+    await expect(view.locator('#scroll-meter-atlas #scroll-meter-progress')).toHaveCount(1);
+  } finally {
+    await guest.close();
+    await setShareFlag(browser, '#scroll-meter-reading', false);
+    await setShareFlag(browser, '#scroll-meter-badge', false);
+  }
+});
+
 test('turning post mileage on names stored totals, even with Do Not Track', async ({ browser }) => {
   await setShareFlag(browser, '#scroll-meter-badge', true);
   const guest = await browser.newContext({ extraHTTPHeaders: { DNT: '1' } });

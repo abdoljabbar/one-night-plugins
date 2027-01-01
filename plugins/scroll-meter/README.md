@@ -8,10 +8,10 @@
   <img src="https://img.shields.io/badge/WordPress-6.4%2B-21759b" alt="WordPress 6.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4" alt="PHP 7.4+">
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
-  <img src="https://img.shields.io/badge/version-4.9.0-2ee6c8" alt="4.9.0">
+  <img src="https://img.shields.io/badge/version-5.0.0-2ee6c8" alt="5.0.0">
 </p>
 
-How far did people actually travel down the page? Scroll Meter converts CSS pixels to centimetres using the CSS reference pixel, adds that up site-wide, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon. Editors get a briefing of where stored pings go cold, then a heading desk that names the `h2` in the fade. The visitor page map is one companion: remaining metres, heading jumps, and the progress bar live in that map. At the ending visitors still get a boarding pass of this visit.
+How far did people actually travel down the page? Scroll Meter converts CSS pixels to centimetres using the CSS reference pixel, adds that up site-wide, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon. Editors get a rewrite queue of how many stored pings fade, which `h2` sits in the drop, and what to rewrite first. The visitor page map is one companion: remaining metres, heading jumps, stored mileage, and the progress bar live in that map. At the ending visitors still get a boarding pass of this visit.
 
 The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they obviously are.
 
@@ -29,33 +29,37 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 | --- | --- |
 | <img src="docs/dashboard.png" alt="Hero with distance, sparkline, and Scroll Interest Index" width="360"> | <img src="docs/brief.png" alt="Brief tab ranking posts by drop-off with a rewrite" width="360"> |
 
-| Heading desk | Page map |
+| Heading desk | Rewrite queue |
 | --- | --- |
-| <img src="docs/desk.png" alt="Heading desk naming the H2 where stored pings fade" width="360"> | <img src="docs/atlas.png" alt="Visitor page map with remaining metres, depth stops, and the progress bar inside the map" width="360"> |
+| <img src="docs/desk.png" alt="Heading desk naming the H2 where stored pings fade" width="360"> | <img src="docs/work.png" alt="Lost-ping rewrite queue ranking posts by how many stored pings fade" width="360"> |
 
-| Calendars | Boarding pass |
+| Page map | Calendars |
 | --- | --- |
-| <img src="docs/calendars.png" alt="Thirty-day calendar and twelve-month year strip" width="360"> | <img src="docs/ticket.png" alt="Boarding pass at the ending with a next-stop link" width="360"> |
+| <img src="docs/atlas.png" alt="Visitor page map with remaining metres, depth stops, and the progress bar inside the map" width="360"> | <img src="docs/calendars.png" alt="Thirty-day calendar and twelve-month year strip" width="360"> |
 
-| Phone | Share postcard |
+| Boarding pass | Phone |
 | --- | --- |
-| <img src="docs/mobile.png" alt="Scroll Meter dashboard on a narrow viewport" width="360"> | <img src="docs/share.png" alt="Shareable SVG postcard of the site-wide journey" width="360"> |
+| <img src="docs/ticket.png" alt="Boarding pass at the ending with a next-stop link" width="360"> | <img src="docs/mobile.png" alt="Scroll Meter dashboard on a narrow viewport" width="360"> |
 
-| Night ride | Ride map |
+| Share postcard | Night ride |
 | --- | --- |
-| <img src="docs/ride.png" alt="Visitor night-ride station map on a post" width="360"> | <img src="docs/ride-board.png" alt="Share tab map of the named night ride" width="360"> |
+| <img src="docs/share.png" alt="Shareable SVG postcard of the site-wide journey" width="360"> | <img src="docs/ride.png" alt="Visitor night-ride station map on a post" width="360"> |
 
-| Night sky | Constellation |
+| Ride map | Night sky |
 | --- | --- |
-| <img src="docs/lantern.png" alt="Visitor night sky of finishes in this browser" width="360"> | <img src="docs/sky.png" alt="Share tab constellation of stored ride miles" width="360"> |
+| <img src="docs/ride-board.png" alt="Share tab map of the named night ride" width="360"> | <img src="docs/lantern.png" alt="Visitor night sky of finishes in this browser" width="360"> |
 
-| Night harbour | Harbour chart |
+| Constellation | Night harbour |
 | --- | --- |
-| <img src="docs/harbour.png" alt="Visitor night harbour after stamping every station in this browser" width="360"> | <img src="docs/harbour-board.png" alt="Share tab harbour of stored finish rates" width="360"> |
+| <img src="docs/sky.png" alt="Share tab constellation of stored ride miles" width="360"> | <img src="docs/harbour.png" alt="Visitor night harbour after stamping every station in this browser" width="360"> |
 
-| Night ferry | Ferry timetable |
+| Harbour chart | Night ferry |
 | --- | --- |
-| <img src="docs/ferry.png" alt="Visitor night ferry timetable with remaining minutes and the next crossing" width="360"> | <img src="docs/ferry-board.png" alt="Share tab ferry of stored miles and crossing times" width="360"> |
+| <img src="docs/harbour-board.png" alt="Share tab harbour of stored finish rates" width="360"> | <img src="docs/ferry.png" alt="Visitor night ferry timetable with remaining minutes and the next crossing" width="360"> |
+
+| Ferry timetable | |
+| --- | --- |
+| <img src="docs/ferry-board.png" alt="Share tab ferry of stored miles and crossing times" width="360"> | |
 
 
 ## Features
@@ -66,9 +70,10 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 - Tabbed report (Overview, Brief, Calendars, Posts, Share) so every board stays reachable
 - Editorial briefing: ranks recent scrolled posts by the steepest stored drop and names a rewrite. Overview glance, editor metabox, CSV. Totals only. Never a visitor
 - Heading desk: names the `h2` in the fade from stored depth rates and the writing. Overview glance, editor map, CSV. Word counts and heading maps are cached per request. Totals only. Never a visitor
-- Per-post leaderboard, daily chart, badges, optional “you scrolled 4.2 m” toast, one page map with remaining metres, a local remaining-time estimate, heading jumps, and the progress bar inside that map
+- Lost-ping work queue: ranks writing by how many stored pings fade, then names the heading and the rewrite. Overview glance, editor bar, CSV. Brief, desk, and work rows are cached per request. The dashboard prints the scan cost. Totals only. Never a visitor
+- Per-post leaderboard, daily chart, badges, optional “you scrolled 4.2 m” toast, one page map with remaining metres, a local remaining-time estimate, heading jumps, stored mileage, and the progress bar inside that map
 - Depth histogram, a Scroll column on Posts and Pages, and an editor metabox with a per-post pause, a two-lead reading experiment, mile notes at 25/50/75/100, a next-stop picker, and a drop-off atlas of stored depth rates
-- Page atlas: a visitor map of the page with clickable 25/50/75/100 stops. The progress bar lives in the map. Local UI, `textContent`, no extra beacon
+- Page atlas: a visitor map of the page with clickable 25/50/75/100 stops. The progress bar and stored mileage live in the map. Local UI, `textContent`, no extra beacon
 - Boarding pass: at the ending, a ticket of this visit with a local SVG/PNG download and an optional next-stop link. Still draws with Do Not Track
 - Next stop: pick the following post in the editor. Finishers see it on the pass. The Posts tab lists the line. Editorial only — never a visitor
 - Night ride: name a line of up to eight published posts. Visitors on those pages see the stations. Finishing stamps this browser. The pass names the station and uses the next ride stop when no per-post next stop is set. Share map and Posts board use stored miles. Never a visitor
