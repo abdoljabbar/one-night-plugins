@@ -1956,17 +1956,12 @@ function drop_atlas_html( array $rates ): string {
 }
 
 /**
- * H2 landmarks in the writing, never a visitor.
+ * H2 landmarks in the writing, never a visitor. Uses the per-request heading map.
  *
  * @param int $post_id Post.
  */
 function post_heading_count( int $post_id ): int {
-	$post = get_post( $post_id );
-	if ( ! $post instanceof \WP_Post ) {
-		return 0;
-	}
-	$n = preg_match_all( '/<h2\b/i', (string) $post->post_content );
-	return is_int( $n ) ? $n : 0;
+	return count( post_heading_map( $post_id ) );
 }
 
 /**
@@ -2305,6 +2300,457 @@ function brief_markup( array $rows = array() ): string {
 	}
 	$html .= '</ul>';
 	return $html;
+}
+
+/**
+ * Heading titles on the desk. Tags come off. Length is capped so the row stays a row.
+ *
+ * @param string $raw Heading inner HTML.
+ */
+function desk_text( string $raw ): string {
+	$text = trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( $raw ) ) );
+	if ( function_exists( 'mb_substr' ) && function_exists( 'mb_strlen' ) ) {
+		if ( mb_strlen( $text ) > DESK_HEAD ) {
+			return (string) mb_substr( $text, 0, DESK_HEAD - 1 ) . '…';
+		}
+		return $text;
+	}
+	if ( strlen( $text ) > DESK_HEAD ) {
+		return substr( $text, 0, DESK_HEAD - 1 ) . '…';
+	}
+	return $text;
+}
+
+/**
+ * Whitespace tokens after stripping tags. Works for English and Persian.
+ *
+ * @param string $html Markup or plain text.
+ */
+function plain_word_count( string $html ): int {
+	$text = trim( wp_strip_all_tags( $html ) );
+	if ( '' === $text ) {
+		return 0;
+	}
+	$parts = preg_split( '/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY );
+	return is_array( $parts ) ? count( $parts ) : 0;
+}
+
+/**
+ * H2 landmarks in the writing, with a word-share percent. Cached per request. Never a visitor.
+ *
+ * @param int  $post_id Post.
+ * @param bool $reset   True to forget the cached maps.
+ * @return list<array{text: string, words: int, at: int, index: int}>
+ */
+function post_heading_map( int $post_id, bool $reset = false ): array {
+	static $cache = array();
+	if ( $reset ) {
+		$cache = array();
+		return array();
+	}
+	if ( isset( $cache[ $post_id ] ) ) {
+		return $cache[ $post_id ];
+	}
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post ) {
+		$cache[ $post_id ] = array();
+		return array();
+	}
+	$content = (string) $post->post_content;
+	$total   = post_word_count( $post_id );
+	if ( $total < 1 ) {
+		$cache[ $post_id ] = array();
+		return array();
+	}
+	$chunks = preg_split( '/(<h2\b[^>]*>.*?<\/h2>)/is', $content, -1, PREG_SPLIT_DELIM_CAPTURE );
+	if ( ! is_array( $chunks ) ) {
+		$cache[ $post_id ] = array();
+		return array();
+	}
+	$before = 0;
+	$heads  = array();
+	foreach ( $chunks as $chunk ) {
+		if ( 1 === preg_match( '/^<h2\b/i', $chunk ) ) {
+			$text = desk_text( html_entity_decode( wp_strip_all_tags( $chunk ), ENT_QUOTES, 'UTF-8' ) );
+			if ( '' !== $text && count( $heads ) < HEAD_MAX ) {
+				$heads[] = array(
+					'text'  => $text,
+					'words' => $before,
+					'at'    => (int) min( 100, round( 100 * $before / $total ) ),
+					'index' => count( $heads ),
+				);
+			}
+		}
+		$before += plain_word_count( $chunk );
+	}
+	$cache[ $post_id ] = $heads;
+	return $heads;
+}
+
+/**
+ * Heading inside the fade, or the last heading before it. Empty means the opening.
+ *
+ * @param list<array{text: string, words: int, at: int, index: int}> $heads post_heading_map() output.
+ * @param int                                                         $from  Drop start percent.
+ * @param int                                                         $to    Drop end percent.
+ * @return array{text: string, words: int, at: int, index: int}|array{}
+ */
+function desk_pick( array $heads, int $from, int $to ): array {
+	foreach ( $heads as $head ) {
+		$at = isset( $head['at'] ) ? (int) $head['at'] : 0;
+		if ( $at > $from && $at <= $to ) {
+			return $head;
+		}
+	}
+	$prev = array();
+	foreach ( $heads as $head ) {
+		$at = isset( $head['at'] ) ? (int) $head['at'] : 0;
+		if ( $at <= $from ) {
+			$prev = $head;
+		}
+	}
+	return $prev;
+}
+
+/**
+ * Chip for the named heading, or the opening.
+ *
+ * @param array{head?: string, keep?: bool} $item Desk row.
+ */
+function desk_label( array $item ): string {
+	if ( ! empty( $item['keep'] ) ) {
+		return __( 'Keep this', 'scroll-meter' );
+	}
+	$head = isset( $item['head'] ) ? (string) $item['head'] : '';
+	if ( '' === $head ) {
+		return __( 'Fix the opening', 'scroll-meter' );
+	}
+	return __( 'Rewrite after this heading', 'scroll-meter' );
+}
+
+/**
+ * One editorial action. The writing and stored rates, never a person.
+ *
+ * @param array{head?: string, keep?: bool, at?: int, from?: int, to?: int, lost?: int} $item Desk row.
+ */
+function desk_advice( array $item ): string {
+	$head = isset( $item['head'] ) ? (string) $item['head'] : '';
+	if ( ! empty( $item['keep'] ) ) {
+		if ( '' === $head ) {
+			return __( 'Readers stay to the ending. Keep this shape.', 'scroll-meter' );
+		}
+		return sprintf(
+			/* translators: %s: heading text from the writing */
+			__( 'Readers stay past “%s”. Keep this section and copy it into weaker posts.', 'scroll-meter' ),
+			$head
+		);
+	}
+	if ( '' === $head ) {
+		return __( 'Readers leave before the first heading. Put the payoff in the first two sentences.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: %s: heading text from the writing */
+		__( 'Rewrite after “%s”. That is where stored pings fade. Cut, split, or move the payoff up.', 'scroll-meter' ),
+		$head
+	);
+}
+
+/**
+ * @param array{title?: string, head?: string, lost?: int, from?: int, to?: int, advice?: string} $item Row.
+ */
+function desk_note( array $item ): string {
+	$title  = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$head   = isset( $item['head'] ) ? (string) $item['head'] : '';
+	$lost   = isset( $item['lost'] ) ? (int) $item['lost'] : 0;
+	$advice = isset( $item['advice'] ) ? (string) $item['advice'] : desk_advice( $item );
+	$place  = '' === $head ? __( 'the opening', 'scroll-meter' ) : $head;
+	if ( ! empty( $item['keep'] ) && '' === $head ) {
+		$place = __( 'the ending', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: 1: post title, 2: heading or opening, 3: percent lost, 4: editorial action */
+		__( '%1$s · after %2$s · %3$s%% fade. %4$s', 'scroll-meter' ),
+		$title,
+		$place,
+		number_format_i18n( $lost ),
+		$advice
+	);
+}
+
+/**
+ * One post's heading desk. Empty when there are not enough pings. Totals only.
+ *
+ * @param int             $post_id Post.
+ * @param string          $title   Title.
+ * @param int             $px      Stored pixels.
+ * @param int             $hits    Ping count.
+ * @param array<int, int> $depth   Depth buckets.
+ * @param string          $url     Permalink.
+ * @return array<string, mixed>
+ */
+function desk_item( int $post_id, string $title, int $px, int $hits, array $depth, string $url ): array {
+	if ( $post_id < 1 || $hits < 2 ) {
+		return array();
+	}
+	$rates     = heat_rates( $depth, $hits );
+	$drop      = heat_drop( $rates );
+	$heads     = post_heading_map( $post_id );
+	$pick      = desk_pick( $heads, (int) $drop['from'], (int) $drop['to'] );
+	$ending    = depth_rate( $depth, $hits, 100 );
+	$lost      = (int) $drop['lost'];
+	$edit_link = get_edit_post_link( $post_id, 'raw' );
+	$item      = array(
+		'id'     => $post_id,
+		'title'  => $title,
+		'px'     => $px,
+		'hits'   => $hits,
+		'url'    => $url,
+		'heads'  => $heads,
+		'head'   => isset( $pick['text'] ) ? (string) $pick['text'] : '',
+		'at'     => isset( $pick['at'] ) ? (int) $pick['at'] : 0,
+		'index'  => isset( $pick['index'] ) ? (int) $pick['index'] : -1,
+		'from'   => (int) $drop['from'],
+		'to'     => (int) $drop['to'],
+		'lost'   => $lost,
+		'ending' => $ending,
+		'keep'   => ( $lost < DESK_KEEP && $ending >= 50 ),
+		'edit'   => is_string( $edit_link ) ? $edit_link : '',
+	);
+
+	$item['advice'] = desk_advice( $item );
+	$item['note']   = desk_note( $item );
+	$item['score']  = $lost * $hits;
+	return $item;
+}
+
+/**
+ * @param int $post_id Public post or page.
+ * @return array<string, mixed>
+ */
+function desk_for_post( int $post_id ): array {
+	if ( $post_id <= 0 || ! post_is_public( $post_id ) ) {
+		return array();
+	}
+	return desk_item(
+		$post_id,
+		get_the_title( $post_id ),
+		(int) get_post_meta( $post_id, META_PX, true ),
+		(int) get_post_meta( $post_id, META_HITS, true ),
+		post_depth( $post_id ),
+		(string) get_permalink( $post_id )
+	);
+}
+
+/**
+ * Heading map in the metabox. HTML, not SVG: Gutenberg's sidebar parser drops inline SVG.
+ *
+ * @param list<array{text?: string, at?: int, index?: int}> $heads  Landmarks.
+ * @param int                                               $from   Drop start.
+ * @param int                                               $to     Drop end.
+ * @param int                                               $active Active heading index, or -1.
+ */
+function desk_map_html( array $heads, int $from, int $to, int $active = -1 ): string {
+	$from = max( 0, min( 100, $from ) );
+	$to   = max( $from, min( 100, $to ) );
+
+	$html  = '<div id="scroll-meter-desk-map" class="sm-desk-map">';
+	$html .= '<span class="sm-desk-fade" data-sm-desk-from="' . esc_attr( (string) $from ) . '" data-sm-desk-to="' . esc_attr( (string) $to ) . '" style="inset-block-start:' . esc_attr( (string) $from ) . '%;height:' . esc_attr( (string) max( 4, $to - $from ) ) . '%"></span>';
+	foreach ( $heads as $head ) {
+		$index = isset( $head['index'] ) ? (int) $head['index'] : -1;
+		$at    = isset( $head['at'] ) ? max( 0, min( 100, (int) $head['at'] ) ) : 0;
+		$text  = isset( $head['text'] ) ? (string) $head['text'] : '';
+		if ( '' === $text ) {
+			continue;
+		}
+		$on    = ( $index === $active ) ? '1' : '0';
+		$html .= '<span data-sm-desk-mark="' . esc_attr( (string) $index ) . '" data-sm-desk-at="' . esc_attr( (string) $at ) . '" data-sm-on="' . esc_attr( $on ) . '" style="inset-block-start:' . esc_attr( (string) $at ) . '%">' . esc_html( $text ) . '</span>';
+	}
+	$html .= '</div>';
+	return $html;
+}
+
+/**
+ * Metabox heading note. Totals and the writing. HTML bars stay in desk_map_html().
+ *
+ * @param array<string, mixed> $item desk_for_post() output.
+ */
+function desk_box_html( array $item ): string {
+	$empty = __( 'Two pings and a heading, and this names the cold stretch in the writing.', 'scroll-meter' );
+	if ( array() === $item ) {
+		return '<div id="scroll-meter-desk-box" class="sm-desk-box" data-sm-desk-head=""><p id="scroll-meter-desk-fix">' . esc_html( $empty ) . '</p></div>';
+	}
+	$head  = isset( $item['head'] ) ? (string) $item['head'] : '';
+	$heads = isset( $item['heads'] ) && is_array( $item['heads'] ) ? $item['heads'] : array();
+	$html  = '<div id="scroll-meter-desk-box" class="sm-desk-box" data-sm-desk-head="' . esc_attr( $head ) . '" data-sm-desk-at="' . esc_attr( (string) (int) $item['at'] ) . '" data-sm-desk-from="' . esc_attr( (string) (int) $item['from'] ) . '" data-sm-desk-to="' . esc_attr( (string) (int) $item['to'] ) . '">';
+	$html .= desk_map_html( $heads, (int) $item['from'], (int) $item['to'], (int) $item['index'] );
+	$html .= '<p class="sm-brief-kicker">' . esc_html( desk_label( $item ) ) . '</p>';
+	$html .= '<p id="scroll-meter-desk-fix">' . esc_html( (string) $item['advice'] ) . '</p>';
+	$html .= '</div>';
+	return $html;
+}
+
+/**
+ * @param list<array{keep?: bool, title?: string}> $rows Board.
+ */
+function desk_story( array $rows ): string {
+	$n = 0;
+	foreach ( $rows as $item ) {
+		if ( empty( $item['keep'] ) ) {
+			++$n;
+		}
+	}
+	if ( $n < 1 ) {
+		return __( 'No heading to rewrite. Either nobody has scrolled, or the writing is holding readers.', 'scroll-meter' );
+	}
+	$top  = '';
+	$head = '';
+	foreach ( $rows as $item ) {
+		if ( empty( $item['keep'] ) ) {
+			$top  = isset( $item['title'] ) ? (string) $item['title'] : '';
+			$head = isset( $item['head'] ) ? (string) $item['head'] : '';
+			break;
+		}
+	}
+	$place = '' === $head ? __( 'the opening', 'scroll-meter' ) : $head;
+	return sprintf(
+		/* translators: 1: how many posts, 2: post title, 3: heading or opening */
+		_n( '%1$s post names a heading to rewrite. Start %2$s after %3$s.', '%1$s posts name a heading to rewrite. Start %2$s after %3$s.', $n, 'scroll-meter' ),
+		number_format_i18n( $n ),
+		$top,
+		$place
+	);
+}
+
+/**
+ * First rewrite on the desk, skipping keep rows.
+ *
+ * @param list<array<string, mixed>> $rows Board.
+ * @return array<string, mixed>
+ */
+function desk_top_row( array $rows ): array {
+	foreach ( $rows as $item ) {
+		if ( empty( $item['keep'] ) ) {
+			return $item;
+		}
+	}
+	return $rows ? $rows[0] : array();
+}
+
+/**
+ * Posts ranked by how hard they drop, with the heading that sits in the fade. Derived, never stored.
+ *
+ * @return list<array<string, mixed>>
+ */
+function desk_posts( int $limit = 8 ): array {
+	$limit = max( 1, min( DESK_MAX, $limit ) );
+	$items = array();
+	foreach ( scrolled_query_posts() as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id   = (int) $post->ID;
+		$px   = (int) get_post_meta( $id, META_PX, true );
+		$hits = (int) get_post_meta( $id, META_HITS, true );
+		$row  = desk_item( $id, get_the_title( $post ), $px, $hits, post_depth( $id ), (string) get_permalink( $post ) );
+		if ( array() === $row ) {
+			continue;
+		}
+		$items[] = $row;
+	}
+	usort(
+		$items,
+		static function ( $a, $b ) {
+			$as = isset( $a['score'] ) ? (int) $a['score'] : 0;
+			$bs = isset( $b['score'] ) ? (int) $b['score'] : 0;
+			if ( $as !== $bs ) {
+				return $bs <=> $as;
+			}
+			$al = isset( $a['lost'] ) ? (int) $a['lost'] : 0;
+			$bl = isset( $b['lost'] ) ? (int) $b['lost'] : 0;
+			if ( $al !== $bl ) {
+				return $bl <=> $al;
+			}
+			return (int) $b['hits'] <=> (int) $a['hits'];
+		}
+	);
+	return array_slice( $items, 0, $limit );
+}
+
+/**
+ * Heading list. Escapes every text node. Totals only.
+ *
+ * @param list<array<string, mixed>> $rows Board.
+ */
+function desk_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = desk_posts();
+	}
+	$html = '<ul class="sm-silent sm-brief-list" id="scroll-meter-desk-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$head  = isset( $item['head'] ) ? (string) $item['head'] : '';
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$lost  = isset( $item['lost'] ) ? (int) $item['lost'] : 0;
+		$place = '' === $head ? __( 'the opening', 'scroll-meter' ) : $head;
+		if ( ! empty( $item['keep'] ) && '' === $head ) {
+			$place = __( 'the ending', 'scroll-meter' );
+		}
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : desk_note( $item );
+		$edit  = isset( $item['edit'] ) ? (string) $item['edit'] : '';
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-desk="%1$s" data-sm-desk-head="%2$s" data-sm-desk-at="%3$s" data-sm-desk-from="%4$s" data-sm-desk-to="%5$s" data-sm-desk-lost="%6$s" data-sm-desk-title="%7$s" data-sm-desk-note="%8$s" data-sm-desk-edit="%9$s"><span>%10$s</span><span>%11$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $head ),
+			esc_attr( (string) (int) $item['at'] ),
+			esc_attr( (string) (int) $item['from'] ),
+			esc_attr( (string) (int) $item['to'] ),
+			esc_attr( (string) $lost ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_attr( $edit ),
+			esc_html( $title ),
+			esc_html(
+				sprintf(
+					/* translators: 1: heading or opening, 2: percent lost */
+					__( '%1$s · %2$s%%', 'scroll-meter' ),
+					$place,
+					number_format_i18n( $lost )
+				)
+			)
+		);
+	}
+	$html .= '</ul>';
+	return $html;
+}
+
+/**
+ * CSV cells for the heading desk. Totals and heading text, never a visitor.
+ *
+ * @param list<array<string, mixed>> $rows Board.
+ * @return list<list<string>>
+ */
+function desk_csv_rows( array $rows ): array {
+	$out = array();
+	foreach ( $rows as $item ) {
+		$out[] = array(
+			'desk',
+			isset( $item['title'] ) ? (string) $item['title'] : '',
+			(string) (int) $item['from'],
+			(string) (int) $item['lost'],
+			(string) (int) $item['hits'],
+		);
+		$out[] = array(
+			'desk-head',
+			isset( $item['title'] ) ? (string) $item['title'] : '',
+			isset( $item['head'] ) ? (string) $item['head'] : '',
+			(string) (int) $item['at'],
+			(string) (int) $item['hits'],
+		);
+	}
+	return $out;
 }
 
 /**
@@ -4346,21 +4792,27 @@ function length_keys(): array {
 }
 
 /**
- * Whitespace tokens after stripping tags. Works for English and Persian.
+ * Whitespace tokens after stripping tags. Cached per request. Works for English and Persian.
  *
- * @param int $post_id Post.
+ * @param int  $post_id Post.
+ * @param bool $reset   True to forget the cached counts.
  */
-function post_word_count( int $post_id ): int {
+function post_word_count( int $post_id, bool $reset = false ): int {
+	static $cache = array();
+	if ( $reset ) {
+		$cache = array();
+		return 0;
+	}
+	if ( isset( $cache[ $post_id ] ) ) {
+		return $cache[ $post_id ];
+	}
 	$post = get_post( $post_id );
 	if ( ! $post instanceof \WP_Post ) {
+		$cache[ $post_id ] = 0;
 		return 0;
 	}
-	$text = trim( wp_strip_all_tags( (string) $post->post_content ) );
-	if ( '' === $text ) {
-		return 0;
-	}
-	$parts = preg_split( '/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY );
-	return is_array( $parts ) ? count( $parts ) : 0;
+	$cache[ $post_id ] = plain_word_count( (string) $post->post_content );
+	return $cache[ $post_id ];
 }
 
 /**
@@ -4789,6 +5241,33 @@ function clear_scrolled_cache(): void {
 }
 
 /**
+ * Drop word-count and heading maps. wipe() calls this so tests do not leak.
+ */
+function clear_content_cache(): void {
+	post_word_count( 0, true );
+	post_heading_map( 0, true );
+}
+
+/**
+ * Warm meta, word counts, and heading maps for the shared scrolled scan.
+ */
+function prime_scrolled_cache(): void {
+	$posts = scrolled_query_posts();
+	$ids   = array();
+	foreach ( $posts as $post ) {
+		if ( $post instanceof \WP_Post ) {
+			$ids[] = (int) $post->ID;
+		}
+	}
+	if ( $ids ) {
+		update_meta_cache( 'post', $ids );
+	}
+	foreach ( $ids as $id ) {
+		post_heading_map( $id );
+	}
+}
+
+/**
  * One WP_Query per request for recent scrolled posts. Boards slice this.
  *
  * @param bool $reset True to forget the cached posts.
@@ -4803,7 +5282,7 @@ function scrolled_query_posts( bool $reset = false ): array {
 	if ( is_array( $posts ) ) {
 		return $posts;
 	}
-	$scan  = max( BOARD_SIZE, TOPIC_SCAN, STICK_SCAN, DENSE_SCAN, FUNNEL_SCAN, BRIEF_SCAN );
+	$scan  = max( BOARD_SIZE, TOPIC_SCAN, STICK_SCAN, DENSE_SCAN, FUNNEL_SCAN, BRIEF_SCAN, DESK_SCAN );
 	$query = new \WP_Query(
 		array(
 			'post_type'              => array( 'post', 'page' ),
@@ -4945,4 +5424,5 @@ function wipe(): void {
 	delete_metadata( 'post', 0, META_NEXT, '', true );
 	clear_rate();
 	clear_scrolled_cache();
+	clear_content_cache();
 }

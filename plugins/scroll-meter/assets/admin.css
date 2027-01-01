@@ -1289,6 +1289,88 @@
 	margin: 0.75rem 0 0;
 }
 
+.sm-desk-box {
+	margin: 0.75rem 0 0;
+}
+
+.sm-desk-map {
+	position: relative;
+	min-block-size: 9.5rem;
+	margin: 0.45rem 0 0.65rem;
+	overflow: hidden;
+	border-radius: 16px;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	background:
+		linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 22%),
+		#0c1220;
+}
+
+.sm-desk-fade {
+	position: absolute;
+	inset-inline: 0;
+	background: rgba(255, 107, 74, 0.28);
+	border-block: 1px solid rgba(255, 176, 32, 0.45);
+	pointer-events: none;
+}
+
+.sm-desk-map [data-sm-desk-mark] {
+	position: absolute;
+	inset-inline-start: 0.7rem;
+	inset-inline-end: 0.7rem;
+	max-inline-size: none;
+	padding: 0.12rem 0.45rem;
+	border-radius: 999px;
+	background: rgba(8, 14, 28, 0.72);
+	color: #c9d7ea;
+	font-size: 11px;
+	font-weight: 650;
+	line-height: 1.25;
+	transform: translateY(-50%);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.sm-desk-map [data-sm-desk-mark][data-sm-on='1'] {
+	background: rgba(255, 210, 122, 0.18);
+	color: #ffd27a;
+	font-weight: 800;
+}
+
+.sm-brief-glance #scroll-meter-desk-glance-fix,
+.sm-desk-box #scroll-meter-desk-fix {
+	margin: 0.35rem 0 0.7rem;
+	padding: 0.7rem 0.85rem;
+	border-radius: 14px;
+	border: 1px solid rgba(255, 210, 122, 0.28);
+	background: rgba(255, 210, 122, 0.08);
+	color: #e8fbff;
+	font-weight: 650;
+	line-height: 1.45;
+}
+
+#scroll-meter-desk-list .sm-topic span:last-child {
+	color: #ffd27a;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+#scroll-meter-desk-edit {
+	display: inline-flex;
+	margin-block-start: 0.35rem;
+}
+
+#scroll-meter-desk-edit[hidden] {
+	display: none;
+}
+
+#scroll-meter-widget-desk {
+	margin: 0.55rem 0 0;
+	color: #1d2327;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
 @keyframes sm-rise {
 	from {
 		opacity: 0;

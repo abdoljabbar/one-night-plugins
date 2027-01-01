@@ -224,6 +224,7 @@ test('turning reading progress on draws a bar, even with Do Not Track', async ({
     await expect(view.locator('#scroll-meter-progress')).toBeVisible();
     await expect(view.locator('#scroll-meter-progress [data-sm-tick="25"]')).toBeVisible();
     await expect(view.locator('#scroll-meter-progress [data-sm-tick="50"]')).toBeVisible();
+    await expect(view.locator('#scroll-meter-atlas #scroll-meter-progress')).toHaveCount(1);
     await expect(view.locator('#scroll-meter-atlas')).toBeVisible();
     await expect(view.locator('#scroll-meter-atlas-track [data-sm-atlas-stop="25"]')).toBeVisible();
     await expect(view.locator('#scroll-meter-atlas-track [data-sm-atlas-stop="100"]')).toBeVisible();

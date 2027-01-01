@@ -155,6 +155,10 @@
       el.setAttribute('role', 'status');
       document.body.appendChild(el);
     }
+    var copy = document.getElementById('scroll-meter-atlas') ? atlasCopy() : null;
+    if (copy && el.parentNode !== copy) {
+      copy.appendChild(el);
+    }
     el.hidden = false;
     el.textContent = pick;
   }
@@ -169,6 +173,10 @@
       el.id = 'scroll-meter-tall';
       el.className = 'scroll-meter-tall';
       document.body.appendChild(el);
+    }
+    var copy = document.getElementById('scroll-meter-atlas') ? atlasCopy() : null;
+    if (copy && el.parentNode !== copy) {
+      copy.appendChild(el);
     }
     var template = (cfg.strings && cfg.strings.tall) || 'This page is %s tall.';
     el.textContent = template.replace('%s', formatMeters(docHeight()));
@@ -625,6 +633,10 @@
         bar.appendChild(mark);
       });
       document.body.appendChild(bar);
+    }
+    var atlas = ensureAtlas();
+    if (atlas && bar.parentNode !== atlas) {
+      atlas.insertBefore(bar, atlas.firstChild);
     }
     var pct = Math.round(depth() * 100);
     bar.setAttribute('aria-valuenow', String(pct));

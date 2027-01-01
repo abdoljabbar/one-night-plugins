@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Scroll Meter
- * Description:       Measures how far visitors scroll, in real meters, then tells editors where readers stop and what to rewrite. Maps the page as they go without stacking extra travel chrome.
- * Version:           4.8.0
+ * Description:       Measures how far visitors scroll, in real meters, then names the heading where stored pings fade so editors know what to rewrite. One page map for the reader, not a stack of travel widgets.
+ * Version:           4.9.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,11 @@ namespace OneNight\ScrollMeter;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE     = __FILE__;
-const VERSION         = '4.8.0';
+const VERSION         = '4.9.0';
+const DESK_HEAD       = 48;
+const DESK_SCAN       = 40;
+const DESK_MAX        = 8;
+const DESK_KEEP       = 12;
 const FERRY_WPM       = 200;
 const OPTION_STATE    = 'scroll_meter_state';
 const OPTION_SETTINGS = 'scroll_meter_settings';

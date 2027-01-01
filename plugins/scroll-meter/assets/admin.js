@@ -274,6 +274,8 @@
   var ferryBoardNote = document.getElementById('scroll-meter-ferry-board-note');
   var briefNote = document.getElementById('scroll-meter-brief-note');
   var briefEdit = document.getElementById('scroll-meter-brief-edit');
+  var deskNote = document.getElementById('scroll-meter-desk-note');
+  var deskEdit = document.getElementById('scroll-meter-desk-edit');
 
   function applyBoardFilters() {
     if (!board) {
@@ -378,6 +380,10 @@
     });
     document.querySelectorAll('#scroll-meter-brief [data-sm-brief]').forEach(function (other) {
       var on = 'all' !== plotFilter && other.getAttribute('data-sm-brief') === plotFilter;
+      other.classList.toggle('is-on', on);
+    });
+    document.querySelectorAll('#scroll-meter-desk [data-sm-desk]').forEach(function (other) {
+      var on = 'all' !== plotFilter && other.getAttribute('data-sm-desk') === plotFilter;
       other.classList.toggle('is-on', on);
     });
   }
@@ -762,6 +768,45 @@
           briefEdit.hidden = false;
           briefEdit.setAttribute('href', href);
         }
+      }
+      if (deskNote) {
+        deskNote.textContent = '';
+      }
+      if (deskEdit) {
+        deskEdit.hidden = true;
+        deskEdit.removeAttribute('href');
+      }
+      if (plotNote) {
+        plotNote.textContent = '';
+      }
+      applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('#scroll-meter-desk [data-sm-desk]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('data-sm-desk') || 'all';
+      plotFilter = (plotFilter === next) ? 'all' : next;
+      paintPlotChips();
+      if (deskNote) {
+        deskNote.textContent = ( 'all' === plotFilter ) ? '' : (btn.getAttribute('data-sm-desk-note') || '');
+      }
+      if (deskEdit) {
+        var href = btn.getAttribute('data-sm-desk-edit') || '';
+        if ( 'all' === plotFilter || !href ) {
+          deskEdit.hidden = true;
+          deskEdit.removeAttribute('href');
+        } else {
+          deskEdit.hidden = false;
+          deskEdit.setAttribute('href', href);
+        }
+      }
+      if (briefNote) {
+        briefNote.textContent = '';
+      }
+      if (briefEdit) {
+        briefEdit.hidden = true;
+        briefEdit.removeAttribute('href');
       }
       if (plotNote) {
         plotNote.textContent = '';

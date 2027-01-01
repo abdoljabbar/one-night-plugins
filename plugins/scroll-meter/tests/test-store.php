@@ -313,6 +313,45 @@ $cliff_item = brief_for_post( (int) $cliff );
 store_ok( isset( $cliff_item['fix'] ) && 'split' === $cliff_item['fix'], 'long opening cliff suggests a split' );
 store_ok( false !== strpos( brief_box_html( $cliff_item ), 'data-sm-brief-fix="split"' ), 'metabox briefing names the split' );
 
+$ridge = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Ridge Drop',
+		'post_status'  => 'publish',
+		'post_content' => str_repeat( 'Word ', 80 ) . '<h2>The billing trap</h2>' . str_repeat( 'Word ', 120 ) . '<h2>The last appendix</h2>' . str_repeat( 'Word ', 40 ),
+		'post_type'    => 'post',
+	)
+);
+record( 90, (int) $ridge, 0.4 );
+record( 90, (int) $ridge, 0.42 );
+$ridge_map = post_heading_map( (int) $ridge );
+store_ok( 2 === count( $ridge_map ), 'two heading landmarks' );
+store_ok( isset( $ridge_map[0]['text'] ) && 'The billing trap' === $ridge_map[0]['text'], 'first heading text' );
+store_ok( isset( $ridge_map[0]['at'] ) && (int) $ridge_map[0]['at'] > 20 && (int) $ridge_map[0]['at'] <= 50, 'first heading sits in the first half' );
+$ridge_item = desk_for_post( (int) $ridge );
+store_ok( isset( $ridge_item['head'] ) && 'The billing trap' === $ridge_item['head'], 'desk names the heading in the fade' );
+store_ok( isset( $ridge_item['from'] ) && 25 === (int) $ridge_item['from'], 'desk drop starts after a glance' );
+store_ok( false !== strpos( (string) $ridge_item['advice'], 'billing trap' ), 'desk advice quotes the heading' );
+store_ok( false !== strpos( desk_box_html( $ridge_item ), 'data-sm-desk-head="The billing trap"' ), 'metabox desk names the heading' );
+store_ok( false !== strpos( desk_box_html( $ridge_item ), 'id="scroll-meter-desk-map"' ), 'metabox desk has a heading map' );
+store_ok( false !== strpos( desk_markup( array( $ridge_item ) ), 'data-sm-desk="' . (string) (int) $ridge . '"' ), 'desk markup marks the ridge' );
+store_ok( false === strpos( desk_markup( array( $ridge_item ) ), '<script' ), 'desk markup has no script tags' );
+$csv_rows = desk_csv_rows( array( $ridge_item ) );
+store_ok( isset( $csv_rows[1][0], $csv_rows[1][2] ) && 'desk-head' === $csv_rows[1][0] && 'The billing trap' === $csv_rows[1][2], 'csv names the heading' );
+$mapped = post_heading_map( (int) $ridge );
+$again  = post_heading_map( (int) $ridge );
+store_ok( $mapped === $again, 'heading map is request-cached' );
+scrolled_query_posts( true );
+$q0 = get_num_queries();
+prime_scrolled_cache();
+$q1 = get_num_queries();
+desk_posts();
+brief_posts();
+$q2 = get_num_queries();
+store_ok( ( $q2 - $q1 ) < 80, 'desk and brief reuse primed posts' );
+store_ok( ( $q1 - $q0 ) < 120, 'priming the scrolled scan stays bounded' );
+$open_desk = desk_for_post( (int) $tease );
+store_ok( isset( $open_desk['head'] ) && '' === $open_desk['head'], 'headingless teaser desk is the opening' );
+
 $pace_row             = empty_state();
 $pace_row['total_px'] = 0;
 $pace_row['daily']    = array(
