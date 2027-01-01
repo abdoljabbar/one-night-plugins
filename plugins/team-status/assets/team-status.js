@@ -426,6 +426,15 @@
 		});
 		paintDay();
 		tickWorldClocks();
+		paintWallClock();
+	}
+
+	function paintWallClock() {
+		var node = document.getElementById('team-status-wall-clock');
+		if (!node) {
+			return;
+		}
+		node.textContent = liveClock({ tz: node.getAttribute('data-ts-tz') || settings.siteTz || 'UTC' });
 	}
 
 	function editingText(title) {
@@ -2761,6 +2770,8 @@
 		fillList(document.querySelector('#team_status_widget .team-status-list'), team);
 		fillList(document.querySelector('#team-status-panel .ts-panel-list'), team);
 		fillList(document.getElementById('team-status-grid'), team);
+		fillList(document.getElementById('team-status-wall-grid'), team);
+		sortTeamCards(document.getElementById('team-status-wall-grid'), 'online');
 		refreshChipFilters();
 		applyWidgetFilter();
 		var count = String(onlineCount(team));
@@ -3129,7 +3140,13 @@
 
 	function paintTheme(theme) {
 		var light = theme === 'light';
-		panel.setAttribute('data-ts-theme', light ? 'light' : 'dark');
+		if (panel) {
+			panel.setAttribute('data-ts-theme', light ? 'light' : 'dark');
+		}
+		var wall = document.getElementById('team-status-wall');
+		if (wall) {
+			wall.setAttribute('data-ts-theme', light ? 'light' : 'dark');
+		}
 		if (!themeBtn) {
 			return;
 		}

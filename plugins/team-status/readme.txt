@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.76.0
+Stable tag: 1.77.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -14,7 +14,7 @@ See who is online in wp-admin and what they are up to. Pick an emoji status; onl
 
 People who work in the same WordPress admin can see who is online and pick a short status. Online and offline are detected from last seen, not from a manual toggle.
 
-Only users with the `edit_posts` capability take part. Everyone else sees nothing and gets no access. The plugin appears in wp-admin only: a glass admin-bar hub, a dashboard widget, a Users → Team page, a column on the Users screen, and a presence card on profile and user-edit screens.
+Only users with the `edit_posts` capability take part. Everyone else sees nothing and gets no access. The plugin appears in wp-admin only: a glass admin-bar hub, a dashboard widget, a Users → Team page, a full-screen Team wall, a column on the Users screen, and a presence card on profile and user-edit screens.
 
 The six core statuses stay in this order:
 
@@ -72,6 +72,9 @@ Demo teammates: Maya in deep work with DND, working hours, a reaction, and a pos
 3. Status pills on the Users screen, including DND, last seen, and out of office.
 
 == Changelog ==
+
+= 1.77.0 =
+* Team wall: a full-screen live board for a TV or kiosk, without extra meta.
 
 = 1.76.0 =
 * Blockers: up to three things you are stuck on, on cards and a Team pane strip, without extra meta.

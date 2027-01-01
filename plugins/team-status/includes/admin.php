@@ -2147,6 +2147,9 @@ function render_panel(): void {
 				<a id="team-status-hub-team" href="<?php echo esc_url( admin_url( 'users.php?page=team-status' ) ); ?>">
 					<?php esc_html_e( 'Open the Team page', 'team-status' ); ?>
 				</a>
+				<a id="team-status-hub-wall" href="<?php echo esc_url( admin_url( 'users.php?page=team-status-wall' ) ); ?>">
+					<?php esc_html_e( 'Open the wall', 'team-status' ); ?>
+				</a>
 			</p>
 		</section>
 		</div>
@@ -2397,7 +2400,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.76.0';
+	$version = '1.77.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2638,6 +2641,75 @@ function add_team_page(): void {
 		'team-status',
 		__NAMESPACE__ . '\\render_team_page'
 	);
+	add_users_page(
+		__( 'Team wall', 'team-status' ),
+		__( 'Team wall', 'team-status' ),
+		'edit_posts',
+		'team-status-wall',
+		__NAMESPACE__ . '\\render_wall_page'
+	);
+}
+
+/**
+ * Full-screen kiosk board. Distinct ids from Users → Team.
+ */
+function is_wall_screen(): bool {
+	if ( ! function_exists( 'get_current_screen' ) ) {
+		return false;
+	}
+	$screen = get_current_screen();
+	if ( ! $screen || empty( $screen->id ) ) {
+		return false;
+	}
+
+	return false !== strpos( (string) $screen->id, 'team-status-wall' );
+}
+
+/**
+ * Hide the wp-admin chrome so the wall can fill the screen.
+ *
+ * @param string $classes Body classes.
+ */
+function wall_body_class( $classes ) {
+	if ( is_wall_screen() ) {
+		$classes .= ' team-status-wall';
+	}
+	return $classes;
+}
+
+/**
+ * Full-screen live board. Cards reuse the hub markup; no locked status buttons.
+ */
+function render_wall_page(): void {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		wp_die( esc_html__( 'You cannot view the team.', 'team-status' ) );
+	}
+
+	$people = team();
+	$online = online_count();
+	$theme  = current_theme( get_current_user_id() );
+	?>
+	<div class="ts-wall" id="team-status-wall" data-ts-theme="<?php echo esc_attr( $theme ); ?>">
+		<header class="ts-wall-head">
+			<p class="ts-wall-brand"><?php esc_html_e( 'Team Status', 'team-status' ); ?></p>
+			<p class="ts-wall-online">
+				<span class="ts-online-pill-dot" aria-hidden="true"></span>
+				<span data-ts-online-count><?php echo esc_html( (string) $online ); ?></span>
+				<?php esc_html_e( 'online', 'team-status' ); ?>
+			</p>
+			<p class="ts-wall-clock" id="team-status-wall-clock" data-ts-tz="<?php echo esc_attr( wp_timezone()->getName() ); ?>"></p>
+			<a id="team-status-wall-back" href="<?php echo esc_url( admin_url( 'users.php?page=team-status' ) ); ?>">
+				<?php esc_html_e( 'Back to Team', 'team-status' ); ?>
+			</a>
+		</header>
+		<?php render_bulletin( 'team-status-wall-bulletin' ); ?>
+		<div id="team-status-wall-grid" class="ts-wall-grid">
+			<?php foreach ( $people as $person ) : ?>
+				<?php render_person_card( $person ); ?>
+			<?php endforeach; ?>
+		</div>
+	</div>
+	<?php
 }
 
 /**
@@ -2667,6 +2739,9 @@ function render_team_page(): void {
 				<option value="name"><?php esc_html_e( 'Name', 'team-status' ); ?></option>
 				<option value="role"><?php esc_html_e( 'Role', 'team-status' ); ?></option>
 			</select>
+			<a id="team-status-page-wall" class="ts-page-wall" href="<?php echo esc_url( admin_url( 'users.php?page=team-status-wall' ) ); ?>">
+				<?php esc_html_e( 'Open the wall', 'team-status' ); ?>
+			</a>
 		</div>
 		<?php render_bulletin( 'team-status-page-bulletin' ); ?>
 		<?php render_status_chips( 'team-status-page-chips' ); ?>
@@ -2785,6 +2860,7 @@ add_action( 'admin_footer', __NAMESPACE__ . '\\render_panel' );
 add_action( 'wp_dashboard_setup', __NAMESPACE__ . '\\add_widget' );
 add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_assets' );
 add_action( 'admin_menu', __NAMESPACE__ . '\\add_team_page' );
+add_filter( 'admin_body_class', __NAMESPACE__ . '\\wall_body_class' );
 add_filter( 'manage_users_columns', __NAMESPACE__ . '\\users_columns' );
 add_filter( 'manage_users_custom_column', __NAMESPACE__ . '\\users_column_content', 10, 3 );
 add_filter( 'manage_posts_columns', __NAMESPACE__ . '\\posts_here_columns' );
