@@ -1,0 +1,85 @@
+# Scroll Meter: plan
+
+Playfully measures how far visitors scroll, in real physical units, and jokes that more scrolling means more “interest”.
+
+## Fixed decisions
+
+| Topic | Decision |
+| --- | --- |
+| Folder and main file | `plugins/scroll-meter/scroll-meter.php` |
+| Namespace / text domain | `OneNight\ScrollMeter` / `scroll-meter` |
+| Who is tracked | Front-end visitors. Administrators (`manage_options`) are never tracked. Do Not Track and Global Privacy Control skip tracking. Editors can pause the beacon on a single post or page. A reading experiment assigns version A or B per view with `wp_rand` — no cookie, no IP, no visitor identity. |
+| Who sees the dashboard | Users with `edit_posts`. Settings (toast, reading progress, article height, post mileage) require `manage_options`. |
+| Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Posts/Pages column. Editor metabox (including a per-post pause and a two-lead reading experiment). Optional toast, reading progress, article-height note, and post-mileage badge, all off by default. Shareable SVG/PNG postcard of site-wide totals. Per-post reading heat from depth checkpoints. Animated landmark journey on the dashboard. Thirty-day pixel calendar. Twelve-month year strip. Category board derived from public post terms. Writing-age board derived from `post_date`. Words-versus-metres scatter of recent scrolled posts. Silent-posts board of published writing with no stored miles. Completion funnel of how many travelled posts reached each depth checkpoint. Stickiness board of metres stored per ping. Density board of metres stored per thousand words. Tabbed report (overview / calendars / posts / share). Heading outline on the reading companion. Reading experiment comparing two leads without visitor identity. Night-stage hero with a fourteen-day sparkline. Plugin GitHub page at `plugins/scroll-meter/README.md`. WordPress Playground blueprint with demo-only sample data. |
+| Units | CSS reference pixel = 1/96 inch; 1 inch = 2.54 cm. No device probing. |
+| Storage | Option `scroll_meter_state` (totals, daily buckets, monthly buckets, hour-of-day pings, CSS-width viewport buckets, post/page kinds, weekday buckets, skip counts, post-author totals, post-length buckets, interest running average, depth checkpoints). Option `scroll_meter_settings`. Post meta `_scroll_meter_px`, `_scroll_meter_hits`, `_scroll_meter_depth`, `_scroll_meter_off`, `_scroll_meter_lab` (two leads plus per-arm totals). Dayparts are folded from hours, never stored separately. Category totals, writing-age buckets, the words-versus-metres scatter, the silent-posts board, the completion funnel, the metres-per-ping stickiness board, and the metres-per-thousand-words density board are derived on the dashboard, never stored. The post-mileage badge reads existing post meta. No custom table, no cookies, no visitor identity. |
+| Beacon | `POST /scroll-meter/v1/beacon` with a plugin nonce. Rate-limited. Caps pixels per request. |
+| Toast | Off by default. Session distance only, drawn with `textContent`. |
+| Reading progress | Off by default. Singular posts/pages only. Local CSS bar with depth ticks, remaining metres, a continue button, and jumps for up to eight `h2` headings on the page. The last place is stored in `localStorage` on this browser only. Headings never leave the browser. No extra beacon. |
+| Article height | Off by default. Singular posts/pages only. Local document height in CSS meters, no extra beacon. Still draws with Do Not Track because it measures the page, not the visitor. |
+| Post mileage | Off by default. Singular posts/pages only. PHP aside of stored `_scroll_meter_px` totals, no extra beacon, no extra script. Still draws with Do Not Track because it is the archive, not the visitor. |
+| Dependencies | None |
+
+Not in this version: session replay, visitor identity, geolocation, external analytics, WooCommerce funnels. Reading heat uses the four depth checkpoints, never a map of people.
+
+## Files
+
+```
+plugins/scroll-meter/
+  scroll-meter.php
+  includes/units.php
+  includes/store.php
+  includes/rest.php
+  includes/front.php
+  includes/admin.php
+  assets/scroll-meter.js
+  assets/scroll-meter.css
+  assets/admin.js
+  assets/admin.css
+  uninstall.php
+  readme.txt
+  README.md
+  blueprint.json
+  docs/
+```
+
+## Phases
+
+1. Units, landmarks, Scroll Interest Index.
+2. Store: record pixels, daily buckets, per-post totals, settings.
+3. REST beacon, nonce, rate limit, DNT, admin skip.
+4. Front-end tracker and optional toast.
+5. Admin page, widget, chart, leaderboard, badges.
+6. readme.txt, tests, screenshots.
+7. Depth histogram (25/50/75/100, ending at 98%), Posts/Pages column, editor metabox.
+8. Week-over-week comparison, hour-of-day chart, CSV export, admin-bar total.
+9. CSS innerWidth viewport buckets (phone/tablet/desktop, no UA) and remaining distance to the next landmark.
+10. Post vs page split, consecutive-day streak, busiest day, bounce vs ending mix.
+11. Weekday heatmap (site timezone, no people) and posts started but rarely finished.
+12. Post-author board (bylines, not visitors) and quiet-refusal counts for DNT/GPC/admin.
+13. Post-length buckets (word count of the writing) and days-to-landmark at this week's pace.
+14. Daypart mix from the hour buckets, and posts that actually finish.
+15. Quiet days in the last thirty, and the next unearned badge.
+16. Optional visitor reading progress bar on singular posts and pages (off by default, local UI, no extra beacon).
+17. Shareable 1200×630 milestone postcard: SVG on the dashboard, SVG/PNG download, landmark journey on the card. Totals only.
+18. Interactive per-post reading heat: four checkpoint bands on the leaderboard, a detail card, click to switch. Totals only.
+19. Animated landmark journey on the dashboard: a winding SVG path, pins, a traveler, click a stop for the joke. Totals only.
+20. Thirty-day pixel calendar on the dashboard (site timezone, click a day). Playground blueprint plus demo-only sample data in the plugin folder.
+21. Optional article-height note on singular posts and pages (off by default, local document height, no extra beacon).
+22. Twelve-month year strip on the dashboard (site timezone, click a month). Monthly buckets outlive the thirty-day daily prune.
+23. Category board: last forty scrolled posts, public categories only, click to filter the leaderboard. Totals only. Never stored.
+24. Writing-age board: last forty scrolled posts and pages, bucketed by `post_date` (week / month / year / older). Click to filter the leaderboard. Totals only. Never stored.
+25. Optional post-mileage badge on singular posts and pages (off by default). Stored totals only, no extra beacon.
+26. Words-versus-metres scatter of the last forty scrolled posts. Click a dot to filter the leaderboard. Totals only. Never stored.
+27. Silent-posts board: last forty published posts and pages with no stored miles. Click a row. Titles only. Never stored.
+28. Completion funnel of the last forty scrolled posts: how many reached 25/50/75/100. Click a rung to filter. Totals only. Never stored.
+29. Stickiness board: metres stored per ping on the last forty scrolled posts. Click a row to filter. Totals only. Never stored.
+30. Density board: metres stored per thousand words on the last forty scrolled posts. Click a row to filter. Totals only. Never stored.
+31. Tab the crowded report: Overview, Calendars, Posts, Share. Every existing card stays. The totals, leaderboard, and reading heat stay on every tab.
+32. Reading companion: remaining metres, depth ticks, and a local continue button on the progress bar. `localStorage` only. No extra beacon.
+33. Heading outline on the reading companion: up to eight `h2` jumps, local only, no extra beacon.
+34. Per-post pause: editors can skip the beacon on one post or page. Distinct from DNT and the admin skip. Local UI still draws if those settings are on.
+35. Reading experiment: two leads on one post, one shown per view (`wp_rand`). Beacon stores arm totals only. Dashboard compares A vs B. Never a visitor.
+36. Night-stage dashboard: a stronger hero with a fourteen-day sparkline, sticky tabs that do not cover cards, polished empty states, reduced-motion, and a plugin GitHub page at `README.md`.
+
+Done when `plugins/scroll-meter/tests/run` passes and `/home/user/myapp/onp-runner2/verify` is green on the isolated sandbox.

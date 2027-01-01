@@ -1,0 +1,72 @@
+<?php
+/**
+ * Playground-only sample media. Never runs on a real install by itself.
+ *
+ * @package OneNight\PocketTools
+ */
+
+namespace OneNight\PocketTools;
+
+defined( 'ABSPATH' ) || exit;
+
+/**
+ * Drop a tiny PNG in the library so the toolbox is not empty in Playground.
+ *
+ * @return array{post_id: int}
+ */
+function seed_playground(): array {
+	load_media_api();
+	$png = '';
+	if ( function_exists( 'imagecreatetruecolor' ) ) {
+		$im = imagecreatetruecolor( 4, 4 );
+		$c  = imagecolorallocate( $im, 80, 40, 160 );
+		imagefill( $im, 0, 0, $c );
+		ob_start();
+		imagepng( $im );
+		$png = (string) ob_get_clean();
+		imagedestroy( $im );
+	}
+	if ( '' === $png ) {
+		return array(
+			'post_id' => 0,
+		);
+	}
+	$bits = wp_upload_bits( 'pocket-tools-demo.png', null, $png );
+	$id   = 0;
+	if ( empty( $bits['error'] ) && ! empty( $bits['file'] ) ) {
+		$id = (int) wp_insert_attachment(
+			array(
+				'post_mime_type' => 'image/png',
+				'post_title'     => 'Playground pixel',
+				'post_status'    => 'inherit',
+			),
+			$bits['file']
+		);
+		if ( $id > 0 ) {
+			wp_update_attachment_metadata( $id, wp_generate_attachment_metadata( $id, $bits['file'] ) );
+		}
+	}
+	$rev = (int) wp_insert_post(
+		array(
+			'post_title'   => 'Playground revision draft',
+			'post_status'  => 'publish',
+			'post_content' => "Alpha line.\nGamma new.",
+		)
+	);
+	if ( $rev > 0 ) {
+		wp_insert_post(
+			array(
+				'post_type'    => 'revision',
+				'post_parent'  => $rev,
+				'post_status'  => 'inherit',
+				'post_title'   => 'Playground revision draft',
+				'post_name'    => $rev . '-pt-rev',
+				'post_content' => "Alpha line.\nBeta stays.",
+			)
+		);
+	}
+
+	return array(
+		'post_id' => $id,
+	);
+}

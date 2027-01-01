@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<ruleset name="Pocket Tools">
+	<description>Collection rules with this plugin's text domain.</description>
+	<exclude-pattern>*/tests/*</exclude-pattern>
+	<rule ref="../../tools/phpcs.xml">
+		<exclude name="WordPress.WP.I18n"/>
+	</rule>
+	<rule ref="WordPress.WP.I18n">
+		<properties>
+			<property name="text_domain" type="array">
+				<element value="pocket-tools"/>
+			</property>
+		</properties>
+	</rule>
+</ruleset>

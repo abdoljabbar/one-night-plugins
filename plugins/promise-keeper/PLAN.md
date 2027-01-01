@@ -1,0 +1,53 @@
+# Promise Keeper: plan
+
+Finds forgotten “coming soon” promises in posts and pages, then jokes about how old they are.
+
+## Fixed decisions
+
+| Topic | Decision |
+| --- | --- |
+| Folder | `plugins/promise-keeper/promise-keeper.php` |
+| Namespace / text domain | `OneNight\PromiseKeeper` / `promise-keeper` |
+| Who | `edit_posts` sees the report. `manage_options` edits the phrase list. Actions need `edit_post`. |
+| Scan | Batches of 12 published posts and pages, by ID, no custom table |
+| Storage | Option `promise_keeper_phrases`, option `promise_keeper_index`, option `promise_keeper_settings`, post meta `_promise_keeper_state`, post meta `_promise_keeper_follow`, post meta `_promise_keeper_fulfil`, user meta `_promise_keeper_remind` |
+| Actions | kept / dismiss / snooze (1, 7, or 30 days, or a picked calendar day) |
+| Editor | Block editor sidebar + classic meta box |
+| Extra | Age buckets, author filter, CSV export, Posts/Pages column, rescan on `save_post`, search, snooze 1/7/30 days or until a picked day, kept/dismissed/snoozed archive, phrase frequency chips, reopen, bulk keep/dismiss, admin-bar ancient count, post vs page chips, hall of shame, query-arg filters, author scoreboard, repeat-offender posts, year chips, month chips, waking-snooze list, follow-up drafts that keep on publish, waiting follow-up drafts board, visual month timeline, editorial reminders, this-week kept strip, optional public kept notice, optional public owed notice, debt clock, shareable totals postcard, thirty-day snooze wake calendar, thirty-day kept calendar, category board of open promises, words-versus-overdue scatter of open promises, time-to-keep lag board, author keep-speed board, tabbed report (overview / calendars / people / share), assign an editor, schedule a follow-up on a thirty-day editorial calendar, keep a promise in public with a preview stamp and undo |
+| Dependencies | None |
+
+Default phrases include English and Persian: coming soon, next week, part 2 is on the way, stay tuned, به‌زودی, هفته‌ی بعد, قسمت دوم در راه است, منتظر باشید.
+
+## Phases
+
+1. Phrases, scan, index, actions.
+2. Admin report, widget, editor sidebar.
+3. readme, tests, screenshot.
+4. Age buckets, author filter, CSV, Posts/Pages column, rescan on save.
+5. Search, snooze 1/7/30 days, kept/dismissed archive, phrase frequency.
+6. Reopen from the archive, and bulk keep/dismiss on the open list.
+7. Phrase-frequency chips filter the report; the admin bar shows the ancient count.
+8. Post vs page chips, hall of shame, and `pk_age` deep links from the admin bar.
+9. Author scoreboard of open promises, and posts that promised more than once.
+10. Year chips on the report, and snoozes that wake within a week.
+11. Month chips on the report, and a snoozed archive with a wake date.
+12. Write a follow-up draft from a promise; publishing it marks that promise kept.
+13. Visual timeline of open promises by publication month; bars reuse the month filter.
+14. Editorial reminders: dashboard/Posts nag of the oldest open promises you can edit, postpone until tomorrow, plus a pile on the report.
+15. This week: seven-day kept strip, recent keep/dismiss/snooze, and promises that turned a year old.
+16. Optional public kept notice on the post or page. Off by default. Counts only, never the sentence.
+17. Debt clock: total overdue days, kept ratio, age pyramid that filters the list. Playground blueprint plus demo-only sample data.
+18. Shareable postcard of the same totals as SVG/PNG. Site-wide numbers only, never the sentence.
+19. Thirty-day snooze wake calendar. Click a day to filter the snoozed archive. Titles only. Never the sentence.
+20. Thirty-day kept calendar of recent keep actions (site timezone, click a day). Reuses the this-week acted filter. Titles only. Never the sentence.
+21. Category board of open promises. Public post categories, derived, never stored. Click a bar to filter. Titles only. Never the sentence.
+22. Waiting follow-up drafts: unpublished answers still sitting in the library. Click a row to filter. Titles only. Never the sentence.
+23. Words-versus-overdue scatter of open promises. Click a dot to filter. Titles only. Never the sentence. Never stored.
+24. Optional public owed notice on the post or page. Off by default. Counts and age only, never the sentence.
+25. Time-to-keep lag board: how long kept promises sat after publication. Click a bar to filter. Titles only. Never the sentence. Never stored.
+26. Author keep-speed board: average days from writing to kept, by byline. Click a bar to filter. Titles only. Never the sentence. Never stored.
+27. Tab the crowded report: Overview, Calendars, People, Share. Every existing card stays. The list and filters stay on every tab.
+28. Snooze until a picked calendar day (site timezone). Still 1/7/30 days when the date is empty. Never quotes the sentence.
+29. Assign an editor who is supposed to keep a promise. Distinct from the byline. Click a name to filter. Titles only. Never quotes the sentence.
+30. Schedule a follow-up for a morning on the next thirty days. Distinct from snooze. The original promise stays open until that follow-up publishes. Click a square to filter. Titles only. Never quotes the sentence.
+31. Keep in public: write what shipped, dry-run preview, stamp the post, mark kept. Undo removes the stamp and reopens. Never quotes the original sentence.

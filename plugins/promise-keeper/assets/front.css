@@ -1,0 +1,46 @@
+.pk-kept-note,
+.pk-owed-note {
+	box-sizing: border-box;
+	margin: 0 0 1.25rem;
+	padding: 0.85rem 1rem;
+	color: #fff5f7;
+	background: linear-gradient(135deg, #221018, #160d12);
+	border: 1px solid rgba(251, 113, 133, 0.35);
+	border-radius: 16px;
+	font-size: 0.95rem;
+	line-height: 1.45;
+}
+
+.pk-owed-note {
+	background: linear-gradient(135deg, #2a1810, #160d12);
+	border-color: rgba(251, 191, 36, 0.4);
+}
+
+.pk-fulfil-note {
+	box-sizing: border-box;
+	margin: 1.25rem 0 0;
+	padding: 0.85rem 1rem;
+	color: #fff5f7;
+	background: linear-gradient(135deg, #1a2218, #12160d);
+	border: 1px solid rgba(74, 222, 128, 0.35);
+	border-radius: 16px;
+	font-size: 0.95rem;
+	line-height: 1.45;
+}
+
+.pk-fulfil-kicker {
+	margin: 0 0 0.25rem;
+	font-size: 0.75rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: #86efac;
+}
+
+.pk-fulfil-when,
+.pk-fulfil-copy {
+	margin: 0.2rem 0 0;
+}
+
+.pk-fulfil-copy {
+	unicode-bidi: plaintext;
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "meta": {
+    "title": "Scroll Meter",
+    "description": "How far visitors actually travelled down the page, in honest CSS pixels converted to meters.",
+    "author": "abdoljabbar",
+    "categories": [
+      "analytics",
+      "fun"
+    ]
+  },
+  "landingPage": "/wp-admin/admin.php?page=scroll-meter",
+  "preferredVersions": {
+    "php": "8.2",
+    "wp": "latest"
+  },
+  "features": {
+    "networking": true
+  },
+  "login": true,
+  "steps": [
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "git:directory",
+        "url": "https://github.com/abdoljabbar/one-night-plugins",
+        "ref": "new-plugins",
+        "refType": "branch",
+        "path": "plugins/scroll-meter"
+      },
+      "options": {
+        "activate": true,
+        "targetFolderName": "scroll-meter"
+      }
+    },
+    {
+      "step": "setSiteOptions",
+      "options": {
+        "blogname": "Scroll Meter"
+      }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php require '/wordpress/wp-load.php'; if ( function_exists( 'OneNight\\ScrollMeter\\seed_playground' ) ) { OneNight\\ScrollMeter\\seed_playground(); }"
+    }
+  ]
+}

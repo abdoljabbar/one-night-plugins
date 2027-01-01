@@ -1,0 +1,181 @@
+=== Scroll Meter ===
+Contributors: abdoljabbar
+Tags: analytics, scroll, dashboard, privacy, fun
+Requires at least: 6.4
+Tested up to: 6.9
+Requires PHP: 7.4
+Stable tag: 4.0.0
+License: GPLv2 or later
+License URI: https://www.gnu.org/licenses/gpl-2.0.html
+
+Measures how far visitors scroll, in real meters, and jokes that more scrolling means more interest.
+
+== Description ==
+
+Scroll Meter converts CSS pixels into centimetres using the CSS reference pixel (96 CSS pixels = 1 inch). It adds that distance up across the site, ranks the posts people actually travel through, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon.
+
+The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they are. It is a joke with a dashboard, not a surveillance product.
+
+The dashboard is split into Overview, Calendars, Posts, and Share tabs so the boards stay reachable without a mile of scrolling. Site-wide totals, the leaderboard, and reading heat stay under the tabs on every screen.
+
+What it stores:
+
+* A site-wide pixel total, a ping count, daily buckets, monthly buckets, hour-of-day ping counts, CSS-width viewport buckets (phone/tablet/desktop), post vs page totals, weekday buckets, skip counts, post-author totals, post-length buckets, and depth checkpoints (25/50/75/100). The dashboard category board, writing-age board, words-versus-metres scatter, silent-posts board, completion funnel, metres-per-ping stickiness board, and metres-per-thousand-words density board are derived on the fly and never stored.
+* Per-post pixel totals, ping counts, and depth buckets for the leaderboard, list table, and editor
+* Optional two-lead reading experiment (`_scroll_meter_lab`): which version was shown is a coin-flip per view; only A/B totals are stored
+* Settings flags for an optional front-end toast, a reading progress bar, an article-height note, and a post-mileage badge (all off by default)
+
+What it does not store: visitor names, IPs (only a short HMAC for rate limits), cookies, fingerprints, or form fields. Post authors are counted because they wrote the page, not because they visited.
+
+Administrators are never tracked. Requests that send Do Not Track or Global Privacy Control are ignored. Editors can pause the beacon on a single post or page. The REST beacon is nonce-protected and rate-limited.
+
+== Installation ==
+
+1. Copy the `scroll-meter` folder into `wp-content/plugins`.
+2. Activate Scroll Meter.
+3. Open **Scroll Meter** in wp-admin.
+
+== Frequently Asked Questions ==
+
+= Does this need cookies? =
+
+No. The beacon uses a WordPress nonce printed on the page. There is no visitor identifier.
+
+= Why are the meters “real”? =
+
+They use the CSS reference pixel, which is defined as 1/96 of an inch. Real devices vary. The joke still works.
+
+= Who is excluded? =
+
+Anyone with `manage_options`, anyone whose browser sends Do Not Track or Global Privacy Control, and any post an editor paused.
+
+= Can visitors see the toast? =
+
+Only if an administrator turns it on. It is off by default.
+
+= Is there a reading progress bar? =
+
+Yes, optionally, on single posts and pages. It is local UI, off by default, and does not send an extra beacon. It also shows remaining metres, depth ticks, a continue button that remembers the last place in this browser only, and jumps for the headings on the page. Heading titles never leave the browser. Do Not Track still skips measurement, but the local bar still draws.
+
+= Can a page say how tall it is? =
+
+Yes, optionally. It converts the document height from CSS pixels to meters on the visitor’s machine. Off by default. No extra beacon. Do Not Track still shows it, because it is the page, not the visitor.
+
+= Can a post show how far it has already been travelled? =
+
+Yes, optionally. It prints the stored pixel total for that post. Off by default. No extra beacon. Do Not Track still shows it, because it is the archive, not the visitor.
+
+= Can I skip the meter on one post? =
+
+Yes. The editor metabox has a pause checkbox. That post sends no beacon. Distinct from Do Not Track. The local reading bar still draws if it is on.
+
+== Screenshots ==
+
+1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
+
+== Changelog ==
+
+= 4.0.0 =
+* Night-stage dashboard: a stronger hero with a fourteen-day sparkline, sticky tabs that stay above the cards, and polished empty states.
+* Plugin GitHub page with banner, screenshots, a demo GIF, and a Playground button.
+
+= 3.9.0 =
+* Reading experiment: write two leads on a post, show one per view, compare metres. Coin-flip assignment. Totals only. Never who saw which.
+
+= 3.8.0 =
+* Per-post pause: skip the beacon on one post or page. Distinct from Do Not Track and the admin skip.
+
+= 3.7.0 =
+* Heading outline on the reading bar: jump to up to eight `h2` headings on the page. Local only. No extra beacon.
+
+= 3.6.0 =
+* Reading companion: remaining metres, depth ticks, and a local continue button on the progress bar. Nothing extra is sent to the server.
+
+= 3.5.0 =
+* Tabbed report: Overview, Calendars, Posts, and Share. Every existing card stays. Totals, the leaderboard, and reading heat stay on every tab.
+
+= 3.4.0 =
+* Density board: metres stored per thousand words on recent scrolled posts. Click a row to filter. Totals only.
+
+= 3.3.0 =
+* Stickiness board: metres stored per ping on recent scrolled posts. Click a row to filter. Totals only, never stored.
+
+= 3.2.0 =
+* Completion funnel of recent scrolled posts: how many reached each depth checkpoint. Click a rung to filter. Totals only, never stored.
+
+= 3.1.0 =
+* Silent-posts board of published writing with no stored miles. Click a row. Titles only, never stored.
+
+= 3.0.0 =
+* Words-versus-metres scatter of recent scrolled posts. Click a dot to filter the leaderboard. Totals only, never stored.
+
+= 2.9.0 =
+* Optional post-mileage badge on posts and pages. Off by default. Stored totals only, no extra beacon.
+
+= 2.8.0 =
+* Writing-age board on the dashboard. Click week / month / year / archive to filter the leaderboard. Totals only, never stored.
+
+= 2.7.0 =
+* Category board on the dashboard. Click a shelf to filter the leaderboard. Totals only, never stored.
+
+= 2.6.0 =
+* Twelve-month year strip on the dashboard. Click a month. Monthly totals outlive the thirty-day daily prune.
+
+= 2.5.0 =
+* Optional “this page is N meters tall” note on posts and pages. Off by default. Local document height, no extra beacon.
+
+= 2.4.0 =
+* Thirty-day pixel calendar on the dashboard. Click a day. Totals only.
+* WordPress Playground blueprint with demo-only sample data.
+
+= 2.3.0 =
+* Animated landmark journey on the dashboard. Click a pin. Totals only — no visitors on the path.
+
+= 2.2.0 =
+* Reading heat: a four-band map of how far pings travelled on each post. Click a leaderboard row. Totals only.
+
+= 2.1.0 =
+* Shareable 1200×630 milestone postcard with the landmark journey. Download as SVG or PNG. Totals only.
+
+= 2.0.0 =
+* Optional reading progress bar on posts and pages. Off by default. Local UI only.
+
+= 1.9.0 =
+* Quiet days: how many of the last 30 site-timezone days recorded no pixels.
+* Next-badge runway: remaining metres to the first unearned milestone.
+
+= 1.8.0 =
+* Night / morning / afternoon / evening mix from the existing hour buckets.
+* “They actually finished” list for posts with a high ending rate.
+
+= 1.7.0 =
+* Word-count buckets: postcard / essay / novel, with how often each actually finishes.
+* Days-to-landmark forecast from this week's moving days, never from people.
+
+= 1.6.0 =
+* Post-author board: bylines of writing people actually scrolled, never visitor identity.
+* Quiet refusals: counts of DNT, GPC, admin, and empty pings.
+
+= 1.5.0 =
+* Weekday heatmap in the site timezone (pixels and pings, never people).
+* “Started, rarely finished” list for posts with a low ending rate.
+
+= 1.4.0 =
+* Posts vs pages split, a consecutive-day streak, the busiest day, and bounce vs ending counts.
+
+= 1.3.0 =
+* Viewport buckets from CSS innerWidth only (phone / tablet / desktop), never a user-agent.
+* Remaining distance to the next landmark.
+
+= 1.2.0 =
+* This week versus last week, and a 24-hour chart of when people scroll.
+* CSV export of daily totals and the leaderboard.
+* Admin-bar shortcut with the site-wide distance.
+
+= 1.1.0 =
+* Depth histogram: how many pings reached 25%, 50%, 75%, and the ending (98%).
+* Scroll column on Posts and Pages, sortable by distance.
+* Editor metabox with metres and finish rates.
+
+= 1.0.0 =
+* First release: beacon, dashboard, landmarks, badges, optional toast.
