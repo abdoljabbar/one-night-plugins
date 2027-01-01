@@ -122,6 +122,6 @@ Each plugin keeps its own history in `plugins/<slug>/readme.txt`. Recent:
 
 - **Collection** — playful GitHub home with a live GIF on every plugin card
 - **Team Status 2.0.0** — plugin page, subscriber REST checks, a single theme icon, refreshed screenshots
-- **Scroll Meter 5.0.0** — a rewrite queue of how many stored pings fade, a quieter page map with stored mileage inside it, and a measured dashboard scan
+- **Scroll Meter 5.0.0** — a rewrite queue of how many stored pings fade, one rewrite strip instead of three stacked glances, and a quieter page map with stored mileage inside it
 - **Pocket Tools 4.7.0** — stitch unlinked posts onto a hub with preview and undo
 - **Promise Keeper 4.7.0** — a private morning edition of titles, plus the huddle, hall, and kanban with preview and undo

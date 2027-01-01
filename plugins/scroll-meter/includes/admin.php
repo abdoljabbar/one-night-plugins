@@ -397,20 +397,22 @@ function render_widget(): void {
 			?>
 		</p>
 		<?php
-		$desk_top = desk_top_row( desk_posts() );
-		if ( $desk_top ) :
-			?>
-			<p id="scroll-meter-widget-desk" data-sm-desk="<?php echo esc_attr( (string) (int) $desk_top['id'] ); ?>" data-sm-desk-head="<?php echo esc_attr( (string) $desk_top['head'] ); ?>">
-				<?php echo esc_html( (string) $desk_top['advice'] ); ?>
-			</p>
-		<?php endif; ?>
-		<?php
 		$work_top = work_top_row( work_posts() );
-		if ( $work_top ) :
+		$desk_top = desk_top_row( desk_posts() );
+		if ( $work_top || $desk_top ) :
 			?>
+		<div class="sm-widget-rewrite">
+			<?php if ( $work_top ) : ?>
 			<p id="scroll-meter-widget-work" data-sm-work="<?php echo esc_attr( (string) (int) $work_top['id'] ); ?>" data-sm-work-pings="<?php echo esc_attr( (string) (int) $work_top['pings'] ); ?>" data-sm-work-head="<?php echo esc_attr( (string) $work_top['head'] ); ?>">
 				<?php echo esc_html( (string) $work_top['advice'] ); ?>
 			</p>
+			<?php endif; ?>
+			<?php if ( $desk_top ) : ?>
+			<p id="scroll-meter-widget-desk" data-sm-desk="<?php echo esc_attr( (string) (int) $desk_top['id'] ); ?>" data-sm-desk-head="<?php echo esc_attr( (string) $desk_top['head'] ); ?>">
+				<?php echo esc_html( (string) $desk_top['advice'] ); ?>
+			</p>
+			<?php endif; ?>
+		</div>
 		<?php endif; ?>
 		<p><a class="sm-widget-link" href="<?php echo esc_url( $page ); ?>"><?php esc_html_e( 'Open the meter', 'scroll-meter' ); ?></a></p>
 	</div>
@@ -568,6 +570,7 @@ function render_page(): void {
 			<?php
 			$work_top = work_top_row( $work );
 			?>
+			<div class="sm-rewrite-strip"<?php pane_attr( 'overview' ); ?>>
 			<section id="scroll-meter-work-glance" class="sm-card sm-brief-glance sm-work-glance"<?php pane_attr( 'overview' ); ?> aria-labelledby="scroll-meter-work-glance-title">
 				<h2 id="scroll-meter-work-glance-title"><?php esc_html_e( 'Next rewrite', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-work-glance-story"><?php echo esc_html( work_story( $work ) ); ?></p>
@@ -613,6 +616,7 @@ function render_page(): void {
 					<button type="button" class="sm-save" id="scroll-meter-desk-open" data-sm-open-tab="brief"><?php esc_html_e( 'Open the heading desk', 'scroll-meter' ); ?></button>
 				<?php endif; ?>
 			</section>
+			</div>
 
 			<section id="scroll-meter-brief-mix" class="sm-card"<?php pane_attr( 'brief' ); ?> aria-labelledby="scroll-meter-brief-mix-title">
 				<h2 id="scroll-meter-brief-mix-title"><?php esc_html_e( 'Where the site goes cold', 'scroll-meter' ); ?></h2>
@@ -620,6 +624,7 @@ function render_page(): void {
 				<?php echo drop_atlas_html( heat_rates( $site_depth, (int) $row['hits'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- drop_atlas_html() escapes its story and uses plugin colours. ?>
 			</section>
 
+			<div class="sm-rewrite-desk"<?php pane_attr( 'brief' ); ?>>
 			<section id="scroll-meter-work" class="sm-card sm-work"<?php pane_attr( 'brief' ); ?> aria-labelledby="scroll-meter-work-title">
 				<h2 id="scroll-meter-work-title"><?php esc_html_e( 'How many pings fade', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-work-story"><?php echo esc_html( work_story( $work ) ); ?></p>
@@ -677,6 +682,7 @@ function render_page(): void {
 					</p>
 				<?php endif; ?>
 			</section>
+			</div>
 
 			<section id="scroll-meter-landmarks" class="sm-card"<?php pane_attr( 'overview' ); ?> aria-labelledby="scroll-meter-landmarks-title">
 				<h2 id="scroll-meter-landmarks-title"><?php esc_html_e( 'In human units', 'scroll-meter' ); ?></h2>
@@ -1858,9 +1864,11 @@ function render_metabox( \WP_Post $post ): void {
 			<?php endforeach; ?>
 		</ul>
 		<?php echo drop_atlas_html( heat_rates( $depth, $hits ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- drop_atlas_html() escapes its story and uses plugin colours. ?>
+		<div class="sm-box-rewrite">
 		<?php echo work_box_html( work_for_post( (int) $post->ID ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- work_box_html() escapes the rewrite line. ?>
 		<?php echo brief_box_html( brief_for_post( (int) $post->ID ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- brief_box_html() escapes the rewrite line. ?>
 		<?php echo desk_box_html( desk_for_post( (int) $post->ID ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- desk_box_html() escapes the heading line. ?>
+		</div>
 	</div>
 	<?php
 }

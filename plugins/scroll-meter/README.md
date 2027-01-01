@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/version-5.0.0-2ee6c8" alt="5.0.0">
 </p>
 
-How far did people actually travel down the page? Scroll Meter converts CSS pixels to centimetres using the CSS reference pixel, adds that up site-wide, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon. Editors get a rewrite queue of how many stored pings fade, which `h2` sits in the drop, and what to rewrite first. The visitor page map is one companion: remaining metres, heading jumps, stored mileage, and the progress bar live in that map. At the ending visitors still get a boarding pass of this visit.
+How far did people actually travel down the page? Scroll Meter converts CSS pixels to centimetres using the CSS reference pixel, adds that up site-wide, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon. Editors get one rewrite strip: how many stored pings fade, which `h2` sits in the drop, and what to rewrite first. The visitor page map is one companion: remaining metres, heading jumps, stored mileage, and the progress bar live in that map. Night-ride extras share that map or one dock. At the ending visitors still get a boarding pass of this visit.
 
 The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they obviously are.
 
@@ -71,6 +71,7 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 - Editorial briefing: ranks recent scrolled posts by the steepest stored drop and names a rewrite. Overview glance, editor metabox, CSV. Totals only. Never a visitor
 - Heading desk: names the `h2` in the fade from stored depth rates and the writing. Overview glance, editor map, CSV. Word counts and heading maps are cached per request. Totals only. Never a visitor
 - Lost-ping work queue: ranks writing by how many stored pings fade, then names the heading and the rewrite. Overview glance, editor bar, CSV. Brief, desk, and work rows are cached per request. The dashboard prints the scan cost. Totals only. Never a visitor
+- One rewrite strip on Overview and one rewrite desk on Brief, so the overlapping briefing, heading desk, and work queue stay reachable without three full-width copies of the same story
 - Per-post leaderboard, daily chart, badges, optional “you scrolled 4.2 m” toast, one page map with remaining metres, a local remaining-time estimate, heading jumps, stored mileage, and the progress bar inside that map
 - Depth histogram, a Scroll column on Posts and Pages, and an editor metabox with a per-post pause, a two-lead reading experiment, mile notes at 25/50/75/100, a next-stop picker, and a drop-off atlas of stored depth rates
 - Page atlas: a visitor map of the page with clickable 25/50/75/100 stops. The progress bar and stored mileage live in the map. Local UI, `textContent`, no extra beacon

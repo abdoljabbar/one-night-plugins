@@ -278,9 +278,8 @@
 `verify`: `COLLECTION VERIFY PASSED`
 کامیت: `742e7d6`
 
-## صف بازنویسی با پینگ گم‌شده
+## جمع‌بندی نسخهٔ نهایی `5.0.0`
 
-رتبه با شمار مطلق پینگ گم‌شده (`lost% × hits`)، بعد درصد افت. نگاه اجمالی `#scroll-meter-work-glance` اول داشبورد، صف `#scroll-meter-work` با نوار و ویرایش، متراژ داخل `#scroll-meter-atlas`، زمان اسکن `#scroll-meter-load`. نسخه `5.0.0`.
+نگاه‌های تکراری بازنویسی در یک نوار، تب Brief در یک میز، ویجت‌های خواننده در نقشه یا یک داک. تب موبایل بدون شکستن خط، پر RTL، اسکرین‌شات و `demo.gif` یک‌بار تازه شدند. قابلیت جدید نیست.
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify`: `COLLECTION VERIFY PASSED`
-کامیت: `e27bc85`
