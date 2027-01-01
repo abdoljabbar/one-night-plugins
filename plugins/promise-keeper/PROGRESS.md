@@ -213,3 +213,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `3f5f9bd`
+
+## اشاره به نوشتهٔ پاسخ
+
+کارت `#pk-point` وعدهٔ باز را با پیش‌نمایش به یک نوشتهٔ منتشرشده وصل می‌کند، `kept` می‌کند و Undo بازش می‌کند. جمله نقل نمی‌شود. مسیرهای `REST` برابر `/point-open`، `/point-posts`، `/point-preview`، `/point` و `/point-undo`. نسخه `4.1.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `6813bc4`
