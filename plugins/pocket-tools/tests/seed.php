@@ -763,4 +763,115 @@ if ( $swap_post <= 0 ) {
 	exit( 1 );
 }
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . ' ' . (int) $pin_post . ' ' . (int) $place_post . ' ' . (int) $swap_shot . ' ' . (int) $swap_post . "\n";
+$twin_keep_title  = 'Pocket Tools Twin Keep';
+$twin_extra_title = 'Pocket Tools Twin Extra';
+foreach ( array( $twin_keep_title, $twin_extra_title ) as $twin_title ) {
+	$old_twins = get_posts(
+		array(
+			'post_type'      => 'attachment',
+			'post_status'    => array( 'inherit', 'trash' ),
+			'posts_per_page' => 20,
+			's'              => $twin_title,
+		)
+	);
+	foreach ( $old_twins as $old ) {
+		if ( 0 === strpos( get_the_title( $old ), $twin_title ) ) {
+			wp_delete_attachment( (int) $old->ID, true );
+		}
+	}
+}
+$twin_png = '';
+if ( function_exists( 'imagecreatetruecolor' ) ) {
+	$im = imagecreatetruecolor( 8, 8 );
+	$c  = imagecolorallocate( $im, 20, 180, 160 );
+	imagefill( $im, 0, 0, $c );
+	ob_start();
+	imagepng( $im );
+	$twin_png = (string) ob_get_clean();
+	imagedestroy( $im );
+}
+if ( '' === $twin_png ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$twin_keep_upload = wp_upload_bits( 'pt-twin-keep.png', null, $twin_png );
+if ( ! empty( $twin_keep_upload['error'] ) ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$twin_keep = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => $twin_keep_title,
+		'post_status'    => 'inherit',
+	),
+	$twin_keep_upload['file']
+);
+if ( $twin_keep <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+wp_update_attachment_metadata( (int) $twin_keep, wp_generate_attachment_metadata( (int) $twin_keep, $twin_keep_upload['file'] ) );
+$twin_extra_upload = wp_upload_bits( 'pt-twin-extra.png', null, $twin_png );
+if ( ! empty( $twin_extra_upload['error'] ) ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$twin_extra = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => $twin_extra_title,
+		'post_status'    => 'inherit',
+	),
+	$twin_extra_upload['file']
+);
+if ( $twin_extra <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+wp_update_attachment_metadata( (int) $twin_extra, wp_generate_attachment_metadata( (int) $twin_extra, $twin_extra_upload['file'] ) );
+update_post_meta( (int) $twin_keep, '_wp_attachment_image_alt', 'Twin keep pixel' );
+update_post_meta( (int) $twin_extra, '_wp_attachment_image_alt', 'Twin extra pixel' );
+$jabbar = get_user_by( 'login', 'jabbar' );
+if ( $jabbar ) {
+	delete_user_meta( (int) $jabbar->ID, META_TWINS );
+}
+
+$audit_title = 'Pocket Tools Audit Target';
+$old_audit   = get_posts(
+	array(
+		'post_type'      => 'post',
+		'post_status'    => 'any',
+		'posts_per_page' => 20,
+		's'              => $audit_title,
+	)
+);
+foreach ( $old_audit as $old ) {
+	if ( 0 === strpos( get_the_title( $old ), $audit_title ) ) {
+		delete_post_meta( (int) $old->ID, META_AUDIT );
+		wp_delete_post( (int) $old->ID, true );
+	}
+}
+$audit_src = wp_get_attachment_url( (int) $twin_keep );
+if ( ! is_string( $audit_src ) || '' === $audit_src ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$audit_post = wp_insert_post(
+	array(
+		'post_title'   => $audit_title,
+		'post_status'  => 'publish',
+		'post_excerpt' => '',
+		'post_name'    => 'pocket-tools-audit-target',
+		'post_content' => '<p>A quiet paragraph for the excerpt.</p><p><a href="#">empty pointer</a></p><p><img class="alignnone size-full wp-image-' . (int) $twin_keep . '" src="' . esc_url( $audit_src ) . '" /></p>',
+	)
+);
+if ( $audit_post <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+delete_post_thumbnail( (int) $audit_post );
+delete_post_meta( (int) $audit_post, '_thumbnail_id' );
+delete_post_meta( (int) $audit_post, META_AUDIT );
+
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . ' ' . (int) $pin_post . ' ' . (int) $place_post . ' ' . (int) $swap_shot . ' ' . (int) $swap_post . ' ' . (int) $twin_keep . ' ' . (int) $twin_extra . ' ' . (int) $audit_post . "\n";

@@ -1216,6 +1216,246 @@ function duplicate_groups() {
 }
 
 /**
+ * One duplicate for the twin studio: a larger stage image plus whether trash is safe.
+ *
+ * @param int $attachment_id Attachment.
+ * @return array{id: int, title: string, thumb: string, stage: string, edit: string, bytes: int, width: int, height: int, used: bool, canTrash: bool}
+ */
+function twin_item( int $attachment_id ): array {
+	$row             = duplicate_item( $attachment_id );
+	$stage           = wp_get_attachment_image_url( $attachment_id, 'medium' );
+	$meta            = wp_get_attachment_metadata( $attachment_id );
+	$used            = attachment_is_used( $attachment_id );
+	$row['stage']    = ( is_string( $stage ) && '' !== $stage ) ? $stage : $row['thumb'];
+	$row['width']    = ( is_array( $meta ) && isset( $meta['width'] ) ) ? (int) $meta['width'] : 0;
+	$row['height']   = ( is_array( $meta ) && isset( $meta['height'] ) ) ? (int) $meta['height'] : 0;
+	$row['used']     = $used;
+	$row['canTrash'] = current_user_can( 'delete_post', $attachment_id ) && ! $used && can_edit_attachment( $attachment_id );
+	return $row;
+}
+
+/**
+ * Duplicate groups with stage images so extras can be compared side by side.
+ *
+ * @return array{groups: list<array{hash: string, bytes: int, n: int, items: list<array{id: int, title: string, thumb: string, stage: string, edit: string, bytes: int, width: int, height: int, used: bool, canTrash: bool}>}>, scanned: int}|\WP_Error
+ */
+function twin_groups() {
+	$report = duplicate_groups();
+	if ( is_wp_error( $report ) ) {
+		return $report;
+	}
+	$groups = array();
+	foreach ( $report['groups'] as $group ) {
+		$items = array();
+		foreach ( $group['items'] as $item ) {
+			$items[] = twin_item( (int) $item['id'] );
+		}
+		$group['items'] = $items;
+		$groups[]       = $group;
+	}
+	return array(
+		'groups'  => $groups,
+		'scanned' => (int) $report['scanned'],
+	);
+}
+
+/**
+ * Unique extra IDs, capped so a studio run cannot empty the library.
+ *
+ * @param mixed $value Raw REST value.
+ * @return list<int>
+ */
+function sanitize_twin_ids( $value ): array {
+	$ids = sanitize_id_list( $value );
+	if ( count( $ids ) > TWIN_MAX ) {
+		return array_slice( $ids, 0, TWIN_MAX );
+	}
+	return $ids;
+}
+
+/**
+ * Map each duplicate attachment to its twin set.
+ *
+ * @return array<int, array{item: array{id: int, title: string, thumb: string, stage: string, edit: string, bytes: int, width: int, height: int, used: bool, canTrash: bool}, hash: string, members: list<int>}>|\WP_Error
+ */
+function twin_index() {
+	$report = twin_groups();
+	if ( is_wp_error( $report ) ) {
+		return $report;
+	}
+	$index = array();
+	foreach ( $report['groups'] as $group ) {
+		$members = array();
+		$items   = array();
+		foreach ( $group['items'] as $item ) {
+			$id           = (int) $item['id'];
+			$members[]    = $id;
+			$items[ $id ] = $item;
+		}
+		foreach ( $items as $id => $item ) {
+			$index[ $id ] = array(
+				'item'    => $item,
+				'hash'    => (string) $group['hash'],
+				'members' => $members,
+			);
+		}
+	}
+	return $index;
+}
+
+/**
+ * Dry-run extras. Used files and emptying a twin set are refused.
+ *
+ * @param mixed $ids Attachment IDs.
+ * @return array{items: list<array{id: int, title: string}>, copy: string, note: string}|\WP_Error
+ */
+function twin_preview( $ids ) {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$ids = sanitize_twin_ids( $ids );
+	if ( ! $ids ) {
+		return new \WP_Error( 'pocket_tools_twins', __( 'Choose extras to move.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$index = twin_index();
+	if ( is_wp_error( $index ) ) {
+		return $index;
+	}
+	$by_hash = array();
+	$rows    = array();
+	foreach ( $ids as $id ) {
+		if ( ! isset( $index[ $id ] ) ) {
+			return new \WP_Error( 'pocket_tools_twins', __( 'That image is not a duplicate extra.', 'pocket-tools' ), array( 'status' => 400 ) );
+		}
+		$item = $index[ $id ]['item'];
+		if ( empty( $item['canTrash'] ) ) {
+			if ( ! empty( $item['used'] ) ) {
+				return new \WP_Error( 'pocket_tools_used', __( 'That extra still appears on the site.', 'pocket-tools' ), array( 'status' => 409 ) );
+			}
+			return new \WP_Error( 'pocket_tools_cap', __( 'You cannot trash that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+		}
+		$hash = $index[ $id ]['hash'];
+		if ( ! isset( $by_hash[ $hash ] ) ) {
+			$by_hash[ $hash ] = array(
+				'members' => $index[ $id ]['members'],
+				'extras'  => array(),
+			);
+		}
+		$by_hash[ $hash ]['extras'][] = $id;
+		$rows[]                       = array(
+			'id'    => $id,
+			'title' => (string) $item['title'],
+		);
+	}
+	foreach ( $by_hash as $pack ) {
+		if ( count( $pack['extras'] ) >= count( $pack['members'] ) ) {
+			return new \WP_Error( 'pocket_tools_twins', __( 'Keep at least one copy in each twin set.', 'pocket-tools' ), array( 'status' => 400 ) );
+		}
+	}
+	$titles = array();
+	foreach ( $rows as $row ) {
+		$titles[] = $row['title'];
+	}
+	$copy = implode( ', ', $titles );
+	return array(
+		'items' => $rows,
+		'copy'  => $copy,
+		'note'  => sprintf(
+			/* translators: %s: comma-separated attachment titles */
+			__( 'Preview: would move %s to trash.', 'pocket-tools' ),
+			$copy
+		),
+	);
+}
+
+/**
+ * Move unused extras to trash. Never force-deletes. Always leaves one copy.
+ *
+ * @param mixed $ids Attachment IDs.
+ * @return array{ids: list<int>, note: string}|\WP_Error
+ */
+function twin_keep( $ids ) {
+	$prep = twin_preview( $ids );
+	if ( is_wp_error( $prep ) ) {
+		return $prep;
+	}
+	$saved = array();
+	foreach ( $prep['items'] as $row ) {
+		$id      = (int) $row['id'];
+		$trashed = wp_trash_post( $id );
+		if ( ! $trashed ) {
+			if ( $saved ) {
+				update_user_meta( get_current_user_id(), META_TWINS, $saved );
+			}
+			return new \WP_Error( 'pocket_tools_twins', __( 'WordPress would not trash that extra.', 'pocket-tools' ), array( 'status' => 500 ) );
+		}
+		$saved[] = $id;
+	}
+	update_user_meta( get_current_user_id(), META_TWINS, $saved );
+	$titles = array();
+	foreach ( $prep['items'] as $row ) {
+		$titles[] = $row['title'];
+	}
+	return array(
+		'ids'  => $saved,
+		'note' => sprintf(
+			/* translators: %s: comma-separated attachment titles */
+			__( 'Moved %s to trash.', 'pocket-tools' ),
+			implode( ', ', $titles )
+		),
+	);
+}
+
+/**
+ * Restore the extras this user last moved from the twin studio.
+ *
+ * @return array{ids: list<int>, note: string}|\WP_Error
+ */
+function twin_undo() {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$uid = get_current_user_id();
+	$ids = get_user_meta( $uid, META_TWINS, true );
+	if ( ! is_array( $ids ) || ! $ids ) {
+		return new \WP_Error( 'pocket_tools_twins', __( 'No twin extras to restore.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$restored = array();
+	$titles   = array();
+	foreach ( $ids as $id ) {
+		$id = absint( $id );
+		if ( $id <= 0 ) {
+			continue;
+		}
+		if ( ! current_user_can( 'delete_post', $id ) && ! current_user_can( 'edit_post', $id ) ) {
+			return new \WP_Error( 'pocket_tools_cap', __( 'You cannot restore that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+		}
+		$post = get_post( $id );
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		if ( 'trash' !== $post->post_status ) {
+			continue;
+		}
+		$ok = wp_untrash_post( $id );
+		if ( ! $ok ) {
+			return new \WP_Error( 'pocket_tools_twins', __( 'WordPress would not restore that extra.', 'pocket-tools' ), array( 'status' => 500 ) );
+		}
+		$restored[] = $id;
+		$titles[]   = get_the_title( $id );
+	}
+	delete_user_meta( $uid, META_TWINS );
+	return array(
+		'ids'  => $restored,
+		'note' => sprintf(
+			/* translators: %s: comma-separated attachment titles */
+			__( 'Restored %s from trash.', 'pocket-tools' ),
+			implode( ', ', $titles )
+		),
+	);
+}
+
+/**
  * Fail closed: unknown or unreadable files count as used so we never list them for trash.
  *
  * @param int $attachment_id Attachment.

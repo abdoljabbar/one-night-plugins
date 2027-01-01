@@ -105,6 +105,8 @@ function enqueue_admin( string $hook ): void {
 				'retireUndo' => __( 'Undo retirement', 'promise-keeper' ),
 				'linkNeed'   => __( 'Choose a promise and the post that kept it.', 'promise-keeper' ),
 				'linkUndo'   => __( 'Undo answer link', 'promise-keeper' ),
+				'boardNeed'  => __( 'Choose a promise and a different lane first.', 'promise-keeper' ),
+				'boardUndo'  => __( 'Undo board move', 'promise-keeper' ),
 			),
 		)
 	);
@@ -320,6 +322,7 @@ function render_page(): void {
 			close_pane();
 			open_pane( 'time' );
 			render_plan_card();
+			render_board_card();
 			render_wake_card();
 			render_kept_card();
 			?>
@@ -1040,6 +1043,44 @@ function render_plan_card(): void {
 	echo plan_markup( $days ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- plan_markup() escapes every text node.
 	echo '<p class="pk-cal-note" id="pk-plan-note" role="status"></p>';
 	echo '</section>';
+}
+
+/**
+ * Open, snoozed, and kept lanes. Click a title, then a lane. Titles only.
+ */
+function render_board_card(): void {
+	$report = board_lanes();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'lanes' => array(),
+		);
+	}
+	echo '<section id="pk-board" class="pk-card pk-board" aria-labelledby="pk-board-title">';
+	echo '<p class="pk-kicker">' . esc_html__( 'Kanban', 'promise-keeper' ) . '</p>';
+	echo '<h2 id="pk-board-title">' . esc_html__( 'Move a promise', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub">' . esc_html__( 'Open, snoozed, and kept, as a board. Click a title, click a lane, preview, then move it. Undo puts it back. Titles only — never the sentence.', 'promise-keeper' ) . '</p>';
+	echo '<div class="pk-toolbar">';
+	echo '<button type="button" class="pk-btn" id="pk-board-scan">' . esc_html__( 'Scan again', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn" id="pk-board-preview" disabled>' . esc_html__( 'Preview move', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn pk-btn-accent" id="pk-board-go" disabled>' . esc_html__( 'Move', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn" id="pk-board-undo" disabled>' . esc_html__( 'Undo', 'promise-keeper' ) . '</button>';
+	echo '</div>';
+	echo '<p class="pk-cal-note" id="pk-board-note" role="status"></p>';
+	echo '<p id="pk-board-copy" class="pk-out" hidden></p>';
+	echo '<div id="pk-board-lanes" class="pk-board-lanes">';
+	foreach ( $report['lanes'] as $lane ) {
+		echo '<section class="pk-board-lane" data-pk-board-lane="' . esc_attr( (string) $lane['key'] ) . '">';
+		echo '<h3>' . esc_html( (string) $lane['label'] ) . '</h3>';
+		echo '<div class="pk-board-stack">';
+		foreach ( $lane['items'] as $item ) {
+			echo '<button type="button" class="pk-board-card" draggable="true" data-pk-board-card data-pk-board-post="' . esc_attr( (string) $item['id'] ) . '" data-pk-board-hash="' . esc_attr( (string) $item['hash'] ) . '" data-pk-board-from="' . esc_attr( (string) $item['lane'] ) . '">';
+			echo '<strong>' . esc_html( (string) $item['title'] ) . '</strong>';
+			echo '<span>' . esc_html( (string) $item['age'] ) . '</span>';
+			echo '</button>';
+		}
+		echo '</div></section>';
+	}
+	echo '</div></section>';
 }
 
 /**

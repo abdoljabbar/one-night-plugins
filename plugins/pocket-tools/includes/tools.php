@@ -136,6 +136,11 @@ function tools_catalog(): array {
 			'group' => 'media',
 			'cap'   => 'upload',
 		),
+		'twins'      => array(
+			'label' => __( 'Compare twins', 'pocket-tools' ),
+			'group' => 'media',
+			'cap'   => 'upload',
+		),
 		'alt'        => array(
 			'label' => __( 'Alt text clinic', 'pocket-tools' ),
 			'group' => 'media',
@@ -178,6 +183,11 @@ function tools_catalog(): array {
 		),
 		'json'       => array(
 			'label' => __( 'JSON formatter', 'pocket-tools' ),
+			'group' => 'text',
+			'cap'   => 'upload',
+		),
+		'audit'      => array(
+			'label' => __( 'Content auditor', 'pocket-tools' ),
 			'group' => 'text',
 			'cap'   => 'upload',
 		),

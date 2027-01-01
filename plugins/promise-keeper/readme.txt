@@ -4,7 +4,7 @@ Tags: editorial, content, reminders, dashboard, writing
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 4.3.0
+Stable tag: 4.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,6 +32,9 @@ The scan runs in batches of 12 so a large archive does not time out. Saving a po
 3. Open **Promises** in wp-admin and run a scan.
 
 == Changelog ==
+
+= 4.4.0 =
+* Editorial kanban: open, snoozed, and kept lanes. Preview a move, then keep, snooze, or reopen. Undo restores the previous status. Titles only, never the sentence.
 
 = 4.3.0 =
 * Link the answer: pick an open promise and a published post, preview titles only, replace the teaser with a link, undo to restore. Never quotes the original sentence.

@@ -15,7 +15,7 @@ if ( is_array( $old ) ) {
 		wp_delete_post( (int) $pid, true );
 	}
 }
-foreach ( array( 'The great sequel', 'Follow-up: The great sequel', 'Follow-up: Hot take coming soon', 'قسمت بعد', 'The sequel', 'Hot take coming soon', 'We shipped it', 'Stay tuned page', 'Snoozed next week', 'Promise Keeper Fulfil Note', 'Promise Keeper Point Source', 'Promise Keeper Point Answer', 'Promise Keeper Retire Note', 'Promise Keeper Link Source', 'Promise Keeper Link Answer' ) as $title ) {
+foreach ( array( 'The great sequel', 'Follow-up: The great sequel', 'Follow-up: Hot take coming soon', 'قسمت بعد', 'The sequel', 'Hot take coming soon', 'We shipped it', 'Stay tuned page', 'Snoozed next week', 'Promise Keeper Fulfil Note', 'Promise Keeper Point Source', 'Promise Keeper Point Answer', 'Promise Keeper Retire Note', 'Promise Keeper Link Source', 'Promise Keeper Link Answer', 'Promise Keeper Board Source' ) as $title ) {
 	$found = get_posts(
 		array(
 			'post_type'   => array( 'post', 'page' ),
@@ -38,6 +38,7 @@ foreach ( array( 'jabbar', 'maya', 'leo' ) as $login ) {
 	$user = get_user_by( 'login', $login );
 	if ( $user instanceof \WP_User ) {
 		delete_user_meta( (int) $user->ID, META_REMIND );
+		delete_user_meta( (int) $user->ID, META_BOARD );
 	}
 }
 
@@ -169,7 +170,16 @@ $link_ans = wp_insert_post(
 	)
 );
 
-update_option( 'promise_keeper_seed', array( (int) $en, (int) $fa, (int) $now, (int) $shipped, (int) $page, (int) $snooze, (int) $fulfil, (int) $point_src, (int) $point_ans, (int) $retire, (int) $link_src, (int) $link_ans ), false );
+$board_src = wp_insert_post(
+	array(
+		'post_title'   => 'Promise Keeper Board Source',
+		'post_status'  => 'publish',
+		'post_content' => 'Stay tuned for the kanban board.',
+		'post_name'    => 'promise-keeper-board-source',
+	)
+);
+
+update_option( 'promise_keeper_seed', array( (int) $en, (int) $fa, (int) $now, (int) $shipped, (int) $page, (int) $snooze, (int) $fulfil, (int) $point_src, (int) $point_ans, (int) $retire, (int) $link_src, (int) $link_ans, (int) $board_src ), false );
 $after = 0;
 do {
 	$batch = scan_batch( $after );
@@ -197,5 +207,5 @@ foreach ( open_promises() as $row ) {
 	}
 }
 
-echo 'SEED OK ' . (int) $en . ' ' . (int) $fa . ' ' . (int) $now . ' ' . (int) $shipped . ' ' . (int) $page . ' ' . (int) $snooze . ' ' . (int) $fulfil . ' ' . (int) $point_src . ' ' . (int) $point_ans . ' ' . (int) $retire . ' ' . (int) $link_src . ' ' . (int) $link_ans . "\n";
+echo 'SEED OK ' . (int) $en . ' ' . (int) $fa . ' ' . (int) $now . ' ' . (int) $shipped . ' ' . (int) $page . ' ' . (int) $snooze . ' ' . (int) $fulfil . ' ' . (int) $point_src . ' ' . (int) $point_ans . ' ' . (int) $retire . ' ' . (int) $link_src . ' ' . (int) $link_ans . ' ' . (int) $board_src . "\n";
 echo 'open ' . count( open_promises() ) . "\n";

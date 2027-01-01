@@ -977,6 +977,84 @@
 #pk-fulfil-copy,
 #pk-point-copy,
 #pk-retire-copy,
-#pk-link-copy {
+#pk-link-copy,
+#pk-board-copy {
 	unicode-bidi: plaintext;
+}
+
+.pk-board-lanes {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 0.75rem;
+	margin-top: 0.85rem;
+}
+
+.pk-board-lane {
+	min-height: 12rem;
+	padding: 0.7rem;
+	border-radius: 16px;
+	border: 1px dashed rgba(255, 255, 255, 0.14);
+	background:
+		radial-gradient(circle at 0 0, rgba(251, 191, 36, 0.12), transparent 48%),
+		rgba(0, 0, 0, 0.22);
+}
+
+.pk-board-lane.is-drop {
+	border-style: solid;
+	border-color: var(--pk-accent);
+	box-shadow: 0 0 0 3px rgba(251, 113, 133, 0.2);
+}
+
+.pk-board-lane h3 {
+	margin: 0 0 0.65rem;
+	color: #fff;
+	font-size: 0.82rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.pk-board-stack {
+	display: grid;
+	gap: 0.5rem;
+}
+
+.pk-board-card {
+	display: grid;
+	gap: 0.2rem;
+	width: 100%;
+	padding: 0.55rem 0.65rem;
+	border-radius: 12px;
+	border: 1px solid var(--pk-line);
+	background: rgba(255, 255, 255, 0.05);
+	color: inherit;
+	text-align: start;
+	cursor: grab;
+}
+
+.pk-board-card:hover,
+.pk-board-card:focus {
+	border-color: var(--pk-accent);
+}
+
+.pk-board-card.is-on {
+	border-color: var(--pk-accent);
+	background: rgba(251, 113, 133, 0.16);
+}
+
+.pk-board-card strong {
+	color: #fff;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pk-board-card span {
+	color: var(--pk-muted);
+	font-size: 0.75rem;
+}
+
+@media (max-width: 782px) {
+	.pk-board-lanes {
+		grid-template-columns: 1fr;
+	}
 }

@@ -824,6 +824,71 @@ store_ok( 200 === $link_open_rest->get_status(), 'editor can list link origins o
 $link_posts_rest = rest_do_request( $link_posts_req );
 store_ok( 200 === $link_posts_rest->get_status(), 'editor can list link answers over rest' );
 
+$board_id = wp_insert_post(
+	array(
+		'post_title'   => 'Board origin fixture',
+		'post_status'  => 'publish',
+		'post_content' => 'Stay tuned — this one rides the kanban.',
+	)
+);
+store_ok( $board_id > 0, 'published a board fixture' );
+$after_board = 0;
+do {
+	$batch       = scan_batch( $after_board );
+	$after_board = (int) $batch['after'];
+} while ( empty( $batch['done'] ) );
+$board_mine = pk_mine( open_promises(), (int) $board_id );
+store_ok( count( $board_mine ) >= 1, 'board origin is open' );
+$hash_board = (string) $board_mine[0]['hash'];
+$lanes      = board_lanes();
+store_ok( ! is_wp_error( $lanes ), 'board scan runs' );
+$board_open = 0;
+if ( is_array( $lanes ) ) {
+	foreach ( $lanes['lanes'] as $lane ) {
+		if ( 'open' !== $lane['key'] ) {
+			continue;
+		}
+		foreach ( $lane['items'] as $item ) {
+			if ( (int) $item['id'] === (int) $board_id ) {
+				$board_open = 1;
+			}
+		}
+	}
+}
+store_ok( 1 === $board_open, 'board lists the open fixture' );
+store_ok( is_wp_error( board_preview( (int) $board_id, $hash_board, 'open' ) ), 'same lane is rejected' );
+$board_dry = board_preview( (int) $board_id, $hash_board, 'snoozed' );
+store_ok( ! is_wp_error( $board_dry ), 'board preview works' );
+store_ok( is_array( $board_dry ) && false !== strpos( (string) $board_dry['note'], 'Preview' ), 'preview note names the dry-run' );
+store_ok( is_array( $board_dry ) && false !== strpos( (string) $board_dry['copy'], 'Board origin fixture' ), 'preview copy names the post' );
+store_ok( is_array( $board_dry ) && false === strpos( strtolower( (string) $board_dry['note'] ), 'stay tuned' ), 'board preview does not quote' );
+store_ok( count( pk_mine( open_promises(), (int) $board_id ) ) >= 1, 'board preview leaves the promise open' );
+$board_moved = board_move( (int) $board_id, $hash_board, 'snoozed' );
+store_ok( ! is_wp_error( $board_moved ), 'board move works' );
+store_ok( 0 === count( pk_mine( open_promises(), (int) $board_id ) ), 'board snooze leaves the open list' );
+store_ok( is_array( $board_moved ) && false === strpos( strtolower( (string) $board_moved['note'] ), 'stay tuned' ), 'board move does not quote' );
+$board_undone = board_undo();
+store_ok( ! is_wp_error( $board_undone ), 'board undo works' );
+store_ok( count( pk_mine( open_promises(), (int) $board_id ) ) >= 1, 'board undo reopens the promise' );
+$board_req = new \WP_REST_Request( 'GET', '/promise-keeper/v1/board' );
+$board_rest = rest_do_request( $board_req );
+store_ok( 200 === $board_rest->get_status(), 'editor can list the board over rest' );
+$board_preview_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/board-preview' );
+$board_preview_req->set_param( 'post_id', (int) $board_id );
+$board_preview_req->set_param( 'hash', $hash_board );
+$board_preview_req->set_param( 'lane', 'kept' );
+$board_preview_rest = rest_do_request( $board_preview_req );
+store_ok( 200 === $board_preview_rest->get_status(), 'editor can preview a board move over rest' );
+$board_move_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/board' );
+$board_move_req->set_param( 'post_id', (int) $board_id );
+$board_move_req->set_param( 'hash', $hash_board );
+$board_move_req->set_param( 'lane', 'kept' );
+$board_move_rest = rest_do_request( $board_move_req );
+store_ok( 200 === $board_move_rest->get_status(), 'editor can move on the board over rest' );
+$board_undo_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/board-undo' );
+$board_undo_rest = rest_do_request( $board_undo_req );
+store_ok( 200 === $board_undo_rest->get_status(), 'editor can undo a board move over rest' );
+
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a promise' );
 wp_delete_post( (int) $demo['post_id'], true );
@@ -913,6 +978,22 @@ $guest_link_open_rest = rest_do_request( $link_open_req );
 store_ok( 401 === $guest_link_open_rest->get_status() || 403 === $guest_link_open_rest->get_status(), 'guest cannot hit link-open route' );
 $guest_link_posts_rest = rest_do_request( $link_posts_req );
 store_ok( 401 === $guest_link_posts_rest->get_status() || 403 === $guest_link_posts_rest->get_status(), 'guest cannot hit link-posts route' );
+$guest_board = board_lanes();
+store_ok( is_wp_error( $guest_board ), 'guest cannot scan the board' );
+$guest_board_preview = board_preview( (int) $board_id, $hash_board, 'snoozed' );
+store_ok( is_wp_error( $guest_board_preview ), 'guest cannot preview a board move' );
+$guest_board_move = board_move( (int) $board_id, $hash_board, 'kept' );
+store_ok( is_wp_error( $guest_board_move ), 'guest cannot move on the board' );
+$guest_board_undo = board_undo();
+store_ok( is_wp_error( $guest_board_undo ), 'guest cannot undo a board move' );
+$guest_board_rest = rest_do_request( $board_req );
+store_ok( 401 === $guest_board_rest->get_status() || 403 === $guest_board_rest->get_status(), 'guest cannot hit board route' );
+$guest_board_preview_rest = rest_do_request( $board_preview_req );
+store_ok( 401 === $guest_board_preview_rest->get_status() || 403 === $guest_board_preview_rest->get_status(), 'guest cannot hit board-preview route' );
+$guest_board_move_rest = rest_do_request( $board_move_req );
+store_ok( 401 === $guest_board_move_rest->get_status() || 403 === $guest_board_move_rest->get_status(), 'guest cannot hit board move route' );
+$guest_board_undo_rest = rest_do_request( $board_undo_req );
+store_ok( 401 === $guest_board_undo_rest->get_status() || 403 === $guest_board_undo_rest->get_status(), 'guest cannot hit board-undo route' );
 $guest_assign = assign_promise( $post, $hash, (int) $maya->ID );
 store_ok( is_wp_error( $guest_assign ), 'guest cannot assign' );
 $guest_assign_rest = rest_do_request( $assign_req );
@@ -938,6 +1019,7 @@ wp_delete_post( (int) $point_ans, true );
 wp_delete_post( (int) $retire_id, true );
 wp_delete_post( (int) $link_src, true );
 wp_delete_post( (int) $link_ans, true );
+wp_delete_post( (int) $board_id, true );
 wp_delete_post( (int) $page_id, true );
 wp_delete_post( (int) $double_id, true );
 wp_delete_post( (int) $bday_id, true );

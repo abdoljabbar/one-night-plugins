@@ -93,6 +93,11 @@ admin_ok( false !== strpos( $html, 'id="pk-plan"' ), 'follow-up calendar' );
 admin_ok( false !== strpos( $html, 'id="pk-plan-cal"' ), 'plan grid' );
 admin_ok( false !== strpos( $html, 'data-pk-plan-day="' . (string) wp_date( 'Y-m-d' ) . '"' ), 'plan calendar has today' );
 admin_ok( false !== strpos( $html, 'id="pk-plan-note"' ), 'plan note' );
+admin_ok( false !== strpos( $html, 'id="pk-board"' ), 'kanban board' );
+admin_ok( false !== strpos( $html, 'id="pk-board-lanes"' ), 'kanban lanes' );
+admin_ok( false !== strpos( $html, 'data-pk-board-lane="open"' ), 'open lane' );
+admin_ok( false !== strpos( $html, 'data-pk-board-lane="snoozed"' ), 'snoozed lane' );
+admin_ok( false !== strpos( $html, 'data-pk-board-lane="kept"' ), 'kept lane' );
 admin_ok( false !== strpos( $html, 'id="pk-wake"' ), 'wake calendar' );
 admin_ok( false !== strpos( $html, 'id="pk-wake-cal"' ), 'wake grid' );
 admin_ok( false !== strpos( $html, 'data-pk-wake-day="' . (string) wp_date( 'Y-m-d' ) . '"' ), 'wake calendar has today' );
@@ -165,6 +170,7 @@ admin_ok( false !== strpos( $src, '_promise_keeper_fulfil' ), 'uninstall deletes
 admin_ok( false !== strpos( $src, '_promise_keeper_point' ), 'uninstall deletes pointer meta' );
 admin_ok( false !== strpos( $src, '_promise_keeper_retire' ), 'uninstall deletes retire meta' );
 admin_ok( false !== strpos( $src, '_promise_keeper_link' ), 'uninstall deletes answer-link meta' );
+admin_ok( false !== strpos( $src, '_promise_keeper_board' ), 'uninstall deletes board undo' );
 admin_ok( false !== strpos( $src, '_promise_keeper_remind' ), 'uninstall deletes reminder meta' );
 admin_ok( false !== strpos( $src, 'promise_keeper_settings' ), 'uninstall deletes settings' );
 

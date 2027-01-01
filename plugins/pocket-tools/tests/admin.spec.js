@@ -56,6 +56,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('[data-pt-tool="webp"]')).toBeVisible();
   await expect(page.locator('#pt-batch')).toBeVisible();
   await expect(page.locator('#pt-dup')).toBeVisible();
+  await expect(page.locator('#pt-twins')).toBeVisible();
   await expect(page.locator('#pt-unused')).toBeVisible();
   await expect(page.locator('#pt-missing')).toBeVisible();
   await expect(page.locator('#pt-where')).toBeVisible();
@@ -88,6 +89,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await page.click('#pt-chart-go');
   await expect(page.locator('#pt-chart-svg-el')).toBeVisible();
   await openPtTab(page, 'text');
+  await expect(page.locator('#pt-audit')).toBeVisible();
   await expect(page.locator('#pt-diff')).toBeVisible();
   await expect(page.locator('#pt-revisions')).toBeVisible();
   await expect(page.locator('#pt-clock')).toBeVisible();
@@ -121,7 +123,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await openPtTab(page, 'fun');
   await shotApp(page, path.join(__dirname, '../docs/make.png'), '[data-pt-tool="qr"]');
   await openPtTab(page, 'text');
-  await shotApp(page, path.join(__dirname, '../docs/text.png'), '#pt-diff');
+  await shotApp(page, path.join(__dirname, '../docs/text.png'), '#pt-audit');
   await page.setViewportSize({ width: 390, height: 844 });
   await openPtTab(page, 'media');
   await shotApp(page, path.join(__dirname, '../docs/mobile.png'));
@@ -656,6 +658,77 @@ test('swap the picture previews, replaces the first figure, and undoes it withou
   await gone.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
   await expect(gone.locator('figure.pt-swap')).toHaveCount(0);
   await gone.close();
+  await context.close();
+});
+
+test('content auditor previews local fixes then restores them', async ({ browser }) => {
+  test.setTimeout(120000);
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await openPtTab(page, 'text');
+  await expect(page.locator('#pt-audit')).toBeVisible();
+  const row = page.locator('#pt-audit-out [data-pt-audit-id]').filter({ has: page.locator('strong', { hasText: /^Pocket Tools Audit Target$/ }) });
+  await expect(row).toBeVisible();
+  await clickCenter(row);
+  await expect(row).toHaveClass(/is-on/);
+  await page.click('#pt-audit-preview');
+  await expect(page.locator('#pt-audit-note')).toHaveText(/Preview:/i);
+  await expect(page.locator('#pt-audit-note')).toContainText('Pocket Tools Audit Target');
+  await expect(page.locator('#pt-audit-copy')).toContainText('Images without alternative text');
+  await expect(page.locator('#pt-audit-go')).toBeEnabled();
+  await page.click('#pt-audit-go');
+  await expect(page.locator('#pt-audit-note')).toHaveText(/Fixed/i);
+  const lookup = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=pocket-tools-audit-target');
+  const posts = await lookup.json();
+  if (!Array.isArray(posts) || !posts[0] || !posts[0].link) {
+    throw new Error('audit seed post missing');
+  }
+  expect(posts[0].featured_media).toBeGreaterThan(0);
+  expect(String(posts[0].excerpt && posts[0].excerpt.rendered ? posts[0].excerpt.rendered : '')).toMatch(/quiet paragraph/i);
+  const view = await context.newPage();
+  await view.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  const body = view.locator('.entry-content, .wp-block-post-content').first();
+  await expect(body).toContainText('empty pointer');
+  await expect(body.locator('a[href="#"]')).toHaveCount(0);
+  await expect(body.locator('img[alt]')).toBeVisible();
+  await expect(body).not.toContainText('Stay tuned');
+  await view.close();
+  await expect(page.locator('#pt-audit-undo')).toBeEnabled();
+  await page.click('#pt-audit-undo');
+  await expect(page.locator('#pt-audit-note')).toHaveText(/Moved the audit/i);
+  const undone = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=pocket-tools-audit-target');
+  const after = await undone.json();
+  expect(Array.isArray(after) && after[0] && after[0].featured_media === 0).toBeTruthy();
+  const gone = await context.newPage();
+  await gone.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  const restored = gone.locator('.entry-content, .wp-block-post-content').first();
+  await expect(restored.locator('a[href="#"]')).toBeVisible();
+  await gone.close();
+  await context.close();
+});
+
+test('compare twins previews extras then restores them', async ({ browser }) => {
+  test.setTimeout(120000);
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await expect(page.locator('#pt-twins')).toBeVisible();
+  const extra = page.locator('#pt-twins-out [data-pt-twin-id]', { hasText: 'Pocket Tools Twin Extra' });
+  await expect(extra).toBeVisible();
+  await clickCenter(extra);
+  await expect(extra).toHaveClass(/is-on/);
+  await page.click('#pt-twins-preview');
+  await expect(page.locator('#pt-twins-note')).toHaveText(/Preview:/i);
+  await expect(page.locator('#pt-twins-note')).toContainText('Pocket Tools Twin Extra');
+  await expect(page.locator('#pt-twins-copy')).toContainText('Pocket Tools Twin Extra');
+  await expect(page.locator('#pt-twins-go')).toBeEnabled();
+  await page.click('#pt-twins-go');
+  await expect(page.locator('#pt-twins-note')).toHaveText(/Moved/i);
+  await expect(page.locator('#pt-twins-out [data-pt-twin-id]', { hasText: 'Pocket Tools Twin Extra' })).toHaveCount(0);
+  await expect(page.locator('#pt-twins-undo')).toBeEnabled();
+  await page.click('#pt-twins-undo');
+  await expect(page.locator('#pt-twins-note')).toHaveText(/Restored/i);
+  await expect(page.locator('#pt-twins-out .pt-twins-shot', { hasText: 'Pocket Tools Twin Keep' })).toBeVisible();
+  await expect(page.locator('#pt-twins-out [data-pt-twin-id]', { hasText: 'Pocket Tools Twin Extra' })).toBeVisible();
   await context.close();
 });
 

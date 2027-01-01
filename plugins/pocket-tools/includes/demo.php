@@ -66,6 +66,20 @@ function seed_playground(): array {
 		);
 		if ( $id > 0 ) {
 			update_post_meta( $rev, '_thumbnail_id', $id );
+			$twin = wp_upload_bits( 'pocket-tools-twin.png', null, $png );
+			if ( empty( $twin['error'] ) && ! empty( $twin['file'] ) ) {
+				$twin_id = (int) wp_insert_attachment(
+					array(
+						'post_mime_type' => 'image/png',
+						'post_title'     => 'Playground twin extra',
+						'post_status'    => 'inherit',
+					),
+					$twin['file']
+				);
+				if ( $twin_id > 0 ) {
+					wp_update_attachment_metadata( $twin_id, wp_generate_attachment_metadata( $twin_id, $twin['file'] ) );
+				}
+			}
 		}
 		wp_insert_post(
 			array(

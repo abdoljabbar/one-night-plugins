@@ -88,6 +88,117 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/twins',
+		array(
+			array(
+				'methods'             => 'GET',
+				'callback'            => __NAMESPACE__ . '\\rest_twins',
+				'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			),
+			array(
+				'methods'             => 'POST',
+				'callback'            => __NAMESPACE__ . '\\rest_twins_keep',
+				'permission_callback' => __NAMESPACE__ . '\\can_upload',
+				'args'                => array(
+					'ids' => array(
+						'required'          => true,
+						'sanitize_callback' => __NAMESPACE__ . '\\sanitize_twin_ids',
+					),
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/twins-preview',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_twins_preview',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'ids' => array(
+					'required'          => true,
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_twin_ids',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/twins-undo',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_twins_undo',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/audit-posts',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_audit_posts',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/audit-preview',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_audit_preview',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'post'  => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'codes' => array(
+					'required'          => true,
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_audit_codes',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/audit',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_audit',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'post'  => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'codes' => array(
+					'required'          => true,
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_audit_codes',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/audit-undo',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_audit_undo',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'post' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/unused',
 		array(
 			'methods'             => 'GET',
@@ -1101,6 +1212,99 @@ function rest_batch_images( \WP_REST_Request $request ) {
 function rest_duplicates( \WP_REST_Request $request ) {
 	unset( $request );
 	$result = duplicate_groups();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_twins() {
+	$result = twin_groups();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_twins_preview( \WP_REST_Request $request ) {
+	$result = twin_preview( $request->get_param( 'ids' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_twins_keep( \WP_REST_Request $request ) {
+	$result = twin_keep( $request->get_param( 'ids' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_twins_undo() {
+	$result = twin_undo();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_audit_posts() {
+	$result = audit_posts();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_audit_preview( \WP_REST_Request $request ) {
+	$result = audit_preview( (int) $request->get_param( 'post' ), (array) $request->get_param( 'codes' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_audit( \WP_REST_Request $request ) {
+	$result = audit_keep( (int) $request->get_param( 'post' ), (array) $request->get_param( 'codes' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_audit_undo( \WP_REST_Request $request ) {
+	$result = audit_undo( (int) $request->get_param( 'post' ) );
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

@@ -522,6 +522,74 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/board',
+		array(
+			array(
+				'methods'             => 'GET',
+				'callback'            => __NAMESPACE__ . '\\rest_board',
+				'permission_callback' => __NAMESPACE__ . '\\can_view',
+			),
+			array(
+				'methods'             => 'POST',
+				'callback'            => __NAMESPACE__ . '\\rest_board_move',
+				'permission_callback' => __NAMESPACE__ . '\\can_view',
+				'args'                => array(
+					'post_id' => array(
+						'required'          => true,
+						'type'              => 'integer',
+						'sanitize_callback' => 'absint',
+					),
+					'hash'    => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'lane'    => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => __NAMESPACE__ . '\\sanitize_board_lane',
+					),
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/board-preview',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_board_preview',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'lane'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_board_lane',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/board-undo',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_board_undo',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/reminders-dismiss',
 		array(
 			'methods'             => 'POST',
@@ -909,6 +977,60 @@ function rest_link_undo( \WP_REST_Request $request ) {
 		(int) $request->get_param( 'post_id' ),
 		(string) $request->get_param( 'hash' )
 	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_board() {
+	$result = board_lanes();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_board_preview( \WP_REST_Request $request ) {
+	$result = board_preview(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' ),
+		(string) $request->get_param( 'lane' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_board_move( \WP_REST_Request $request ) {
+	$result = board_move(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' ),
+		(string) $request->get_param( 'lane' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_board_undo() {
+	$result = board_undo();
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}
