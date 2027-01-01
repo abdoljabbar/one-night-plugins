@@ -1001,6 +1001,7 @@ function heartbeat_received( $response, $data ) {
 		'monthOoo'   => team_month_ooo(),
 		'monthPlans' => team_month_plans(),
 		'places'     => (object) team_places(),
+		'pairs'      => (object) team_pairs(),
 		'free'       => team_free(),
 	);
 	return $response;

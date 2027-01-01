@@ -141,6 +141,7 @@ function render_person_card( array $person ): void {
 	$dnd        = $person['online'] && is_dnd( (int) $person['id'] );
 	$ooo        = is_ooo( (int) $person['id'] );
 	$place_text = place_text( (int) $person['id'] );
+	$pair_text  = pair_text( (int) $person['id'] );
 	$is_you     = get_current_user_id() === (int) $person['id'];
 	$extra      = '';
 	if ( $dnd ) {
@@ -190,6 +191,7 @@ function render_person_card( array $person ): void {
 				<span class="ts-dnd-badge" <?php echo $dnd ? '' : 'hidden'; ?>><?php esc_html_e( 'DND', 'team-status' ); ?></span>
 				<span class="ts-ooo-badge" <?php echo $ooo ? '' : 'hidden'; ?>><?php esc_html_e( 'OOO', 'team-status' ); ?></span>
 				<span class="ts-place-badge" <?php echo '' !== $place_text ? '' : 'hidden'; ?>><?php echo esc_html( $place_text ); ?></span>
+				<span class="ts-pair-badge" <?php echo '' !== $pair_text ? '' : 'hidden'; ?>><?php echo esc_html( $pair_text ); ?></span>
 			</span>
 			<?php
 			$expires = 0;
@@ -466,6 +468,34 @@ function render_free( string $wrap_id ): void {
 			<?php endforeach; ?>
 		</ul>
 		<p class="ts-free-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody is free right now.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
+ * Who is pairing with whom. Hub Team pane and Team page share the markup.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_pairs( string $wrap_id ): void {
+	$rows       = team_pair_rows();
+	$heading_id = $wrap_id . '-label';
+	?>
+	<aside class="ts-pairs" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-pairs-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Working with', 'team-status' ); ?></h3>
+		<ul class="ts-pairs-list"<?php echo $rows ? '' : ' hidden'; ?>>
+			<?php foreach ( $rows as $row ) : ?>
+				<li class="ts-pair-chip" data-team-user="<?php echo esc_attr( (string) $row['id'] ); ?>">
+					<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $row['id'] ) ); ?>" aria-hidden="true">
+						<?php echo esc_html( initials( $row['name'] ) ); ?>
+						<span class="ts-presence"></span>
+					</span>
+					<span class="ts-pair-name"><?php echo esc_html( $row['name'] ); ?></span>
+					<span class="ts-pair-with"><?php echo esc_html( $row['with'] ); ?></span>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p class="ts-pairs-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody is pairing right now.', 'team-status' ); ?></p>
 	</aside>
 	<?php
 }
@@ -1196,6 +1226,21 @@ function render_panel(): void {
 					<?php endforeach; ?>
 				</div>
 			</div>
+			<?php $paired = current_pair( get_current_user_id() ); ?>
+			<p class="ts-field ts-pair">
+				<label for="team-status-pair"><?php esc_html_e( 'Working with', 'team-status' ); ?></label>
+				<select id="team-status-pair">
+					<option value="0"><?php esc_html_e( 'Nobody', 'team-status' ); ?></option>
+					<?php
+					foreach ( team() as $mate ) :
+						if ( get_current_user_id() === (int) $mate['id'] ) {
+							continue;
+						}
+						?>
+						<option value="<?php echo esc_attr( (string) $mate['id'] ); ?>" <?php selected( $paired, (int) $mate['id'] ); ?>><?php echo esc_html( $mate['name'] ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</p>
 			<p class="ts-actions">
 				<button type="button" id="team-status-save"><?php esc_html_e( 'Save', 'team-status' ); ?></button>
 				<button type="button" id="team-status-copy" aria-label="<?php esc_attr_e( 'Copy status', 'team-status' ); ?>">
@@ -1246,6 +1291,7 @@ function render_panel(): void {
 			</div>
 			<?php render_status_chips( 'team-status-hub-chips' ); ?>
 			<?php render_free( 'team-status-hub-free' ); ?>
+			<?php render_pairs( 'team-status-hub-pairs' ); ?>
 			<?php render_world( 'team-status-hub-world' ); ?>
 			<?php render_upcoming( 'team-status-hub-next' ); ?>
 			<div class="team-status-list ts-panel-list">
@@ -1364,9 +1410,10 @@ function users_column_content( $output, $column_name, $user_id ) {
 	$seen_text  = $online ? '' : seen_label( last_seen_stamp( $user_id ) );
 	$cover_text = cover_label_for( $user_id );
 	$place_text = place_text( $user_id );
+	$pair_text  = pair_text( $user_id );
 
 	return sprintf(
-		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span></span>',
+		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-pair-badge"%17$s>%18$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span></span>',
 		esc_attr( (string) $user_id ),
 		$online ? '1' : '0',
 		$dnd ? '1' : '0',
@@ -1382,7 +1429,9 @@ function users_column_content( $output, $column_name, $user_id ) {
 		'' !== $cover_text ? '' : ' hidden',
 		esc_html( $cover_text ),
 		'' !== $place_text ? '' : ' hidden',
-		esc_html( $place_text )
+		esc_html( $place_text ),
+		'' !== $pair_text ? '' : ' hidden',
+		esc_html( $pair_text )
 	);
 }
 
@@ -1477,7 +1526,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.58.0';
+	$version = '1.59.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1597,6 +1646,13 @@ function enqueue_assets( $hook = '' ): void {
 			'places'          => (object) team_places(),
 			'placeSaved'      => __( 'Working from saved.', 'team-status' ),
 			'placeCleared'    => __( 'Working from cleared.', 'team-status' ),
+			'pairUrl'         => rest_url( 'team-status/v1/pair' ),
+			'pairs'           => (object) team_pairs(),
+			'pairSaved'       => __( 'Working with saved.', 'team-status' ),
+			'pairCleared'     => __( 'Working with cleared.', 'team-status' ),
+			/* translators: %s: teammate name */
+			'pairWith'        => __( 'With %s', 'team-status' ),
+			'pairsEmpty'      => __( 'Nobody is pairing right now.', 'team-status' ),
 			'worldSame'       => __( 'Same time', 'team-status' ),
 			/* translators: %s: duration like 3h */
 			'worldAhead'      => __( '%s ahead', 'team-status' ),
@@ -1655,6 +1711,7 @@ function render_team_page(): void {
 		</div>
 		<?php render_status_chips( 'team-status-page-chips' ); ?>
 		<?php render_free( 'team-status-page-free' ); ?>
+		<?php render_pairs( 'team-status-page-pairs' ); ?>
 		<?php render_world( 'team-status-page-world' ); ?>
 		<?php render_upcoming( 'team-status-page-next' ); ?>
 		<div id="team-status-grid" class="ts-grid">

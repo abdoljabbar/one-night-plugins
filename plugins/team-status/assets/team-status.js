@@ -87,6 +87,25 @@
 	var places = asPlaceMap(settings.places);
 	var placeHoldUntil = 0;
 	applyPlaces(places);
+	function asPairMap(map) {
+		var next = {};
+		if (!map || typeof map !== 'object' || Array.isArray(map)) {
+			return next;
+		}
+		Object.keys(map).forEach(function (key) {
+			if (map[key] && map[key].id && map[key].name) {
+				next[key] = {
+					id: Number(map[key].id),
+					name: String(map[key].name)
+				};
+			}
+		});
+		return next;
+	}
+
+	var pairs = asPairMap(settings.pairs);
+	var pairHoldUntil = 0;
+	applyPairs(pairs);
 	var lastFree = Array.isArray(settings.free) ? settings.free.slice() : [];
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
@@ -327,6 +346,67 @@
 				return;
 			}
 			clock.textContent = liveClock({ tz: row.getAttribute('data-ts-tz') });
+		});
+	}
+
+	function rosterPeople() {
+		if (lastEditorTeam && lastEditorTeam.length) {
+			return lastEditorTeam;
+		}
+		return Array.isArray(settings.roster) ? settings.roster : [];
+	}
+
+	function pairLabel(name) {
+		return (settings.pairWith || 'With %s').replace('%s', name || '');
+	}
+
+	function paintPairs() {
+		var wraps = document.querySelectorAll('.ts-pairs');
+		if (!wraps.length) {
+			return;
+		}
+		var rows = [];
+		rosterPeople().forEach(function (person) {
+			var row = pairs[String(person.id)];
+			if (!row || !row.name) {
+				return;
+			}
+			rows.push({
+				id: person.id,
+				name: person.name,
+				with: row.name
+			});
+		});
+		wraps.forEach(function (wrap) {
+			var list = wrap.querySelector('.ts-pairs-list');
+			var empty = wrap.querySelector('.ts-pairs-empty');
+			if (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+				rows.forEach(function (row) {
+					var li = document.createElement('li');
+					li.className = 'ts-pair-chip';
+					li.setAttribute('data-team-user', String(row.id || ''));
+					var chrome = personChrome(row);
+					var avatar = document.createElement('span');
+					avatar.className = 'ts-avatar';
+					avatar.setAttribute('aria-hidden', 'true');
+					avatar.style.setProperty('--ts-hue', String(chrome.hue));
+					avatar.appendChild(document.createTextNode(chrome.initials));
+					var presence = document.createElement('span');
+					presence.className = 'ts-presence';
+					avatar.appendChild(presence);
+					li.appendChild(avatar);
+					appendText(li, 'ts-pair-name', row.name || '');
+					appendText(li, 'ts-pair-with', row.with || '');
+					list.appendChild(li);
+				});
+				list.hidden = !list.firstChild;
+			}
+			if (empty) {
+				empty.hidden = rows.length > 0;
+			}
 		});
 	}
 
@@ -1044,6 +1124,8 @@
 		oooBadge.hidden = !away;
 		var placeBadge = appendText(meta, 'ts-place-badge', '');
 		placeBadge.hidden = true;
+		var pairBadge = appendText(meta, 'ts-pair-badge', '');
+		pairBadge.hidden = true;
 		body.appendChild(meta);
 
 		var note = appendText(body, 'team-status-note ts-card-note', person.note || '');
@@ -1493,10 +1575,12 @@
 		});
 		applyUserPills(team);
 		applyPlaces(places);
+		applyPairs(pairs);
 		notifyEditor(team);
 		paintToday();
 		paintWorld();
 		paintFree();
+		paintPairs();
 	}
 
 	function notifyEditor(team) {
@@ -1566,6 +1650,7 @@
 				flags = response.team_status.flags || {};
 				applyOoo(response.team_status.ooo || {}, true);
 				applyPlaces(response.team_status.places || {}, true);
+				applyPairs(response.team_status.pairs || {}, true);
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'free')) {
 					lastFree = Array.isArray(response.team_status.free) ? response.team_status.free.slice() : [];
 				}
@@ -2421,6 +2506,34 @@
 		}
 	}
 
+	function applyPairs(map, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < pairHoldUntil) {
+			return;
+		}
+		pairs = asPairMap(map);
+		document.querySelectorAll('.ts-card[data-team-user], .ts-user-pill[data-team-user]').forEach(function (node) {
+			var id = node.getAttribute('data-team-user');
+			var row = pairs[id];
+			var badge = node.querySelector('.ts-pair-badge');
+			if (!badge) {
+				return;
+			}
+			if (!row || !row.name) {
+				badge.textContent = '';
+				badge.hidden = true;
+				return;
+			}
+			badge.textContent = pairLabel(row.name);
+			badge.hidden = false;
+		});
+		var select = document.getElementById('team-status-pair');
+		if (select) {
+			var mine = pairs[String(settings.currentId || '')];
+			select.value = mine && mine.id ? String(mine.id) : '0';
+		}
+		paintPairs();
+	}
+
 	function applyOoo(map, fromHeartbeat) {
 		// An in-flight Heartbeat left before this range was saved and would hide the badge.
 		if (fromHeartbeat && Date.now() < oooHoldUntil) {
@@ -2747,6 +2860,61 @@
 		}
 		postPlace(key);
 	});
+
+	function postPair(userId) {
+		if (!settings.pairUrl) {
+			return;
+		}
+		var mine = String(settings.currentId || '');
+		var target = parseInt(userId, 10) || 0;
+		if (target && mine) {
+			var select = document.getElementById('team-status-pair');
+			var option = select ? select.querySelector('option[value="' + String(target) + '"]') : null;
+			var name = option ? String(option.textContent || '').replace(/\s+/g, ' ').trim() : '';
+			pairs[mine] = {
+				id: target,
+				name: name
+			};
+		} else if (mine) {
+			delete pairs[mine];
+		}
+		pairHoldUntil = Date.now() + 8000;
+		applyPairs(pairs);
+		fetch(settings.pairUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ user: target })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					if (response.ok) {
+						pairHoldUntil = Date.now() + 8000;
+						applyPairs(data && data.pairs ? data.pairs : pairs);
+						if (message) {
+							message.textContent = target ? settings.pairSaved || '' : settings.pairCleared || '';
+						}
+					} else if (message) {
+						message.textContent = settings.failed;
+					}
+				});
+			})
+			.catch(function () {
+				if (message) {
+					message.textContent = settings.failed;
+				}
+			});
+	}
+
+	var pairSelect = document.getElementById('team-status-pair');
+	if (pairSelect) {
+		pairSelect.addEventListener('change', function () {
+			postPair(pairSelect.value);
+		});
+	}
 
 	function setMinutesSelect(minutes) {
 		if (!minutesInput) {
@@ -3676,6 +3844,16 @@
 						'span',
 						{ key: 'place', className: 'ts-place-badge' },
 						((here.emoji || '') + ' ' + (here.label || '')).trim()
+					)
+				);
+			}
+			var paired = pairs[String(person.id)];
+			if (paired && paired.name) {
+				metaKids.push(
+					el(
+						'span',
+						{ key: 'pair', className: 'ts-pair-badge' },
+						pairLabel(paired.name)
 					)
 				);
 			}

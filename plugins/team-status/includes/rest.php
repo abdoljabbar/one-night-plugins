@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, plan, queue, cheer, theme, ooo, place, scene and POST /status under team-status/v1.
+ * Register GET /team, GET /history, plan, queue, cheer, theme, ooo, place, pair, scene and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -224,6 +224,23 @@ function register_routes(): void {
 					'type'              => 'string',
 					'default'           => '',
 					'sanitize_callback' => 'sanitize_key',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/pair',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_pair',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'user' => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => 'absint',
 				),
 			),
 		)
@@ -572,6 +589,23 @@ function rest_post_place( \WP_REST_Request $request ) {
 
 	return array(
 		'places' => (object) team_places(),
+	);
+}
+
+/**
+ * Save who you are working with. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_pair( \WP_REST_Request $request ) {
+	$saved = set_pair( get_current_user_id(), (int) $request->get_param( 'user' ) );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'pairs' => (object) team_pairs(),
 	);
 }
 

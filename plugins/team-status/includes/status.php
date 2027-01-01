@@ -788,6 +788,12 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 			$record['place'] = $place;
 		}
 	}
+	if ( ! empty( $previous['pair'] ) ) {
+		$pair = absint( $previous['pair'] );
+		if ( $pair > 0 && $user_id !== $pair ) {
+			$record['pair'] = $pair;
+		}
+	}
 
 	if ( should_remember_choice( $previous, $record ) || empty( $previous['since'] ) ) {
 		$record['since'] = time();
@@ -1716,6 +1722,155 @@ function team_places(): array {
 			'key'   => $key,
 			'emoji' => $places[ $key ]['emoji'],
 			'label' => $places[ $key ]['label'],
+		);
+	}
+	return $rows;
+}
+
+/**
+ * Who this person is pairing with. 0 when unset or the other person left the team.
+ *
+ * @param int $user_id User ID.
+ */
+function current_pair( int $user_id ): int {
+	$stored = read_choice( $user_id );
+	$pair   = isset( $stored['pair'] ) ? absint( $stored['pair'] ) : 0;
+	if ( $pair <= 0 || $user_id === $pair ) {
+		return 0;
+	}
+	foreach ( team() as $person ) {
+		if ( $pair === (int) $person['id'] ) {
+			return $pair;
+		}
+	}
+	return 0;
+}
+
+/**
+ * Badge text for cards and the Users column. Empty when unset.
+ *
+ * @param int $user_id User ID.
+ */
+function pair_text( int $user_id ): string {
+	$pair = current_pair( $user_id );
+	if ( 0 === $pair ) {
+		return '';
+	}
+	$name = teammate_name( $pair );
+	if ( '' === $name ) {
+		return '';
+	}
+
+	return sprintf(
+		/* translators: %s: teammate name */
+		__( 'With %s', 'team-status' ),
+		$name
+	);
+}
+
+/**
+ * Pair must be another teammate with edit_posts, or nobody.
+ *
+ * @param int $owner_id Person choosing a pair.
+ * @param int $target   Proposed teammate.
+ * @return int|\WP_Error
+ */
+function parse_pair_target( int $owner_id, int $target ) {
+	if ( $target <= 0 ) {
+		return 0;
+	}
+	if ( $owner_id === $target ) {
+		return new \WP_Error(
+			'team_status_bad_pair',
+			__( 'You cannot pair with yourself.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+	foreach ( team() as $person ) {
+		if ( $target === (int) $person['id'] ) {
+			return $target;
+		}
+	}
+	return new \WP_Error(
+		'team_status_bad_pair',
+		__( 'Choose someone on the team to pair with.', 'team-status' ),
+		array( 'status' => 400 )
+	);
+}
+
+/**
+ * Persist who you are working with inside META_CHOICE. 0 clears it.
+ *
+ * @param int $user_id User ID.
+ * @param int $target  Teammate ID, or 0.
+ * @return true|\WP_Error
+ */
+function set_pair( int $user_id, int $target ) {
+	$parsed = parse_pair_target( $user_id, $target );
+	if ( is_wp_error( $parsed ) ) {
+		return $parsed;
+	}
+
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	if ( 0 === $parsed ) {
+		unset( $stored['pair'] );
+	} else {
+		$stored['pair'] = $parsed;
+	}
+	update_user_meta( $user_id, META_CHOICE, $stored );
+	return true;
+}
+
+/**
+ * Pairing map. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<string, array{id: int, name: string}>
+ */
+function team_pairs(): array {
+	$rows = array();
+	foreach ( team() as $person ) {
+		$id   = (int) $person['id'];
+		$pair = current_pair( $id );
+		if ( 0 === $pair ) {
+			continue;
+		}
+		$name = teammate_name( $pair );
+		if ( '' === $name ) {
+			continue;
+		}
+		$rows[ (string) $id ] = array(
+			'id'   => $pair,
+			'name' => $name,
+		);
+	}
+	return $rows;
+}
+
+/**
+ * Pairing chips for the hub Team pane and Users → Team.
+ *
+ * @return array<int, array{id: int, name: string, with: string}>
+ */
+function team_pair_rows(): array {
+	$rows   = array();
+	$paired = team_pairs();
+	foreach ( team() as $person ) {
+		$id = (string) $person['id'];
+		if ( ! isset( $paired[ $id ] ) ) {
+			continue;
+		}
+		$rows[] = array(
+			'id'   => (int) $person['id'],
+			'name' => (string) $person['name'],
+			'with' => $paired[ $id ]['name'],
 		);
 	}
 	return $rows;

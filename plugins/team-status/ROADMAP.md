@@ -67,6 +67,7 @@ Shipped on `team-status-pro`:
 - Scenes: one-click status + duration + DND from a built-in catalogue
 - This month: out of office and scheduled statuses on a month grid
 - Comments list: who is on the parent post, from the existing screen meta
+- Working with: name a teammate you are pairing with, inside the existing choice meta
 
 Next, if they stay substantial and keep `./check 6` green:
 
