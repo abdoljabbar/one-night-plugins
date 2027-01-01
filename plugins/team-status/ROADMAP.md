@@ -91,6 +91,7 @@ Shipped on `team-status-pro`:
 - Clearer Status pane: Save next to your status, then Now / Away / Work, without hiding a control
 - Quiet after hours: a Quiet badge once working hours end, without turning on Do not disturb
 - Clearer Week pane: the week board first, then Now / Together / Around boards, without hiding a feature
+- Driving a post: claim the post you are finishing and hand it off to a teammate, inside the existing choice meta
 
 Next, if they stay substantial and keep `./check 6` green:
 

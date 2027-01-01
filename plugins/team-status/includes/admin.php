@@ -156,6 +156,7 @@ function render_person_card( array $person ): void {
 	$skill_text   = skill_text( (int) $person['id'] );
 	$room_text    = room_text( (int) $person['id'] );
 	$standup_text = current_standup( (int) $person['id'] );
+	$drive_text   = drive_text( (int) $person['id'] );
 	$block_text   = block_text( (int) $person['id'] );
 	$back_text    = person_back( (int) $person['id'] )['label'];
 	$is_you       = get_current_user_id() === (int) $person['id'];
@@ -248,6 +249,7 @@ function render_person_card( array $person ): void {
 				<span class="team-status-note ts-card-note" hidden></span>
 			<?php endif; ?>
 			<span class="ts-card-standup" <?php echo '' !== $standup_text ? '' : 'hidden'; ?>><?php echo esc_html( $standup_text ); ?></span>
+			<span class="ts-card-drive" <?php echo '' !== $drive_text ? '' : 'hidden'; ?>><?php echo esc_html( $drive_text ); ?></span>
 			<span class="ts-card-block" <?php echo '' !== $block_text ? '' : 'hidden'; ?>><?php echo esc_html( $block_text ); ?></span>
 			<?php
 			$screen = array();
@@ -811,6 +813,105 @@ function render_covering(): void {
 }
 
 /**
+ * Incoming post handoff. You pane only; kept visible so tests can find the id.
+ */
+function render_inbox(): void {
+	$row        = inbox_payload( get_current_user_id() );
+	$heading_id = 'team-status-inbox-label';
+	$has        = array() !== $row;
+	?>
+	<aside class="ts-inbox" id="team-status-inbox" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-inbox-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Handoff for you', 'team-status' ); ?></h3>
+		<div class="ts-inbox-row"<?php echo $has ? '' : ' hidden'; ?>>
+			<span class="ts-inbox-title"><?php echo $has ? esc_html( $row['title'] ) : ''; ?></span>
+			<span class="ts-inbox-from"><?php echo $has ? esc_html( $row['fromName'] ) : ''; ?></span>
+			<span class="ts-inbox-note"<?php echo $has && '' !== $row['note'] ? '' : ' hidden'; ?>><?php echo $has ? esc_html( $row['note'] ) : ''; ?></span>
+			<p class="ts-inbox-actions">
+				<button type="button" id="team-status-inbox-take"><?php esc_html_e( 'Take it', 'team-status' ); ?></button>
+				<button type="button" id="team-status-inbox-pass"><?php esc_html_e( 'Pass', 'team-status' ); ?></button>
+			</p>
+		</div>
+		<p class="ts-inbox-empty"<?php echo $has ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody handed you a post.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
+ * Claim a post and hand it off. You pane Work cluster.
+ */
+function render_drive_fields(): void {
+	$mine    = current_drive( get_current_user_id() );
+	$choices = driveable_posts();
+	?>
+	<div class="ts-drive" id="team-status-drive-wrap">
+		<p class="ts-field ts-drive-field">
+			<label for="team-status-drive"><?php esc_html_e( 'Driving', 'team-status' ); ?></label>
+			<select id="team-status-drive">
+				<option value="0"><?php esc_html_e( 'Nothing', 'team-status' ); ?></option>
+				<?php foreach ( $choices as $choice ) : ?>
+					<option value="<?php echo esc_attr( (string) $choice['id'] ); ?>" <?php selected( $mine, (int) $choice['id'] ); ?>><?php echo esc_html( $choice['title'] ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		</p>
+		<p class="ts-field ts-drive-to-field">
+			<label for="team-status-drive-to"><?php esc_html_e( 'Hand off to', 'team-status' ); ?></label>
+			<select id="team-status-drive-to">
+				<option value="0"><?php esc_html_e( 'Choose a teammate', 'team-status' ); ?></option>
+				<?php
+				foreach ( team() as $mate ) :
+					if ( get_current_user_id() === (int) $mate['id'] ) {
+						continue;
+					}
+					?>
+					<option value="<?php echo esc_attr( (string) $mate['id'] ); ?>"><?php echo esc_html( $mate['name'] ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		</p>
+		<p class="ts-field ts-drive-note-field">
+			<label for="team-status-drive-note"><?php esc_html_e( 'Handoff note', 'team-status' ); ?></label>
+			<input
+				type="text"
+				id="team-status-drive-note"
+				maxlength="<?php echo esc_attr( (string) DRIVE_NOTE_MAX ); ?>"
+				placeholder="<?php esc_attr_e( 'What should they finish?', 'team-status' ); ?>"
+			/>
+		</p>
+		<p class="ts-actions ts-drive-actions">
+			<button type="button" id="team-status-drive-send"><?php esc_html_e( 'Hand off', 'team-status' ); ?></button>
+		</p>
+	</div>
+	<?php
+}
+
+/**
+ * Who is driving which post. Hub Team pane and Users → Team share the markup.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_drives( string $wrap_id ): void {
+	$rows       = team_drive_rows();
+	$heading_id = $wrap_id . '-label';
+	?>
+	<aside class="ts-drives" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-drives-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Driving', 'team-status' ); ?></h3>
+		<ul class="ts-drives-list"<?php echo $rows ? '' : ' hidden'; ?>>
+			<?php foreach ( $rows as $row ) : ?>
+				<li class="ts-drive-chip" data-team-user="<?php echo esc_attr( (string) $row['id'] ); ?>">
+					<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $row['id'] ) ); ?>" aria-hidden="true">
+						<?php echo esc_html( initials( $row['name'] ) ); ?>
+						<span class="ts-presence"></span>
+					</span>
+					<span class="ts-drive-name"><?php echo esc_html( $row['name'] ); ?></span>
+					<span class="ts-drive-title"><?php echo esc_html( $row['title'] ); ?></span>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p class="ts-drives-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody is driving a post.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
  * Save stays next to the live status, not under identity fields.
  */
 function render_you_save(): void {
@@ -843,6 +944,7 @@ function render_you_clusters(): void {
 			render_scenes();
 			render_routines();
 			render_covering();
+			render_inbox();
 			?>
 			<p class="ts-field ts-dnd-field">
 				<label for="team-status-dnd">
@@ -1197,6 +1299,9 @@ function render_you_clusters(): void {
 					placeholder="<?php esc_attr_e( 'What are you shipping today?', 'team-status' ); ?>"
 				/>
 			</p>
+			<?php
+			render_drive_fields();
+			?>
 			<?php $posted = bulletin(); ?>
 			<p class="ts-field ts-bulletin-field">
 				<label for="team-status-bulletin"><?php esc_html_e( 'Team note', 'team-status' ); ?></label>
@@ -1634,6 +1739,7 @@ function render_team_clusters( string $surface ): void {
 			}
 			render_pairs( $hub ? 'team-status-hub-pairs' : 'team-status-page-pairs' );
 			render_standups( $hub ? 'team-status-hub-standup' : 'team-status-page-standup' );
+			render_drives( $hub ? 'team-status-hub-drive' : 'team-status-page-drive' );
 			?>
 		</div>
 		<div class="ts-team-cluster" id="<?php echo esc_attr( $aro ); ?>" aria-labelledby="<?php echo esc_attr( $aro ); ?>-label">
@@ -2569,7 +2675,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.82.0';
+	$version = '1.83.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2714,6 +2820,20 @@ function enqueue_assets( $hook = '' ): void {
 			'standupSaved'    => __( "Today's focus saved.", 'team-status' ),
 			'standupCleared'  => __( "Today's focus cleared.", 'team-status' ),
 			'standupsEmpty'   => __( 'No focus set for today.', 'team-status' ),
+			'driveUrl'        => rest_url( 'team-status/v1/drive' ),
+			'drives'          => (object) team_drives(),
+			'driveSaved'      => __( 'Driving saved.', 'team-status' ),
+			'driveCleared'    => __( 'Driving cleared.', 'team-status' ),
+			'drivesEmpty'     => __( 'Nobody is driving a post.', 'team-status' ),
+			/* translators: %s: post title */
+			'driveLabel'      => __( 'Driving %s', 'team-status' ),
+			'handoffUrl'      => rest_url( 'team-status/v1/handoff' ),
+			'handoffSaved'    => __( 'Handoff sent.', 'team-status' ),
+			'inboxUrl'        => rest_url( 'team-status/v1/inbox' ),
+			'inbox'           => (object) inbox_payload( get_current_user_id() ),
+			'inboxEmpty'      => __( 'Nobody handed you a post.', 'team-status' ),
+			'inboxTaken'      => __( 'Handoff taken.', 'team-status' ),
+			'inboxPassed'     => __( 'Handoff passed.', 'team-status' ),
 			'worldSame'       => __( 'Same time', 'team-status' ),
 			/* translators: %s: duration like 3h */
 			'worldAhead'      => __( '%s ahead', 'team-status' ),

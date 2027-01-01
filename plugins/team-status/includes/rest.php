@@ -324,6 +324,61 @@ function register_routes(): void {
 
 	register_rest_route(
 		'team-status/v1',
+		'/drive',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_drive',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'post' => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/handoff',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_handoff',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'user' => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => 'absint',
+				),
+				'note' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/inbox',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_inbox',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'on' => array(
+					'required' => true,
+					'type'     => 'boolean',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
 		'/help',
 		array(
 			'methods'             => 'POST',
@@ -1136,6 +1191,69 @@ function rest_post_standup( \WP_REST_Request $request ) {
 	set_standup( get_current_user_id(), (string) $request->get_param( 'note' ) );
 	return array(
 		'standups' => (object) team_standups(),
+	);
+}
+
+/**
+ * Claim the post you are driving. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_drive( \WP_REST_Request $request ) {
+	$saved = set_drive( get_current_user_id(), (int) $request->get_param( 'post' ) );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'drives' => (object) team_drives(),
+		'inbox'  => (object) inbox_payload( get_current_user_id() ),
+	);
+}
+
+/**
+ * Pass the current drive to a teammate. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_handoff( \WP_REST_Request $request ) {
+	$saved = send_handoff(
+		get_current_user_id(),
+		(int) $request->get_param( 'user' ),
+		(string) $request->get_param( 'note' )
+	);
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'drives' => (object) team_drives(),
+		'inbox'  => (object) inbox_payload( get_current_user_id() ),
+	);
+}
+
+/**
+ * Take or pass a waiting handoff. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_inbox( \WP_REST_Request $request ) {
+	$on = $request->get_param( 'on' );
+	if ( true === $on || 1 === $on || '1' === $on || 'true' === $on ) {
+		$saved = take_inbox( get_current_user_id() );
+		if ( is_wp_error( $saved ) ) {
+			return $saved;
+		}
+	} else {
+		pass_inbox( get_current_user_id() );
+	}
+
+	return array(
+		'drives' => (object) team_drives(),
+		'inbox'  => (object) inbox_payload( get_current_user_id() ),
 	);
 }
 

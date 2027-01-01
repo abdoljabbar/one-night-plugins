@@ -279,6 +279,7 @@
 .ts-team-cluster .ts-rooms,
 .ts-team-cluster .ts-pairs,
 .ts-team-cluster .ts-standups,
+.ts-team-cluster .ts-drives,
 .ts-team-cluster .ts-overlap,
 .ts-team-cluster .ts-world,
 .ts-team-cluster .ts-where,
@@ -354,6 +355,7 @@
 .ts-you-cluster .ts-scenes,
 .ts-you-cluster .ts-routines,
 .ts-you-cluster .ts-covering,
+.ts-you-cluster .ts-inbox,
 .ts-you-cluster .ts-hours,
 .ts-you-cluster .ts-schedule,
 .ts-you-cluster .ts-ooo,
@@ -2318,6 +2320,98 @@
 	font-size: 12px;
 }
 
+.ts-drives {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	margin: 0.65rem 0 0.85rem;
+	padding: 0.75rem 0.85rem;
+	border-radius: 14px;
+	background: rgba(8, 10, 18, 0.38);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ts-drives-heading {
+	margin: 0;
+	color: var(--ts-accent-2);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ts-drives-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ts-drives-list[hidden],
+.ts-drives-empty[hidden] {
+	display: none;
+}
+
+.ts-drive-chip {
+	display: flex;
+	align-items: center;
+	gap: 0.45rem;
+	min-inline-size: 0;
+	padding: 0.35rem 0.55rem 0.35rem 0.3rem;
+	border-radius: 12px;
+	background: rgba(45, 212, 191, 0.12);
+	border: 1px solid rgba(45, 212, 191, 0.28);
+}
+
+.ts-drive-chip .ts-avatar {
+	inline-size: 1.65rem;
+	block-size: 1.65rem;
+	font-size: 0.62rem;
+}
+
+.ts-drive-chip .ts-presence {
+	border-color: #0b1220;
+}
+
+.ts-drive-name {
+	flex: 0 0 auto;
+	color: #5eead4;
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.ts-drive-title {
+	flex: 1 1 auto;
+	overflow: hidden;
+	color: #ccfbf1;
+	font-size: 12px;
+	font-weight: 550;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ts-drives-empty {
+	margin: 0;
+	color: var(--ts-panel-muted);
+	font-size: 12px;
+}
+
+.ts-drive {
+	display: grid;
+	gap: 0.45rem;
+	margin: 0.4rem 0 0;
+}
+
+.ts-drive-actions {
+	margin: 0;
+}
+
+#team-status-drive-send {
+	inline-size: fit-content;
+}
+
 .ts-week-ooo .ts-week-who {
 	flex: 1 1 100%;
 }
@@ -3579,6 +3673,16 @@
 	color: #c7d2fe;
 }
 
+.ts-card-drive {
+	color: #5eead4;
+	font-size: 12px;
+	font-weight: 650;
+}
+
+#team-status-panel .ts-card-drive {
+	color: #99f6e4;
+}
+
 .ts-card-back {
 	color: #7dd3fc;
 	font-size: 12px;
@@ -3611,6 +3715,7 @@
 }
 
 .ts-card-standup[hidden],
+.ts-card-drive[hidden],
 .ts-card-block[hidden],
 .ts-card-back[hidden] {
 	display: none;
@@ -3709,6 +3814,61 @@
 }
 
 .ts-covering-empty {
+	margin: 0;
+	color: var(--ts-panel-muted);
+	font-size: 12px;
+}
+
+.ts-inbox {
+	margin: 0 0 0.75rem;
+	padding: 0.55rem 0.65rem;
+	border-radius: 12px;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	background: rgba(0, 0, 0, 0.12);
+}
+
+.ts-inbox-heading {
+	margin: 0 0 0.35rem;
+	color: var(--ts-panel-muted);
+	font-size: 0.7rem;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ts-inbox-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem 0.55rem;
+	margin: 0.25rem 0 0;
+	color: var(--ts-panel-ink);
+	font-size: 12px;
+}
+
+.ts-inbox-row[hidden],
+.ts-inbox-empty[hidden],
+.ts-inbox-note[hidden] {
+	display: none;
+}
+
+.ts-inbox-title {
+	font-weight: 700;
+}
+
+.ts-inbox-note {
+	color: #99f6e4;
+	font-weight: 650;
+}
+
+.ts-inbox-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin: 0.35rem 0 0;
+	inline-size: 100%;
+}
+
+.ts-inbox-empty {
 	margin: 0;
 	color: var(--ts-panel-muted);
 	font-size: 12px;
@@ -5331,6 +5491,34 @@ body.admin-color-modern #team-status-widget-sort {
 	border-color: #fde68a;
 }
 
+.ts-page .ts-drives {
+	background: #f0fdfa;
+	border-color: #99f6e4;
+}
+
+.ts-page .ts-drives-heading {
+	color: #0f766e;
+}
+
+.ts-page .ts-drive-chip {
+	background: #ccfbf1;
+	border-color: #5eead4;
+}
+
+.ts-page .ts-drive-chip .ts-presence {
+	border-color: #ccfbf1;
+}
+
+.ts-page .ts-drive-name {
+	color: #115e59;
+}
+
+.ts-page .ts-drive-title,
+.ts-page .ts-drives-empty,
+.ts-page .ts-card-drive {
+	color: #0f766e;
+}
+
 .ts-page .ts-standups-heading {
 	color: #b45309;
 }
@@ -5357,6 +5545,10 @@ body.admin-color-modern #team-status-widget-sort {
 
 .ts-page .ts-card-standup {
 	color: #78350f;
+}
+
+.ts-page .ts-card-drive {
+	color: #0f766e;
 }
 
 .ts-page .ts-plan-badge {
@@ -6519,6 +6711,34 @@ body.admin-color-modern .ts-user-pill {
 	border-color: rgba(180, 83, 9, 0.18);
 }
 
+#team-status-panel[data-ts-theme='light'] .ts-drives {
+	background: #f0fdfa;
+	border-color: rgba(15, 118, 110, 0.18);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-drives-heading {
+	color: #0f766e;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-drive-chip {
+	background: #ccfbf1;
+	border-color: #5eead4;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-drive-chip .ts-presence {
+	border-color: #ccfbf1;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-drive-name {
+	color: #115e59;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-drive-title,
+#team-status-panel[data-ts-theme='light'] .ts-drives-empty,
+#team-status-panel[data-ts-theme='light'] .ts-card-drive {
+	color: #0f766e;
+}
+
 #team-status-panel[data-ts-theme='light'] .ts-standups-heading {
 	color: #b45309;
 }
@@ -6545,6 +6765,10 @@ body.admin-color-modern .ts-user-pill {
 
 #team-status-panel[data-ts-theme='light'] .ts-card-standup {
 	color: #78350f;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-card-drive {
+	color: #0f766e;
 }
 
 #team-status-panel[data-ts-theme='light'] .ts-plan-badge {

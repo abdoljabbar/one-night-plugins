@@ -749,6 +749,23 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 	if ( ! empty( $previous['quiet'] ) ) {
 		$record['quiet'] = true;
 	}
+	if ( ! empty( $previous['drive'] ) ) {
+		$drive = absint( $previous['drive'] );
+		if ( $drive > 0 ) {
+			$record['drive'] = $drive;
+		}
+	}
+	if ( ! empty( $previous['inbox'] ) && is_array( $previous['inbox'] ) ) {
+		$inbox_id   = isset( $previous['inbox']['id'] ) ? absint( $previous['inbox']['id'] ) : 0;
+		$inbox_from = isset( $previous['inbox']['from'] ) ? absint( $previous['inbox']['from'] ) : 0;
+		if ( $inbox_id > 0 && $inbox_from > 0 ) {
+			$record['inbox'] = array(
+				'id'   => $inbox_id,
+				'from' => $inbox_from,
+				'note' => clip_text( isset( $previous['inbox']['note'] ) ? (string) $previous['inbox']['note'] : '', DRIVE_NOTE_MAX ),
+			);
+		}
+	}
 
 	if ( ! empty( $previous['screen'] ) ) {
 		$screen = absint( $previous['screen'] );
@@ -3033,6 +3050,385 @@ function team_pair_rows(): array {
 		);
 	}
 	return $rows;
+}
+
+/**
+ * Posts this person can claim as their editorial drive. Newest 20 they can edit.
+ *
+ * @return array<int, array{id: int, title: string}>
+ */
+function driveable_posts(): array {
+	$listed = new \WP_Query(
+		array(
+			'post_type'              => 'post',
+			'post_status'            => array( 'publish', 'draft', 'pending', 'future', 'private' ),
+			'posts_per_page'         => 20,
+			'orderby'                => 'modified',
+			'order'                  => 'DESC',
+			'perm'                   => 'editable',
+			'no_found_rows'          => true,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+		)
+	);
+	$out    = array();
+	$seen   = array();
+	foreach ( $listed->posts as $entry ) {
+		$entry_id          = (int) $entry->ID;
+		$seen[ $entry_id ] = true;
+		$out[]             = array(
+			'id'    => $entry_id,
+			'title' => drive_title_text( $entry ),
+		);
+	}
+
+	$mine = current_drive( get_current_user_id() );
+	if ( $mine > 0 && empty( $seen[ $mine ] ) ) {
+		$entry = get_post( $mine );
+		if ( $entry instanceof \WP_Post ) {
+			array_unshift(
+				$out,
+				array(
+					'id'    => $mine,
+					'title' => drive_title_text( $entry ),
+				)
+			);
+		}
+	}
+
+	return $out;
+}
+
+/**
+ * @param \WP_Post $entry Post.
+ */
+function drive_title_text( \WP_Post $entry ): string {
+	$title = wp_strip_all_tags( get_the_title( $entry ) );
+	$title = html_entity_decode( $title, ENT_QUOTES, 'UTF-8' );
+	if ( '' === $title ) {
+		$title = __( '(no title)', 'team-status' );
+	}
+	return $title;
+}
+
+/**
+ * Title teammates may see. Hidden drafts become a generic phrase so they are not leaked.
+ *
+ * @param int $user_id User ID.
+ * @return array{title: string, id?: int}|array{}
+ */
+function drive_for_viewer( int $user_id ): array {
+	$entry_id = current_drive( $user_id );
+	if ( $entry_id <= 0 ) {
+		return array();
+	}
+
+	$entry = get_post( $entry_id );
+	if ( ! $entry instanceof \WP_Post ) {
+		return array();
+	}
+	if ( in_array( $entry->post_status, array( 'trash', 'auto-draft' ), true ) ) {
+		return array();
+	}
+
+	if ( ! current_user_can( 'read_post', $entry_id ) ) {
+		return array(
+			'title' => __( 'a post', 'team-status' ),
+		);
+	}
+
+	return array(
+		'id'    => $entry_id,
+		'title' => drive_title_text( $entry ),
+	);
+}
+
+/**
+ * @param int $user_id User ID.
+ */
+function current_drive( int $user_id ): int {
+	$stored = read_choice( $user_id );
+	return isset( $stored['drive'] ) ? absint( $stored['drive'] ) : 0;
+}
+
+/**
+ * @param int $user_id User ID.
+ */
+function drive_text( int $user_id ): string {
+	$view = drive_for_viewer( $user_id );
+	if ( array() === $view ) {
+		return '';
+	}
+
+	return sprintf(
+		/* translators: %s: post title */
+		__( 'Driving %s', 'team-status' ),
+		$view['title']
+	);
+}
+
+/**
+ * Claim or drop the post you are driving. 0 clears it.
+ *
+ * @param int $user_id  User ID.
+ * @param int $entry_id Post ID, or 0.
+ * @return true|\WP_Error
+ */
+function set_drive( int $user_id, int $entry_id ) {
+	$parsed = parse_drive_entry( $user_id, $entry_id );
+	if ( is_wp_error( $parsed ) ) {
+		return $parsed;
+	}
+
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	if ( 0 === $parsed ) {
+		unset( $stored['drive'] );
+	} else {
+		$stored['drive'] = $parsed;
+	}
+	update_user_meta( $user_id, META_CHOICE, $stored );
+	return true;
+}
+
+/**
+ * @param int $user_id  The person claiming the post.
+ * @param int $entry_id Post ID, or 0 to clear.
+ * @return int|\WP_Error
+ */
+function parse_drive_entry( int $user_id, int $entry_id ) {
+	if ( $entry_id <= 0 ) {
+		return 0;
+	}
+
+	$entry = get_post( $entry_id );
+	if ( ! $entry instanceof \WP_Post || 'post' !== $entry->post_type ) {
+		return new \WP_Error(
+			'team_status_bad_drive',
+			__( 'Choose a post you can edit.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+	if ( in_array( $entry->post_status, array( 'trash', 'auto-draft' ), true ) ) {
+		return new \WP_Error(
+			'team_status_bad_drive',
+			__( 'Choose a post you can edit.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+	if ( ! user_can( $user_id, 'edit_post', $entry_id ) ) {
+		return new \WP_Error(
+			'team_status_bad_drive',
+			__( 'Choose a post you can edit.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	return $entry_id;
+}
+
+/**
+ * Who is driving which post. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<string, array{title: string, id?: int}>
+ */
+function team_drives(): array {
+	$rows = array();
+	foreach ( team() as $person ) {
+		$id   = (int) $person['id'];
+		$view = drive_for_viewer( $id );
+		if ( array() === $view ) {
+			continue;
+		}
+		$rows[ (string) $id ] = $view;
+	}
+	return $rows;
+}
+
+/**
+ * Strip rows for people driving a post.
+ *
+ * @return array<int, array{id: int, name: string, title: string}>
+ */
+function team_drive_rows(): array {
+	$out = array();
+	foreach ( team() as $person ) {
+		$id    = (int) $person['id'];
+		$title = drive_text( $id );
+		if ( '' === $title ) {
+			continue;
+		}
+		$out[] = array(
+			'id'    => $id,
+			'name'  => (string) $person['name'],
+			'title' => $title,
+		);
+	}
+	return $out;
+}
+
+/**
+ * Incoming handoff waiting to be accepted.
+ *
+ * @param int $user_id User ID.
+ * @return array{id: int, from: int, note: string}|array{}
+ */
+function current_inbox( int $user_id ): array {
+	$stored = read_choice( $user_id );
+	if ( empty( $stored['inbox'] ) || ! is_array( $stored['inbox'] ) ) {
+		return array();
+	}
+
+	$entry_id = isset( $stored['inbox']['id'] ) ? absint( $stored['inbox']['id'] ) : 0;
+	$from     = isset( $stored['inbox']['from'] ) ? absint( $stored['inbox']['from'] ) : 0;
+	if ( $entry_id <= 0 || $from <= 0 ) {
+		return array();
+	}
+
+	return array(
+		'id'   => $entry_id,
+		'from' => $from,
+		'note' => clip_text( isset( $stored['inbox']['note'] ) ? (string) $stored['inbox']['note'] : '', DRIVE_NOTE_MAX ),
+	);
+}
+
+/**
+ * Inbox payload for the current viewer.
+ *
+ * @param int $user_id User ID.
+ * @return array{id: int, title: string, from: int, fromName: string, note: string}|array{}
+ */
+function inbox_payload( int $user_id ): array {
+	$row = current_inbox( $user_id );
+	if ( array() === $row ) {
+		return array();
+	}
+
+	$entry = get_post( $row['id'] );
+	$title = __( 'a post', 'team-status' );
+	if ( $entry instanceof \WP_Post && current_user_can( 'read_post', $row['id'] ) ) {
+		$title = drive_title_text( $entry );
+	}
+
+	return array(
+		'id'       => $row['id'],
+		'title'    => $title,
+		'from'     => $row['from'],
+		'fromName' => teammate_name( $row['from'] ),
+		'note'     => $row['note'],
+	);
+}
+
+/**
+ * Pass your current drive to a teammate. They still have to take it.
+ *
+ * @param int    $from_id Sender.
+ * @param int    $to_id   Teammate.
+ * @param string $note    Handoff note.
+ * @return true|\WP_Error
+ */
+function send_handoff( int $from_id, int $to_id, string $note ) {
+	$entry_id = current_drive( $from_id );
+	if ( $entry_id <= 0 ) {
+		return new \WP_Error(
+			'team_status_bad_handoff',
+			__( 'Claim a post before you hand it off.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$parsed = parse_pair_target( $from_id, $to_id );
+	if ( is_wp_error( $parsed ) || 0 === $parsed ) {
+		return new \WP_Error(
+			'team_status_bad_handoff',
+			__( 'Choose someone on the team to hand off to.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	if ( ! user_can( $parsed, 'edit_post', $entry_id ) ) {
+		return new \WP_Error(
+			'team_status_bad_handoff',
+			__( 'That teammate cannot edit this post.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$note   = clip_text( $note, DRIVE_NOTE_MAX );
+	$target = read_choice( $parsed );
+	$source = read_choice( $from_id );
+	if ( array() === $target ) {
+		$target = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+	if ( array() === $source ) {
+		$source = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	$target['inbox'] = array(
+		'id'   => $entry_id,
+		'from' => $from_id,
+		'note' => $note,
+	);
+	unset( $source['drive'] );
+	update_user_meta( $parsed, META_CHOICE, $target );
+	update_user_meta( $from_id, META_CHOICE, $source );
+	return true;
+}
+
+/**
+ * Accept the waiting handoff and start driving that post.
+ *
+ * @param int $user_id User ID.
+ * @return true|\WP_Error
+ */
+function take_inbox( int $user_id ) {
+	$row = current_inbox( $user_id );
+	if ( array() === $row ) {
+		return new \WP_Error(
+			'team_status_bad_inbox',
+			__( 'Nobody handed you a post.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$saved = set_drive( $user_id, $row['id'] );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	$stored = read_choice( $user_id );
+	unset( $stored['inbox'] );
+	update_user_meta( $user_id, META_CHOICE, $stored );
+	return true;
+}
+
+/**
+ * Decline the waiting handoff without claiming the post.
+ *
+ * @param int $user_id User ID.
+ */
+function pass_inbox( int $user_id ): void {
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		return;
+	}
+	unset( $stored['inbox'] );
+	update_user_meta( $user_id, META_CHOICE, $stored );
 }
 
 /**

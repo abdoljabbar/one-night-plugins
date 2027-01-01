@@ -1491,6 +1491,8 @@ function heartbeat_received( $response, $data ) {
 		'where'      => team_where(),
 		'pairs'      => (object) team_pairs(),
 		'standups'   => (object) team_standups(),
+		'drives'     => (object) team_drives(),
+		'inbox'      => (object) inbox_payload( get_current_user_id() ),
 		'free'       => team_free(),
 		'help'       => team_help(),
 		'quiet'      => (object) team_quiet(),

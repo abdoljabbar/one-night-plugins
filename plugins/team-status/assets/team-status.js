@@ -219,6 +219,43 @@
 	var standups = asStandupMap(settings.standups);
 	var standupHoldUntil = 0;
 	applyStandups(standups);
+	function asDriveMap(map) {
+		var next = {};
+		if (!map || typeof map !== 'object' || Array.isArray(map)) {
+			return next;
+		}
+		Object.keys(map).forEach(function (key) {
+			if (!map[key] || !map[key].title) {
+				return;
+			}
+			var row = { title: String(map[key].title) };
+			if (map[key].id) {
+				row.id = Number(map[key].id);
+			}
+			next[key] = row;
+		});
+		return next;
+	}
+
+	function asInbox(map) {
+		if (!map || typeof map !== 'object' || Array.isArray(map) || !map.id) {
+			return {};
+		}
+		return {
+			id: Number(map.id) || 0,
+			title: String(map.title || ''),
+			from: Number(map.from) || 0,
+			fromName: String(map.fromName || ''),
+			note: String(map.note || '')
+		};
+	}
+
+	var drives = asDriveMap(settings.drives);
+	var driveHoldUntil = 0;
+	applyDrives(drives);
+	var lastInbox = asInbox(settings.inbox);
+	var inboxHoldUntil = 0;
+	applyInbox(lastInbox);
 	var lastFree = Array.isArray(settings.free) ? settings.free.slice() : [];
 	var lastHelp = Array.isArray(settings.help) ? settings.help.slice() : [];
 	var helpHoldUntil = 0;
@@ -696,6 +733,10 @@
 		return (settings.pairWith || 'With %s').replace('%s', name || '');
 	}
 
+	function driveLabel(title) {
+		return (settings.driveLabel || 'Driving %s').replace('%s', title || '');
+	}
+
 	function paintPairs() {
 		var wraps = document.querySelectorAll('.ts-pairs');
 		if (!wraps.length) {
@@ -786,6 +827,56 @@
 					li.appendChild(avatar);
 					appendText(li, 'ts-standup-name', row.name || '');
 					appendText(li, 'ts-standup-note', row.note || '');
+					list.appendChild(li);
+				});
+				list.hidden = !list.firstChild;
+			}
+			if (empty) {
+				empty.hidden = rows.length > 0;
+			}
+		});
+	}
+
+	function paintDrives() {
+		var wraps = document.querySelectorAll('.ts-drives');
+		if (!wraps.length) {
+			return;
+		}
+		var rows = [];
+		rosterPeople().forEach(function (person) {
+			var row = drives[String(person.id)];
+			if (!row || !row.title) {
+				return;
+			}
+			rows.push({
+				id: person.id,
+				name: person.name,
+				title: driveLabel(row.title)
+			});
+		});
+		wraps.forEach(function (wrap) {
+			var list = wrap.querySelector('.ts-drives-list');
+			var empty = wrap.querySelector('.ts-drives-empty');
+			if (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+				rows.forEach(function (row) {
+					var li = document.createElement('li');
+					li.className = 'ts-drive-chip';
+					li.setAttribute('data-team-user', String(row.id || ''));
+					var chrome = personChrome(row);
+					var avatar = document.createElement('span');
+					avatar.className = 'ts-avatar';
+					avatar.setAttribute('aria-hidden', 'true');
+					avatar.style.setProperty('--ts-hue', String(chrome.hue));
+					avatar.appendChild(document.createTextNode(chrome.initials));
+					var presence = document.createElement('span');
+					presence.className = 'ts-presence';
+					avatar.appendChild(presence);
+					li.appendChild(avatar);
+					appendText(li, 'ts-drive-name', row.name || '');
+					appendText(li, 'ts-drive-title', row.title || '');
 					list.appendChild(li);
 				});
 				list.hidden = !list.firstChild;
@@ -2341,6 +2432,8 @@
 		}
 		var focus = appendText(body, 'ts-card-standup', '');
 		focus.hidden = true;
+		var driving = appendText(body, 'ts-card-drive', '');
+		driving.hidden = true;
 		var blocked = appendText(body, 'ts-card-block', blockRow && blockRow.text ? blockRow.text : '');
 		blocked.hidden = !(blockRow && blockRow.text);
 
@@ -2834,6 +2927,8 @@
 		applyBlocks(blocks);
 		applyPairs(pairs);
 		applyStandups(standups);
+		applyDrives(drives);
+		applyInbox(lastInbox);
 		notifyEditor(team);
 		paintToday();
 		paintWorld();
@@ -2850,6 +2945,7 @@
 		paintRooms();
 		paintBulletin();
 		paintStandups();
+		paintDrives();
 	}
 
 	function notifyEditor(team) {
@@ -2957,6 +3053,12 @@
 				}
 				applyPairs(response.team_status.pairs || {}, true);
 				applyStandups(response.team_status.standups || {}, true);
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'drives')) {
+					applyDrives(response.team_status.drives, true);
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'inbox')) {
+					applyInbox(response.team_status.inbox, true);
+				}
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'free')) {
 					lastFree = Array.isArray(response.team_status.free) ? response.team_status.free.slice() : [];
 				}
@@ -4307,6 +4409,67 @@
 		paintStandups();
 	}
 
+	function applyDrives(map, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < driveHoldUntil) {
+			return;
+		}
+		drives = asDriveMap(map);
+		document.querySelectorAll('.ts-card[data-team-user]').forEach(function (card) {
+			var id = card.getAttribute('data-team-user');
+			var row = drives[id];
+			var node = card.querySelector('.ts-card-drive');
+			if (!node) {
+				return;
+			}
+			if (!row || !row.title) {
+				node.textContent = '';
+				node.hidden = true;
+				return;
+			}
+			node.textContent = driveLabel(row.title);
+			node.hidden = false;
+		});
+		var select = document.getElementById('team-status-drive');
+		if (select && document.activeElement !== select) {
+			var mine = drives[String(settings.currentId || '')];
+			select.value = mine && mine.id ? String(mine.id) : '0';
+		}
+		paintDrives();
+	}
+
+	function applyInbox(map, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < inboxHoldUntil) {
+			return;
+		}
+		lastInbox = asInbox(map);
+		var wrap = document.getElementById('team-status-inbox');
+		if (!wrap) {
+			return;
+		}
+		var row = wrap.querySelector('.ts-inbox-row');
+		var empty = wrap.querySelector('.ts-inbox-empty');
+		var title = wrap.querySelector('.ts-inbox-title');
+		var from = wrap.querySelector('.ts-inbox-from');
+		var note = wrap.querySelector('.ts-inbox-note');
+		var has = Boolean(lastInbox.id);
+		if (title) {
+			title.textContent = lastInbox.title || '';
+		}
+		if (from) {
+			from.textContent = lastInbox.fromName || '';
+		}
+		if (note) {
+			note.textContent = lastInbox.note || '';
+			note.hidden = !has || !lastInbox.note;
+		}
+		if (row) {
+			row.hidden = !has;
+		}
+		if (empty) {
+			empty.hidden = has;
+		}
+	}
+
 	function applyOoo(map, fromHeartbeat) {
 		// An in-flight Heartbeat left before this range was saved and would hide the badge.
 		if (fromHeartbeat && Date.now() < oooHoldUntil) {
@@ -4951,6 +5114,176 @@
 		});
 		standupInput.addEventListener('change', function () {
 			postStandup(standupInput.value);
+		});
+	}
+
+	function postDrive(entryId) {
+		if (!settings.driveUrl) {
+			return;
+		}
+		var mine = String(settings.currentId || '');
+		var id = parseInt(entryId, 10) || 0;
+		var select = document.getElementById('team-status-drive');
+		var title = '';
+		if (select && id) {
+			var picked = select.options[select.selectedIndex];
+			title = picked ? String(picked.textContent || '').trim() : '';
+		}
+		if (id && mine) {
+			drives[mine] = { id: id, title: title };
+		} else if (mine) {
+			delete drives[mine];
+		}
+		driveHoldUntil = Date.now() + 8000;
+		applyDrives(drives);
+		fetch(settings.driveUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ post: id })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					if (response.ok) {
+						driveHoldUntil = Date.now() + 8000;
+						applyDrives(data && data.drives ? data.drives : drives);
+						if (Object.prototype.hasOwnProperty.call(data || {}, 'inbox')) {
+							applyInbox(data.inbox);
+						}
+						if (message) {
+							message.textContent = id ? settings.driveSaved || '' : settings.driveCleared || '';
+						}
+					} else if (message) {
+						message.textContent = settings.failed;
+					}
+				});
+			})
+			.catch(function () {
+				if (message) {
+					message.textContent = settings.failed;
+				}
+			});
+	}
+
+	var driveSelect = document.getElementById('team-status-drive');
+	if (driveSelect) {
+		driveSelect.addEventListener('change', function () {
+			postDrive(driveSelect.value);
+		});
+	}
+
+	function postHandoff() {
+		if (!settings.handoffUrl) {
+			return;
+		}
+		var to = document.getElementById('team-status-drive-to');
+		var noteField = document.getElementById('team-status-drive-note');
+		var target = to ? parseInt(to.value, 10) || 0 : 0;
+		var note = noteField ? String(noteField.value || '') : '';
+		var mine = String(settings.currentId || '');
+		if (mine) {
+			delete drives[mine];
+		}
+		driveHoldUntil = Date.now() + 8000;
+		inboxHoldUntil = Date.now() + 8000;
+		applyDrives(drives);
+		fetch(settings.handoffUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ user: target, note: note })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					if (response.ok) {
+						driveHoldUntil = Date.now() + 8000;
+						inboxHoldUntil = Date.now() + 8000;
+						applyDrives(data && data.drives ? data.drives : drives);
+						applyInbox(data && Object.prototype.hasOwnProperty.call(data, 'inbox') ? data.inbox : lastInbox);
+						if (message) {
+							message.textContent = settings.handoffSaved || '';
+						}
+					} else if (message) {
+						message.textContent = settings.failed;
+					}
+				});
+			})
+			.catch(function () {
+				if (message) {
+					message.textContent = settings.failed;
+				}
+			});
+	}
+
+	var driveSend = document.getElementById('team-status-drive-send');
+	if (driveSend) {
+		driveSend.addEventListener('click', function () {
+			postHandoff();
+		});
+	}
+
+	function postInbox(on) {
+		if (!settings.inboxUrl) {
+			return;
+		}
+		var mine = String(settings.currentId || '');
+		if (on && lastInbox.id && mine) {
+			drives[mine] = { id: lastInbox.id, title: lastInbox.title || '' };
+			lastInbox = {};
+		} else if (!on) {
+			lastInbox = {};
+		}
+		driveHoldUntil = Date.now() + 8000;
+		inboxHoldUntil = Date.now() + 8000;
+		applyDrives(drives);
+		applyInbox(lastInbox);
+		fetch(settings.inboxUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ on: Boolean(on) })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					if (response.ok) {
+						driveHoldUntil = Date.now() + 8000;
+						inboxHoldUntil = Date.now() + 8000;
+						applyDrives(data && data.drives ? data.drives : drives);
+						applyInbox(data && Object.prototype.hasOwnProperty.call(data, 'inbox') ? data.inbox : lastInbox);
+						if (message) {
+							message.textContent = on ? settings.inboxTaken || '' : settings.inboxPassed || '';
+						}
+					} else if (message) {
+						message.textContent = settings.failed;
+					}
+				});
+			})
+			.catch(function () {
+				if (message) {
+					message.textContent = settings.failed;
+				}
+			});
+	}
+
+	var inboxTake = document.getElementById('team-status-inbox-take');
+	if (inboxTake) {
+		inboxTake.addEventListener('click', function () {
+			postInbox(true);
+		});
+	}
+	var inboxPass = document.getElementById('team-status-inbox-pass');
+	if (inboxPass) {
+		inboxPass.addEventListener('click', function () {
+			postInbox(false);
 		});
 	}
 
@@ -6925,6 +7258,10 @@
 			var aim = standups[String(person.id)];
 			if (aim && aim.note) {
 				bodyKids.push(el('span', { key: 'standup', className: 'ts-card-standup' }, aim.note));
+			}
+			var driving = drives[String(person.id)];
+			if (driving && driving.title) {
+				bodyKids.push(el('span', { key: 'drive', className: 'ts-card-drive' }, driveLabel(driving.title)));
 			}
 			if (blockRow && blockRow.text) {
 				bodyKids.push(el('span', { key: 'block-line', className: 'ts-card-block' }, blockRow.text));
