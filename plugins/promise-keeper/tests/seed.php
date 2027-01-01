@@ -39,6 +39,7 @@ foreach ( array( 'jabbar', 'maya', 'leo' ) as $login ) {
 	if ( $user instanceof \WP_User ) {
 		delete_user_meta( (int) $user->ID, META_REMIND );
 		delete_user_meta( (int) $user->ID, META_BOARD );
+		delete_user_meta( (int) $user->ID, META_BRIEF );
 	}
 }
 

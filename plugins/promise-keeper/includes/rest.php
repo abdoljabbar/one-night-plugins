@@ -599,6 +599,52 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/brief',
+		array(
+			array(
+				'methods'             => 'GET',
+				'callback'            => __NAMESPACE__ . '\\rest_brief',
+				'permission_callback' => __NAMESPACE__ . '\\can_view',
+			),
+			array(
+				'methods'             => 'POST',
+				'callback'            => __NAMESPACE__ . '\\rest_brief_keep',
+				'permission_callback' => __NAMESPACE__ . '\\can_view',
+				'args'                => array(
+					'picks' => array(
+						'required'          => true,
+						'sanitize_callback' => __NAMESPACE__ . '\\sanitize_brief_picks',
+					),
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/brief-preview',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_brief_preview',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'picks' => array(
+					'required'          => true,
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_brief_picks',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/brief-undo',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_brief_undo',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/reminders-dismiss',
 		array(
 			'methods'             => 'POST',
@@ -1053,6 +1099,54 @@ function rest_board_undo() {
  */
 function rest_hall() {
 	return rest_ensure_response( hall_payload() );
+}
+
+/**
+ * Private huddle of open titles. Never quotes a sentence.
+ *
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_brief() {
+	$result = brief_payload();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_brief_preview( \WP_REST_Request $request ) {
+	$result = brief_preview( (array) $request->get_param( 'picks' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_brief_keep( \WP_REST_Request $request ) {
+	$result = brief_keep( (array) $request->get_param( 'picks' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_brief_undo() {
+	$result = brief_undo();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
 }
 
 /**

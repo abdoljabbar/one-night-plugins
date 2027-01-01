@@ -86,6 +86,8 @@ admin_ok( false !== strpos( $html, 'id="pk-hall"' ), 'public hall card' );
 admin_ok( false !== strpos( $html, 'id="pk-hall-link"' ), 'public hall link' );
 admin_ok( false !== strpos( $html, 'id="pk-authors"' ), 'author scoreboard' );
 admin_ok( false !== strpos( $html, 'id="pk-who"' ), 'assignee board' );
+admin_ok( false !== strpos( $html, 'id="pk-brief"' ), 'editorial huddle' );
+admin_ok( false !== strpos( $html, 'id="pk-brief-link"' ), 'huddle private link' );
 admin_ok( false !== strpos( $html, 'data-pk-who-select' ), 'assign select' );
 admin_ok( false !== strpos( $html, 'id="pk-serial"' ), 'repeat offenders' );
 admin_ok( false !== strpos( $html, 'id="pk-years"' ), 'year chips' );
@@ -173,6 +175,7 @@ admin_ok( false !== strpos( $src, '_promise_keeper_point' ), 'uninstall deletes 
 admin_ok( false !== strpos( $src, '_promise_keeper_retire' ), 'uninstall deletes retire meta' );
 admin_ok( false !== strpos( $src, '_promise_keeper_link' ), 'uninstall deletes answer-link meta' );
 admin_ok( false !== strpos( $src, '_promise_keeper_board' ), 'uninstall deletes board undo' );
+admin_ok( false !== strpos( $src, '_promise_keeper_brief' ), 'uninstall deletes huddle meta' );
 admin_ok( false !== strpos( $src, '_promise_keeper_remind' ), 'uninstall deletes reminder meta' );
 admin_ok( false !== strpos( $src, 'promise_keeper_settings' ), 'uninstall deletes settings' );
 
