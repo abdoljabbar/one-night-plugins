@@ -887,6 +887,52 @@ function team_help(): array {
 }
 
 /**
+ * Return times for teammates who are out, on a timer, or off hours. Sibling of team().
+ *
+ * @return array<string, array{label: string, at: int, kind: string}>
+ */
+function team_backs(): array {
+	$out = array();
+	foreach ( team() as $person ) {
+		$id   = (int) $person['id'];
+		$back = person_back( $id );
+		if ( '' === $back['label'] ) {
+			continue;
+		}
+		$out[ (string) $id ] = array(
+			'label' => $back['label'],
+			'at'    => $back['at'],
+			'kind'  => $back['kind'],
+		);
+	}
+	return $out;
+}
+
+/**
+ * Strip rows for people with a known return time.
+ *
+ * @return array<int, array{id: int, name: string, emoji: string, label: string}>
+ */
+function team_back_rows(): array {
+	$out = array();
+	foreach ( team() as $person ) {
+		$id   = (int) $person['id'];
+		$back = person_back( $id );
+		if ( '' === $back['label'] ) {
+			continue;
+		}
+		$status = get_status( $id );
+		$out[]  = array(
+			'id'    => $id,
+			'name'  => (string) $person['name'],
+			'emoji' => $status['emoji'],
+			'label' => $back['label'],
+		);
+	}
+	return $out;
+}
+
+/**
  * Last-seen unix time: heartbeat stamp, or the logout time stored in choice.
  *
  * @param int $user_id User ID.
@@ -1030,6 +1076,7 @@ function heartbeat_received( $response, $data ) {
 		'free'       => team_free(),
 		'help'       => team_help(),
 		'routines'   => (object) routines_payload( get_current_user_id() ),
+		'backs'      => (object) team_backs(),
 	);
 	return $response;
 }

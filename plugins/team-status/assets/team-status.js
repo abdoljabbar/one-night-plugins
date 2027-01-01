@@ -142,6 +142,23 @@
 	}
 	var lastRoutines = asRoutineMap(settings.routines);
 	var routineHoldUntil = 0;
+	function asBackMap(map) {
+		var next = {};
+		if (!map || typeof map !== 'object' || Array.isArray(map)) {
+			return next;
+		}
+		Object.keys(map).forEach(function (key) {
+			if (map[key] && map[key].label) {
+				next[key] = {
+					label: String(map[key].label),
+					at: parseInt(map[key].at, 10) || 0,
+					kind: String(map[key].kind || '')
+				};
+			}
+		});
+		return next;
+	}
+	var lastBacks = asBackMap(settings.backs);
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -598,6 +615,93 @@
 			}
 		});
 		fillHelpBadges();
+	}
+
+	function fillBacks() {
+		document.querySelectorAll('.ts-card[data-team-user]').forEach(function (card) {
+			var row = lastBacks[card.getAttribute('data-team-user')];
+			var node = card.querySelector('.ts-card-back');
+			if (!node) {
+				return;
+			}
+			if (!row || !row.label) {
+				node.textContent = '';
+				node.hidden = true;
+				return;
+			}
+			node.textContent = row.label;
+			node.hidden = false;
+		});
+		document.querySelectorAll('.ts-user-status').forEach(function (wrap) {
+			var pill = wrap.querySelector('.ts-user-pill[data-team-user]');
+			var node = wrap.querySelector('.ts-user-back');
+			if (!pill || !node) {
+				return;
+			}
+			var row = lastBacks[pill.getAttribute('data-team-user')];
+			if (!row || !row.label) {
+				node.textContent = '';
+				node.hidden = true;
+				return;
+			}
+			node.textContent = row.label;
+			node.hidden = false;
+		});
+	}
+
+	function paintBacks() {
+		var wraps = document.querySelectorAll('.ts-backs');
+		var rows = [];
+		Object.keys(lastBacks).forEach(function (id) {
+			var row = lastBacks[id];
+			if (!row || !row.label) {
+				return;
+			}
+			var name = '';
+			var emoji = '';
+			document.querySelectorAll('.ts-card[data-team-user="' + id + '"]').forEach(function (card) {
+				if (!name) {
+					name = card.getAttribute('data-ts-name') || '';
+				}
+				var emojiNode = card.querySelector('.team-status-emoji');
+				if (emojiNode && !emoji) {
+					emoji = emojiNode.textContent || '';
+				}
+			});
+			rows.push({ id: id, name: name, emoji: emoji, label: row.label });
+		});
+		wraps.forEach(function (wrap) {
+			var list = wrap.querySelector('.ts-backs-list');
+			var empty = wrap.querySelector('.ts-backs-empty');
+			if (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+				rows.forEach(function (row) {
+					var li = document.createElement('li');
+					li.className = 'ts-back-chip';
+					li.setAttribute('data-team-user', String(row.id || ''));
+					var chrome = personChrome(row);
+					var avatar = document.createElement('span');
+					avatar.className = 'ts-avatar';
+					avatar.setAttribute('aria-hidden', 'true');
+					avatar.style.setProperty('--ts-hue', String(chrome.hue));
+					avatar.appendChild(document.createTextNode(chrome.initials));
+					var presence = document.createElement('span');
+					presence.className = 'ts-presence';
+					avatar.appendChild(presence);
+					li.appendChild(avatar);
+					appendText(li, 'ts-back-name', row.name || '');
+					appendText(li, 'ts-back-when', row.label || '');
+					list.appendChild(li);
+				});
+				list.hidden = !list.firstChild;
+			}
+			if (empty) {
+				empty.hidden = rows.length > 0;
+			}
+		});
+		fillBacks();
 	}
 
 	function fillSeen(card) {
@@ -1298,6 +1402,8 @@
 
 		appendText(body, 'ts-card-seen', '');
 		appendText(body, 'ts-cover', '');
+		var backLine = appendText(body, 'ts-card-back', '');
+		backLine.hidden = true;
 
 		var countdown = document.createElement('span');
 		countdown.className = 'ts-countdown';
@@ -1742,6 +1848,7 @@
 		paintWorld();
 		paintFree();
 		paintHelp();
+		paintBacks();
 		paintPairs();
 		paintStandups();
 	}
@@ -1830,6 +1937,9 @@
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'routines') && Date.now() >= routineHoldUntil) {
 					lastRoutines = asRoutineMap(response.team_status.routines);
 					paintRoutines();
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'backs')) {
+					lastBacks = asBackMap(response.team_status.backs);
 				}
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
@@ -4465,6 +4575,10 @@
 			}
 			if (coverLine) {
 				bodyKids.push(el('span', { key: 'cover', className: 'ts-cover' }, coverLine));
+			}
+			var backRow = lastBacks[String(person.id)];
+			if (backRow && backRow.label) {
+				bodyKids.push(el('span', { key: 'back', className: 'ts-card-back' }, backRow.label));
 			}
 
 			return el(

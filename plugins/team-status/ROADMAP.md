@@ -71,6 +71,7 @@ Shipped on `team-status-pro`:
 - Today's focus: a daily line that survives status changes, inside the existing choice meta
 - Need help: ask to be interrupted, inverse of Do not disturb, inside the existing choice meta
 - Routines: save up to three one-click combos of status, duration, and DND, inside the existing choice meta
+- Back at: when a teammate returns, from duration, out of office, or daytime hours, from the existing choice meta
 
 Next, if they stay substantial and keep `./check 6` green:
 

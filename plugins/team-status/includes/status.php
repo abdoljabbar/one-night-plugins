@@ -1415,6 +1415,86 @@ function person_off_hours( int $user_id ): bool {
 }
 
 /**
+ * When this person is next interruptible. Derived from OOO, duration, and daytime hours.
+ *
+ * @param int $user_id User ID.
+ * @return array{kind: string, at: int, label: string}
+ */
+function person_back( int $user_id ): array {
+	$empty = array(
+		'kind'  => '',
+		'at'    => 0,
+		'label' => '',
+	);
+
+	if ( is_ooo( $user_id ) ) {
+		$ooo = current_ooo( $user_id );
+		$to  = \DateTimeImmutable::createFromFormat( 'Y-m-d', (string) $ooo['to'], wp_timezone() );
+		if ( ! $to ) {
+			return $empty;
+		}
+		$next = $to->modify( '+1 day' )->setTime( 0, 0, 0 );
+		$day  = $next->format( 'Y-m-d' );
+		return array(
+			'kind'  => 'day',
+			'at'    => $next->getTimestamp(),
+			'label' => sprintf(
+				/* translators: %s: calendar day Y-m-d */
+				__( 'Back on %s', 'team-status' ),
+				$day
+			),
+		);
+	}
+
+	$expires = (int) get_status( $user_id )['expires'];
+	if ( $expires > time() ) {
+		$clock = ( new \DateTimeImmutable( '@' . $expires ) )->setTimezone( person_timezone( $user_id ) )->format( 'H:i' );
+		return array(
+			'kind'  => 'time',
+			'at'    => $expires,
+			'label' => sprintf(
+				/* translators: %s: local time HH:MM */
+				__( 'Back at %s', 'team-status' ),
+				$clock
+			),
+		);
+	}
+
+	if ( ! person_off_hours( $user_id ) ) {
+		return $empty;
+	}
+
+	$stored = read_choice( $user_id );
+	$from   = isset( $stored['work_from'] ) ? parse_hhmm( (string) $stored['work_from'] ) : -1;
+	$to     = isset( $stored['work_to'] ) ? parse_hhmm( (string) $stored['work_to'] ) : -1;
+	if ( $from < 0 || $to < 0 || $from >= $to ) {
+		return $empty;
+	}
+
+	$now    = new \DateTimeImmutable( 'now', person_timezone( $user_id ) );
+	$mins   = ( (int) $now->format( 'G' ) * 60 ) + (int) $now->format( 'i' );
+	$hour   = (int) floor( $from / 60 );
+	$minute = $from % 60;
+	$target = $now->setTime( $hour, $minute, 0 );
+	if ( $mins >= $from ) {
+		$target = $target->modify( '+1 day' );
+	}
+	if ( $target->getTimestamp() <= time() ) {
+		return $empty;
+	}
+
+	return array(
+		'kind'  => 'time',
+		'at'    => $target->getTimestamp(),
+		'label' => sprintf(
+			/* translators: %s: local time HH:MM */
+			__( 'Back at %s', 'team-status' ),
+			$target->format( 'H:i' )
+		),
+	);
+}
+
+/**
  * Optional timezone and working hours. Same meta key as the status.
  *
  * @param int    $user_id User ID.
