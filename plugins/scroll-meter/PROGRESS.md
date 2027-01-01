@@ -200,3 +200,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify`: `ISOLATED VERIFY PASSED`
 کامیت: `0919168`
+
+## توقف بیکن روی یک نوشته
+
+چک‌باکس `#scroll-meter-pause` در متاباکس، بیکن همان پست را خاموش می‌کند؛ جدا از `DNT` و ادمین. متا `_scroll_meter_off`، شمارش `pause` در quiet refusals. نسخه `3.8.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `3d409d6`
