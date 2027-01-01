@@ -276,3 +276,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `f8d3d7d`
+
+## میز کپی ۵٫۰
+
+میز `#pt-copy-desk` در تب `Text` کارت‌های حسابرس، طرح سرفصل و اتصال داخلی را کنار هم می‌گذارد؛ استیج `#pt-stage` در تب `Media` پین، قرار دادن و جابه‌جایی تصویر را جمع می‌کند. قدم‌های شروع روی بنچ آمد. نسخه `5.0.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `cb15fab`
