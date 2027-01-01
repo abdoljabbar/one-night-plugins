@@ -575,3 +575,9 @@
 هاب و `Users → Team` اول بورد هفته را نشان می‌دهند؛ بوردها در `#team-status-hub-week-now` / `-together` / `-around` می‌مانند و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `d26ff5b`
+
+## رانندگی پست
+
+`#team-status-drive` پست را داخل `_team_status_choice` نگه می‌دارد؛ تحویل با `#team-status-drive-send` به `#team-status-inbox` می‌رود و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `aa1c64f`
