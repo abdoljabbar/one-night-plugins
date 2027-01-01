@@ -545,3 +545,9 @@
 صفحه `#team-status-wall` گرید تمام‌صفحه است؛ متای اضافه ندارد و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `f076225`
+
+## چیدمان تیم
+
+هاب و `Users → Team` اول فهرست افراد را نشان می‌دهند؛ بوردها در `#team-status-hub-now` / `-together` / `-around` می‌مانند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `c9db4ea`
