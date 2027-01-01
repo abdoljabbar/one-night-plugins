@@ -774,6 +774,22 @@
 	fill: #fbbf24;
 }
 
+#pk-fulfil-text {
+	display: block;
+	width: 100%;
+	margin: 0.45rem 0 0.75rem;
+	padding: 0.65rem 0.8rem;
+	color: var(--pk-ink);
+	background: rgba(255, 255, 255, 0.04);
+	border: 1px solid var(--pk-line);
+	border-radius: 12px;
+	resize: vertical;
+}
+
+#pk-fulfil-copy {
+	unicode-bidi: plaintext;
+}
+
 @media (max-width: 782px) {
 	.pk-app {
 		padding: 1rem;

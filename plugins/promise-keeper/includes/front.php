@@ -16,11 +16,12 @@ function enqueue_front(): void {
 	if ( is_admin() ) {
 		return;
 	}
-	$settings = settings();
-	if ( empty( $settings['notice'] ) && empty( $settings['owed'] ) ) {
+	if ( ! is_singular( array( 'post', 'page' ) ) ) {
 		return;
 	}
-	if ( ! is_singular( array( 'post', 'page' ) ) ) {
+	$settings = settings();
+	$post_id  = (int) get_queried_object_id();
+	if ( empty( $settings['notice'] ) && empty( $settings['owed'] ) && '' === fulfil_markup( $post_id ) ) {
 		return;
 	}
 	wp_enqueue_style(
@@ -87,4 +88,33 @@ function filter_owed_notice( $content ) {
 	}
 	$done[ $post_id ] = true;
 	return $note . $content;
+}
+
+/**
+ * Append public keep stamps. No original sentence, no visitor data.
+ *
+ * @param string $content Post content.
+ */
+function filter_fulfil_note( $content ) {
+	static $done = array();
+	if ( ! is_string( $content ) ) {
+		return $content;
+	}
+	if ( ! is_singular( array( 'post', 'page' ) ) || ! in_the_loop() || ! is_main_query() ) {
+		return $content;
+	}
+	$post = get_post();
+	if ( ! $post instanceof \WP_Post ) {
+		return $content;
+	}
+	$post_id = (int) $post->ID;
+	if ( isset( $done[ $post_id ] ) ) {
+		return $content;
+	}
+	$note = fulfil_markup( $post_id );
+	if ( '' === $note ) {
+		return $content;
+	}
+	$done[ $post_id ] = true;
+	return $content . $note;
 }

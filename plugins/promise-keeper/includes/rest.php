@@ -180,6 +180,79 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/fulfil-preview',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_fulfil_preview',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'note'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_fulfil_note',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/fulfil',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_fulfil',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'note'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_fulfil_note',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/fulfil-undo',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_fulfil_undo',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/reminders-dismiss',
 		array(
 			'methods'             => 'POST',
@@ -300,6 +373,59 @@ function rest_assign( \WP_REST_Request $request ) {
 		(int) $request->get_param( 'post_id' ),
 		(string) $request->get_param( 'hash' ),
 		(int) $request->get_param( 'who' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * Dry-run a public keep. Nothing is stored.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_fulfil_preview( \WP_REST_Request $request ) {
+	$result = fulfil_preview(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' ),
+		$request->get_param( 'note' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * Stamp the post and mark the promise kept.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_fulfil( \WP_REST_Request $request ) {
+	$result = fulfil_keep(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' ),
+		$request->get_param( 'note' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * Remove the stamp and reopen the promise.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_fulfil_undo( \WP_REST_Request $request ) {
+	$result = fulfil_undo(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' )
 	);
 	if ( is_wp_error( $result ) ) {
 		return $result;

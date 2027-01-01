@@ -3243,6 +3243,7 @@ function wipe(): void {
 	delete_option( OPTION_SETTINGS );
 	delete_metadata( 'post', 0, META_STATE, '', true );
 	delete_metadata( 'post', 0, META_FOLLOW, '', true );
+	delete_metadata( 'post', 0, META_FULFIL, '', true );
 }
 
 /**
@@ -3390,4 +3391,278 @@ function owed_notice_markup( int $post_id ): string {
 		$line .= ' ' . age_line( $info['when'] );
 	}
 	return '<aside id="pk-owed-note" class="pk-owed-note" data-pk-owed="' . esc_attr( (string) $info['n'] ) . '">' . esc_html( $line ) . '</aside>';
+}
+
+/**
+ * One indexed finding. Empty when the hash is not on that post.
+ *
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ * @return array<string, mixed>
+ */
+function finding_for( int $post_id, string $hash ): array {
+	$hash = sanitize_text_field( $hash );
+	if ( $post_id <= 0 || '' === $hash ) {
+		return array();
+	}
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		if ( (int) $row['post_id'] === $post_id && (string) $row['hash'] === $hash ) {
+			return $row;
+		}
+	}
+	return array();
+}
+
+/**
+ * Public keep copy. Tags stripped, length capped.
+ *
+ * @param mixed $value Raw REST value.
+ */
+function sanitize_fulfil_note( $value ): string {
+	$text = trim( sanitize_textarea_field( (string) $value ) );
+	if ( '' === $text ) {
+		return '';
+	}
+	if ( function_exists( 'mb_substr' ) ) {
+		return (string) mb_substr( $text, 0, FULFIL_MAX );
+	}
+	return substr( $text, 0, FULFIL_MAX );
+}
+
+/**
+ * Stored public keeps on one post. Hash => text and time.
+ *
+ * @param int $post_id Post.
+ * @return array<string, array{text: string, at: int}>
+ */
+function fulfil_map( int $post_id ): array {
+	if ( $post_id <= 0 ) {
+		return array();
+	}
+	$raw = get_post_meta( $post_id, META_FULFIL, true );
+	if ( ! is_array( $raw ) ) {
+		return array();
+	}
+	$out = array();
+	foreach ( $raw as $hash => $row ) {
+		$hash = sanitize_text_field( (string) $hash );
+		if ( '' === $hash || ! is_array( $row ) ) {
+			continue;
+		}
+		$text = isset( $row['text'] ) ? sanitize_fulfil_note( $row['text'] ) : '';
+		if ( '' === $text ) {
+			continue;
+		}
+		$out[ $hash ] = array(
+			'text' => $text,
+			'at'   => isset( $row['at'] ) ? (int) $row['at'] : 0,
+		);
+	}
+	return $out;
+}
+
+/**
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ * @param array  $entry   text + at.
+ */
+function fulfil_write( int $post_id, string $hash, array $entry ): void {
+	$map          = fulfil_map( $post_id );
+	$map[ $hash ] = $entry;
+	update_post_meta( $post_id, META_FULFIL, $map );
+}
+
+/**
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ */
+function fulfil_drop( int $post_id, string $hash ): void {
+	$map = fulfil_map( $post_id );
+	unset( $map[ $hash ] );
+	if ( array() === $map ) {
+		delete_post_meta( $post_id, META_FULFIL );
+		return;
+	}
+	update_post_meta( $post_id, META_FULFIL, $map );
+}
+
+/**
+ * Kept stamps the current user can take off again. Titles only.
+ *
+ * @return list<array{post_id: int, hash: string, title: string}>
+ */
+function fulfil_undo_rows(): array {
+	$out = array();
+	if ( ! can_view() ) {
+		return $out;
+	}
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$post_id = (int) $row['post_id'];
+		$hash    = isset( $row['hash'] ) ? sanitize_text_field( (string) $row['hash'] ) : '';
+		$status  = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
+		if ( $post_id <= 0 || '' === $hash || 'kept' !== $status ) {
+			continue;
+		}
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			continue;
+		}
+		$map = fulfil_map( $post_id );
+		if ( ! isset( $map[ $hash ] ) ) {
+			continue;
+		}
+		$out[] = array(
+			'post_id' => $post_id,
+			'hash'    => $hash,
+			'title'   => get_the_title( $post_id ),
+		);
+		if ( count( $out ) >= FULFIL_LIST ) {
+			break;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Dry-run of a public keep. Nothing is stored. Never returns the promise sentence.
+ *
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ * @param mixed  $note    What shipped.
+ * @return array{post_id: int, hash: string, title: string, kicker: string, text: string, when: string, note: string, saved: int}|\WP_Error
+ */
+function fulfil_preview( int $post_id, string $hash, $note ) {
+	if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$hash = sanitize_text_field( $hash );
+	$text = sanitize_fulfil_note( $note );
+	if ( '' === $text ) {
+		return new \WP_Error( 'promise_keeper_fulfil', __( 'Write what you actually shipped first.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	$row = finding_for( $post_id, $hash );
+	if ( array() === $row ) {
+		return new \WP_Error( 'promise_keeper_fulfil', __( 'That promise was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
+	if ( 'open' !== $status ) {
+		return new \WP_Error( 'promise_keeper_fulfil', __( 'Only an open promise can be kept in public.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	$title  = get_the_title( $post_id );
+	$when   = (string) wp_date( get_option( 'date_format' ) );
+	$kicker = __( 'Kept in public', 'promise-keeper' );
+	return array(
+		'post_id' => $post_id,
+		'hash'    => $hash,
+		'title'   => $title,
+		'kicker'  => $kicker,
+		'text'    => $text,
+		'when'    => $when,
+		'saved'   => 0,
+		'note'    => sprintf(
+			/* translators: 1: post title, 2: date */
+			__( 'Preview on %1$s · %2$s. The original sentence stays off the page.', 'promise-keeper' ),
+			$title,
+			$when
+		),
+	);
+}
+
+/**
+ * Stamp the post and mark the promise kept. Never quotes the original sentence.
+ *
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ * @param mixed  $note    What shipped.
+ * @return array{post_id: int, hash: string, title: string, kicker: string, text: string, when: string, note: string, saved: int}|\WP_Error
+ */
+function fulfil_keep( int $post_id, string $hash, $note ) {
+	$preview = fulfil_preview( $post_id, $hash, $note );
+	if ( is_wp_error( $preview ) ) {
+		return $preview;
+	}
+	$acted = apply_action( $post_id, $hash, 'kept' );
+	if ( is_wp_error( $acted ) ) {
+		return $acted;
+	}
+	fulfil_write(
+		$post_id,
+		$hash,
+		array(
+			'text' => (string) $preview['text'],
+			'at'   => time(),
+		)
+	);
+	$preview['saved'] = 1;
+	$preview['note']  = sprintf(
+		/* translators: %s: post title */
+		__( 'Saved public keep of %s. The original sentence stayed off the page.', 'promise-keeper' ),
+		(string) $preview['title']
+	);
+	return $preview;
+}
+
+/**
+ * Take the stamp off and reopen the promise.
+ *
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ * @return array{post_id: int, hash: string, title: string, note: string, saved: int}|\WP_Error
+ */
+function fulfil_undo( int $post_id, string $hash ) {
+	if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$hash = sanitize_text_field( $hash );
+	$map  = fulfil_map( $post_id );
+	if ( ! isset( $map[ $hash ] ) ) {
+		return new \WP_Error( 'promise_keeper_fulfil', __( 'That post has no public keep to undo.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	fulfil_drop( $post_id, $hash );
+	$opened = apply_action( $post_id, $hash, 'reopen' );
+	if ( is_wp_error( $opened ) ) {
+		return $opened;
+	}
+	return array(
+		'post_id' => $post_id,
+		'hash'    => $hash,
+		'title'   => get_the_title( $post_id ),
+		'saved'   => 0,
+		'note'    => __( 'Moved the public keep off the post. The promise is open again.', 'promise-keeper' ),
+	);
+}
+
+/**
+ * Public stamps for kept findings. Escapes every text node. Never quotes the promise sentence.
+ *
+ * @param int $post_id Post.
+ */
+function fulfil_markup( int $post_id ): string {
+	if ( $post_id <= 0 ) {
+		return '';
+	}
+	$map   = fulfil_map( $post_id );
+	$state = post_state( $post_id );
+	$html  = '';
+	foreach ( $map as $hash => $entry ) {
+		$status = isset( $state[ $hash ]['status'] ) ? sanitize_key( (string) $state[ $hash ]['status'] ) : '';
+		if ( 'kept' !== $status ) {
+			continue;
+		}
+		$when = isset( $entry['at'] ) ? (int) $entry['at'] : 0;
+
+		$html .= '<aside class="pk-fulfil-note" data-pk-fulfil="' . esc_attr( $hash ) . '">';
+		$html .= '<p class="pk-fulfil-kicker">' . esc_html__( 'Kept in public', 'promise-keeper' ) . '</p>';
+		if ( $when > 0 ) {
+			$html .= '<p class="pk-fulfil-when">' . esc_html( (string) wp_date( get_option( 'date_format' ), $when ) ) . '</p>';
+		}
+		$html .= '<p class="pk-fulfil-copy">' . esc_html( (string) $entry['text'] ) . '</p>';
+		$html .= '</aside>';
+	}
+	return $html;
 }

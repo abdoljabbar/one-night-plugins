@@ -1005,4 +1005,171 @@
   showTab(tabQuery);
 
   applyFilters();
+
+  var fulfilPost = 0;
+  var fulfilHash = '';
+  var fulfilReady = false;
+
+  function setText(el, text) {
+    if (el) {
+      el.textContent = text;
+    }
+  }
+
+  function syncFulfilButtons() {
+    var preview = document.getElementById('pk-fulfil-preview');
+    var go = document.getElementById('pk-fulfil-go');
+    var text = document.getElementById('pk-fulfil-text');
+    var has = fulfilPost && fulfilHash && text && (text.value || '').trim();
+    if (preview) {
+      preview.disabled = !has;
+    }
+    if (go) {
+      go.disabled = !fulfilReady;
+    }
+  }
+
+  function markFulfilRow(hash) {
+    document.querySelectorAll('#pk-fulfil-list [data-pk-fulfil-hash]').forEach(function (btn) {
+      btn.classList.toggle('is-on', btn.getAttribute('data-pk-fulfil-hash') === hash);
+    });
+  }
+
+  function hideOpenRow(postId, hash) {
+    document.querySelectorAll('#pk-list .pk-row').forEach(function (row) {
+      if (row.getAttribute('data-pk-post') === String(postId) && row.getAttribute('data-pk-hash') === hash) {
+        row.hidden = true;
+      }
+    });
+    document.querySelectorAll('#pk-fulfil-list [data-pk-fulfil-hash="' + hash + '"]').forEach(function (btn) {
+      var li = btn.closest('li');
+      if (li) {
+        li.hidden = true;
+      }
+    });
+  }
+
+  function addFulfilUndo(postId, hash, title) {
+    var box = document.getElementById('pk-fulfil-done');
+    if (!box) {
+      return;
+    }
+    var li = document.createElement('li');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pk-score-btn';
+    btn.setAttribute('data-pk-fulfil-undo', '');
+    btn.setAttribute('data-pk-fulfil-post', String(postId));
+    btn.setAttribute('data-pk-fulfil-hash', hash);
+    btn.textContent = (strings.fulfilUndo || 'Undo public keep') + ' · ' + (title || '');
+    li.appendChild(btn);
+    box.appendChild(li);
+  }
+
+  document.querySelectorAll('#pk-fulfil-list [data-pk-fulfil-hash]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      fulfilPost = parseInt(btn.getAttribute('data-pk-fulfil-post') || '0', 10) || 0;
+      fulfilHash = btn.getAttribute('data-pk-fulfil-hash') || '';
+      fulfilReady = false;
+      markFulfilRow(fulfilHash);
+      syncFulfilButtons();
+    });
+  });
+
+  var fulfilText = document.getElementById('pk-fulfil-text');
+  if (fulfilText) {
+    fulfilText.addEventListener('input', function () {
+      fulfilReady = false;
+      syncFulfilButtons();
+    });
+  }
+
+  var fulfilPreview = document.getElementById('pk-fulfil-preview');
+  if (fulfilPreview) {
+    fulfilPreview.addEventListener('click', function () {
+      var text = document.getElementById('pk-fulfil-text');
+      var note = text ? (text.value || '').trim() : '';
+      if (!fulfilPost || !fulfilHash || !note) {
+        setText(document.getElementById('pk-fulfil-note'), strings.fulfilNeed || '');
+        return;
+      }
+      setText(document.getElementById('pk-fulfil-note'), '…');
+      rest('/fulfil-preview', { post_id: fulfilPost, hash: fulfilHash, note: note }).then(function (data) {
+        setText(document.getElementById('pk-fulfil-note'), data.note || '');
+        setText(document.getElementById('pk-fulfil-kicker'), data.kicker || '');
+        setText(document.getElementById('pk-fulfil-copy'), data.text || '');
+        var kicker = document.getElementById('pk-fulfil-kicker');
+        var copy = document.getElementById('pk-fulfil-copy');
+        if (kicker) {
+          kicker.hidden = !(data.kicker || '');
+        }
+        if (copy) {
+          copy.hidden = !(data.text || '');
+        }
+        fulfilReady = true;
+        syncFulfilButtons();
+      }).catch(function (err) {
+        fulfilReady = false;
+        setText(document.getElementById('pk-fulfil-note'), err.message);
+        syncFulfilButtons();
+      });
+    });
+  }
+
+  var fulfilGo = document.getElementById('pk-fulfil-go');
+  if (fulfilGo) {
+    fulfilGo.addEventListener('click', function () {
+      var text = document.getElementById('pk-fulfil-text');
+      var note = text ? (text.value || '').trim() : '';
+      if (!fulfilPost || !fulfilHash || !note || !fulfilReady) {
+        setText(document.getElementById('pk-fulfil-note'), strings.fulfilNeed || '');
+        return;
+      }
+      setText(document.getElementById('pk-fulfil-note'), '…');
+      rest('/fulfil', { post_id: fulfilPost, hash: fulfilHash, note: note }).then(function (data) {
+        setText(document.getElementById('pk-fulfil-note'), data.note || '');
+        hideOpenRow(fulfilPost, fulfilHash);
+        addFulfilUndo(fulfilPost, fulfilHash, data.title || '');
+        fulfilReady = false;
+        syncFulfilButtons();
+      }).catch(function (err) {
+        setText(document.getElementById('pk-fulfil-note'), err.message);
+      });
+    });
+  }
+
+  var fulfilDone = document.getElementById('pk-fulfil-done');
+  if (fulfilDone) {
+    fulfilDone.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pk-fulfil-undo]');
+      if (!btn || !fulfilDone.contains(btn)) {
+        return;
+      }
+      var postId = parseInt(btn.getAttribute('data-pk-fulfil-post') || '0', 10) || 0;
+      var hash = btn.getAttribute('data-pk-fulfil-hash') || '';
+      if (!postId || !hash) {
+        return;
+      }
+      setText(document.getElementById('pk-fulfil-note'), '…');
+      rest('/fulfil-undo', { post_id: postId, hash: hash }).then(function (data) {
+        setText(document.getElementById('pk-fulfil-note'), data.note || '');
+        var li = btn.closest('li');
+        if (li) {
+          li.hidden = true;
+        }
+        var kicker = document.getElementById('pk-fulfil-kicker');
+        var copy = document.getElementById('pk-fulfil-copy');
+        if (kicker) {
+          kicker.hidden = true;
+        }
+        if (copy) {
+          copy.hidden = true;
+        }
+      }).catch(function (err) {
+        setText(document.getElementById('pk-fulfil-note'), err.message);
+      });
+    });
+  }
+
+  syncFulfilButtons();
 })();

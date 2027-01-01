@@ -537,6 +537,62 @@ $bulk = bulk_actions(
 store_ok( 1 === (int) $bulk['ok'] && 0 === (int) $bulk['errors'], 'bulk kept' );
 store_ok( 0 === count( pk_mine( open_promises(), (int) $later ) ), 'bulk leaves the open list' );
 
+$fulfil_id = wp_insert_post(
+	array(
+		'post_title'   => 'Public keep fixture',
+		'post_status'  => 'publish',
+		'post_content' => 'Stay tuned — we will keep this in public.',
+	)
+);
+store_ok( $fulfil_id > 0, 'published a public-keep fixture' );
+$after_fulfil = 0;
+do {
+	$batch        = scan_batch( $after_fulfil );
+	$after_fulfil = (int) $batch['after'];
+} while ( empty( $batch['done'] ) );
+$fulfil_mine = pk_mine( open_promises(), (int) $fulfil_id );
+store_ok( count( $fulfil_mine ) >= 1, 'public-keep fixture is open' );
+$hash_fulfil = (string) $fulfil_mine[0]['hash'];
+store_ok( '' === sanitize_fulfil_note( '   ' ), 'empty public keep is blank' );
+store_ok( 'Hello' === sanitize_fulfil_note( '<script>x</script>Hello' ), 'public keep strips tags' );
+store_ok( is_wp_error( fulfil_preview( (int) $fulfil_id, $hash_fulfil, '' ) ), 'empty public keep is rejected' );
+$preview = fulfil_preview( (int) $fulfil_id, $hash_fulfil, 'The handbook shipped on Friday.' );
+store_ok( ! is_wp_error( $preview ), 'public keep preview works' );
+store_ok( is_array( $preview ) && 0 === (int) $preview['saved'], 'preview is not saved' );
+store_ok( is_array( $preview ) && false !== strpos( (string) $preview['note'], 'Preview on' ), 'preview note names the dry-run' );
+store_ok( is_array( $preview ) && false === strpos( strtolower( (string) $preview['note'] ), 'stay tuned' ), 'preview note does not quote' );
+store_ok( is_array( $preview ) && false === strpos( strtolower( (string) $preview['text'] ), 'stay tuned' ), 'preview copy does not quote' );
+store_ok( count( pk_mine( open_promises(), (int) $fulfil_id ) ) >= 1, 'preview leaves the promise open' );
+store_ok( '' === fulfil_markup( (int) $fulfil_id ), 'preview does not stamp the post' );
+$kept_pub = fulfil_keep( (int) $fulfil_id, $hash_fulfil, 'The handbook shipped on Friday.' );
+store_ok( ! is_wp_error( $kept_pub ), 'public keep saves' );
+store_ok( is_array( $kept_pub ) && 1 === (int) $kept_pub['saved'], 'public keep is marked saved' );
+store_ok( 0 === count( pk_mine( open_promises(), (int) $fulfil_id ) ), 'public keep leaves the open list' );
+$stamp = fulfil_markup( (int) $fulfil_id );
+store_ok( false !== strpos( $stamp, 'The handbook shipped on Friday.' ), 'stamp uses the shipped copy' );
+store_ok( false === strpos( strtolower( $stamp ), 'stay tuned' ), 'stamp does not quote the promise' );
+$fulfil_preview_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/fulfil-preview' );
+$fulfil_preview_req->set_param( 'post_id', (int) $fulfil_id );
+$fulfil_preview_req->set_param( 'hash', $hash_fulfil );
+$fulfil_preview_req->set_param( 'note', 'The handbook shipped on Friday.' );
+$fulfil_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/fulfil' );
+$fulfil_req->set_param( 'post_id', (int) $fulfil_id );
+$fulfil_req->set_param( 'hash', $hash_fulfil );
+$fulfil_req->set_param( 'note', 'The handbook shipped on Friday.' );
+$fulfil_undo_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/fulfil-undo' );
+$fulfil_undo_req->set_param( 'post_id', (int) $fulfil_id );
+$fulfil_undo_req->set_param( 'hash', $hash_fulfil );
+$undone_pub = fulfil_undo( (int) $fulfil_id, $hash_fulfil );
+store_ok( ! is_wp_error( $undone_pub ), 'public keep undo works' );
+store_ok( count( pk_mine( open_promises(), (int) $fulfil_id ) ) >= 1, 'undo reopens the promise' );
+store_ok( '' === fulfil_markup( (int) $fulfil_id ), 'undo removes the stamp' );
+$preview_rest = rest_do_request( $fulfil_preview_req );
+store_ok( 200 === $preview_rest->get_status(), 'editor can preview a public keep over rest' );
+$keep_rest = rest_do_request( $fulfil_req );
+store_ok( 200 === $keep_rest->get_status(), 'editor can save a public keep over rest' );
+$undo_rest = rest_do_request( $fulfil_undo_req );
+store_ok( 200 === $undo_rest->get_status(), 'editor can undo a public keep over rest' );
+
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a promise' );
 wp_delete_post( (int) $demo['post_id'], true );
@@ -566,6 +622,18 @@ $guest_plan = schedule_follow_up( (int) $plan_id, $hash_plan, $day_plan );
 store_ok( is_wp_error( $guest_plan ), 'guest cannot schedule a follow-up' );
 $guest_plan_rest = rest_do_request( $plan_req );
 store_ok( 401 === $guest_plan_rest->get_status() || 403 === $guest_plan_rest->get_status(), 'guest cannot hit schedule route' );
+$guest_fulfil = fulfil_preview( (int) $fulfil_id, $hash_fulfil, 'The handbook shipped on Friday.' );
+store_ok( is_wp_error( $guest_fulfil ), 'guest cannot preview a public keep' );
+$guest_fulfil_keep = fulfil_keep( (int) $fulfil_id, $hash_fulfil, 'The handbook shipped on Friday.' );
+store_ok( is_wp_error( $guest_fulfil_keep ), 'guest cannot save a public keep' );
+$guest_fulfil_undo = fulfil_undo( (int) $fulfil_id, $hash_fulfil );
+store_ok( is_wp_error( $guest_fulfil_undo ), 'guest cannot undo a public keep' );
+$guest_fulfil_rest = rest_do_request( $fulfil_preview_req );
+store_ok( 401 === $guest_fulfil_rest->get_status() || 403 === $guest_fulfil_rest->get_status(), 'guest cannot hit fulfil-preview route' );
+$guest_fulfil_save_rest = rest_do_request( $fulfil_req );
+store_ok( 401 === $guest_fulfil_save_rest->get_status() || 403 === $guest_fulfil_save_rest->get_status(), 'guest cannot hit fulfil route' );
+$guest_fulfil_undo_rest = rest_do_request( $fulfil_undo_req );
+store_ok( 401 === $guest_fulfil_undo_rest->get_status() || 403 === $guest_fulfil_undo_rest->get_status(), 'guest cannot hit fulfil-undo route' );
 $guest_assign = assign_promise( $post, $hash, (int) $maya->ID );
 store_ok( is_wp_error( $guest_assign ), 'guest cannot assign' );
 $guest_assign_rest = rest_do_request( $assign_req );
@@ -585,6 +653,7 @@ if ( ! is_wp_error( $planned ) ) {
 	wp_delete_post( (int) $planned['id'], true );
 }
 wp_delete_post( (int) $later, true );
+wp_delete_post( (int) $fulfil_id, true );
 wp_delete_post( (int) $page_id, true );
 wp_delete_post( (int) $double_id, true );
 wp_delete_post( (int) $bday_id, true );

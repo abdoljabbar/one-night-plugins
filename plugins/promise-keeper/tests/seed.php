@@ -15,7 +15,7 @@ if ( is_array( $old ) ) {
 		wp_delete_post( (int) $pid, true );
 	}
 }
-foreach ( array( 'The great sequel', 'Follow-up: The great sequel', 'Follow-up: Hot take coming soon', 'قسمت بعد', 'The sequel', 'Hot take coming soon', 'We shipped it', 'Stay tuned page', 'Snoozed next week' ) as $title ) {
+foreach ( array( 'The great sequel', 'Follow-up: The great sequel', 'Follow-up: Hot take coming soon', 'قسمت بعد', 'The sequel', 'Hot take coming soon', 'We shipped it', 'Stay tuned page', 'Snoozed next week', 'Promise Keeper Fulfil Note' ) as $title ) {
 	$found = get_posts(
 		array(
 			'post_type'   => array( 'post', 'page' ),
@@ -115,7 +115,16 @@ $snooze = wp_insert_post(
 	)
 );
 
-update_option( 'promise_keeper_seed', array( (int) $en, (int) $fa, (int) $now, (int) $shipped, (int) $page, (int) $snooze ), false );
+$fulfil = wp_insert_post(
+	array(
+		'post_title'   => 'Promise Keeper Fulfil Note',
+		'post_status'  => 'publish',
+		'post_content' => 'Stay tuned for the public keep.',
+		'post_name'    => 'promise-keeper-fulfil-note',
+	)
+);
+
+update_option( 'promise_keeper_seed', array( (int) $en, (int) $fa, (int) $now, (int) $shipped, (int) $page, (int) $snooze, (int) $fulfil ), false );
 $after = 0;
 do {
 	$batch = scan_batch( $after );
@@ -143,5 +152,5 @@ foreach ( open_promises() as $row ) {
 	}
 }
 
-echo 'SEED OK ' . (int) $en . ' ' . (int) $fa . ' ' . (int) $now . ' ' . (int) $shipped . ' ' . (int) $page . ' ' . (int) $snooze . "\n";
+echo 'SEED OK ' . (int) $en . ' ' . (int) $fa . ' ' . (int) $now . ' ' . (int) $shipped . ' ' . (int) $page . ' ' . (int) $snooze . ' ' . (int) $fulfil . "\n";
 echo 'open ' . count( open_promises() ) . "\n";

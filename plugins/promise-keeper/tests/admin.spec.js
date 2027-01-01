@@ -23,6 +23,8 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('[data-pk-until]').first()).toBeVisible();
   await expect(page.locator('[data-pk-follow-up]').first()).toBeVisible();
   await expect(page.locator('#pk-oldest')).toContainText('The great sequel');
+  await expect(page.locator('#pk-fulfil')).toBeVisible();
+  await expect(page.locator('#pk-fulfil [data-pk-fulfil-hash]', { hasText: 'Promise Keeper Fulfil Note' })).toBeVisible();
   await expect(page.locator('#pk-remind-card')).toBeVisible();
   await expect(page.locator('#pk-remind-card [data-pk-remind-id]').first()).toBeVisible();
   await expect(page.locator('#pk-debt')).toBeVisible();
@@ -546,6 +548,43 @@ test('assigning an editor filters the open list without injecting html', async (
   await expect(page.locator('#pk-list .pk-row:not([hidden])').filter({ hasText: 'Hot take' }).first()).toBeVisible();
   await page.locator('#pk-who [data-pk-who-bar="0"]').click();
   await expect(page.locator('#pk-list .pk-row[data-pk-hash="' + hash + '"]')).toBeVisible();
+  await context.close();
+});
+
+test('public keep previews, stamps the post, and undoes without quoting', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const row = page.locator('#pk-fulfil [data-pk-fulfil-hash]', { hasText: 'Promise Keeper Fulfil Note' });
+  await expect(row).toBeVisible();
+  await row.click();
+  await page.fill('#pk-fulfil-text', 'The handbook shipped on Friday.');
+  await page.click('#pk-fulfil-preview');
+  await expect(page.locator('#pk-fulfil-note')).toHaveText(/Preview on/i);
+  await expect(page.locator('#pk-fulfil-note')).toContainText('Promise Keeper Fulfil Note');
+  await expect(page.locator('#pk-fulfil-copy')).toHaveText('The handbook shipped on Friday.');
+  await expect(page.locator('#pk-fulfil-note')).not.toHaveText(/Stay tuned/i);
+  await expect(page.locator('#pk-fulfil-copy')).not.toHaveText(/Stay tuned/i);
+  await expect(page.locator('#pk-fulfil-go')).toBeEnabled();
+  await page.click('#pk-fulfil-go');
+  await expect(page.locator('#pk-fulfil-note')).toHaveText(/Saved public keep/i);
+  await expect(page.locator('#pk-list .pk-row:not([hidden])', { hasText: 'Promise Keeper Fulfil Note' })).toHaveCount(0);
+  await expect(page.locator('#pk-fulfil-note script')).toHaveCount(0);
+  const lookup = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=promise-keeper-fulfil-note');
+  const posts = await lookup.json();
+  if (!Array.isArray(posts) || !posts[0] || !posts[0].link) {
+    throw new Error('fulfil seed post missing');
+  }
+  await page.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.pk-fulfil-note')).toBeVisible();
+  await expect(page.locator('.pk-fulfil-copy')).toHaveText('The handbook shipped on Friday.');
+  await expect(page.locator('.pk-fulfil-note')).not.toHaveText(/Stay tuned/i);
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const undo = page.locator('#pk-fulfil-done [data-pk-fulfil-undo]', { hasText: 'Promise Keeper Fulfil Note' });
+  await expect(undo).toBeVisible();
+  await undo.click();
+  await expect(page.locator('#pk-fulfil-note')).toHaveText(/Moved the public keep/i);
+  await page.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.pk-fulfil-note')).toHaveCount(0);
   await context.close();
 });
 

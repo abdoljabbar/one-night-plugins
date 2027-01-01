@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Promise Keeper
- * Description:       Finds forgotten “coming soon” promises in your posts, reminds you how long ago you made them, can hand a promise to an editor, schedule a follow-up on the calendar, and can mark a kept or still-open promise on the front of the post.
- * Version:           3.7.0
+ * Description:       Finds forgotten “coming soon” promises in your posts, reminds you how long ago you made them, can hand a promise to an editor, schedule a follow-up on the calendar, can keep a promise in public with a preview and undo, and can mark a kept or still-open promise on the front of the post.
+ * Version:           3.8.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\PromiseKeeper;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE     = __FILE__;
-const VERSION         = '3.7.0';
+const VERSION         = '3.8.0';
 const REST_NS         = 'promise-keeper/v1';
 const OPTION_PHRASES  = 'promise_keeper_phrases';
 const OPTION_INDEX    = 'promise_keeper_index';
@@ -25,7 +25,10 @@ const OPTION_SETTINGS = 'promise_keeper_settings';
 const META_STATE      = '_promise_keeper_state';
 const META_FOLLOW     = '_promise_keeper_follow';
 const META_REMIND     = '_promise_keeper_remind';
+const META_FULFIL     = '_promise_keeper_fulfil';
 const BATCH           = 12;
+const FULFIL_MAX      = 200;
+const FULFIL_LIST     = 12;
 const SNOOZE_SECONDS  = 604800;
 const WAKE_DAYS       = 30;
 const KEPT_DAYS       = 30;
@@ -74,3 +77,4 @@ add_action( 'manage_page_posts_custom_column', __NAMESPACE__ . '\\posts_column',
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_front' );
 add_filter( 'the_content', __NAMESPACE__ . '\\filter_kept_notice' );
 add_filter( 'the_content', __NAMESPACE__ . '\\filter_owed_notice' );
+add_filter( 'the_content', __NAMESPACE__ . '\\filter_fulfil_note' );

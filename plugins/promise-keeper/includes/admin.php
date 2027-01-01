@@ -97,6 +97,8 @@ function enqueue_admin( string $hook ): void {
 				'planNeed'   => __( 'Pick a day on the next thirty-day calendar.', 'promise-keeper' ),
 				'planFail'   => __( 'Could not schedule that follow-up.', 'promise-keeper' ),
 				'planDone'   => __( 'Follow-up scheduled.', 'promise-keeper' ),
+				'fulfilNeed' => __( 'Choose a promise and write what shipped first.', 'promise-keeper' ),
+				'fulfilUndo' => __( 'Undo public keep', 'promise-keeper' ),
 			),
 		)
 	);
@@ -305,6 +307,7 @@ function render_page(): void {
 				<?php endif; ?>
 			</section>
 			<?php
+			render_fulfil_card();
 			close_pane();
 			open_pane( 'time' );
 			render_plan_card();
@@ -825,6 +828,48 @@ function render_share_card( array $tally = array() ): void {
 	echo '<button type="button" class="pk-btn" id="pk-share-svg-dl">' . esc_html__( 'Download SVG', 'promise-keeper' ) . '</button> ';
 	echo '<button type="button" class="pk-btn" id="pk-share-png">' . esc_html__( 'Download PNG', 'promise-keeper' ) . '</button>';
 	echo '</div></section>';
+}
+
+/**
+ * Write what shipped, preview the stamp, keep in public, undo.
+ */
+function render_fulfil_card(): void {
+	$open = open_promises( FULFIL_LIST );
+	$done = fulfil_undo_rows();
+	echo '<section id="pk-fulfil" class="pk-card" aria-labelledby="pk-fulfil-title">';
+	echo '<h2 id="pk-fulfil-title">' . esc_html__( 'Keep it in public', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub">' . esc_html__( 'Write what you actually shipped. Preview the stamp, then keep the promise on the post. Undo takes the stamp off and reopens. Never quotes the original sentence.', 'promise-keeper' ) . '</p>';
+	if ( $open ) {
+		echo '<ul id="pk-fulfil-list" class="pk-score">';
+		foreach ( $open as $row ) {
+			echo '<li><button type="button" class="pk-score-btn" data-pk-fulfil-post="' . esc_attr( (string) (int) $row['post_id'] ) . '" data-pk-fulfil-hash="' . esc_attr( (string) $row['hash'] ) . '">' . esc_html( (string) $row['title'] ) . '</button></li>';
+		}
+		echo '</ul>';
+	} else {
+		echo '<p class="pk-empty">' . esc_html__( 'Nothing open to keep in public.', 'promise-keeper' ) . '</p>';
+	}
+	echo '<label class="pk-search" for="pk-fulfil-text"><span>' . esc_html__( 'What shipped', 'promise-keeper' ) . '</span>';
+	echo '<textarea id="pk-fulfil-text" rows="3" maxlength="' . esc_attr( (string) FULFIL_MAX ) . '" placeholder="' . esc_attr__( 'The handbook shipped on Friday.', 'promise-keeper' ) . '"></textarea></label>';
+	echo '<div class="pk-toolbar">';
+	echo '<button type="button" class="pk-btn" id="pk-fulfil-preview" disabled>' . esc_html__( 'Preview stamp', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn pk-btn-accent" id="pk-fulfil-go" disabled>' . esc_html__( 'Keep in public', 'promise-keeper' ) . '</button>';
+	echo '</div>';
+	echo '<p id="pk-fulfil-kicker" class="pk-kicker" hidden></p>';
+	echo '<p id="pk-fulfil-copy" class="pk-out" hidden></p>';
+	echo '<p id="pk-fulfil-note" class="pk-status" role="status"></p>';
+	echo '<ul id="pk-fulfil-done" class="pk-score">';
+	foreach ( $done as $row ) {
+		echo '<li><button type="button" class="pk-score-btn" data-pk-fulfil-undo data-pk-fulfil-post="' . esc_attr( (string) (int) $row['post_id'] ) . '" data-pk-fulfil-hash="' . esc_attr( (string) $row['hash'] ) . '">';
+		echo esc_html(
+			sprintf(
+				/* translators: %s: post title */
+				__( 'Undo public keep of %s', 'promise-keeper' ),
+				(string) $row['title']
+			)
+		);
+		echo '</button></li>';
+	}
+	echo '</ul></section>';
 }
 
 /**
