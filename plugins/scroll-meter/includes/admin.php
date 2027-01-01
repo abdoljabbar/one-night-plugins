@@ -852,9 +852,12 @@ function render_page(): void {
 				<?php else : ?>
 					<ol class="sm-board">
 						<?php foreach ( $board as $item ) : ?>
-							<li class="sm-row" data-sm-post="<?php echo esc_attr( (string) $item['id'] ); ?>">
+							<?php
+							$heat = heat_rates( $item['depth'], (int) $item['hits'] );
+							?>
+							<li class="sm-row" data-sm-post="<?php echo esc_attr( (string) $item['id'] ); ?>" data-sm-heat="1" data-sm-heat-25="<?php echo esc_attr( (string) $heat[25] ); ?>" data-sm-heat-50="<?php echo esc_attr( (string) $heat[50] ); ?>" data-sm-heat-75="<?php echo esc_attr( (string) $heat[75] ); ?>" data-sm-heat-100="<?php echo esc_attr( (string) $heat[100] ); ?>" data-sm-heat-title="<?php echo esc_attr( (string) $item['title'] ); ?>" data-sm-heat-story="<?php echo esc_attr( heat_story( $heat ) ); ?>">
 								<a href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['title'] ); ?></a>
-								<span>
+								<span class="sm-row-meta">
 									<?php
 									echo esc_html( format_px( (float) $item['px'] ) );
 									echo ' · ';
@@ -867,12 +870,15 @@ function render_page(): void {
 									);
 									?>
 								</span>
+								<?php echo heat_strip_svg( $heat ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- heat_strip_svg() uses plugin colours and labels. ?>
 							</li>
 						<?php endforeach; ?>
 					</ol>
 					<p id="scroll-meter-board-empty" class="sm-empty" hidden role="status"><?php esc_html_e( 'No posts match that filter.', 'scroll-meter' ); ?></p>
 				<?php endif; ?>
 			</section>
+
+			<?php render_heat_card( $board ); ?>
 
 			<?php if ( can_manage() ) : ?>
 				<section id="scroll-meter-settings" class="sm-card" aria-labelledby="scroll-meter-settings-title">
@@ -1015,6 +1021,44 @@ function hours_chart_svg( array $hours ): string {
 		$x      += $slot;
 	}
 	return '<svg class="sm-chart" id="scroll-meter-hours-svg" viewBox="0 0 640 160" width="100%" height="160" role="img"><title>' . esc_html__( 'Pings by hour of day', 'scroll-meter' ) . '</title><line x1="0" y1="132" x2="640" y2="132" stroke="rgba(255,255,255,0.12)" />' . implode( '', $parts ) . '</svg>';
+}
+
+/**
+ * Interactive reading heat for one post. Click a leaderboard row to switch.
+ *
+ * @param list<array{id: int, title: string, px: int, hits: int, depth: array<int, int>, url: string}> $board Leaderboard.
+ */
+function render_heat_card( array $board ): void {
+	$first = $board ? $board[0] : array();
+	$heat  = array();
+	if ( $first ) {
+		$heat = heat_rates( $first['depth'], (int) $first['hits'] );
+	}
+	$post_id = isset( $first['id'] ) ? (int) $first['id'] : 0;
+	$title   = isset( $first['title'] ) ? (string) $first['title'] : '';
+	?>
+	<section id="scroll-meter-heat" class="sm-card" data-sm-heat-post="<?php echo esc_attr( (string) $post_id ); ?>" aria-labelledby="scroll-meter-heat-heading">
+		<h2 id="scroll-meter-heat-heading"><?php esc_html_e( 'Reading heat', 'scroll-meter' ); ?></h2>
+		<p class="sm-sub"><?php esc_html_e( 'Where pings go cold on one post. Totals only — click a row on the board. No visitors on this map.', 'scroll-meter' ); ?></p>
+		<?php if ( ! $first ) : ?>
+			<p class="sm-empty"><?php esc_html_e( 'No post has a heat map yet.', 'scroll-meter' ); ?></p>
+		<?php else : ?>
+			<p id="scroll-meter-heat-title" class="sm-heat-title"><?php echo esc_html( $title ); ?></p>
+			<div id="scroll-meter-heat-strip" class="sm-heat-strip">
+				<?php echo heat_strip_svg( $heat ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- heat_strip_svg() uses plugin colours and labels. ?>
+			</div>
+			<p id="scroll-meter-heat-story" class="sm-heat-story"><?php echo esc_html( heat_story( $heat ) ); ?></p>
+			<ul class="sm-heat-legend">
+				<?php foreach ( depth_steps() as $step ) : ?>
+					<li data-sm-heat-step="<?php echo esc_attr( (string) $step ); ?>">
+						<strong><?php echo esc_html( depth_label( $step ) ); ?></strong>
+						<span data-sm-heat-rate="<?php echo esc_attr( (string) $step ); ?>"><?php echo esc_html( number_format_i18n( isset( $heat[ $step ] ) ? (int) $heat[ $step ] : 0 ) ); ?></span>
+					</li>
+				<?php endforeach; ?>
+			</ul>
+		<?php endif; ?>
+	</section>
+	<?php
 }
 
 /**

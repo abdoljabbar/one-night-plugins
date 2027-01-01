@@ -140,6 +140,123 @@ function depth_label( int $step ): string {
 }
 
 /**
+ * Checkpoint rates for a post's heat strip. Totals, never people.
+ *
+ * @param array<int, int> $buckets Depth counts.
+ * @param int             $hits    Ping count.
+ * @return array<int, int>
+ */
+function heat_rates( array $buckets, int $hits ): array {
+	$out = array();
+	foreach ( depth_steps() as $step ) {
+		$out[ $step ] = depth_rate( $buckets, $hits, $step );
+	}
+	return $out;
+}
+
+/**
+ * Heat colour for a 0–100 rate. Generated, not user input.
+ *
+ * @param int $rate Percent.
+ */
+function heat_color( int $rate ): string {
+	$rate = max( 0, min( 100, $rate ) );
+	if ( $rate >= 80 ) {
+		return '#ff6b4a';
+	}
+	if ( $rate >= 60 ) {
+		return '#fbb020';
+	}
+	if ( $rate >= 40 ) {
+		return '#2ee6c8';
+	}
+	if ( $rate >= 20 ) {
+		return '#1a6b78';
+	}
+	return '#1c2a44';
+}
+
+/**
+ * The steepest drop between checkpoints, including “first ping” as 100%.
+ *
+ * @param array<int, int> $rates heat_rates() output.
+ * @return array{from: int, to: int, lost: int}
+ */
+function heat_drop( array $rates ): array {
+	$chain = array(
+		0   => 100,
+		25  => isset( $rates[25] ) ? (int) $rates[25] : 0,
+		50  => isset( $rates[50] ) ? (int) $rates[50] : 0,
+		75  => isset( $rates[75] ) ? (int) $rates[75] : 0,
+		100 => isset( $rates[100] ) ? (int) $rates[100] : 0,
+	);
+	$keys  = array( 0, 25, 50, 75, 100 );
+	$from  = 0;
+	$to    = 25;
+	$lost  = -1;
+	for ( $i = 0; $i < 4; $i++ ) {
+		$a    = $keys[ $i ];
+		$b    = $keys[ $i + 1 ];
+		$drop = $chain[ $a ] - $chain[ $b ];
+		if ( $drop > $lost ) {
+			$lost = $drop;
+			$from = $a;
+			$to   = $b;
+		}
+	}
+	return array(
+		'from' => $from,
+		'to'   => $to,
+		'lost' => max( 0, $lost ),
+	);
+}
+
+/**
+ * @param int $step 0 for the first ping, else a depth checkpoint.
+ */
+function heat_gate_label( int $step ): string {
+	if ( 0 === $step ) {
+		return __( 'the first ping', 'scroll-meter' );
+	}
+	return depth_label( $step );
+}
+
+/**
+ * One sentence about where the page goes cold.
+ *
+ * @param array<int, int> $rates heat_rates() output.
+ */
+function heat_story( array $rates ): string {
+	$drop = heat_drop( $rates );
+	if ( $drop['lost'] <= 0 ) {
+		return __( 'Almost every ping kept going to the ending.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: 1: percent of pings lost, 2: earlier checkpoint, 3: later checkpoint */
+		__( '%1$s%% of pings fade between %2$s and %3$s.', 'scroll-meter' ),
+		number_format_i18n( $drop['lost'] ),
+		heat_gate_label( (int) $drop['from'] ),
+		heat_gate_label( (int) $drop['to'] )
+	);
+}
+
+/**
+ * Four-band SVG. Fills are plugin colours, not visitor text.
+ *
+ * @param array<int, int> $rates heat_rates() output.
+ */
+function heat_strip_svg( array $rates ): string {
+	$svg = '<svg xmlns="http://www.w3.org/2000/svg" class="sm-heat-svg" viewBox="0 0 400 36" width="100%" height="36" role="img"><title>' . esc_html__( 'Reading heat by checkpoint', 'scroll-meter' ) . '</title>';
+	$i   = 0;
+	foreach ( depth_steps() as $step ) {
+		$rate = isset( $rates[ $step ] ) ? (int) $rates[ $step ] : 0;
+		$svg .= '<rect data-sm-heat-band="' . esc_attr( (string) $step ) . '" x="' . esc_attr( (string) ( $i * 100 ) ) . '" y="0" width="100" height="36" fill="' . esc_attr( heat_color( $rate ) ) . '"/>';
+		++$i;
+	}
+	return $svg . '</svg>';
+}
+
+/**
  * @param int $post_id Post.
  * @return array<int, int>
  */

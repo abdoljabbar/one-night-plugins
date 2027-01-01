@@ -223,6 +223,21 @@ $board = leaderboard();
 store_ok( count( $board ) >= 2, 'post and page on the board' );
 store_ok( (int) $post_id === $board[0]['id'], 'leader is the published post' );
 
+store_ok( '#1c2a44' === heat_color( 0 ), 'cold heat colour' );
+store_ok( '#ff6b4a' === heat_color( 100 ), 'hot heat colour' );
+$rates = array(
+	25  => 80,
+	50  => 70,
+	75  => 20,
+	100 => 10,
+);
+$drop  = heat_drop( $rates );
+store_ok( 50 === $drop['from'] && 75 === $drop['to'] && 50 === $drop['lost'], 'steepest drop is halfway to nearly there' );
+store_ok( false !== strpos( heat_story( $rates ), '50' ), 'heat story names the lost percent' );
+$svg = heat_strip_svg( heat_rates( empty_depth(), 0 ) );
+store_ok( false !== strpos( $svg, 'data-sm-heat-band="25"' ), 'heat svg marks the glance band' );
+store_ok( false !== strpos( $svg, 'data-sm-heat-band="100"' ), 'heat svg marks the ending band' );
+
 save_settings( array( 'toast' => true ) );
 store_ok( true === settings()['toast'], 'toast can turn on' );
 save_settings( array( 'toast' => false ) );

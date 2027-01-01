@@ -37,6 +37,12 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-depth [data-sm-depth="25"]')).toContainText('A glance');
   await expect(page.locator('#scroll-meter-depth [data-sm-depth="100"]')).toContainText('The ending');
   await expect(page.locator('#scroll-meter-board')).toContainText('Scroll Meter Tall Tale');
+  await expect(page.locator('#scroll-meter-heat')).toBeVisible();
+  await expect(page.locator('#scroll-meter-heat-title')).toContainText('Scroll Meter Tall Tale');
+  await page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Teaser' }).locator('.sm-heat-svg').click();
+  await expect(page.locator('#scroll-meter-heat-title')).toHaveText('Scroll Meter Teaser');
+  await expect(page.locator('#scroll-meter-heat [data-sm-heat-band="25"]')).toBeVisible();
+  await expect(page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Teaser' })).toHaveClass(/is-on/);
   await expect(page.locator('[data-sm-badge="eiffel"]')).toHaveAttribute('data-sm-on', '1');
   await expect(page.locator('#scroll-meter-toast')).toBeVisible();
   await expect(page.locator('#scroll-meter-toast')).not.toBeChecked();

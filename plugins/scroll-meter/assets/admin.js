@@ -74,6 +74,67 @@
     });
   }
 
+  function heatColor(rate) {
+    if (rate >= 80) {
+      return '#ff6b4a';
+    }
+    if (rate >= 60) {
+      return '#fbb020';
+    }
+    if (rate >= 40) {
+      return '#2ee6c8';
+    }
+    if (rate >= 20) {
+      return '#1a6b78';
+    }
+    return '#1c2a44';
+  }
+
+  function paintHeat(row) {
+    var title = document.getElementById('scroll-meter-heat-title');
+    var story = document.getElementById('scroll-meter-heat-story');
+    var card = document.getElementById('scroll-meter-heat');
+    if (title) {
+      title.textContent = row.getAttribute('data-sm-heat-title') || '';
+    }
+    if (story) {
+      story.textContent = row.getAttribute('data-sm-heat-story') || '';
+    }
+    if (card) {
+      card.setAttribute('data-sm-heat-post', row.getAttribute('data-sm-post') || '');
+    }
+    [25, 50, 75, 100].forEach(function (step) {
+      var rate = parseInt(row.getAttribute('data-sm-heat-' + step) || '0', 10);
+      if (isNaN(rate)) {
+        rate = 0;
+      }
+      var band = document.querySelector('#scroll-meter-heat [data-sm-heat-band="' + step + '"]');
+      if (band) {
+        band.setAttribute('fill', heatColor(rate));
+      }
+      var num = document.querySelector('#scroll-meter-heat [data-sm-heat-rate="' + step + '"]');
+      if (num) {
+        num.textContent = String(rate);
+      }
+    });
+    document.querySelectorAll('#scroll-meter-board .sm-row[data-sm-heat]').forEach(function (other) {
+      other.classList.toggle('is-on', other === row);
+    });
+  }
+
+  document.querySelectorAll('#scroll-meter-board .sm-row[data-sm-heat]').forEach(function (row) {
+    row.addEventListener('click', function (e) {
+      if (e.target && e.target.closest && e.target.closest('a')) {
+        return;
+      }
+      paintHeat(row);
+    });
+  });
+  var firstHeat = document.querySelector('#scroll-meter-board .sm-row[data-sm-heat]');
+  if (firstHeat) {
+    firstHeat.classList.add('is-on');
+  }
+
   var filter = document.getElementById('scroll-meter-filter');
   var board = document.querySelector('#scroll-meter-board .sm-board');
   var empty = document.getElementById('scroll-meter-board-empty');

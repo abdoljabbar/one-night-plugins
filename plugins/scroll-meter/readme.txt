@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.1.0
+Stable tag: 2.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,6 +59,9 @@ Yes, optionally, on single posts and pages. It is local UI, off by default, and 
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 2.2.0 =
+* Reading heat: a four-band map of how far pings travelled on each post. Click a leaderboard row. Totals only.
 
 = 2.1.0 =
 * Shareable 1200×630 milestone postcard with the landmark journey. Download as SVG or PNG. Totals only.
