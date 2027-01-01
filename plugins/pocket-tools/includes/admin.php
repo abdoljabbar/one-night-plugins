@@ -92,6 +92,12 @@ function enqueue_admin( string $hook ): void {
 				'ksesDrop'   => __( 'Dropped', 'pocket-tools' ),
 				'ksesBytes'  => __( 'Bytes', 'pocket-tools' ),
 				'ksesNone'   => __( 'Nothing dropped.', 'pocket-tools' ),
+				'emailOk'    => __( 'Valid', 'pocket-tools' ),
+				'emailNo'    => __( 'Not an email', 'pocket-tools' ),
+				'emailSan'   => __( 'Sanitized', 'pocket-tools' ),
+				'emailLocal' => __( 'Local', 'pocket-tools' ),
+				'emailHost'  => __( 'Host', 'pocket-tools' ),
+				'emailSpam'  => __( 'antispambot', 'pocket-tools' ),
 			),
 		)
 	);
@@ -142,6 +148,7 @@ function render_page(): void {
 				<?php render_url_card(); ?>
 				<?php render_rewrite_card(); ?>
 				<?php render_kses_card(); ?>
+				<?php render_email_card(); ?>
 				<?php if ( can_manage() ) : ?>
 					<?php render_pulse_card(); ?>
 					<?php render_cron_card(); ?>
@@ -525,6 +532,27 @@ function render_kses_card(): void {
 		</div>
 		<p id="pt-kses-status" class="pt-out" role="status"></p>
 		<dl id="pt-kses-out" class="pt-clock-out"></dl>
+	</section>
+	<?php
+}
+
+/**
+ * Preview is_email and antispambot. Nothing is mailed or stored.
+ */
+function render_email_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="email" data-pt-group="text" id="pt-email">
+		<h2><?php esc_html_e( 'Email lab', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'See what WordPress would accept as an email. The obfuscated form is text, never a mailto, and nothing is sent.', 'pocket-tools' ); ?></p>
+		<label>
+			<span><?php esc_html_e( 'Address', 'pocket-tools' ); ?></span>
+			<input id="pt-email-in" type="text" autocomplete="off" placeholder="editor@example.com">
+		</label>
+		<div class="pt-row">
+			<button type="button" class="pt-btn pt-btn-accent" id="pt-email-go"><?php esc_html_e( 'Check', 'pocket-tools' ); ?></button>
+		</div>
+		<p id="pt-email-status" class="pt-out" role="status"></p>
+		<dl id="pt-email-out" class="pt-clock-out"></dl>
 	</section>
 	<?php
 }

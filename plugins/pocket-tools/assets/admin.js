@@ -702,6 +702,66 @@
     });
   }
 
+  function renderEmail(data) {
+    var box = $('pt-email-out');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var dtValid = document.createElement('dt');
+    dtValid.textContent = data.valid ? (strings.emailOk || 'Valid') : (strings.emailNo || 'Not an email');
+    var ddValid = document.createElement('dd');
+    ddValid.setAttribute('data-pt-email', 'valid');
+    ddValid.textContent = data.valid ? '1' : '0';
+    box.appendChild(dtValid);
+    box.appendChild(ddValid);
+    var dtSan = document.createElement('dt');
+    dtSan.textContent = strings.emailSan || 'Sanitized';
+    var ddSan = document.createElement('dd');
+    ddSan.setAttribute('data-pt-email', 'sanitized');
+    ddSan.textContent = String(data.sanitized || '');
+    box.appendChild(dtSan);
+    box.appendChild(ddSan);
+    if (data.local) {
+      var dtLocal = document.createElement('dt');
+      dtLocal.textContent = strings.emailLocal || 'Local';
+      var ddLocal = document.createElement('dd');
+      ddLocal.setAttribute('data-pt-email', 'local');
+      ddLocal.textContent = String(data.local);
+      box.appendChild(dtLocal);
+      box.appendChild(ddLocal);
+    }
+    if (data.host) {
+      var dtHost = document.createElement('dt');
+      dtHost.textContent = strings.emailHost || 'Host';
+      var ddHost = document.createElement('dd');
+      ddHost.setAttribute('data-pt-email', 'host');
+      ddHost.textContent = String(data.host);
+      box.appendChild(dtHost);
+      box.appendChild(ddHost);
+    }
+    var dtSpam = document.createElement('dt');
+    dtSpam.textContent = strings.emailSpam || 'antispambot';
+    var ddSpam = document.createElement('dd');
+    ddSpam.setAttribute('data-pt-email', 'spam');
+    ddSpam.textContent = String(data.spam || '');
+    box.appendChild(dtSpam);
+    box.appendChild(ddSpam);
+  }
+
+  var emailGo = $('pt-email-go');
+  if (emailGo) {
+    emailGo.addEventListener('click', function () {
+      setText($('pt-email-status'), '…');
+      rest('/email', { value: $('pt-email-in') ? $('pt-email-in').value : '' }).then(function (data) {
+        setText($('pt-email-status'), '');
+        renderEmail(data);
+      }).catch(function (err) {
+        setText($('pt-email-status'), err.message);
+      });
+    });
+  }
+
   function formatAltCount(missing, scanned) {
     var tpl = strings.altCount || '%1$s of the last %2$s images are missing alternative text.';
     return tpl.replace('%1$s', String(missing)).replace('%2$s', String(scanned));

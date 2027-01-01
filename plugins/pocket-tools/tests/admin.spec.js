@@ -19,6 +19,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-url')).toBeVisible();
   await expect(page.locator('#pt-rewrite')).toBeVisible();
   await expect(page.locator('#pt-kses')).toBeVisible();
+  await expect(page.locator('#pt-email')).toBeVisible();
   await page.fill('#pt-qr-text', 'https://one-night.example/pocket');
   await page.click('#pt-qr-go');
   await expect(page.locator('#pt-qr-out svg')).toBeVisible();
@@ -86,6 +87,18 @@ test('timestamp lab converts unix seconds', async ({ browser }) => {
   await page.fill('#pt-clock-in', '1609459200');
   await page.click('#pt-clock-go');
   await expect(page.locator('#pt-clock-out [data-pt-clock="utc"]')).toHaveText('2021-01-01 00:00:00');
+  await context.close();
+});
+
+test('email lab accepts a public address and obfuscates it as text', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await page.fill('#pt-email-in', 'hello@example.com');
+  await page.click('#pt-email-go');
+  await expect(page.locator('#pt-email-out [data-pt-email="valid"]')).toHaveText('1');
+  await expect(page.locator('#pt-email-out [data-pt-email="host"]')).toHaveText('example.com');
+  await expect(page.locator('#pt-email-out [data-pt-email="spam"]')).toContainText('&#');
+  await expect(page.locator('#pt-email-out a')).toHaveCount(0);
   await context.close();
 });
 

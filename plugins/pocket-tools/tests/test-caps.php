@@ -46,6 +46,7 @@ cap_ok( false !== strpos( $editor, 'id="pt-clock"' ), 'editor sees timestamp lab
 cap_ok( false !== strpos( $editor, 'id="pt-url"' ), 'editor sees url lab' );
 cap_ok( false !== strpos( $editor, 'id="pt-rewrite"' ), 'editor sees permalink lab' );
 cap_ok( false !== strpos( $editor, 'id="pt-kses"' ), 'editor sees kses lab' );
+cap_ok( false !== strpos( $editor, 'id="pt-email"' ), 'editor sees email lab' );
 cap_ok( false === strpos( $editor, 'id="pt-cron"' ), 'editor has no cron card' );
 cap_ok( false === strpos( $editor, 'id="pt-pulse"' ), 'editor has no pulse card' );
 
