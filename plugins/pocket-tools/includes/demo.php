@@ -95,6 +95,20 @@ function seed_playground(): array {
 				'post_content' => '<h3>Quiet start</h3><p>A quiet paragraph for the outline.</p><h5>Too deep</h5>',
 			)
 		);
+		wp_insert_post(
+			array(
+				'post_title'   => 'Playground stitch hub',
+				'post_status'  => 'publish',
+				'post_content' => '<p>A quiet paragraph for the hub.</p>',
+			)
+		);
+		wp_insert_post(
+			array(
+				'post_title'   => 'Playground stitch orphan',
+				'post_status'  => 'publish',
+				'post_content' => '<p>A quiet paragraph waiting for a mention.</p>',
+			)
+		);
 	}
 
 	return array(

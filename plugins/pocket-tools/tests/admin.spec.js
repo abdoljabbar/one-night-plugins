@@ -91,6 +91,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await openPtTab(page, 'text');
   await expect(page.locator('#pt-audit')).toBeVisible();
   await expect(page.locator('#pt-outline')).toBeVisible();
+  await expect(page.locator('#pt-stitch')).toBeVisible();
   await expect(page.locator('#pt-diff')).toBeVisible();
   await expect(page.locator('#pt-revisions')).toBeVisible();
   await expect(page.locator('#pt-clock')).toBeVisible();
@@ -124,7 +125,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await openPtTab(page, 'fun');
   await shotApp(page, path.join(__dirname, '../docs/make.png'), '[data-pt-tool="qr"]');
   await openPtTab(page, 'text');
-  await shotApp(page, path.join(__dirname, '../docs/text.png'), '#pt-outline');
+  await shotApp(page, path.join(__dirname, '../docs/text.png'), '#pt-stitch');
   await page.setViewportSize({ width: 390, height: 844 });
   await openPtTab(page, 'media');
   await shotApp(page, path.join(__dirname, '../docs/mobile.png'));
@@ -704,6 +705,53 @@ test('content auditor previews local fixes then restores them', async ({ browser
   await gone.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
   const restored = gone.locator('.entry-content, .wp-block-post-content').first();
   await expect(restored.locator('a[href="#"]')).toBeVisible();
+  await gone.close();
+  await context.close();
+});
+
+test('internal stitch previews a mention then restores it', async ({ browser }) => {
+  test.setTimeout(120000);
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await openPtTab(page, 'text');
+  await expect(page.locator('#pt-stitch')).toBeVisible();
+  const hub = page.locator('#pt-stitch-hubs [data-pt-stitch-role="hub"]').filter({ has: page.locator('strong', { hasText: /^Pocket Tools Stitch Hub$/ }) });
+  const orphan = page.locator('#pt-stitch-orphans [data-pt-stitch-role="orphan"]').filter({ has: page.locator('strong', { hasText: /^Pocket Tools Stitch Orphan$/ }) });
+  await expect(hub).toBeVisible();
+  await expect(orphan).toBeVisible();
+  await shotApp(page, path.join(__dirname, '../docs/stitch.png'), '#pt-stitch');
+  await clickCenter(hub);
+  await expect(hub).toHaveClass(/is-on/);
+  await clickCenter(orphan);
+  await expect(orphan).toHaveClass(/is-on/);
+  await page.click('#pt-stitch-preview');
+  await expect(page.locator('#pt-stitch-note')).toHaveText(/Preview:/i);
+  await expect(page.locator('#pt-stitch-note')).toContainText('Pocket Tools Stitch Hub');
+  await expect(page.locator('#pt-stitch-note')).toContainText('Pocket Tools Stitch Orphan');
+  await expect(page.locator('#pt-stitch-copy')).toContainText('Pocket Tools Stitch Hub');
+  await expect(page.locator('#pt-stitch-copy')).toContainText('Pocket Tools Stitch Orphan');
+  await expect(page.locator('#pt-stitch-go')).toBeEnabled();
+  await page.click('#pt-stitch-go');
+  await expect(page.locator('#pt-stitch-note')).toHaveText(/Mentioned/i);
+  const lookup = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=pocket-tools-stitch-hub');
+  const posts = await lookup.json();
+  if (!Array.isArray(posts) || !posts[0] || !posts[0].link) {
+    throw new Error('stitch hub seed post missing');
+  }
+  const view = await context.newPage();
+  await view.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  const body = view.locator('.entry-content, .wp-block-post-content').first();
+  await expect(body.locator('a.pt-stitch-link')).toHaveText(/Pocket Tools Stitch Orphan/);
+  await expect(body.locator('a.pt-stitch-link')).toHaveAttribute('href', /[?&]p=\d+/);
+  await expect(body).not.toContainText('Stay tuned');
+  await view.close();
+  await expect(page.locator('#pt-stitch-undo')).toBeEnabled();
+  await page.click('#pt-stitch-undo');
+  await expect(page.locator('#pt-stitch-note')).toHaveText(/Moved the stitch/i);
+  const gone = await context.newPage();
+  await gone.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  const restored = gone.locator('.entry-content, .wp-block-post-content').first();
+  await expect(restored.locator('a.pt-stitch-link')).toHaveCount(0);
   await gone.close();
   await context.close();
 });

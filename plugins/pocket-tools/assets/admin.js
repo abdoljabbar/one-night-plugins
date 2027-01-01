@@ -1066,6 +1066,202 @@
 
   syncOutlineButtons();
 
+  var stitchHub = 0;
+  var stitchOrphan = 0;
+  var stitchReady = false;
+  var stitchSaved = 0;
+
+  function syncStitchButtons() {
+    var pair = stitchHub > 0 && stitchOrphan > 0 && stitchHub !== stitchOrphan;
+    var preview = $('pt-stitch-preview');
+    var go = $('pt-stitch-go');
+    var undo = $('pt-stitch-undo');
+    if (preview) {
+      preview.disabled = !pair;
+    }
+    if (go) {
+      go.disabled = !stitchReady || !pair;
+    }
+    if (undo) {
+      undo.disabled = stitchSaved <= 0;
+    }
+  }
+
+  function markStitchSelection() {
+    document.querySelectorAll('#pt-stitch [data-pt-stitch-id]').forEach(function (btn) {
+      var id = parseInt(btn.getAttribute('data-pt-stitch-id') || '0', 10);
+      var role = btn.getAttribute('data-pt-stitch-role') || '';
+      if ((role === 'hub' && id === stitchHub) || (role === 'orphan' && id === stitchOrphan)) {
+        btn.classList.add('is-on');
+      } else {
+        btn.classList.remove('is-on');
+      }
+    });
+  }
+
+  function bindStitchCard(btn) {
+    btn.addEventListener('click', function () {
+      var id = parseInt(btn.getAttribute('data-pt-stitch-id') || '0', 10);
+      var role = btn.getAttribute('data-pt-stitch-role') || '';
+      if (!id) {
+        return;
+      }
+      if (role === 'hub') {
+        stitchHub = id;
+      } else if (role === 'orphan') {
+        stitchOrphan = id;
+      } else {
+        return;
+      }
+      stitchReady = false;
+      markStitchSelection();
+      syncStitchButtons();
+    });
+  }
+
+  function stitchOutLabel(n) {
+    return (strings.stitchOut || '%s outbound').replace('%s', String(n || 0));
+  }
+
+  function stitchCard(item, role) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pt-stitch-card';
+    btn.setAttribute('data-pt-stitch-role', role);
+    btn.setAttribute('data-pt-stitch-id', String(item.id || 0));
+    var em = document.createElement('em');
+    em.textContent = String(item.inbound || 0);
+    var title = document.createElement('strong');
+    title.textContent = item.title || ('#' + item.id);
+    var meta = document.createElement('span');
+    meta.textContent = stitchOutLabel(item.outbound);
+    btn.appendChild(em);
+    btn.appendChild(title);
+    btn.appendChild(meta);
+    bindStitchCard(btn);
+    return btn;
+  }
+
+  function renderStitch(data) {
+    var hubs = $('pt-stitch-hubs');
+    var orphans = $('pt-stitch-orphans');
+    var status = $('pt-stitch-status');
+    if (!hubs || !orphans) {
+      return;
+    }
+    hubs.textContent = '';
+    orphans.textContent = '';
+    var hubItems = (data && data.hubs) || [];
+    var orphanItems = (data && data.orphans) || [];
+    var scanned = data && data.scanned ? data.scanned : 0;
+    if (!orphanItems.length) {
+      setText(status, strings.stitchNone || '');
+    } else {
+      setText(status, (strings.stitchCount || '%1$s unlinked in the last %2$s.')
+        .replace('%1$s', String(orphanItems.length))
+        .replace('%2$s', String(scanned)));
+    }
+    hubItems.forEach(function (item) {
+      hubs.appendChild(stitchCard(item, 'hub'));
+    });
+    orphanItems.forEach(function (item) {
+      orphans.appendChild(stitchCard(item, 'orphan'));
+    });
+    markStitchSelection();
+    syncStitchButtons();
+  }
+
+  document.querySelectorAll('#pt-stitch [data-pt-stitch-id]').forEach(bindStitchCard);
+
+  var stitchScan = $('pt-stitch-scan');
+  if (stitchScan) {
+    stitchScan.addEventListener('click', function () {
+      setText($('pt-stitch-status'), '…');
+      rest('/stitch-posts').then(function (data) {
+        renderStitch(data);
+      }).catch(function (err) {
+        setText($('pt-stitch-status'), err.message);
+      });
+    });
+  }
+  var stitchPreview = $('pt-stitch-preview');
+  if (stitchPreview) {
+    stitchPreview.addEventListener('click', function () {
+      if (!stitchHub || !stitchOrphan || stitchHub === stitchOrphan) {
+        setText($('pt-stitch-note'), strings.stitchNeed || '');
+        return;
+      }
+      setText($('pt-stitch-note'), '…');
+      rest('/stitch-preview', { hub: stitchHub, orphan: stitchOrphan }).then(function (data) {
+        setText($('pt-stitch-note'), data.note || '');
+        var copy = $('pt-stitch-copy');
+        if (copy) {
+          copy.hidden = false;
+          copy.textContent = data.copy || '';
+        }
+        stitchReady = true;
+        syncStitchButtons();
+      }).catch(function (err) {
+        stitchReady = false;
+        syncStitchButtons();
+        setText($('pt-stitch-note'), err.message);
+      });
+    });
+  }
+  var stitchGo = $('pt-stitch-go');
+  if (stitchGo) {
+    stitchGo.addEventListener('click', function () {
+      if (!stitchHub || !stitchOrphan || stitchHub === stitchOrphan || !stitchReady) {
+        setText($('pt-stitch-note'), strings.stitchNeed || '');
+        return;
+      }
+      setText($('pt-stitch-note'), '…');
+      rest('/stitch', { hub: stitchHub, orphan: stitchOrphan }).then(function (data) {
+        setText($('pt-stitch-note'), data.note || '');
+        var copy = $('pt-stitch-copy');
+        if (copy) {
+          copy.hidden = true;
+        }
+        stitchSaved = stitchHub;
+        stitchReady = false;
+        rest('/stitch-posts').then(function (fresh) {
+          renderStitch(fresh);
+        }).catch(function () {
+          syncStitchButtons();
+        });
+      }).catch(function (err) {
+        setText($('pt-stitch-note'), err.message);
+      });
+    });
+  }
+  var stitchUndo = $('pt-stitch-undo');
+  if (stitchUndo) {
+    stitchUndo.addEventListener('click', function () {
+      if (stitchSaved <= 0) {
+        return;
+      }
+      setText($('pt-stitch-note'), '…');
+      rest('/stitch-undo', { hub: stitchSaved }).then(function (data) {
+        setText($('pt-stitch-note'), data.note || '');
+        var copy = $('pt-stitch-copy');
+        if (copy) {
+          copy.hidden = true;
+        }
+        stitchSaved = 0;
+        stitchReady = false;
+        rest('/stitch-posts').then(function (fresh) {
+          renderStitch(fresh);
+        }).catch(function () {
+          syncStitchButtons();
+        });
+      }).catch(function (err) {
+        setText($('pt-stitch-note'), err.message);
+      });
+    });
+  }
+
+  syncStitchButtons();
+
   function bindUnusedTrash(btn) {
     btn.addEventListener('click', function () {
       var id = parseInt(btn.getAttribute('data-pt-unused-trash') || '0', 10);
