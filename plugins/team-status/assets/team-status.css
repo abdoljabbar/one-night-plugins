@@ -4037,6 +4037,11 @@
 	color: #9f1239;
 }
 
+.ts-user-pill .ts-quiet-badge {
+	background: #e2e8f0;
+	color: #334155;
+}
+
 body.admin-color-midnight #team_status_widget .ts-card,
 body.admin-color-midnight .ts-user-pill {
 	background: #1d2327;
@@ -4047,6 +4052,11 @@ body.admin-color-midnight .ts-user-pill {
 body.admin-color-midnight .ts-user-pill .ts-dnd-badge {
 	background: rgba(244, 63, 94, 0.2);
 	color: #fecdd3;
+}
+
+body.admin-color-midnight .ts-user-pill .ts-quiet-badge {
+	background: rgba(100, 116, 139, 0.28);
+	color: #e2e8f0;
 }
 
 body.admin-color-midnight .ts-user-pill .ts-ooo-badge {
@@ -4201,6 +4211,7 @@ body.admin-color-modern #team-status-widget-sort {
 }
 
 .ts-dnd-field input,
+.ts-quiet-field input,
 .ts-help-field input {
 	margin: 0;
 }
@@ -4215,7 +4226,18 @@ body.admin-color-modern #team-status-widget-sort {
 	letter-spacing: 0.06em;
 }
 
+.ts-quiet-badge {
+	padding: 0.05rem 0.4rem;
+	border-radius: 999px;
+	background: rgba(100, 116, 139, 0.28);
+	color: #e2e8f0;
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+}
+
 .ts-dnd-badge[hidden],
+.ts-quiet-badge[hidden],
 .ts-help-badge[hidden],
 .ts-duty-badge[hidden],
 .ts-ooo-badge[hidden],
@@ -4376,6 +4398,18 @@ body.admin-color-modern #team-status-widget-sort {
 	color: #9f1239;
 }
 
+#team_status_widget .ts-quiet-badge,
+.ts-page .ts-quiet-badge,
+.ts-profile .ts-quiet-badge,
+.ts-user-pill .ts-quiet-badge {
+	background: #e2e8f0;
+	color: #334155;
+}
+
+.ts-card.ts-quiet-card .ts-avatar {
+	box-shadow: 0 0 0 2px #64748b, 0 0 0 5px rgba(100, 116, 139, 0.18);
+}
+
 #team_status_widget .ts-duty-badge,
 .ts-page .ts-duty-badge,
 .ts-profile .ts-duty-badge,
@@ -4450,6 +4484,12 @@ body.admin-color-modern #team-status-widget-sort {
 #wpadminbar #wp-admin-bar-team-status .ts-hub-dnd .ts-hub-dot {
 	background: #f43f5e;
 	box-shadow: 0 0 0 2px var(--ts-bar), 0 0 8px rgba(244, 63, 94, 0.8);
+	animation: none;
+}
+
+#wpadminbar #wp-admin-bar-team-status .ts-hub-quiet .ts-hub-dot {
+	background: #94a3b8;
+	box-shadow: 0 0 0 2px var(--ts-bar), 0 0 8px rgba(148, 163, 184, 0.8);
 	animation: none;
 }
 

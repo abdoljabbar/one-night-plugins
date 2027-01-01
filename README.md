@@ -47,6 +47,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Working with** — name a teammate you are pairing with, on cards, the Users column, and a Team pane strip, without extra tables
 - **Today’s focus** — a daily line that survives lunch and meetings, on cards and the Team pane, without extra tables
 - **Need help** — ask to be interrupted, inverse of Do not disturb, on cards, the Users column, and a Team pane strip, without extra tables
+- **Quiet after hours** — stay reachable during the day, then show Quiet once working hours end, without turning on Do not disturb or extra tables
 - **Routines** — save up to three one-click combos of status, duration, and Do not disturb, without extra tables
 - **Back at** — when a teammate returns, from duration, out of office, or daytime hours, on cards and a Team pane strip, without extra tables
 - **Weekday hours** — a different window or a day off, drawn on the week board, without extra tables
@@ -156,6 +157,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.81.0** — Quiet after hours: a Quiet badge once working hours end
 - **1.80.0** — Clearer Status pane: Save next to your status, then grouped extras
 - **1.79.0** — Handover: a note for the teammate covering you while you are out
 - **1.78.0** — Clearer Team pane: people first, then grouped boards

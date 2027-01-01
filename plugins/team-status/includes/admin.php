@@ -109,6 +109,8 @@ function add_admin_bar( $wp_admin_bar ): void {
 		$hub_class .= ' ts-hub-help';
 	} elseif ( is_dnd( get_current_user_id() ) ) {
 		$hub_class .= ' ts-hub-dnd';
+	} elseif ( is_quiet( get_current_user_id() ) ) {
+		$hub_class .= ' ts-hub-quiet';
 	}
 	if ( is_on_duty( get_current_user_id() ) ) {
 		$hub_class .= ' ts-hub-duty';
@@ -144,6 +146,7 @@ function add_admin_bar( $wp_admin_bar ): void {
 function render_person_card( array $person ): void {
 	$online       = $person['online'] ? '1' : '0';
 	$dnd          = $person['online'] && is_dnd( (int) $person['id'] );
+	$quiet        = $person['online'] && is_quiet( (int) $person['id'] );
 	$ooo          = is_ooo( (int) $person['id'] );
 	$help         = needs_help( (int) $person['id'] );
 	$duty         = is_on_duty( (int) $person['id'] );
@@ -159,6 +162,9 @@ function render_person_card( array $person ): void {
 	$extra        = '';
 	if ( $dnd ) {
 		$extra .= ' ts-dnd';
+	}
+	if ( $quiet ) {
+		$extra .= ' ts-quiet-card';
 	}
 	if ( $ooo ) {
 		$extra .= ' ts-ooo';
@@ -186,6 +192,7 @@ function render_person_card( array $person ): void {
 		data-ts-name="<?php echo esc_attr( $person['name'] ); ?>"
 		data-ts-role="<?php echo esc_attr( person_role( (int) $person['id'] ) ); ?>"
 		data-ts-dnd="<?php echo $dnd ? '1' : '0'; ?>"
+		data-ts-quiet="<?php echo $quiet ? '1' : '0'; ?>"
 		data-ts-ooo="<?php echo $ooo ? '1' : '0'; ?>"
 		data-ts-help="<?php echo $help ? '1' : '0'; ?>"
 		data-ts-duty="<?php echo $duty ? '1' : '0'; ?>"
@@ -218,6 +225,7 @@ function render_person_card( array $person ): void {
 				<span class="team-status-emoji"><?php echo esc_html( $person['emoji'] ); ?></span>
 				<span class="team-status-label"><?php echo esc_html( $person['label'] ); ?></span>
 				<span class="ts-dnd-badge" <?php echo $dnd ? '' : 'hidden'; ?>><?php esc_html_e( 'DND', 'team-status' ); ?></span>
+				<span class="ts-quiet-badge" <?php echo $quiet ? '' : 'hidden'; ?>><?php esc_html_e( 'Quiet', 'team-status' ); ?></span>
 				<span class="ts-help-badge" <?php echo $help ? '' : 'hidden'; ?>><?php esc_html_e( 'Help', 'team-status' ); ?></span>
 				<span class="ts-duty-badge" <?php echo $duty ? '' : 'hidden'; ?>><?php esc_html_e( 'On call', 'team-status' ); ?></span>
 				<span class="ts-ooo-badge" <?php echo $ooo ? '' : 'hidden'; ?>><?php esc_html_e( 'OOO', 'team-status' ); ?></span>
@@ -840,6 +848,12 @@ function render_you_clusters(): void {
 				<label for="team-status-dnd">
 					<input type="checkbox" id="team-status-dnd" value="1" <?php checked( is_dnd( get_current_user_id() ) ); ?> />
 					<?php esc_html_e( 'Do not disturb', 'team-status' ); ?>
+				</label>
+			</p>
+			<p class="ts-field ts-quiet-field">
+				<label for="team-status-quiet">
+					<input type="checkbox" id="team-status-quiet" value="1" <?php checked( wants_quiet( get_current_user_id() ) ); ?> />
+					<?php esc_html_e( 'Quiet after hours', 'team-status' ); ?>
 				</label>
 			</p>
 			<p class="ts-field ts-help-field">
@@ -2368,6 +2382,7 @@ function users_column_content( $output, $column_name, $user_id ) {
 	$status        = get_status( $user_id );
 	$online        = is_online( $user_id );
 	$dnd           = $online && is_dnd( $user_id );
+	$quiet         = $online && is_quiet( $user_id );
 	$ooo           = is_ooo( $user_id );
 	$help          = needs_help( $user_id );
 	$duty          = is_on_duty( $user_id );
@@ -2383,7 +2398,7 @@ function users_column_content( $output, $column_name, $user_id ) {
 	$back_text     = person_back( $user_id )['label'];
 
 	return sprintf(
-		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s" data-ts-help="%19$s" data-ts-duty="%24$s" data-ts-skills="%33$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-help-badge"%20$s>%21$s</span><span class="ts-duty-badge"%25$s>%26$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-squad-badge"%29$s>%30$s</span><span class="ts-skill-badge"%31$s>%32$s</span><span class="ts-pair-badge"%17$s>%18$s</span><span class="ts-room-badge"%27$s>%28$s</span><span class="ts-block-badge"%34$s>%35$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span><span class="ts-user-handover"%36$s>%37$s</span><span class="ts-user-back"%22$s>%23$s</span></span>',
+		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-quiet="%38$s" data-ts-ooo="%10$s" data-ts-help="%19$s" data-ts-duty="%24$s" data-ts-skills="%33$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-quiet-badge"%39$s>%40$s</span><span class="ts-help-badge"%20$s>%21$s</span><span class="ts-duty-badge"%25$s>%26$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-squad-badge"%29$s>%30$s</span><span class="ts-skill-badge"%31$s>%32$s</span><span class="ts-pair-badge"%17$s>%18$s</span><span class="ts-room-badge"%27$s>%28$s</span><span class="ts-block-badge"%34$s>%35$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span><span class="ts-user-handover"%36$s>%37$s</span><span class="ts-user-back"%22$s>%23$s</span></span>',
 		esc_attr( (string) $user_id ),
 		$online ? '1' : '0',
 		$dnd ? '1' : '0',
@@ -2420,7 +2435,10 @@ function users_column_content( $output, $column_name, $user_id ) {
 		'' !== $block_text ? '' : ' hidden',
 		esc_html__( 'Blocked', 'team-status' ),
 		'' !== $handover_text ? '' : ' hidden',
-		esc_html( $handover_text )
+		esc_html( $handover_text ),
+		$quiet ? '1' : '0',
+		$quiet ? '' : ' hidden',
+		esc_html__( 'Quiet', 'team-status' )
 	);
 }
 
@@ -2515,7 +2533,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.80.0';
+	$version = '1.81.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2605,6 +2623,7 @@ function enqueue_assets( $hook = '' ): void {
 			'idleAfter'       => 5 * MINUTE_IN_SECONDS * 1000,
 			'dndLabel'        => __( 'DND', 'team-status' ),
 			'helpLabel'       => __( 'Help', 'team-status' ),
+			'quietLabel'      => __( 'Quiet', 'team-status' ),
 			'youLabel'        => __( 'You', 'team-status' ),
 			'chipAll'         => __( 'All', 'team-status' ),
 			'chipOnline'      => __( 'Online', 'team-status' ),
@@ -2675,6 +2694,11 @@ function enqueue_assets( $hook = '' ): void {
 			'helpSaved'       => __( 'Need help is on.', 'team-status' ),
 			'helpCleared'     => __( 'Need help is off.', 'team-status' ),
 			'helpEmpty'       => __( 'Nobody is asking for help.', 'team-status' ),
+			'quietUrl'        => rest_url( 'team-status/v1/quiet' ),
+			'quiet'           => (object) team_quiet(),
+			'wantsQuiet'      => wants_quiet( get_current_user_id() ),
+			'quietSaved'      => __( 'Quiet after hours is on.', 'team-status' ),
+			'quietCleared'    => __( 'Quiet after hours is off.', 'team-status' ),
 			'blockUrl'        => rest_url( 'team-status/v1/block' ),
 			'blocks'          => (object) team_blocks(),
 			'blockMax'        => BLOCK_MAX,

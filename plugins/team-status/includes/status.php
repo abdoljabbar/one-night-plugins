@@ -746,6 +746,9 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 	if ( ! empty( $previous['help'] ) ) {
 		$record['help'] = true;
 	}
+	if ( ! empty( $previous['quiet'] ) ) {
+		$record['quiet'] = true;
+	}
 
 	if ( ! empty( $previous['screen'] ) ) {
 		$screen = absint( $previous['screen'] );
@@ -979,6 +982,48 @@ function set_help( int $user_id, bool $on ): void {
 		unset( $stored['dnd'] );
 	} else {
 		unset( $stored['help'] );
+	}
+	update_user_meta( $user_id, META_CHOICE, $stored );
+}
+
+/**
+ * Preference to stay quiet once working hours end. Stored in the same choice row.
+ *
+ * @param int $user_id User ID.
+ */
+function wants_quiet( int $user_id ): bool {
+	$stored = read_choice( $user_id );
+	return ! empty( $stored['quiet'] );
+}
+
+/**
+ * Quiet is the preference plus off hours. Does not flip DND or change Free now.
+ *
+ * @param int $user_id User ID.
+ */
+function is_quiet( int $user_id ): bool {
+	return wants_quiet( $user_id ) && person_off_hours( $user_id );
+}
+
+/**
+ * Toggle quiet-after-hours inside the existing choice row.
+ *
+ * @param int  $user_id User ID.
+ * @param bool $on      Whether quiet after hours is on.
+ */
+function set_quiet( int $user_id, bool $on ): void {
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+	if ( $on ) {
+		$stored['quiet'] = true;
+	} else {
+		unset( $stored['quiet'] );
 	}
 	update_user_meta( $user_id, META_CHOICE, $stored );
 }

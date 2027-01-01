@@ -1278,6 +1278,28 @@ function team_help(): array {
 }
 
 /**
+ * People who asked to stay quiet and whose hours have ended. Sibling of team().
+ *
+ * @return array<string, array{quiet: bool}>
+ */
+function team_quiet(): array {
+	$rows = array();
+	foreach ( team() as $person ) {
+		if ( ! $person['online'] ) {
+			continue;
+		}
+		$id = (int) $person['id'];
+		if ( ! is_quiet( $id ) ) {
+			continue;
+		}
+		$rows[ (string) $id ] = array(
+			'quiet' => true,
+		);
+	}
+	return $rows;
+}
+
+/**
  * Return times for teammates who are out, on a timer, or off hours. Sibling of team().
  *
  * @return array<string, array{label: string, at: int, kind: string}>
@@ -1471,6 +1493,8 @@ function heartbeat_received( $response, $data ) {
 		'standups'   => (object) team_standups(),
 		'free'       => team_free(),
 		'help'       => team_help(),
+		'quiet'      => (object) team_quiet(),
+		'wantsQuiet' => wants_quiet( get_current_user_id() ),
 		'routines'   => (object) routines_payload( get_current_user_id() ),
 		'backs'      => (object) team_backs(),
 		'overlap'    => (object) team_overlap(),

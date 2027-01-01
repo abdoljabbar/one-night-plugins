@@ -340,6 +340,22 @@ function register_routes(): void {
 
 	register_rest_route(
 		'team-status/v1',
+		'/quiet',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_quiet',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'on' => array(
+					'required' => true,
+					'type'     => 'boolean',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
 		'/routine',
 		array(
 			array(
@@ -1134,6 +1150,21 @@ function rest_post_help( \WP_REST_Request $request ) {
 	set_help( get_current_user_id(), true === $on || 1 === $on || '1' === $on || 'true' === $on );
 	return array(
 		'help' => team_help(),
+	);
+}
+
+/**
+ * Toggle quiet after hours. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array
+ */
+function rest_post_quiet( \WP_REST_Request $request ) {
+	$on = $request->get_param( 'on' );
+	set_quiet( get_current_user_id(), true === $on || 1 === $on || '1' === $on || 'true' === $on );
+	return array(
+		'quiet'      => (object) team_quiet(),
+		'wantsQuiet' => wants_quiet( get_current_user_id() ),
 	);
 }
 
