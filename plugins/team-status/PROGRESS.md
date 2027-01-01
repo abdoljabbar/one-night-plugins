@@ -629,3 +629,9 @@
 `Scroll Meter 4.1.0` و `Pocket Tools 4.1.0` و `Promise Keeper 4.0.0` روی `main` آمدند؛ کارت لندینگ هم‌خوان شد.
 آخرین خط تست: `COLLECTION VERIFY PASSED`
 کامیت: `ae6dcfc`
+
+## کش فهرست تیم
+
+`team()` داخل همان درخواست دوباره ساخته نمی‌شود؛ نوشتن `choice`/`seen` کش را می‌ریزد. Heartbeat حدود `3.5ms` شد (قبلاً `12.8ms`). شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `COLLECTION VERIFY PASSED`
+کامیت: `2218442`
