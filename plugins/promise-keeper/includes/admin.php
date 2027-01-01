@@ -109,6 +109,9 @@ function enqueue_admin( string $hook ): void {
 				'boardUndo'   => __( 'Undo board move', 'promise-keeper' ),
 				'briefNeed'   => __( 'Pick at least one open promise first.', 'promise-keeper' ),
 				'briefCopied' => __( 'Copied the huddle.', 'promise-keeper' ),
+				'pressNeed'   => __( 'Pick a front-page title first.', 'promise-keeper' ),
+				'pressLead'   => __( 'Lead', 'promise-keeper' ),
+				'pressCopied' => __( 'Copied the morning edition.', 'promise-keeper' ),
 				'hallCopied'  => __( 'Copied the public link.', 'promise-keeper' ),
 			),
 		)
@@ -440,6 +443,7 @@ function render_page(): void {
 			open_pane( 'share' );
 			render_share_card( $tally );
 			render_hall_card();
+			render_press_card();
 			?>
 			<?php if ( can_manage() ) : ?>
 				<section class="pk-card" id="pk-settings" aria-labelledby="pk-settings-title">
@@ -876,6 +880,78 @@ function render_hall_card(): void {
 		echo '</ul>';
 	}
 	echo '</section>';
+}
+
+/**
+ * Private morning newspaper of titles. Never the sentence.
+ */
+function render_press_card(): void {
+	$report = press_payload();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'pool'     => array(),
+			'lead'     => null,
+			'columns'  => array(),
+			'kept'     => array(),
+			'story'    => '',
+			'copy'     => '',
+			'url'      => press_plain_url(),
+			'undo'     => false,
+			'date'     => (string) wp_date( get_option( 'date_format' ) ),
+			'masthead' => get_bloginfo( 'name' ),
+		);
+	}
+	$lead = isset( $report['lead'] ) && is_array( $report['lead'] ) ? $report['lead'] : null;
+	echo '<section id="pk-press" class="pk-card pk-press" aria-labelledby="pk-press-title">';
+	echo '<p class="pk-kicker">' . esc_html__( 'Newsroom', 'promise-keeper' ) . '</p>';
+	echo '<h2 id="pk-press-title">' . esc_html__( 'Morning edition', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub">' . esc_html__( 'Pick the front-page title. The paper fills columns of still-open work and a late-city strip of kept titles. Preview, go to press, undo. Private — titles only, never the sentence.', 'promise-keeper' ) . '</p>';
+	echo '<p class="pk-sub" id="pk-press-story">' . esc_html( (string) $report['story'] ) . '</p>';
+	echo '<div class="pk-toolbar">';
+	echo '<button type="button" class="pk-btn" id="pk-press-scan">' . esc_html__( 'Scan again', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn" id="pk-press-preview" disabled>' . esc_html__( 'Preview edition', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn pk-btn-accent" id="pk-press-go" disabled>' . esc_html__( 'Go to press', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn" id="pk-press-undo" disabled>' . esc_html__( 'Undo', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn" id="pk-press-copy-btn">' . esc_html__( 'Copy edition', 'promise-keeper' ) . '</button> ';
+	echo '<a class="pk-btn" id="pk-press-link" href="' . esc_url( (string) $report['url'] ) . '">' . esc_html__( 'Open edition', 'promise-keeper' ) . '</a>';
+	echo '</div>';
+	echo '<p class="pk-cal-note" id="pk-press-note" role="status"></p>';
+	echo '<pre id="pk-press-copy" class="pk-out" hidden></pre>';
+	echo '<div class="pk-press-sheet" id="pk-press-sheet">';
+	echo '<p class="pk-press-brand" id="pk-press-brand">' . esc_html( (string) $report['masthead'] ) . '</p>';
+	echo '<p class="pk-press-date" id="pk-press-date">' . esc_html( (string) $report['date'] ) . '</p>';
+	echo '<div id="pk-press-lead-slot" class="pk-press-lead-slot">';
+	if ( is_array( $lead ) ) {
+		echo '<button type="button" class="pk-press-lead is-on" data-pk-press-post="' . esc_attr( (string) $lead['id'] ) . '" data-pk-press-hash="' . esc_attr( (string) $lead['hash'] ) . '">';
+		echo '<em>' . esc_html__( 'Lead', 'promise-keeper' ) . '</em>';
+		echo '<strong>' . esc_html( (string) $lead['title'] ) . '</strong>';
+		echo '<span>' . esc_html( (string) $lead['who'] . ' · ' . (string) $lead['age'] ) . '</span>';
+		echo '</button>';
+	} else {
+		echo '<p class="pk-empty">' . esc_html__( 'No front page yet. Pick a title below.', 'promise-keeper' ) . '</p>';
+	}
+	echo '</div>';
+	echo '<div id="pk-press-cols-slot" class="pk-press-cols-slot">';
+	foreach ( $report['columns'] as $item ) {
+		echo '<p class="pk-press-col-card" data-pk-press-col="' . esc_attr( (string) $item['id'] ) . '"><strong>' . esc_html( (string) $item['title'] ) . '</strong><span>' . esc_html( (string) $item['age'] ) . '</span></p>';
+	}
+	echo '</div>';
+	echo '<div id="pk-press-late-slot" class="pk-press-late-slot">';
+	foreach ( $report['kept'] as $item ) {
+		echo '<span data-pk-press-kept="' . esc_attr( (string) $item['id'] ) . '">' . esc_html( (string) $item['title'] ) . '</span>';
+	}
+	echo '</div></div>';
+	echo '<p class="pk-kicker">' . esc_html__( 'Front-page candidates', 'promise-keeper' ) . '</p>';
+	echo '<div id="pk-press-pool" class="pk-press-pool">';
+	foreach ( $report['pool'] as $item ) {
+		$on = ( is_array( $lead ) && (int) $item['id'] === (int) $lead['id'] ) ? ' is-on' : '';
+		echo '<button type="button" class="pk-press-ticket' . esc_attr( $on ) . '" data-pk-press-post="' . esc_attr( (string) $item['id'] ) . '" data-pk-press-hash="' . esc_attr( (string) $item['hash'] ) . '">';
+		echo '<strong>' . esc_html( (string) $item['title'] ) . '</strong>';
+		echo '<span>' . esc_html( (string) $item['who'] ) . '</span>';
+		echo '<span>' . esc_html( (string) $item['age'] ) . '</span>';
+		echo '</button>';
+	}
+	echo '</div></section>';
 }
 
 /**

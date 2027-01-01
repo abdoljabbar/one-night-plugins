@@ -2167,6 +2167,295 @@
 
   syncBriefButtons();
 
+  var pressLead = 0;
+  var pressHash = '';
+  var pressReady = false;
+  var pressSaved = false;
+
+  function syncPressButtons() {
+    var has = pressLead > 0 && pressHash !== '';
+    var preview = document.getElementById('pk-press-preview');
+    var go = document.getElementById('pk-press-go');
+    var undo = document.getElementById('pk-press-undo');
+    if (preview) {
+      preview.disabled = !has;
+    }
+    if (go) {
+      go.disabled = !pressReady || !has;
+    }
+    if (undo) {
+      undo.disabled = !pressSaved;
+    }
+  }
+
+  function markPressLead() {
+    document.querySelectorAll('#pk-press-pool [data-pk-press-post]').forEach(function (btn) {
+      var id = parseInt(btn.getAttribute('data-pk-press-post') || '0', 10);
+      var hash = btn.getAttribute('data-pk-press-hash') || '';
+      if (id === pressLead && hash === pressHash) {
+        btn.classList.add('is-on');
+      } else {
+        btn.classList.remove('is-on');
+      }
+    });
+  }
+
+  function pressCard(item, extra) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pk-press-ticket' + (extra || '');
+    btn.setAttribute('data-pk-press-post', String(item.id || item.post || 0));
+    btn.setAttribute('data-pk-press-hash', item.hash || '');
+    var title = document.createElement('strong');
+    title.textContent = item.title || '';
+    btn.appendChild(title);
+    var who = document.createElement('span');
+    who.textContent = item.who || '';
+    btn.appendChild(who);
+    var age = document.createElement('span');
+    age.textContent = item.age || '';
+    btn.appendChild(age);
+    return btn;
+  }
+
+  function renderPressLead(lead) {
+    var slot = document.getElementById('pk-press-lead-slot');
+    if (!slot) {
+      return;
+    }
+    slot.textContent = '';
+    if (!lead || !lead.id) {
+      var empty = document.createElement('p');
+      empty.className = 'pk-empty';
+      empty.textContent = strings.pressNeed || 'Pick a front-page title first.';
+      slot.appendChild(empty);
+      return;
+    }
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pk-press-lead is-on';
+    btn.setAttribute('data-pk-press-post', String(lead.id || 0));
+    btn.setAttribute('data-pk-press-hash', lead.hash || '');
+    var em = document.createElement('em');
+    em.textContent = strings.pressLead || 'Lead';
+    var title = document.createElement('strong');
+    title.textContent = lead.title || '';
+    var meta = document.createElement('span');
+    meta.textContent = (lead.who || '') + ' · ' + (lead.age || '');
+    btn.appendChild(em);
+    btn.appendChild(title);
+    btn.appendChild(meta);
+    slot.appendChild(btn);
+  }
+
+  function renderPressColumns(cols) {
+    var box = document.getElementById('pk-press-cols-slot');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    (cols || []).forEach(function (item) {
+      var p = document.createElement('p');
+      p.className = 'pk-press-col-card';
+      p.setAttribute('data-pk-press-col', String(item.id || 0));
+      var title = document.createElement('strong');
+      title.textContent = item.title || '';
+      var age = document.createElement('span');
+      age.textContent = item.age || '';
+      p.appendChild(title);
+      p.appendChild(age);
+      box.appendChild(p);
+    });
+  }
+
+  function renderPressKept(kept) {
+    var box = document.getElementById('pk-press-late-slot');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    (kept || []).forEach(function (item) {
+      var span = document.createElement('span');
+      span.setAttribute('data-pk-press-kept', String(item.id || 0));
+      span.textContent = item.title || '';
+      box.appendChild(span);
+    });
+  }
+
+  function bindPressPool(btn) {
+    btn.addEventListener('click', function () {
+      var id = parseInt(btn.getAttribute('data-pk-press-post') || '0', 10) || 0;
+      var hash = btn.getAttribute('data-pk-press-hash') || '';
+      if (!id || !hash) {
+        return;
+      }
+      pressLead = id;
+      pressHash = hash;
+      pressReady = false;
+      markPressLead();
+      syncPressButtons();
+    });
+  }
+
+  function renderPress(data) {
+    var pool = document.getElementById('pk-press-pool');
+    var story = document.getElementById('pk-press-story');
+    if (story && data && data.story) {
+      story.textContent = data.story;
+    }
+    var brand = document.getElementById('pk-press-brand');
+    if (brand && data && data.masthead) {
+      brand.textContent = data.masthead;
+    }
+    var date = document.getElementById('pk-press-date');
+    if (date && data && data.date) {
+      date.textContent = data.date;
+    }
+    renderPressLead(data && data.lead);
+    renderPressColumns(data && data.columns);
+    renderPressKept(data && data.kept);
+    pressSaved = !!(data && data.undo);
+    if (data && data.lead && data.lead.id) {
+      pressLead = data.lead.id;
+      pressHash = data.lead.hash || '';
+    }
+    if (!pool) {
+      markPressLead();
+      syncPressButtons();
+      return;
+    }
+    pool.textContent = '';
+    ((data && data.pool) || []).forEach(function (item) {
+      var btn = pressCard(item);
+      pool.appendChild(btn);
+      bindPressPool(btn);
+    });
+    markPressLead();
+    syncPressButtons();
+  }
+
+  document.querySelectorAll('#pk-press-pool [data-pk-press-post]').forEach(bindPressPool);
+  var leadBtn = document.querySelector('#pk-press-lead-slot [data-pk-press-post]');
+  if (leadBtn) {
+    pressLead = parseInt(leadBtn.getAttribute('data-pk-press-post') || '0', 10) || 0;
+    pressHash = leadBtn.getAttribute('data-pk-press-hash') || '';
+    pressSaved = true;
+  }
+  var pressUndoBtn = document.getElementById('pk-press-undo');
+  if (pressUndoBtn && !pressUndoBtn.disabled) {
+    pressSaved = true;
+  }
+
+  var pressScan = document.getElementById('pk-press-scan');
+  if (pressScan) {
+    pressScan.addEventListener('click', function () {
+      setText(document.getElementById('pk-press-note'), '…');
+      restGet('/press').then(function (data) {
+        setText(document.getElementById('pk-press-note'), '');
+        pressReady = false;
+        renderPress(data);
+      }).catch(function (err) {
+        setText(document.getElementById('pk-press-note'), err.message);
+      });
+    });
+  }
+  var pressPreview = document.getElementById('pk-press-preview');
+  if (pressPreview) {
+    pressPreview.addEventListener('click', function () {
+      if (!pressLead || !pressHash) {
+        setText(document.getElementById('pk-press-note'), strings.pressNeed || '');
+        return;
+      }
+      setText(document.getElementById('pk-press-note'), '…');
+      rest('/press-preview', { post: pressLead, hash: pressHash }).then(function (data) {
+        setText(document.getElementById('pk-press-note'), data.note || '');
+        var copy = document.getElementById('pk-press-copy');
+        if (copy) {
+          copy.hidden = false;
+          copy.textContent = data.copy || '';
+        }
+        pressReady = true;
+        renderPressLead(data.lead);
+        renderPressColumns(data.columns);
+        renderPressKept(data.kept);
+        if (data.story) {
+          setText(document.getElementById('pk-press-story'), data.story);
+        }
+        syncPressButtons();
+      }).catch(function (err) {
+        pressReady = false;
+        syncPressButtons();
+        setText(document.getElementById('pk-press-note'), err.message);
+      });
+    });
+  }
+  var pressGo = document.getElementById('pk-press-go');
+  if (pressGo) {
+    pressGo.addEventListener('click', function () {
+      if (!pressLead || !pressHash || !pressReady) {
+        setText(document.getElementById('pk-press-note'), strings.pressNeed || '');
+        return;
+      }
+      setText(document.getElementById('pk-press-note'), '…');
+      rest('/press', { post: pressLead, hash: pressHash }).then(function (data) {
+        setText(document.getElementById('pk-press-note'), data.note || '');
+        var copy = document.getElementById('pk-press-copy');
+        if (copy) {
+          copy.hidden = true;
+        }
+        pressReady = false;
+        pressSaved = true;
+        restGet('/press').then(function (fresh) {
+          renderPress(fresh);
+          setText(document.getElementById('pk-press-note'), data.note || '');
+        }).catch(function () {
+          syncPressButtons();
+        });
+      }).catch(function (err) {
+        setText(document.getElementById('pk-press-note'), err.message);
+      });
+    });
+  }
+  var pressUndo = document.getElementById('pk-press-undo');
+  if (pressUndo) {
+    pressUndo.addEventListener('click', function () {
+      if (!pressSaved) {
+        return;
+      }
+      setText(document.getElementById('pk-press-note'), '…');
+      rest('/press-undo', { n: 1 }).then(function (data) {
+        setText(document.getElementById('pk-press-note'), data.note || '');
+        var copy = document.getElementById('pk-press-copy');
+        if (copy) {
+          copy.hidden = true;
+        }
+        pressReady = false;
+        pressLead = 0;
+        pressHash = '';
+        restGet('/press').then(function (fresh) {
+          renderPress(fresh);
+        }).catch(function () {
+          renderPress(data);
+        });
+      }).catch(function (err) {
+        setText(document.getElementById('pk-press-note'), err.message);
+      });
+    });
+  }
+  var pressCopyBtn = document.getElementById('pk-press-copy-btn');
+  if (pressCopyBtn) {
+    pressCopyBtn.addEventListener('click', function () {
+      var copy = document.getElementById('pk-press-copy');
+      var text = copy && copy.textContent ? copy.textContent : '';
+      if (text && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+      }
+      setText(document.getElementById('pk-press-note'), strings.pressCopied || '');
+    });
+  }
+
+  syncPressButtons();
+
   var hallCopy = document.getElementById('pk-hall-copy');
   if (hallCopy) {
     hallCopy.addEventListener('click', function () {

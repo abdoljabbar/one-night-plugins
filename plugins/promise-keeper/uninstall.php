@@ -19,3 +19,4 @@ delete_metadata( 'post', 0, '_promise_keeper_link', '', true );
 delete_metadata( 'user', 0, '_promise_keeper_remind', '', true );
 delete_metadata( 'user', 0, '_promise_keeper_board', '', true );
 delete_metadata( 'user', 0, '_promise_keeper_brief', '', true );
+delete_metadata( 'user', 0, '_promise_keeper_press', '', true );
