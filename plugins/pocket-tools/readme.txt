@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.6.0
+Stable tag: 1.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -28,6 +28,7 @@ Server tools:
 * Timestamp lab in the site timezone
 * URL lab (parse only, never fetch)
 * Permalink lab: same-site path → rewrite rule and public post (never fetch)
+* KSES lab: preview `wp_kses_post` as text (never injected)
 
 Browser tools (never leave the page):
 
@@ -55,6 +56,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 1.7.0 =
+* KSES lab: paste HTML, see what WordPress would keep in a post. The preview is text, never injected.
 
 = 1.6.0 =
 * Permalink lab: match a path on this site against rewrite rules and `url_to_postid`. Foreign hosts are refused.

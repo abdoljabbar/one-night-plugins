@@ -87,6 +87,11 @@ function enqueue_admin( string $hook ): void {
 				'rewPost'    => __( 'Post', 'pocket-tools' ),
 				'rewVars'    => __( 'Vars', 'pocket-tools' ),
 				'rewNone'    => __( 'No public post for that path.', 'pocket-tools' ),
+				'ksesKept'   => __( 'Kept', 'pocket-tools' ),
+				'ksesTags'   => __( 'Tags', 'pocket-tools' ),
+				'ksesDrop'   => __( 'Dropped', 'pocket-tools' ),
+				'ksesBytes'  => __( 'Bytes', 'pocket-tools' ),
+				'ksesNone'   => __( 'Nothing dropped.', 'pocket-tools' ),
 			),
 		)
 	);
@@ -136,6 +141,7 @@ function render_page(): void {
 				<?php render_clock_card(); ?>
 				<?php render_url_card(); ?>
 				<?php render_rewrite_card(); ?>
+				<?php render_kses_card(); ?>
 				<?php if ( can_manage() ) : ?>
 					<?php render_pulse_card(); ?>
 					<?php render_cron_card(); ?>
@@ -498,6 +504,27 @@ function render_rewrite_card(): void {
 		</div>
 		<p id="pt-rewrite-status" class="pt-out" role="status"></p>
 		<dl id="pt-rewrite-out" class="pt-clock-out"></dl>
+	</section>
+	<?php
+}
+
+/**
+ * Preview wp_kses_post. The result is shown as text, never injected as HTML.
+ */
+function render_kses_card(): void {
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="kses" data-pt-group="text" id="pt-kses">
+		<h2><?php esc_html_e( 'KSES lab', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Paste HTML and see what WordPress would keep in a post. The preview is text, never injected.', 'pocket-tools' ); ?></p>
+		<label>
+			<span><?php esc_html_e( 'HTML', 'pocket-tools' ); ?></span>
+			<textarea id="pt-kses-in" rows="6"></textarea>
+		</label>
+		<div class="pt-row">
+			<button type="button" class="pt-btn pt-btn-accent" id="pt-kses-go"><?php esc_html_e( 'Filter', 'pocket-tools' ); ?></button>
+		</div>
+		<p id="pt-kses-status" class="pt-out" role="status"></p>
+		<dl id="pt-kses-out" class="pt-clock-out"></dl>
 	</section>
 	<?php
 }

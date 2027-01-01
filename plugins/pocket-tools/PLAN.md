@@ -10,7 +10,7 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 | Namespace / text domain | `OneNight\PocketTools` / `pocket-tools` |
 | Where | Tools → Pocket Tools |
 | Who sees the page | `upload_files`. Cron list also needs `manage_options`. Sideload and alt clinic need `upload_files`. Saving alt also needs `edit_post` on the attachment. |
-| Server tools | Image compress, WebP, sideload, QR matrix, slug, cron, alt clinic, site pulse, line diff, timestamp lab, URL lab, permalink lab |
+| Server tools | Image compress, WebP, sideload, QR matrix, slug, cron, alt clinic, site pulse, line diff, timestamp lab, URL lab, permalink lab, KSES lab |
 | Browser tools | Colour, regex, Base64, hash, JSON, CSV chart |
 | Sideload | `wp_safe_remote_get`, public http(s) only, 2 MB, image/PDF MIME, no credentials in the URL |
 | QR | Bundled byte-mode encoder, versions 1–6, EC level M, no external API |
@@ -31,3 +31,4 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 10. Timestamp lab: unix / site timezone / RFC 3339, nothing stored.
 11. URL lab: parse host/path/query, drop userinfo, never fetch.
 12. Permalink lab: match a same-site path against rewrite rules and url_to_postid, never fetch.
+13. KSES lab: preview wp_kses_post, show the result as text, never inject it.

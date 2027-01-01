@@ -18,6 +18,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-clock')).toBeVisible();
   await expect(page.locator('#pt-url')).toBeVisible();
   await expect(page.locator('#pt-rewrite')).toBeVisible();
+  await expect(page.locator('#pt-kses')).toBeVisible();
   await page.fill('#pt-qr-text', 'https://one-night.example/pocket');
   await page.click('#pt-qr-go');
   await expect(page.locator('#pt-qr-out svg')).toBeVisible();
@@ -85,6 +86,16 @@ test('timestamp lab converts unix seconds', async ({ browser }) => {
   await page.fill('#pt-clock-in', '1609459200');
   await page.click('#pt-clock-go');
   await expect(page.locator('#pt-clock-out [data-pt-clock="utc"]')).toHaveText('2021-01-01 00:00:00');
+  await context.close();
+});
+
+test('kses lab drops a script and keeps a paragraph as text', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await page.fill('#pt-kses-in', '<script>alert(1)</script><p>Hello</p>');
+  await page.click('#pt-kses-go');
+  await expect(page.locator('#pt-kses-out [data-pt-kses="kept"]')).toContainText('Hello');
+  await expect(page.locator('#pt-kses-out [data-pt-kses="dropped"]')).toContainText('script');
   await context.close();
 });
 
