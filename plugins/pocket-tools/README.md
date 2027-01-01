@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/WordPress-6.4%2B-21759b" alt="WordPress 6.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4" alt="PHP 7.4+">
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
-  <img src="https://img.shields.io/badge/version-4.7.0-f5a623" alt="4.7.0">
+  <img src="https://img.shields.io/badge/version-4.8.0-f5a623" alt="4.8.0">
 </p>
 
 A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with a capability check and a nonce. Media you save stays in the library. Favorite tools live in your user meta.
@@ -35,6 +35,10 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 | --- | --- |
 | <img src="docs/outline.png" alt="Heading chips for a crooked outline" width="360"> | <img src="docs/stitch.png" alt="Hubs and unlinked posts on the stitch desk" width="360"> |
 
+| Site pantry |
+| --- |
+| <img src="docs/pantry.png" alt="Leftover transients as jars on the site pantry" width="360"> |
+
 ## Features
 
 - Bench dashboard: a strong hero with catalog counts, sticky tabs that stay above the cards, a polished empty Favorites shelf, and reduced-motion
@@ -48,6 +52,7 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 - Content-link and SEO auditor: review missing alt, empty links, empty excerpts, and a missing featured image, then fix the selected issues with preview and undo
 - Heading outline desk: review heading chips, lift a late start, close skipped levels, and collapse extra H1s with preview and undo
 - Internal stitch desk: see hubs beside unlinked posts, preview a mention, stitch a title link, and undo. Same-site links only — nothing is fetched
+- Site pantry: leftover transients as jars, preview, empty, undo. Core update caches stay. Administrators only
 - Colour, slug, regex, Base64, SHA-256, JSON, line diff, revision compare, timestamp / URL / permalink / KSES / email labs, cron, and Site pulse
 
 ## Install

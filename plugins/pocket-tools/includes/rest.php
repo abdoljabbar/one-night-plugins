@@ -331,6 +331,52 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/pantry',
+		array(
+			array(
+				'methods'             => 'GET',
+				'callback'            => __NAMESPACE__ . '\\rest_pantry',
+				'permission_callback' => __NAMESPACE__ . '\\can_manage',
+			),
+			array(
+				'methods'             => 'POST',
+				'callback'            => __NAMESPACE__ . '\\rest_pantry_empty',
+				'permission_callback' => __NAMESPACE__ . '\\can_manage',
+				'args'                => array(
+					'keys' => array(
+						'required'          => true,
+						'sanitize_callback' => __NAMESPACE__ . '\\sanitize_pantry_keys',
+					),
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/pantry-preview',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_pantry_preview',
+			'permission_callback' => __NAMESPACE__ . '\\can_manage',
+			'args'                => array(
+				'keys' => array(
+					'required'          => true,
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_pantry_keys',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/pantry-undo',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_pantry_undo',
+			'permission_callback' => __NAMESPACE__ . '\\can_manage',
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/unused',
 		array(
 			'methods'             => 'GET',
@@ -1531,6 +1577,52 @@ function rest_stitch( \WP_REST_Request $request ) {
  */
 function rest_stitch_undo( \WP_REST_Request $request ) {
 	$result = stitch_undo( (int) $request->get_param( 'hub' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_pantry() {
+	$result = pantry_jars();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_pantry_preview( \WP_REST_Request $request ) {
+	$result = pantry_preview( $request->get_param( 'keys' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_pantry_empty( \WP_REST_Request $request ) {
+	$result = pantry_empty( $request->get_param( 'keys' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_pantry_undo() {
+	$result = pantry_undo();
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

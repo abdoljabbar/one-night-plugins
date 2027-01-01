@@ -101,6 +101,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-email')).toBeVisible();
   await openPtTab(page, 'site');
   await expect(page.locator('#pt-pulse')).toBeVisible();
+  await expect(page.locator('#pt-pantry')).toBeVisible();
   await expect(page.locator('#pt-cron')).toBeVisible();
   for (let i = 0; i < 24; i++) {
     const star = page.locator('[data-pt-star].is-on').first();
@@ -506,6 +507,7 @@ test('filter chips hide other groups', async ({ browser }) => {
   await expect(page.locator('[data-pt-tool="compress"]')).toBeHidden();
   await page.click('[data-pt-filter="site"]');
   await expect(page.locator('#pt-pulse')).toBeVisible();
+  await expect(page.locator('#pt-pantry')).toBeVisible();
   await expect(page.locator('[data-pt-tool="json"]')).toBeHidden();
   await context.close();
 });
@@ -516,6 +518,7 @@ test('an editor does not see cron; a subscriber cannot open the page', async ({ 
   await expect(editor.page.locator('#pocket-tools-app')).toBeVisible();
   await expect(editor.page.locator('#pt-cron')).toHaveCount(0);
   await expect(editor.page.locator('#pt-pulse')).toHaveCount(0);
+  await expect(editor.page.locator('#pt-pantry')).toHaveCount(0);
   await editor.context.close();
 
   const sub = await login(browser, 'sam');
@@ -753,6 +756,32 @@ test('internal stitch previews a mention then restores it', async ({ browser }) 
   const restored = gone.locator('.entry-content, .wp-block-post-content').first();
   await expect(restored.locator('a.pt-stitch-link')).toHaveCount(0);
   await gone.close();
+  await context.close();
+});
+
+test('site pantry previews an empty then restores the jar', async ({ browser }) => {
+  test.setTimeout(120000);
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await openPtTab(page, 'site');
+  await expect(page.locator('#pt-pantry')).toBeVisible();
+  const jar = page.locator('#pt-pantry-shelf [data-pt-pantry-key="pocket_tools_pantry_demo"]');
+  await expect(jar).toBeVisible();
+  await shotApp(page, path.join(__dirname, '../docs/pantry.png'), '#pt-pantry');
+  await clickCenter(jar);
+  await expect(jar).toHaveClass(/is-on/);
+  await page.click('#pt-pantry-preview');
+  await expect(page.locator('#pt-pantry-note')).toHaveText(/Preview:/i);
+  await expect(page.locator('#pt-pantry-note')).toContainText('pocket_tools_pantry_demo');
+  await expect(page.locator('#pt-pantry-copy')).toContainText('pocket_tools_pantry_demo');
+  await expect(page.locator('#pt-pantry-go')).toBeEnabled();
+  await page.click('#pt-pantry-go');
+  await expect(page.locator('#pt-pantry-note')).toHaveText(/Emptied/i);
+  await expect(page.locator('#pt-pantry-shelf [data-pt-pantry-key="pocket_tools_pantry_demo"]')).toHaveCount(0);
+  await expect(page.locator('#pt-pantry-undo')).toBeEnabled();
+  await page.click('#pt-pantry-undo');
+  await expect(page.locator('#pt-pantry-note')).toHaveText(/Restored/i);
+  await expect(page.locator('#pt-pantry-shelf [data-pt-pantry-key="pocket_tools_pantry_demo"]')).toBeVisible();
   await context.close();
 });
 

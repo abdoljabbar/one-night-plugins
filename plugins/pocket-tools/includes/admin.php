@@ -219,6 +219,9 @@ function enqueue_admin( string $hook ): void {
 				'stitchNone'    => __( 'No posts to stitch in the last forty.', 'pocket-tools' ),
 				'stitchCount'   => __( '%1$s unlinked in the last %2$s.', 'pocket-tools' ),
 				'stitchOut'     => __( '%s outbound', 'pocket-tools' ),
+				'pantryNeed'    => __( 'Choose a leftover jar first.', 'pocket-tools' ),
+				'pantryNone'    => __( 'No leftover transients on this site.', 'pocket-tools' ),
+				'pantryCount'   => __( '%1$s leftovers · %2$s.', 'pocket-tools' ),
 				'star'          => __( 'Favorite this tool', 'pocket-tools' ),
 				'paletteEmpty'  => __( 'No tool matches that.', 'pocket-tools' ),
 				'emptyFav'      => __( 'Star a tool, then this shelf fills.', 'pocket-tools' ),
@@ -341,6 +344,7 @@ function render_page(): void {
 				<?php render_email_card(); ?>
 				<?php if ( can_manage() ) : ?>
 					<?php render_pulse_card(); ?>
+					<?php render_pantry_card(); ?>
 					<?php render_cron_card(); ?>
 				<?php endif; ?>
 			</div>
@@ -2321,6 +2325,61 @@ function render_pulse_card(): void {
 				</tbody>
 			</table>
 		<?php endif; ?>
+	</section>
+	<?php
+}
+
+/**
+ * Leftover transients as jars. Preview, empty, undo.
+ */
+function render_pantry_card(): void {
+	$report = pantry_jars();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'jars'    => array(),
+			'scanned' => 0,
+			'bytes'   => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide pt-pantry" data-pt-tool="pantry" data-pt-group="site"<?php card_hidden( 'site' ); ?> id="pt-pantry">
+		<p class="pt-kicker"><?php esc_html_e( 'Site desk', 'pocket-tools' ); ?></p>
+		<h2><?php esc_html_e( 'Site pantry', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Leftover transients as jars. Pick the ones that can go, preview the empty, toss them, then undo. Core update caches stay on the shelf. Values never leave this card.', 'pocket-tools' ); ?></p>
+		<p id="pt-pantry-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $report['jars'] ) ) {
+				esc_html_e( 'No leftover transients on this site.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: jar count, 2: total size */
+						__( '%1$s leftovers · %2$s.', 'pocket-tools' ),
+						number_format_i18n( count( $report['jars'] ) ),
+						format_bytes( (int) $report['bytes'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-pantry-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-pantry-preview" disabled><?php esc_html_e( 'Preview empty', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn pt-btn-go" id="pt-pantry-go" disabled><?php esc_html_e( 'Empty jars', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-pantry-undo" disabled><?php esc_html_e( 'Undo', 'pocket-tools' ); ?></button>
+		</div>
+		<p id="pt-pantry-note" class="pt-out" role="status"></p>
+		<pre id="pt-pantry-copy" class="pt-pre" hidden></pre>
+		<div id="pt-pantry-shelf" class="pt-pantry-shelf">
+			<?php foreach ( $report['jars'] as $item ) : ?>
+				<button type="button" class="pt-pantry-jar<?php echo empty( $item['open'] ) ? ' is-locked' : ''; ?>" data-pt-pantry-key="<?php echo esc_attr( (string) $item['key'] ); ?>" data-pt-pantry-open="<?php echo empty( $item['open'] ) ? '0' : '1'; ?>">
+					<span class="pt-pantry-fill" style="height: <?php echo esc_attr( (string) max( 8, min( 100, (int) $item['fill'] ) ) ); ?>%"></span>
+					<em><?php echo esc_html( format_bytes( (int) $item['bytes'] ) ); ?></em>
+					<strong><?php echo esc_html( (string) $item['key'] ); ?></strong>
+					<span><?php echo esc_html( (string) $item['ttl_label'] ); ?></span>
+				</button>
+			<?php endforeach; ?>
+		</div>
 	</section>
 	<?php
 }

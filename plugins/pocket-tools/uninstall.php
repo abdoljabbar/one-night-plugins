@@ -15,3 +15,4 @@ delete_metadata( 'post', 0, '_pocket_tools_swap', '', true );
 delete_metadata( 'post', 0, '_pocket_tools_audit', '', true );
 delete_metadata( 'post', 0, '_pocket_tools_outline', '', true );
 delete_metadata( 'post', 0, '_pocket_tools_stitch', '', true );
+delete_metadata( 'user', 0, 'pocket_tools_pantry', '', true );
