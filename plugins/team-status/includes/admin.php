@@ -803,6 +803,404 @@ function render_covering(): void {
 }
 
 /**
+ * Save stays next to the live status, not under identity fields.
+ */
+function render_you_save(): void {
+	?>
+	<p class="ts-actions">
+		<button type="button" id="team-status-save"><?php esc_html_e( 'Save', 'team-status' ); ?></button>
+		<button type="button" id="team-status-copy" aria-label="<?php esc_attr_e( 'Copy status', 'team-status' ); ?>">
+			<?php esc_html_e( 'Copy', 'team-status' ); ?>
+		</button>
+	</p>
+	<p id="team-status-message" role="status"></p>
+	<p class="ts-shortcut"><?php esc_html_e( 'Shortcut: Alt+Shift+S', 'team-status' ); ?></p>
+	<?php
+}
+
+/**
+ * Group You-pane extras without hiding them, so locked tests still see every control.
+ */
+function render_you_clusters(): void {
+	$mine      = read_choice( get_current_user_id() );
+	$my_tz     = isset( $mine['tz'] ) ? (string) $mine['tz'] : '';
+	$work_from = isset( $mine['work_from'] ) ? (string) $mine['work_from'] : '';
+	$work_to   = isset( $mine['work_to'] ) ? (string) $mine['work_to'] : '';
+	?>
+	<div class="ts-you-clusters">
+		<div class="ts-you-cluster" id="team-status-you-now" aria-labelledby="team-status-you-now-label">
+			<h4 class="ts-you-cluster-heading" id="team-status-you-now-label"><?php esc_html_e( 'Now', 'team-status' ); ?></h4>
+			<?php
+			render_day_strip();
+			render_scenes();
+			render_routines();
+			render_covering();
+			?>
+			<p class="ts-field ts-dnd-field">
+				<label for="team-status-dnd">
+					<input type="checkbox" id="team-status-dnd" value="1" <?php checked( is_dnd( get_current_user_id() ) ); ?> />
+					<?php esc_html_e( 'Do not disturb', 'team-status' ); ?>
+				</label>
+			</p>
+			<p class="ts-field ts-help-field">
+				<label for="team-status-help">
+					<input type="checkbox" id="team-status-help" value="1" <?php checked( needs_help( get_current_user_id() ) ); ?> />
+					<?php esc_html_e( 'Need help', 'team-status' ); ?>
+				</label>
+			</p>
+			<?php $blocked = current_blocks( get_current_user_id() ); ?>
+			<div class="ts-blocks-field" id="team-status-blocks-wrap">
+				<p class="ts-group-label" id="team-status-blocks-label"><?php esc_html_e( 'Blocked on', 'team-status' ); ?></p>
+				<ol id="team-status-blocks" class="ts-block-list"<?php echo $blocked ? '' : ' hidden'; ?>>
+					<?php foreach ( $blocked as $line ) : ?>
+						<li data-ts-block="<?php echo esc_attr( $line ); ?>">
+							<span class="ts-block-item"><?php echo esc_html( $line ); ?></span>
+							<button type="button" class="ts-block-drop" data-ts-block-drop="<?php echo esc_attr( $line ); ?>">
+								<?php esc_html_e( 'Remove', 'team-status' ); ?>
+							</button>
+						</li>
+					<?php endforeach; ?>
+				</ol>
+				<p class="ts-field ts-block-add-row">
+					<label for="team-status-block"><?php esc_html_e( 'Add a blocker', 'team-status' ); ?></label>
+					<input
+						type="text"
+						id="team-status-block"
+						maxlength="60"
+						placeholder="<?php esc_attr_e( 'Waiting on review…', 'team-status' ); ?>"
+					/>
+					<button type="button" id="team-status-block-add"><?php esc_html_e( 'Add', 'team-status' ); ?></button>
+				</p>
+			</div>
+		</div>
+		<div class="ts-you-cluster" id="team-status-you-away" aria-labelledby="team-status-you-away-label">
+			<h4 class="ts-you-cluster-heading" id="team-status-you-away-label"><?php esc_html_e( 'Away', 'team-status' ); ?></h4>
+			<details class="ts-hours">
+				<summary><?php esc_html_e( 'Hours and timezone', 'team-status' ); ?></summary>
+				<p class="ts-field">
+					<label for="team-status-tz"><?php esc_html_e( 'Timezone', 'team-status' ); ?></label>
+					<select id="team-status-tz">
+						<option value=""><?php esc_html_e( 'Site default', 'team-status' ); ?></option>
+						<?php foreach ( timezone_choices() as $zone ) : ?>
+							<option value="<?php echo esc_attr( $zone ); ?>" <?php selected( $my_tz, $zone ); ?>><?php echo esc_html( str_replace( '_', ' ', $zone ) ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</p>
+				<p class="ts-field ts-hours-row">
+					<label for="team-status-work-from"><?php esc_html_e( 'Working hours', 'team-status' ); ?></label>
+					<span class="ts-hours-inputs">
+						<input type="time" id="team-status-work-from" value="<?php echo esc_attr( $work_from ); ?>" />
+						<span aria-hidden="true">–</span>
+						<input type="time" id="team-status-work-to" value="<?php echo esc_attr( $work_to ); ?>" aria-label="<?php esc_attr_e( 'Until', 'team-status' ); ?>" />
+					</span>
+				</p>
+				<?php
+				$day_labels  = weekday_labels();
+				$stored_days = current_week_days( get_current_user_id() );
+				$start_n     = (int) get_option( 'start_of_week' );
+				?>
+				<div id="team-status-hours-days" class="ts-hours-days">
+					<p class="ts-hours-days-lead"><?php esc_html_e( 'Different hours on some days', 'team-status' ); ?></p>
+					<?php
+					for ( $i = 0; $i < 7; $i++ ) {
+						$w       = ( $start_n + $i ) % 7;
+						$slot    = array_key_exists( (string) $w, $stored_days ) ? $stored_days[ (string) $w ] : null;
+						$is_off  = false === $slot;
+						$from_v  = ( is_array( $slot ) && isset( $slot['from'] ) ) ? (string) $slot['from'] : '';
+						$to_v    = ( is_array( $slot ) && isset( $slot['to'] ) ) ? (string) $slot['to'] : '';
+						$on_id   = 'team-status-day-on-' . $w;
+						$from_id = 'team-status-day-from-' . $w;
+						$to_id   = 'team-status-day-to-' . $w;
+						?>
+						<p class="ts-hours-day" data-ts-w="<?php echo esc_attr( (string) $w ); ?>">
+							<label class="ts-hours-day-on" for="<?php echo esc_attr( $on_id ); ?>">
+								<input type="checkbox" id="<?php echo esc_attr( $on_id ); ?>" <?php checked( ! $is_off ); ?> />
+								<?php echo esc_html( isset( $day_labels[ $w ] ) ? $day_labels[ $w ] : (string) $w ); ?>
+							</label>
+							<span class="ts-hours-inputs">
+								<input
+									type="time"
+									id="<?php echo esc_attr( $from_id ); ?>"
+									data-ts-day-from="<?php echo esc_attr( (string) $w ); ?>"
+									value="<?php echo esc_attr( $from_v ); ?>"
+									<?php disabled( $is_off ); ?>
+								/>
+								<span aria-hidden="true">–</span>
+								<input
+									type="time"
+									id="<?php echo esc_attr( $to_id ); ?>"
+									data-ts-day-to="<?php echo esc_attr( (string) $w ); ?>"
+									value="<?php echo esc_attr( $to_v ); ?>"
+									aria-label="<?php esc_attr_e( 'Until', 'team-status' ); ?>"
+									<?php disabled( $is_off ); ?>
+								/>
+							</span>
+						</p>
+						<?php
+					}
+					?>
+				</div>
+			</details>
+			<?php
+			$planned       = current_plan( get_current_user_id() );
+			$queued_rows   = current_queue( get_current_user_id() );
+			$plan_timezone = wp_timezone();
+			$plan_repeat   = ( $planned && ! empty( $planned['repeat'] ) ) ? (string) $planned['repeat'] : '';
+			if ( $planned ) {
+				$plan_at_value = ( new \DateTimeImmutable( '@' . (int) $planned['at'] ) )->setTimezone( $plan_timezone )->format( 'Y-m-d\TH:i' );
+			} else {
+				$plan_at_value = ( new \DateTimeImmutable( 'tomorrow 09:00:00', $plan_timezone ) )->format( 'Y-m-d\TH:i' );
+			}
+			?>
+			<details class="ts-schedule"<?php echo $planned ? ' open' : ''; ?>>
+				<summary><?php esc_html_e( 'Schedule a status', 'team-status' ); ?></summary>
+				<p class="ts-field">
+					<label for="team-status-plan-at"><?php esc_html_e( 'Starts at', 'team-status' ); ?></label>
+					<input type="datetime-local" id="team-status-plan-at" value="<?php echo esc_attr( $plan_at_value ); ?>" />
+				</p>
+				<p class="ts-field">
+					<label for="team-status-plan-repeat"><?php esc_html_e( 'Repeat', 'team-status' ); ?></label>
+					<select id="team-status-plan-repeat">
+						<option value=""><?php esc_html_e( 'Once', 'team-status' ); ?></option>
+						<option value="daily" <?php selected( $plan_repeat, 'daily' ); ?>><?php esc_html_e( 'Every day', 'team-status' ); ?></option>
+						<option value="weekly" <?php selected( $plan_repeat, 'weekly' ); ?>><?php esc_html_e( 'Every week', 'team-status' ); ?></option>
+					</select>
+				</p>
+				<p id="team-status-plan-summary" class="ts-plan-summary"<?php echo $planned ? '' : ' hidden'; ?>>
+					<?php
+					if ( $planned ) {
+						echo esc_html(
+							sprintf(
+								/* translators: 1: status label, 2: scheduled time */
+								__( 'Scheduled: %1$s at %2$s', 'team-status' ),
+								$planned['emoji'] . ' ' . $planned['label'],
+								wp_date( 'j M H:i', (int) $planned['at'] )
+							)
+						);
+						$repeat_text = repeat_label( isset( $planned['repeat'] ) ? (string) $planned['repeat'] : '' );
+						if ( '' !== $repeat_text ) {
+							echo ' <span class="ts-repeat-badge">' . esc_html( $repeat_text ) . '</span>';
+						}
+					}
+					?>
+				</p>
+				<p class="ts-actions ts-plan-actions">
+					<button type="button" id="team-status-plan-save"><?php esc_html_e( 'Schedule', 'team-status' ); ?></button>
+					<button type="button" id="team-status-plan-clear"<?php echo $planned ? '' : ' hidden'; ?>>
+						<?php esc_html_e( 'Cancel schedule', 'team-status' ); ?>
+					</button>
+				</p>
+				<ol id="team-status-queue" class="ts-queue"<?php echo $queued_rows ? '' : ' hidden'; ?>>
+					<?php foreach ( $queued_rows as $queued ) : ?>
+						<li data-ts-queue="<?php echo esc_attr( (string) $queued['at'] ); ?>">
+							<span class="team-status-emoji"><?php echo esc_html( $queued['emoji'] ); ?></span>
+							<span class="team-status-label"><?php echo esc_html( $queued['label'] ); ?></span>
+							<span class="ts-queue-when"><?php echo esc_html( wp_date( 'j M H:i', (int) $queued['at'] ) ); ?></span>
+							<?php
+							$queued_repeat = repeat_label( isset( $queued['repeat'] ) ? (string) $queued['repeat'] : '' );
+							if ( '' !== $queued_repeat ) {
+								echo '<span class="ts-repeat-badge">' . esc_html( $queued_repeat ) . '</span>';
+							}
+							?>
+							<button type="button" class="ts-queue-drop" data-ts-queue-drop="<?php echo esc_attr( (string) $queued['at'] ); ?>">
+								<?php esc_html_e( 'Remove', 'team-status' ); ?>
+							</button>
+						</li>
+					<?php endforeach; ?>
+				</ol>
+				<p class="ts-actions">
+					<button type="button" id="team-status-queue-add"<?php echo $planned && count( $queued_rows ) < QUEUE_MAX ? '' : ' hidden'; ?>>
+						<?php esc_html_e( 'Add another', 'team-status' ); ?>
+					</button>
+				</p>
+			</details>
+			<?php
+			$away         = current_ooo( get_current_user_id() );
+			$ooo_timezone = wp_timezone();
+			if ( $away ) {
+				$ooo_from_value = $away['from'];
+				$ooo_to_value   = $away['to'];
+			} else {
+				$ooo_from_value = ( new \DateTimeImmutable( 'today', $ooo_timezone ) )->format( 'Y-m-d' );
+				$ooo_to_value   = ( new \DateTimeImmutable( 'tomorrow', $ooo_timezone ) )->format( 'Y-m-d' );
+			}
+			?>
+			<details class="ts-ooo"<?php echo $away ? ' open' : ''; ?>>
+				<summary><?php esc_html_e( 'Out of office', 'team-status' ); ?></summary>
+				<p class="ts-field ts-ooo-row">
+					<label for="team-status-ooo-from"><?php esc_html_e( 'From', 'team-status' ); ?></label>
+					<span class="ts-ooo-inputs">
+						<input type="date" id="team-status-ooo-from" value="<?php echo esc_attr( $ooo_from_value ); ?>" />
+						<span aria-hidden="true">–</span>
+						<input type="date" id="team-status-ooo-to" value="<?php echo esc_attr( $ooo_to_value ); ?>" aria-label="<?php esc_attr_e( 'Until', 'team-status' ); ?>" />
+					</span>
+				</p>
+				<p class="ts-field">
+					<label for="team-status-ooo-note"><?php esc_html_e( 'Note', 'team-status' ); ?></label>
+					<input
+						type="text"
+						id="team-status-ooo-note"
+						maxlength="60"
+						value="<?php echo $away ? esc_attr( $away['note'] ) : ''; ?>"
+						placeholder="<?php esc_attr_e( 'Back after the long weekend', 'team-status' ); ?>"
+					/>
+				</p>
+				<p class="ts-field">
+					<label for="team-status-ooo-cover"><?php esc_html_e( 'Covering', 'team-status' ); ?></label>
+					<select id="team-status-ooo-cover">
+						<option value="0"><?php esc_html_e( 'Nobody', 'team-status' ); ?></option>
+						<?php
+						$cover_id = ( $away && isset( $away['cover'] ) ) ? absint( $away['cover'] ) : 0;
+						foreach ( team() as $person ) :
+							if ( get_current_user_id() === (int) $person['id'] ) {
+								continue;
+							}
+							?>
+							<option value="<?php echo esc_attr( (string) $person['id'] ); ?>" <?php selected( $cover_id, (int) $person['id'] ); ?>><?php echo esc_html( $person['name'] ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</p>
+				<p class="ts-field">
+					<label for="team-status-ooo-handover"><?php esc_html_e( 'Handover', 'team-status' ); ?></label>
+					<input
+						type="text"
+						id="team-status-ooo-handover"
+						maxlength="<?php echo esc_attr( (string) HANDOVER_MAX ); ?>"
+						value="<?php echo ( $away && ! empty( $away['handover'] ) ) ? esc_attr( $away['handover'] ) : ''; ?>"
+						placeholder="<?php esc_attr_e( 'What the covering teammate should know', 'team-status' ); ?>"
+					/>
+				</p>
+				<p id="team-status-ooo-summary" class="ts-ooo-summary"<?php echo $away ? '' : ' hidden'; ?>>
+					<?php
+					if ( $away ) {
+						$from_stamp = parse_day( $away['from'] );
+						$to_stamp   = parse_day( $away['to'] );
+						echo esc_html(
+							sprintf(
+								/* translators: 1: first day, 2: last day */
+								__( 'Out %1$s – %2$s', 'team-status' ),
+								$from_stamp ? wp_date( 'j M', $from_stamp->getTimestamp() ) : $away['from'],
+								$to_stamp ? wp_date( 'j M', $to_stamp->getTimestamp() ) : $away['to']
+							)
+						);
+					}
+					?>
+				</p>
+				<p class="ts-actions ts-ooo-actions">
+					<button type="button" id="team-status-ooo-save"><?php esc_html_e( 'Save dates', 'team-status' ); ?></button>
+					<button type="button" id="team-status-ooo-clear"<?php echo $away ? '' : ' hidden'; ?>>
+						<?php esc_html_e( 'Clear dates', 'team-status' ); ?>
+					</button>
+				</p>
+			</details>
+		</div>
+		<div class="ts-you-cluster" id="team-status-you-work" aria-labelledby="team-status-you-work-label">
+			<h4 class="ts-you-cluster-heading" id="team-status-you-work-label"><?php esc_html_e( 'Work', 'team-status' ); ?></h4>
+			<?php $here = current_place( get_current_user_id() ); ?>
+			<div class="ts-place" id="team-status-place">
+				<p class="ts-group-label" id="team-status-place-label"><?php esc_html_e( 'Working from', 'team-status' ); ?></p>
+				<div class="team-status-choices ts-place-choices" role="group" aria-labelledby="team-status-place-label">
+					<?php foreach ( places() as $place_key => $place_info ) : ?>
+						<button
+							type="button"
+							data-ts-place="<?php echo esc_attr( $place_key ); ?>"
+							aria-pressed="<?php echo $place_key === $here ? 'true' : 'false'; ?>"
+						>
+							<span class="ts-choice-emoji" aria-hidden="true"><?php echo esc_html( $place_info['emoji'] ); ?></span>
+							<span class="ts-choice-label"><?php echo esc_html( $place_info['label'] ); ?></span>
+						</button>
+					<?php endforeach; ?>
+				</div>
+			</div>
+			<?php $squad = current_squad( get_current_user_id() ); ?>
+			<div class="ts-squad" id="team-status-squad">
+				<p class="ts-group-label" id="team-status-squad-label"><?php esc_html_e( 'Squad', 'team-status' ); ?></p>
+				<div class="team-status-choices ts-squad-choices" role="group" aria-labelledby="team-status-squad-label">
+					<?php foreach ( squads() as $squad_key => $squad_info ) : ?>
+						<button
+							type="button"
+							data-ts-squad="<?php echo esc_attr( $squad_key ); ?>"
+							aria-pressed="<?php echo $squad_key === $squad ? 'true' : 'false'; ?>"
+						>
+							<span class="ts-choice-emoji" aria-hidden="true"><?php echo esc_html( $squad_info['emoji'] ); ?></span>
+							<span class="ts-choice-label"><?php echo esc_html( $squad_info['label'] ); ?></span>
+						</button>
+					<?php endforeach; ?>
+				</div>
+			</div>
+			<?php $mine_skills = current_skills( get_current_user_id() ); ?>
+			<div class="ts-skills" id="team-status-skills">
+				<p class="ts-group-label" id="team-status-skills-label"><?php esc_html_e( 'Can help with', 'team-status' ); ?></p>
+				<div class="team-status-choices ts-skill-choices" role="group" aria-labelledby="team-status-skills-label">
+					<?php foreach ( skills() as $skill_key => $skill_info ) : ?>
+						<button
+							type="button"
+							data-ts-skill="<?php echo esc_attr( $skill_key ); ?>"
+							aria-pressed="<?php echo in_array( $skill_key, $mine_skills, true ) ? 'true' : 'false'; ?>"
+						>
+							<span class="ts-choice-emoji" aria-hidden="true"><?php echo esc_html( $skill_info['emoji'] ); ?></span>
+							<span class="ts-choice-label"><?php echo esc_html( $skill_info['label'] ); ?></span>
+						</button>
+					<?php endforeach; ?>
+				</div>
+			</div>
+			<?php $paired = current_pair( get_current_user_id() ); ?>
+			<p class="ts-field ts-pair">
+				<label for="team-status-pair"><?php esc_html_e( 'Working with', 'team-status' ); ?></label>
+				<select id="team-status-pair">
+					<option value="0"><?php esc_html_e( 'Nobody', 'team-status' ); ?></option>
+					<?php
+					foreach ( team() as $mate ) :
+						if ( get_current_user_id() === (int) $mate['id'] ) {
+							continue;
+						}
+						?>
+						<option value="<?php echo esc_attr( (string) $mate['id'] ); ?>" <?php selected( $paired, (int) $mate['id'] ); ?>><?php echo esc_html( $mate['name'] ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</p>
+			<?php $room_name = current_room( get_current_user_id() ); ?>
+			<p class="ts-field ts-room-field">
+				<label for="team-status-room"><?php esc_html_e( 'Focus room', 'team-status' ); ?></label>
+				<input
+					type="text"
+					id="team-status-room"
+					maxlength="24"
+					value="<?php echo esc_attr( $room_name ); ?>"
+					placeholder="<?php esc_attr_e( 'Launch, incident…', 'team-status' ); ?>"
+				/>
+				<button type="button" id="team-status-room-join"><?php esc_html_e( 'Join', 'team-status' ); ?></button>
+				<button type="button" id="team-status-room-leave"><?php esc_html_e( 'Leave', 'team-status' ); ?></button>
+			</p>
+			<?php $standup = current_standup( get_current_user_id() ); ?>
+			<p class="ts-field ts-standup-field">
+				<label for="team-status-standup"><?php esc_html_e( "Today's focus", 'team-status' ); ?></label>
+				<input
+					type="text"
+					id="team-status-standup"
+					maxlength="60"
+					value="<?php echo esc_attr( $standup ); ?>"
+					placeholder="<?php esc_attr_e( 'What are you shipping today?', 'team-status' ); ?>"
+				/>
+			</p>
+			<?php $posted = bulletin(); ?>
+			<p class="ts-field ts-bulletin-field">
+				<label for="team-status-bulletin"><?php esc_html_e( 'Team note', 'team-status' ); ?></label>
+				<input
+					type="text"
+					id="team-status-bulletin"
+					maxlength="120"
+					value="<?php echo esc_attr( isset( $posted['text'] ) ? (string) $posted['text'] : '' ); ?>"
+					placeholder="<?php esc_attr_e( 'Ship the beta, office closed…', 'team-status' ); ?>"
+				/>
+				<button type="button" id="team-status-bulletin-clear"><?php esc_html_e( 'Clear', 'team-status' ); ?></button>
+			</p>
+		</div>
+	</div>
+	<?php
+}
+
+/**
  * Who is asking to be interrupted. Hub Team pane and Team page share the markup.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -1682,9 +2080,6 @@ function render_panel(): void {
 				/>
 				<ul id="team-status-command-list" class="ts-command-list" hidden role="listbox" aria-label="<?php esc_attr_e( 'Matching statuses', 'team-status' ); ?>"></ul>
 			</p>
-			<?php render_day_strip(); ?>
-			<?php render_scenes(); ?>
-			<?php render_routines(); ?>
 			<div class="team-status-choices">
 				<?php foreach ( statuses() as $key => $info ) : ?>
 					<button
@@ -1807,373 +2202,9 @@ function render_panel(): void {
 				/>
 			</p>
 			<?php
-			$mine      = read_choice( get_current_user_id() );
-			$my_tz     = isset( $mine['tz'] ) ? (string) $mine['tz'] : '';
-			$work_from = isset( $mine['work_from'] ) ? (string) $mine['work_from'] : '';
-			$work_to   = isset( $mine['work_to'] ) ? (string) $mine['work_to'] : '';
+			render_you_save();
+			render_you_clusters();
 			?>
-			<details class="ts-hours">
-				<summary><?php esc_html_e( 'Hours and timezone', 'team-status' ); ?></summary>
-				<p class="ts-field">
-					<label for="team-status-tz"><?php esc_html_e( 'Timezone', 'team-status' ); ?></label>
-					<select id="team-status-tz">
-						<option value=""><?php esc_html_e( 'Site default', 'team-status' ); ?></option>
-						<?php foreach ( timezone_choices() as $zone ) : ?>
-							<option value="<?php echo esc_attr( $zone ); ?>" <?php selected( $my_tz, $zone ); ?>><?php echo esc_html( str_replace( '_', ' ', $zone ) ); ?></option>
-						<?php endforeach; ?>
-					</select>
-				</p>
-				<p class="ts-field ts-hours-row">
-					<label for="team-status-work-from"><?php esc_html_e( 'Working hours', 'team-status' ); ?></label>
-					<span class="ts-hours-inputs">
-						<input type="time" id="team-status-work-from" value="<?php echo esc_attr( $work_from ); ?>" />
-						<span aria-hidden="true">–</span>
-						<input type="time" id="team-status-work-to" value="<?php echo esc_attr( $work_to ); ?>" aria-label="<?php esc_attr_e( 'Until', 'team-status' ); ?>" />
-					</span>
-				</p>
-				<?php
-				$day_labels  = weekday_labels();
-				$stored_days = current_week_days( get_current_user_id() );
-				$start_n     = (int) get_option( 'start_of_week' );
-				?>
-				<div id="team-status-hours-days" class="ts-hours-days">
-					<p class="ts-hours-days-lead"><?php esc_html_e( 'Different hours on some days', 'team-status' ); ?></p>
-					<?php
-					for ( $i = 0; $i < 7; $i++ ) {
-						$w       = ( $start_n + $i ) % 7;
-						$slot    = array_key_exists( (string) $w, $stored_days ) ? $stored_days[ (string) $w ] : null;
-						$is_off  = false === $slot;
-						$from_v  = ( is_array( $slot ) && isset( $slot['from'] ) ) ? (string) $slot['from'] : '';
-						$to_v    = ( is_array( $slot ) && isset( $slot['to'] ) ) ? (string) $slot['to'] : '';
-						$on_id   = 'team-status-day-on-' . $w;
-						$from_id = 'team-status-day-from-' . $w;
-						$to_id   = 'team-status-day-to-' . $w;
-						?>
-						<p class="ts-hours-day" data-ts-w="<?php echo esc_attr( (string) $w ); ?>">
-							<label class="ts-hours-day-on" for="<?php echo esc_attr( $on_id ); ?>">
-								<input type="checkbox" id="<?php echo esc_attr( $on_id ); ?>" <?php checked( ! $is_off ); ?> />
-								<?php echo esc_html( isset( $day_labels[ $w ] ) ? $day_labels[ $w ] : (string) $w ); ?>
-							</label>
-							<span class="ts-hours-inputs">
-								<input
-									type="time"
-									id="<?php echo esc_attr( $from_id ); ?>"
-									data-ts-day-from="<?php echo esc_attr( (string) $w ); ?>"
-									value="<?php echo esc_attr( $from_v ); ?>"
-									<?php disabled( $is_off ); ?>
-								/>
-								<span aria-hidden="true">–</span>
-								<input
-									type="time"
-									id="<?php echo esc_attr( $to_id ); ?>"
-									data-ts-day-to="<?php echo esc_attr( (string) $w ); ?>"
-									value="<?php echo esc_attr( $to_v ); ?>"
-									aria-label="<?php esc_attr_e( 'Until', 'team-status' ); ?>"
-									<?php disabled( $is_off ); ?>
-								/>
-							</span>
-						</p>
-						<?php
-					}
-					?>
-				</div>
-			</details>
-			<?php
-			$planned       = current_plan( get_current_user_id() );
-			$queued_rows   = current_queue( get_current_user_id() );
-			$plan_timezone = wp_timezone();
-			$plan_repeat   = ( $planned && ! empty( $planned['repeat'] ) ) ? (string) $planned['repeat'] : '';
-			if ( $planned ) {
-				$plan_at_value = ( new \DateTimeImmutable( '@' . (int) $planned['at'] ) )->setTimezone( $plan_timezone )->format( 'Y-m-d\TH:i' );
-			} else {
-				$plan_at_value = ( new \DateTimeImmutable( 'tomorrow 09:00:00', $plan_timezone ) )->format( 'Y-m-d\TH:i' );
-			}
-			?>
-			<details class="ts-schedule"<?php echo $planned ? ' open' : ''; ?>>
-				<summary><?php esc_html_e( 'Schedule a status', 'team-status' ); ?></summary>
-				<p class="ts-field">
-					<label for="team-status-plan-at"><?php esc_html_e( 'Starts at', 'team-status' ); ?></label>
-					<input type="datetime-local" id="team-status-plan-at" value="<?php echo esc_attr( $plan_at_value ); ?>" />
-				</p>
-				<p class="ts-field">
-					<label for="team-status-plan-repeat"><?php esc_html_e( 'Repeat', 'team-status' ); ?></label>
-					<select id="team-status-plan-repeat">
-						<option value=""><?php esc_html_e( 'Once', 'team-status' ); ?></option>
-						<option value="daily" <?php selected( $plan_repeat, 'daily' ); ?>><?php esc_html_e( 'Every day', 'team-status' ); ?></option>
-						<option value="weekly" <?php selected( $plan_repeat, 'weekly' ); ?>><?php esc_html_e( 'Every week', 'team-status' ); ?></option>
-					</select>
-				</p>
-				<p id="team-status-plan-summary" class="ts-plan-summary"<?php echo $planned ? '' : ' hidden'; ?>>
-					<?php
-					if ( $planned ) {
-						echo esc_html(
-							sprintf(
-								/* translators: 1: status label, 2: scheduled time */
-								__( 'Scheduled: %1$s at %2$s', 'team-status' ),
-								$planned['emoji'] . ' ' . $planned['label'],
-								wp_date( 'j M H:i', (int) $planned['at'] )
-							)
-						);
-						$repeat_text = repeat_label( isset( $planned['repeat'] ) ? (string) $planned['repeat'] : '' );
-						if ( '' !== $repeat_text ) {
-							echo ' <span class="ts-repeat-badge">' . esc_html( $repeat_text ) . '</span>';
-						}
-					}
-					?>
-				</p>
-				<p class="ts-actions ts-plan-actions">
-					<button type="button" id="team-status-plan-save"><?php esc_html_e( 'Schedule', 'team-status' ); ?></button>
-					<button type="button" id="team-status-plan-clear"<?php echo $planned ? '' : ' hidden'; ?>>
-						<?php esc_html_e( 'Cancel schedule', 'team-status' ); ?>
-					</button>
-				</p>
-				<ol id="team-status-queue" class="ts-queue"<?php echo $queued_rows ? '' : ' hidden'; ?>>
-					<?php foreach ( $queued_rows as $queued ) : ?>
-						<li data-ts-queue="<?php echo esc_attr( (string) $queued['at'] ); ?>">
-							<span class="team-status-emoji"><?php echo esc_html( $queued['emoji'] ); ?></span>
-							<span class="team-status-label"><?php echo esc_html( $queued['label'] ); ?></span>
-							<span class="ts-queue-when"><?php echo esc_html( wp_date( 'j M H:i', (int) $queued['at'] ) ); ?></span>
-							<?php
-							$queued_repeat = repeat_label( isset( $queued['repeat'] ) ? (string) $queued['repeat'] : '' );
-							if ( '' !== $queued_repeat ) {
-								echo '<span class="ts-repeat-badge">' . esc_html( $queued_repeat ) . '</span>';
-							}
-							?>
-							<button type="button" class="ts-queue-drop" data-ts-queue-drop="<?php echo esc_attr( (string) $queued['at'] ); ?>">
-								<?php esc_html_e( 'Remove', 'team-status' ); ?>
-							</button>
-						</li>
-					<?php endforeach; ?>
-				</ol>
-				<p class="ts-actions">
-					<button type="button" id="team-status-queue-add"<?php echo $planned && count( $queued_rows ) < QUEUE_MAX ? '' : ' hidden'; ?>>
-						<?php esc_html_e( 'Add another', 'team-status' ); ?>
-					</button>
-				</p>
-			</details>
-			<?php
-			$away         = current_ooo( get_current_user_id() );
-			$ooo_timezone = wp_timezone();
-			if ( $away ) {
-				$ooo_from_value = $away['from'];
-				$ooo_to_value   = $away['to'];
-			} else {
-				$ooo_from_value = ( new \DateTimeImmutable( 'today', $ooo_timezone ) )->format( 'Y-m-d' );
-				$ooo_to_value   = ( new \DateTimeImmutable( 'tomorrow', $ooo_timezone ) )->format( 'Y-m-d' );
-			}
-			?>
-			<details class="ts-ooo"<?php echo $away ? ' open' : ''; ?>>
-				<summary><?php esc_html_e( 'Out of office', 'team-status' ); ?></summary>
-				<p class="ts-field ts-ooo-row">
-					<label for="team-status-ooo-from"><?php esc_html_e( 'From', 'team-status' ); ?></label>
-					<span class="ts-ooo-inputs">
-						<input type="date" id="team-status-ooo-from" value="<?php echo esc_attr( $ooo_from_value ); ?>" />
-						<span aria-hidden="true">–</span>
-						<input type="date" id="team-status-ooo-to" value="<?php echo esc_attr( $ooo_to_value ); ?>" aria-label="<?php esc_attr_e( 'Until', 'team-status' ); ?>" />
-					</span>
-				</p>
-				<p class="ts-field">
-					<label for="team-status-ooo-note"><?php esc_html_e( 'Note', 'team-status' ); ?></label>
-					<input
-						type="text"
-						id="team-status-ooo-note"
-						maxlength="60"
-						value="<?php echo $away ? esc_attr( $away['note'] ) : ''; ?>"
-						placeholder="<?php esc_attr_e( 'Back after the long weekend', 'team-status' ); ?>"
-					/>
-				</p>
-				<p class="ts-field">
-					<label for="team-status-ooo-cover"><?php esc_html_e( 'Covering', 'team-status' ); ?></label>
-					<select id="team-status-ooo-cover">
-						<option value="0"><?php esc_html_e( 'Nobody', 'team-status' ); ?></option>
-						<?php
-						$cover_id = ( $away && isset( $away['cover'] ) ) ? absint( $away['cover'] ) : 0;
-						foreach ( team() as $person ) :
-							if ( get_current_user_id() === (int) $person['id'] ) {
-								continue;
-							}
-							?>
-							<option value="<?php echo esc_attr( (string) $person['id'] ); ?>" <?php selected( $cover_id, (int) $person['id'] ); ?>><?php echo esc_html( $person['name'] ); ?></option>
-						<?php endforeach; ?>
-					</select>
-				</p>
-				<p class="ts-field">
-					<label for="team-status-ooo-handover"><?php esc_html_e( 'Handover', 'team-status' ); ?></label>
-					<input
-						type="text"
-						id="team-status-ooo-handover"
-						maxlength="<?php echo esc_attr( (string) HANDOVER_MAX ); ?>"
-						value="<?php echo ( $away && ! empty( $away['handover'] ) ) ? esc_attr( $away['handover'] ) : ''; ?>"
-						placeholder="<?php esc_attr_e( 'What the covering teammate should know', 'team-status' ); ?>"
-					/>
-				</p>
-				<p id="team-status-ooo-summary" class="ts-ooo-summary"<?php echo $away ? '' : ' hidden'; ?>>
-					<?php
-					if ( $away ) {
-						$from_stamp = parse_day( $away['from'] );
-						$to_stamp   = parse_day( $away['to'] );
-						echo esc_html(
-							sprintf(
-								/* translators: 1: first day, 2: last day */
-								__( 'Out %1$s – %2$s', 'team-status' ),
-								$from_stamp ? wp_date( 'j M', $from_stamp->getTimestamp() ) : $away['from'],
-								$to_stamp ? wp_date( 'j M', $to_stamp->getTimestamp() ) : $away['to']
-							)
-						);
-					}
-					?>
-				</p>
-				<p class="ts-actions ts-ooo-actions">
-					<button type="button" id="team-status-ooo-save"><?php esc_html_e( 'Save dates', 'team-status' ); ?></button>
-					<button type="button" id="team-status-ooo-clear"<?php echo $away ? '' : ' hidden'; ?>>
-						<?php esc_html_e( 'Clear dates', 'team-status' ); ?>
-					</button>
-				</p>
-			</details>
-			<?php render_covering(); ?>
-			<p class="ts-field ts-dnd-field">
-				<label for="team-status-dnd">
-					<input type="checkbox" id="team-status-dnd" value="1" <?php checked( is_dnd( get_current_user_id() ) ); ?> />
-					<?php esc_html_e( 'Do not disturb', 'team-status' ); ?>
-				</label>
-			</p>
-			<p class="ts-field ts-help-field">
-				<label for="team-status-help">
-					<input type="checkbox" id="team-status-help" value="1" <?php checked( needs_help( get_current_user_id() ) ); ?> />
-					<?php esc_html_e( 'Need help', 'team-status' ); ?>
-				</label>
-			</p>
-			<?php $here = current_place( get_current_user_id() ); ?>
-			<div class="ts-place" id="team-status-place">
-				<p class="ts-group-label" id="team-status-place-label"><?php esc_html_e( 'Working from', 'team-status' ); ?></p>
-				<div class="team-status-choices ts-place-choices" role="group" aria-labelledby="team-status-place-label">
-					<?php foreach ( places() as $place_key => $place_info ) : ?>
-						<button
-							type="button"
-							data-ts-place="<?php echo esc_attr( $place_key ); ?>"
-							aria-pressed="<?php echo $place_key === $here ? 'true' : 'false'; ?>"
-						>
-							<span class="ts-choice-emoji" aria-hidden="true"><?php echo esc_html( $place_info['emoji'] ); ?></span>
-							<span class="ts-choice-label"><?php echo esc_html( $place_info['label'] ); ?></span>
-						</button>
-					<?php endforeach; ?>
-				</div>
-			</div>
-			<?php $squad = current_squad( get_current_user_id() ); ?>
-			<div class="ts-squad" id="team-status-squad">
-				<p class="ts-group-label" id="team-status-squad-label"><?php esc_html_e( 'Squad', 'team-status' ); ?></p>
-				<div class="team-status-choices ts-squad-choices" role="group" aria-labelledby="team-status-squad-label">
-					<?php foreach ( squads() as $squad_key => $squad_info ) : ?>
-						<button
-							type="button"
-							data-ts-squad="<?php echo esc_attr( $squad_key ); ?>"
-							aria-pressed="<?php echo $squad_key === $squad ? 'true' : 'false'; ?>"
-						>
-							<span class="ts-choice-emoji" aria-hidden="true"><?php echo esc_html( $squad_info['emoji'] ); ?></span>
-							<span class="ts-choice-label"><?php echo esc_html( $squad_info['label'] ); ?></span>
-						</button>
-					<?php endforeach; ?>
-				</div>
-			</div>
-			<?php $mine_skills = current_skills( get_current_user_id() ); ?>
-			<div class="ts-skills" id="team-status-skills">
-				<p class="ts-group-label" id="team-status-skills-label"><?php esc_html_e( 'Can help with', 'team-status' ); ?></p>
-				<div class="team-status-choices ts-skill-choices" role="group" aria-labelledby="team-status-skills-label">
-					<?php foreach ( skills() as $skill_key => $skill_info ) : ?>
-						<button
-							type="button"
-							data-ts-skill="<?php echo esc_attr( $skill_key ); ?>"
-							aria-pressed="<?php echo in_array( $skill_key, $mine_skills, true ) ? 'true' : 'false'; ?>"
-						>
-							<span class="ts-choice-emoji" aria-hidden="true"><?php echo esc_html( $skill_info['emoji'] ); ?></span>
-							<span class="ts-choice-label"><?php echo esc_html( $skill_info['label'] ); ?></span>
-						</button>
-					<?php endforeach; ?>
-				</div>
-			</div>
-			<?php $paired = current_pair( get_current_user_id() ); ?>
-			<p class="ts-field ts-pair">
-				<label for="team-status-pair"><?php esc_html_e( 'Working with', 'team-status' ); ?></label>
-				<select id="team-status-pair">
-					<option value="0"><?php esc_html_e( 'Nobody', 'team-status' ); ?></option>
-					<?php
-					foreach ( team() as $mate ) :
-						if ( get_current_user_id() === (int) $mate['id'] ) {
-							continue;
-						}
-						?>
-						<option value="<?php echo esc_attr( (string) $mate['id'] ); ?>" <?php selected( $paired, (int) $mate['id'] ); ?>><?php echo esc_html( $mate['name'] ); ?></option>
-					<?php endforeach; ?>
-				</select>
-			</p>
-			<?php $room_name = current_room( get_current_user_id() ); ?>
-			<p class="ts-field ts-room-field">
-				<label for="team-status-room"><?php esc_html_e( 'Focus room', 'team-status' ); ?></label>
-				<input
-					type="text"
-					id="team-status-room"
-					maxlength="24"
-					value="<?php echo esc_attr( $room_name ); ?>"
-					placeholder="<?php esc_attr_e( 'Launch, incident…', 'team-status' ); ?>"
-				/>
-				<button type="button" id="team-status-room-join"><?php esc_html_e( 'Join', 'team-status' ); ?></button>
-				<button type="button" id="team-status-room-leave"><?php esc_html_e( 'Leave', 'team-status' ); ?></button>
-			</p>
-			<?php $standup = current_standup( get_current_user_id() ); ?>
-			<p class="ts-field ts-standup-field">
-				<label for="team-status-standup"><?php esc_html_e( "Today's focus", 'team-status' ); ?></label>
-				<input
-					type="text"
-					id="team-status-standup"
-					maxlength="60"
-					value="<?php echo esc_attr( $standup ); ?>"
-					placeholder="<?php esc_attr_e( 'What are you shipping today?', 'team-status' ); ?>"
-				/>
-			</p>
-			<?php $blocked = current_blocks( get_current_user_id() ); ?>
-			<div class="ts-blocks-field" id="team-status-blocks-wrap">
-				<p class="ts-group-label" id="team-status-blocks-label"><?php esc_html_e( 'Blocked on', 'team-status' ); ?></p>
-				<ol id="team-status-blocks" class="ts-block-list"<?php echo $blocked ? '' : ' hidden'; ?>>
-					<?php foreach ( $blocked as $line ) : ?>
-						<li data-ts-block="<?php echo esc_attr( $line ); ?>">
-							<span class="ts-block-item"><?php echo esc_html( $line ); ?></span>
-							<button type="button" class="ts-block-drop" data-ts-block-drop="<?php echo esc_attr( $line ); ?>">
-								<?php esc_html_e( 'Remove', 'team-status' ); ?>
-							</button>
-						</li>
-					<?php endforeach; ?>
-				</ol>
-				<p class="ts-field ts-block-add-row">
-					<label for="team-status-block"><?php esc_html_e( 'Add a blocker', 'team-status' ); ?></label>
-					<input
-						type="text"
-						id="team-status-block"
-						maxlength="60"
-						placeholder="<?php esc_attr_e( 'Waiting on review…', 'team-status' ); ?>"
-					/>
-					<button type="button" id="team-status-block-add"><?php esc_html_e( 'Add', 'team-status' ); ?></button>
-				</p>
-			</div>
-			<?php $posted = bulletin(); ?>
-			<p class="ts-field ts-bulletin-field">
-				<label for="team-status-bulletin"><?php esc_html_e( 'Team note', 'team-status' ); ?></label>
-				<input
-					type="text"
-					id="team-status-bulletin"
-					maxlength="120"
-					value="<?php echo esc_attr( isset( $posted['text'] ) ? (string) $posted['text'] : '' ); ?>"
-					placeholder="<?php esc_attr_e( 'Ship the beta, office closed…', 'team-status' ); ?>"
-				/>
-				<button type="button" id="team-status-bulletin-clear"><?php esc_html_e( 'Clear', 'team-status' ); ?></button>
-			</p>
-			<p class="ts-actions">
-				<button type="button" id="team-status-save"><?php esc_html_e( 'Save', 'team-status' ); ?></button>
-				<button type="button" id="team-status-copy" aria-label="<?php esc_attr_e( 'Copy status', 'team-status' ); ?>">
-					<?php esc_html_e( 'Copy', 'team-status' ); ?>
-				</button>
-			</p>
-			<p id="team-status-message" role="status"></p>
-			<p class="ts-shortcut"><?php esc_html_e( 'Shortcut: Alt+Shift+S', 'team-status' ); ?></p>
 		</section>
 
 		<?php $recent = status_history( get_current_user_id() ); ?>
@@ -2484,7 +2515,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.79.0';
+	$version = '1.80.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );

@@ -287,6 +287,46 @@
 	padding: 0.55rem 0.6rem;
 }
 
+.ts-you-clusters {
+	display: grid;
+	gap: 0.7rem;
+	margin-block-start: 0.85rem;
+}
+
+.ts-you-cluster {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	min-inline-size: 0;
+	padding: 0.6rem 0.7rem 0.65rem;
+	border-radius: 14px;
+	background: rgba(8, 10, 18, 0.32);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ts-you-cluster-heading {
+	margin: 0 0 0.25rem;
+	color: var(--ts-accent-2);
+	font-size: 0.7rem;
+	font-weight: 800;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.ts-you-cluster .ts-day,
+.ts-you-cluster .ts-scenes,
+.ts-you-cluster .ts-routines,
+.ts-you-cluster .ts-covering,
+.ts-you-cluster .ts-hours,
+.ts-you-cluster .ts-schedule,
+.ts-you-cluster .ts-ooo,
+.ts-you-cluster .ts-place,
+.ts-you-cluster .ts-squad,
+.ts-you-cluster .ts-skills,
+.ts-you-cluster .ts-blocks-field {
+	margin: 0.4rem 0 0;
+}
+
 .ts-week-days {
 	display: grid;
 	grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -5519,7 +5559,8 @@ body.admin-color-modern .ts-user-pill {
 	border-color: rgba(15, 23, 42, 0.08);
 }
 
-#team-status-panel[data-ts-theme='light'] .ts-team-cluster {
+#team-status-panel[data-ts-theme='light'] .ts-team-cluster,
+#team-status-panel[data-ts-theme='light'] .ts-you-cluster {
 	background: rgba(15, 23, 42, 0.04);
 	border-color: rgba(15, 23, 42, 0.08);
 }
