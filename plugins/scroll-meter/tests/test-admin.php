@@ -52,6 +52,11 @@ render_page();
 $html = ob_get_clean();
 
 admin_ok( false !== strpos( $html, 'id="scroll-meter-app"' ), 'app shell' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-tabs"' ), 'tab strip' );
+admin_ok( false !== strpos( $html, 'data-sm-tab="overview"' ), 'overview tab' );
+admin_ok( false !== strpos( $html, 'data-sm-pane="time"' ), 'calendars pane' );
+admin_ok( false !== strpos( $html, 'data-sm-pane="posts"' ), 'posts pane' );
+admin_ok( false !== strpos( $html, 'data-sm-pane="share"' ), 'share pane' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-total"' ), 'total' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-index"' ), 'index' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-chart"' ), 'chart' );

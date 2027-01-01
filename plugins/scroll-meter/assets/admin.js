@@ -74,6 +74,78 @@
     });
   }
 
+  var tabNames = ['overview', 'time', 'posts', 'share'];
+  var currentTab = 'overview';
+
+  function queryParam(name) {
+    return new URL(window.location.href).searchParams.get(name) || '';
+  }
+
+  function allowedValue(value, list, fallback) {
+    return list.indexOf(value) >= 0 ? value : fallback;
+  }
+
+  function showTab(name) {
+    currentTab = allowedValue(name, tabNames, 'overview');
+    document.querySelectorAll('#scroll-meter-tabs [data-sm-tab]').forEach(function (btn) {
+      var on = btn.getAttribute('data-sm-tab') === currentTab;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      btn.tabIndex = on ? 0 : -1;
+    });
+    document.querySelectorAll('[data-sm-pane]').forEach(function (pane) {
+      pane.hidden = pane.getAttribute('data-sm-pane') !== currentTab;
+    });
+  }
+
+  function writeTabQuery() {
+    var url = new URL(window.location.href);
+    if ('overview' === currentTab) {
+      url.searchParams.delete('sm_tab');
+    } else {
+      url.searchParams.set('sm_tab', currentTab);
+    }
+    window.history.replaceState({}, '', url.toString());
+  }
+
+  document.querySelectorAll('#scroll-meter-tabs [data-sm-tab]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      showTab(btn.getAttribute('data-sm-tab') || 'overview');
+      writeTabQuery();
+    });
+  });
+
+  var tabList = document.getElementById('scroll-meter-tabs');
+  if (tabList) {
+    tabList.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') {
+        return;
+      }
+      var rtl = 'rtl' === document.documentElement.getAttribute('dir');
+      var goNext = ('ArrowRight' === ev.key) !== rtl;
+      var at = tabNames.indexOf(currentTab);
+      if (at < 0) {
+        at = 0;
+      }
+      var next = goNext ? at + 1 : at - 1;
+      if (next < 0) {
+        next = tabNames.length - 1;
+      }
+      if (next >= tabNames.length) {
+        next = 0;
+      }
+      showTab(tabNames[next]);
+      writeTabQuery();
+      var focus = document.querySelector('#scroll-meter-tabs [data-sm-tab="' + currentTab + '"]');
+      if (focus) {
+        focus.focus();
+      }
+      ev.preventDefault();
+    });
+  }
+
+  showTab(allowedValue(queryParam('sm_tab'), tabNames, 'overview'));
+
   function heatColor(rate) {
     if (rate >= 80) {
       return '#ff6b4a';

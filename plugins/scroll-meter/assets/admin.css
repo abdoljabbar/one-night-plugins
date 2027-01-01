@@ -67,6 +67,41 @@
 	max-width: 46rem;
 }
 
+.sm-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	position: sticky;
+	top: 32px;
+	z-index: 4;
+	margin-block: 0 1rem;
+	padding-block: 0.45rem;
+	background: linear-gradient(180deg, rgba(20, 28, 46, 0.96), rgba(12, 18, 32, 0.92));
+	border-block-end: 1px solid var(--sm-line);
+}
+
+.sm-tab {
+	appearance: none;
+	border: 1px solid var(--sm-line);
+	background: rgba(255, 255, 255, 0.05);
+	color: var(--sm-muted);
+	border-radius: 999px;
+	padding: 0.38rem 0.9rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.sm-tab.is-on,
+.sm-tab[aria-selected="true"] {
+	color: var(--sm-ink);
+	background: rgba(46, 230, 200, 0.18);
+	border-color: rgba(46, 230, 200, 0.45);
+}
+
+[data-sm-pane][hidden] {
+	display: none;
+}
+
 .sm-logo {
 	display: block;
 	filter: drop-shadow(0 8px 16px rgba(46, 230, 200, 0.25));
@@ -849,6 +884,15 @@
 	.sm-badges,
 	.sm-week {
 		grid-template-columns: 1fr;
+	}
+
+	.sm-tabs {
+		top: 46px;
+	}
+
+	.sm-tab {
+		font-size: 0.85rem;
+		padding: 0.35rem 0.7rem;
 	}
 
 	.sm-csv {

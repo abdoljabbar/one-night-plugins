@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 3.4.0
+Stable tag: 3.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -15,6 +15,8 @@ Measures how far visitors scroll, in real meters, and jokes that more scrolling 
 Scroll Meter converts CSS pixels into centimetres using the CSS reference pixel (96 CSS pixels = 1 inch). It adds that distance up across the site, ranks the posts people actually travel through, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon.
 
 The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they are. It is a joke with a dashboard, not a surveillance product.
+
+The dashboard is split into Overview, Calendars, Posts, and Share tabs so the boards stay reachable without a mile of scrolling. Site-wide totals, the leaderboard, and reading heat stay under the tabs on every screen.
 
 What it stores:
 
@@ -67,6 +69,9 @@ Yes, optionally. It prints the stored pixel total for that post. Off by default.
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 3.5.0 =
+* Tabbed report: Overview, Calendars, Posts, and Share. Every existing card stays. Totals, the leaderboard, and reading heat stay on every tab.
 
 = 3.4.0 =
 * Density board: metres stored per thousand words on recent scrolled posts. Click a row to filter. Totals only.

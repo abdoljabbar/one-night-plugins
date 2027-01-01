@@ -346,6 +346,47 @@ function render_widget(): void {
 }
 
 /**
+ * Dashboard panes. Every existing card stays reachable.
+ *
+ * @return array<string, string>
+ */
+function report_tabs(): array {
+	return array(
+		'overview' => __( 'Overview', 'scroll-meter' ),
+		'time'     => __( 'Calendars', 'scroll-meter' ),
+		'posts'    => __( 'Posts', 'scroll-meter' ),
+		'share'    => __( 'Share', 'scroll-meter' ),
+	);
+}
+
+/**
+ * Sticky tab strip. Logical CSS so RTL stays in order.
+ */
+function render_tab_nav(): void {
+	echo '<div class="sm-tabs" id="scroll-meter-tabs" role="tablist" aria-label="' . esc_attr__( 'Report sections', 'scroll-meter' ) . '">';
+	$first = true;
+	foreach ( report_tabs() as $key => $label ) {
+		echo '<button type="button" class="sm-tab' . ( $first ? ' is-on' : '' ) . '" role="tab" id="scroll-meter-tab-' . esc_attr( $key ) . '" data-sm-tab="' . esc_attr( $key ) . '" aria-selected="' . ( $first ? 'true' : 'false' ) . '" tabindex="' . ( $first ? '0' : '-1' ) . '">';
+		echo esc_html( $label );
+		echo '</button>';
+		$first = false;
+	}
+	echo '</div>';
+}
+
+/**
+ * Hide non-overview cards until their tab is clicked.
+ *
+ * @param string $key overview, time, posts, or share.
+ */
+function pane_attr( string $key ): void {
+	echo ' data-sm-pane="' . esc_attr( $key ) . '"';
+	if ( 'overview' !== $key ) {
+		echo ' hidden';
+	}
+}
+
+/**
  * Full admin page.
  */
 function render_page(): void {
@@ -401,6 +442,7 @@ function render_page(): void {
 			<?php if ( $saved ) : ?>
 				<p class="sm-flash" role="status"><?php esc_html_e( 'Settings saved. Front-end extras follow on the next visit.', 'scroll-meter' ); ?></p>
 			<?php endif; ?>
+			<?php render_tab_nav(); ?>
 
 			<section class="sm-hero" aria-label="<?php esc_attr_e( 'Site-wide distance', 'scroll-meter' ); ?>">
 				<div class="sm-hero-main">
@@ -429,7 +471,7 @@ function render_page(): void {
 				</div>
 			</section>
 
-			<section id="scroll-meter-landmarks" class="sm-card" aria-labelledby="scroll-meter-landmarks-title">
+			<section id="scroll-meter-landmarks" class="sm-card"<?php pane_attr( 'overview' ); ?> aria-labelledby="scroll-meter-landmarks-title">
 				<h2 id="scroll-meter-landmarks-title"><?php esc_html_e( 'In human units', 'scroll-meter' ); ?></h2>
 				<ul class="sm-landmarks">
 					<?php foreach ( landmarks() as $key => $landmark ) : ?>
@@ -444,7 +486,7 @@ function render_page(): void {
 				</ul>
 			</section>
 
-			<section id="scroll-meter-journey" class="sm-card" aria-labelledby="scroll-meter-journey-title">
+			<section id="scroll-meter-journey" class="sm-card"<?php pane_attr( 'overview' ); ?> aria-labelledby="scroll-meter-journey-title">
 				<h2 id="scroll-meter-journey-title"><?php esc_html_e( 'The journey', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-journey-note"><?php echo esc_html( journey_story( $meters ) ); ?></p>
 				<div class="sm-journey-frame">
@@ -452,7 +494,7 @@ function render_page(): void {
 				</div>
 			</section>
 
-			<section id="scroll-meter-share" class="sm-card" aria-labelledby="scroll-meter-share-title">
+			<section id="scroll-meter-share" class="sm-card"<?php pane_attr( 'share' ); ?> aria-labelledby="scroll-meter-share-title">
 				<h2 id="scroll-meter-share-title"><?php esc_html_e( 'Share the joke', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub"><?php esc_html_e( 'A postcard of the site-wide journey. Totals only — no visitors on it.', 'scroll-meter' ); ?></p>
 				<div class="sm-share-frame">
@@ -466,7 +508,7 @@ function render_page(): void {
 
 			<?php render_depth_card( $row['depth'], (int) $row['hits'], 'scroll-meter-depth' ); ?>
 
-			<section id="scroll-meter-week" class="sm-card" data-sm-delta="<?php echo esc_attr( (string) $week['delta'] ); ?>" aria-labelledby="scroll-meter-week-title">
+			<section id="scroll-meter-week" class="sm-card"<?php pane_attr( 'overview' ); ?> data-sm-delta="<?php echo esc_attr( (string) $week['delta'] ); ?>" aria-labelledby="scroll-meter-week-title">
 				<h2 id="scroll-meter-week-title"><?php esc_html_e( 'This week versus last week', 'scroll-meter' ); ?></h2>
 				<div class="sm-week">
 					<div>
@@ -491,7 +533,7 @@ function render_page(): void {
 				</div>
 			</section>
 
-			<section id="scroll-meter-hours" class="sm-card" data-sm-peak="<?php echo esc_attr( (string) $peak ); ?>" aria-labelledby="scroll-meter-hours-title">
+			<section id="scroll-meter-hours" class="sm-card"<?php pane_attr( 'time' ); ?> data-sm-peak="<?php echo esc_attr( (string) $peak ); ?>" aria-labelledby="scroll-meter-hours-title">
 				<h2 id="scroll-meter-hours-title"><?php esc_html_e( 'When they scroll', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub">
 					<?php
@@ -507,7 +549,7 @@ function render_page(): void {
 				<?php echo hours_chart_svg( $row['hours'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG from integers. ?>
 			</section>
 
-			<section id="scroll-meter-dayparts" class="sm-card" aria-labelledby="scroll-meter-dayparts-title">
+			<section id="scroll-meter-dayparts" class="sm-card"<?php pane_attr( 'time' ); ?> aria-labelledby="scroll-meter-dayparts-title">
 				<h2 id="scroll-meter-dayparts-title"><?php esc_html_e( 'Night, morning, afternoon, evening', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub"><?php esc_html_e( 'Same hour buckets, folded into four parts of the site timezone. Still pings, never people.', 'scroll-meter' ); ?></p>
 				<ul class="sm-depth-list">
@@ -527,7 +569,7 @@ function render_page(): void {
 				</ul>
 			</section>
 
-			<section id="scroll-meter-next" class="sm-card" data-sm-next="<?php echo esc_attr( $next['key'] ); ?>" aria-labelledby="scroll-meter-next-title">
+			<section id="scroll-meter-next" class="sm-card"<?php pane_attr( 'overview' ); ?> data-sm-next="<?php echo esc_attr( $next['key'] ); ?>" aria-labelledby="scroll-meter-next-title">
 				<h2 id="scroll-meter-next-title"><?php esc_html_e( 'Next landmark', 'scroll-meter' ); ?></h2>
 				<?php if ( '' === $next['key'] ) : ?>
 					<p class="sm-sub"><?php esc_html_e( 'They passed every landmark. Time to invent a taller mountain.', 'scroll-meter' ); ?></p>
@@ -552,7 +594,7 @@ function render_page(): void {
 				<?php endif; ?>
 			</section>
 
-			<section id="scroll-meter-forecast" class="sm-card" data-sm-forecast="<?php echo esc_attr( $forecast['key'] ); ?>" aria-labelledby="scroll-meter-forecast-title">
+			<section id="scroll-meter-forecast" class="sm-card"<?php pane_attr( 'overview' ); ?> data-sm-forecast="<?php echo esc_attr( $forecast['key'] ); ?>" aria-labelledby="scroll-meter-forecast-title">
 				<h2 id="scroll-meter-forecast-title"><?php esc_html_e( 'At this week\'s pace', 'scroll-meter' ); ?></h2>
 				<?php if ( $forecast['avg_px'] <= 0 ) : ?>
 					<p class="sm-sub"><?php esc_html_e( 'Not enough scrolling this week to guess a landing date.', 'scroll-meter' ); ?></p>
@@ -585,7 +627,7 @@ function render_page(): void {
 				<?php endif; ?>
 			</section>
 
-			<section id="scroll-meter-quiet" class="sm-card" data-sm-quiet-days="<?php echo esc_attr( (string) $quiet ); ?>" aria-labelledby="scroll-meter-quiet-title">
+			<section id="scroll-meter-quiet" class="sm-card"<?php pane_attr( 'overview' ); ?> data-sm-quiet-days="<?php echo esc_attr( (string) $quiet ); ?>" aria-labelledby="scroll-meter-quiet-title">
 				<h2 id="scroll-meter-quiet-title"><?php esc_html_e( 'Quiet days', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub"><?php esc_html_e( 'Site-timezone days in the last thirty with no pixels at all. Still no people.', 'scroll-meter' ); ?></p>
 				<p class="sm-next-line" data-sm-quiet-count>
@@ -616,7 +658,7 @@ function render_page(): void {
 			$cal_days = cal_days( $row['daily'] );
 			$cal_now  = end( $cal_days );
 			?>
-			<section id="scroll-meter-cal" class="sm-card" aria-labelledby="scroll-meter-cal-title">
+			<section id="scroll-meter-cal" class="sm-card"<?php pane_attr( 'time' ); ?> aria-labelledby="scroll-meter-cal-title">
 				<h2 id="scroll-meter-cal-title"><?php esc_html_e( 'Last thirty days', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-cal-story"><?php echo esc_html( cal_story( $cal_days ) ); ?></p>
 				<?php echo cal_markup( $row['daily'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cal_markup() escapes every text node. ?>
@@ -627,14 +669,14 @@ function render_page(): void {
 			$year_cells = year_months( isset( $row['months'] ) ? $row['months'] : array() );
 			$year_now   = end( $year_cells );
 			?>
-			<section id="scroll-meter-year" class="sm-card" aria-labelledby="scroll-meter-year-title">
+			<section id="scroll-meter-year" class="sm-card"<?php pane_attr( 'time' ); ?> aria-labelledby="scroll-meter-year-title">
 				<h2 id="scroll-meter-year-title"><?php esc_html_e( 'Last twelve months', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-year-story"><?php echo esc_html( year_story( $year_cells ) ); ?></p>
 				<?php echo year_markup( isset( $row['months'] ) ? $row['months'] : array() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- year_markup() escapes every text node. ?>
 				<p class="sm-cal-note" id="scroll-meter-year-note"><?php echo esc_html( is_array( $year_now ) ? year_note( $year_now ) : '' ); ?></p>
 			</section>
 
-			<section id="scroll-meter-pace" class="sm-card" data-sm-streak="<?php echo esc_attr( (string) $streak ); ?>" aria-labelledby="scroll-meter-pace-title">
+			<section id="scroll-meter-pace" class="sm-card"<?php pane_attr( 'posts' ); ?> data-sm-streak="<?php echo esc_attr( (string) $streak ); ?>" aria-labelledby="scroll-meter-pace-title">
 				<h2 id="scroll-meter-pace-title"><?php esc_html_e( 'How they actually read', 'scroll-meter' ); ?></h2>
 				<ul class="sm-depth-list">
 					<?php foreach ( array( 'post', 'page' ) as $kind ) : ?>
@@ -688,7 +730,7 @@ function render_page(): void {
 				</ul>
 			</section>
 
-			<section id="scroll-meter-weekdays" class="sm-card" aria-labelledby="scroll-meter-weekdays-title">
+			<section id="scroll-meter-weekdays" class="sm-card"<?php pane_attr( 'time' ); ?> aria-labelledby="scroll-meter-weekdays-title">
 				<h2 id="scroll-meter-weekdays-title"><?php esc_html_e( 'Which day of the week', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub"><?php esc_html_e( 'Site timezone. Pixels and pings, never people.', 'scroll-meter' ); ?></p>
 				<ul class="sm-weekdays">
@@ -708,7 +750,7 @@ function render_page(): void {
 				</ul>
 			</section>
 
-			<section id="scroll-meter-abandoned" class="sm-card" aria-labelledby="scroll-meter-abandoned-title">
+			<section id="scroll-meter-abandoned" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-abandoned-title">
 				<h2 id="scroll-meter-abandoned-title"><?php esc_html_e( 'Started, rarely finished', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub"><?php esc_html_e( 'At least two pings, and fewer than half of them reached the ending.', 'scroll-meter' ); ?></p>
 				<?php if ( ! $left ) : ?>
@@ -735,7 +777,7 @@ function render_page(): void {
 				<?php endif; ?>
 			</section>
 
-			<section id="scroll-meter-finishers" class="sm-card" aria-labelledby="scroll-meter-finishers-title">
+			<section id="scroll-meter-finishers" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-finishers-title">
 				<h2 id="scroll-meter-finishers-title"><?php esc_html_e( 'They actually finished', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub"><?php esc_html_e( 'At least two pings, and at least half of them reached the ending.', 'scroll-meter' ); ?></p>
 				<?php if ( ! $done ) : ?>
@@ -762,7 +804,7 @@ function render_page(): void {
 				<?php endif; ?>
 			</section>
 
-			<section id="scroll-meter-topics" class="sm-card" aria-labelledby="scroll-meter-topics-title">
+			<section id="scroll-meter-topics" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-topics-title">
 				<h2 id="scroll-meter-topics-title"><?php esc_html_e( 'Which shelves they climbed', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-topics-story"><?php echo esc_html( topic_story( $topics ) ); ?></p>
 				<?php if ( ! $topics ) : ?>
@@ -785,7 +827,7 @@ function render_page(): void {
 				<p class="sm-cal-note" id="scroll-meter-topics-note" role="status"></p>
 			</section>
 
-			<section id="scroll-meter-written" class="sm-card" aria-labelledby="scroll-meter-written-title">
+			<section id="scroll-meter-written" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-written-title">
 				<h2 id="scroll-meter-written-title"><?php esc_html_e( 'How old was the writing', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-written-story"><?php echo esc_html( written_story( $written ) ); ?></p>
 				<ul class="sm-depth-list">
@@ -804,7 +846,7 @@ function render_page(): void {
 				<p class="sm-cal-note" id="scroll-meter-written-note" role="status"></p>
 			</section>
 
-			<section id="scroll-meter-plot" class="sm-card" aria-labelledby="scroll-meter-plot-title">
+			<section id="scroll-meter-plot" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-plot-title">
 				<h2 id="scroll-meter-plot-title"><?php esc_html_e( 'Words versus metres', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-plot-story"><?php echo esc_html( plot_story( $plot ) ); ?></p>
 				<?php if ( ! $plot ) : ?>
@@ -815,7 +857,7 @@ function render_page(): void {
 				<p class="sm-cal-note" id="scroll-meter-plot-note" role="status"></p>
 			</section>
 
-			<section id="scroll-meter-silent" class="sm-card" aria-labelledby="scroll-meter-silent-title">
+			<section id="scroll-meter-silent" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-silent-title">
 				<h2 id="scroll-meter-silent-title"><?php esc_html_e( 'Published, never travelled', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-silent-story"><?php echo esc_html( silent_story( $silent ) ); ?></p>
 				<?php if ( $silent ) : ?>
@@ -824,7 +866,7 @@ function render_page(): void {
 				<p class="sm-cal-note" id="scroll-meter-silent-note" role="status"></p>
 			</section>
 
-			<section id="scroll-meter-stick" class="sm-card" aria-labelledby="scroll-meter-stick-title">
+			<section id="scroll-meter-stick" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-stick-title">
 				<h2 id="scroll-meter-stick-title"><?php esc_html_e( 'How far each ping travelled', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-stick-story"><?php echo esc_html( stick_story( $stick ) ); ?></p>
 				<?php if ( $stick ) : ?>
@@ -833,7 +875,7 @@ function render_page(): void {
 				<p class="sm-cal-note" id="scroll-meter-stick-note" role="status"></p>
 			</section>
 
-			<section id="scroll-meter-dense" class="sm-card" aria-labelledby="scroll-meter-dense-title">
+			<section id="scroll-meter-dense" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-dense-title">
 				<h2 id="scroll-meter-dense-title"><?php esc_html_e( 'Metres packed into the writing', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-dense-story"><?php echo esc_html( density_story( $dense ) ); ?></p>
 				<?php if ( $dense ) : ?>
@@ -842,14 +884,14 @@ function render_page(): void {
 				<p class="sm-cal-note" id="scroll-meter-dense-note" role="status"></p>
 			</section>
 
-			<section id="scroll-meter-funnel" class="sm-card" aria-labelledby="scroll-meter-funnel-title">
+			<section id="scroll-meter-funnel" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-funnel-title">
 				<h2 id="scroll-meter-funnel-title"><?php esc_html_e( 'How far the writing goes', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-funnel-story"><?php echo esc_html( funnel_story( $funnel ) ); ?></p>
 				<?php echo funnel_markup( $funnel ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- funnel_markup() escapes every text node. ?>
 				<p class="sm-cal-note" id="scroll-meter-funnel-note" role="status"></p>
 			</section>
 
-			<section id="scroll-meter-authors" class="sm-card" aria-labelledby="scroll-meter-authors-title">
+			<section id="scroll-meter-authors" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-authors-title">
 				<h2 id="scroll-meter-authors-title"><?php esc_html_e( 'Who they scrolled', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub"><?php esc_html_e( 'Post authors, not visitors. The byline of the writing people actually travelled.', 'scroll-meter' ); ?></p>
 				<?php if ( ! $writers ) : ?>
@@ -869,7 +911,7 @@ function render_page(): void {
 				<?php endif; ?>
 			</section>
 
-			<section id="scroll-meter-skips" class="sm-card" aria-labelledby="scroll-meter-skips-title">
+			<section id="scroll-meter-skips" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-skips-title">
 				<h2 id="scroll-meter-skips-title"><?php esc_html_e( 'Quiet refusals', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub"><?php esc_html_e( 'How often the meter stayed silent. Counts only — never who was skipped.', 'scroll-meter' ); ?></p>
 				<ul class="sm-depth-list">
@@ -884,7 +926,7 @@ function render_page(): void {
 				</ul>
 			</section>
 
-			<section id="scroll-meter-lengths" class="sm-card" aria-labelledby="scroll-meter-lengths-title">
+			<section id="scroll-meter-lengths" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-lengths-title">
 				<h2 id="scroll-meter-lengths-title"><?php esc_html_e( 'How long was the writing', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub"><?php esc_html_e( 'Word count of the post, never of the visitor. Short notes, essays, and the novels.', 'scroll-meter' ); ?></p>
 				<ul class="sm-depth-list">
@@ -904,7 +946,7 @@ function render_page(): void {
 				</ul>
 			</section>
 
-			<section id="scroll-meter-viewports" class="sm-card" aria-labelledby="scroll-meter-viewports-title">
+			<section id="scroll-meter-viewports" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-viewports-title">
 				<h2 id="scroll-meter-viewports-title"><?php esc_html_e( 'Where the thumbs live', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub"><?php esc_html_e( 'CSS innerWidth buckets only. No user-agent, no device model.', 'scroll-meter' ); ?></p>
 				<ul class="sm-depth-list">
@@ -925,12 +967,12 @@ function render_page(): void {
 			</section>
 
 			<div class="sm-grid">
-				<section id="scroll-meter-chart" class="sm-card" aria-labelledby="scroll-meter-chart-title">
+				<section id="scroll-meter-chart" class="sm-card"<?php pane_attr( 'time' ); ?> aria-labelledby="scroll-meter-chart-title">
 					<h2 id="scroll-meter-chart-title"><?php esc_html_e( 'Last two weeks', 'scroll-meter' ); ?></h2>
 					<?php echo daily_chart_svg( $row['daily'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG from integers. ?>
 				</section>
 
-				<section id="scroll-meter-next-badge" class="sm-card" data-sm-next-badge="<?php echo esc_attr( $badge['key'] ); ?>" aria-labelledby="scroll-meter-next-badge-title">
+				<section id="scroll-meter-next-badge" class="sm-card"<?php pane_attr( 'overview' ); ?> data-sm-next-badge="<?php echo esc_attr( $badge['key'] ); ?>" aria-labelledby="scroll-meter-next-badge-title">
 					<h2 id="scroll-meter-next-badge-title"><?php esc_html_e( 'Next badge', 'scroll-meter' ); ?></h2>
 					<?php if ( '' === $badge['key'] ) : ?>
 						<p class="sm-sub"><?php esc_html_e( 'Every badge is already lit. Invent a taller mountain.', 'scroll-meter' ); ?></p>
@@ -951,7 +993,7 @@ function render_page(): void {
 					<?php endif; ?>
 				</section>
 
-				<section id="scroll-meter-badges" class="sm-card" aria-labelledby="scroll-meter-badges-title">
+				<section id="scroll-meter-badges" class="sm-card"<?php pane_attr( 'overview' ); ?> aria-labelledby="scroll-meter-badges-title">
 					<h2 id="scroll-meter-badges-title"><?php esc_html_e( 'Milestones', 'scroll-meter' ); ?></h2>
 					<ul class="sm-badges">
 						<?php foreach ( badges() as $key => $badge ) : ?>
@@ -1007,7 +1049,7 @@ function render_page(): void {
 			<?php render_heat_card( $board ); ?>
 
 			<?php if ( can_manage() ) : ?>
-				<section id="scroll-meter-settings" class="sm-card" aria-labelledby="scroll-meter-settings-title">
+				<section id="scroll-meter-settings" class="sm-card"<?php pane_attr( 'share' ); ?> aria-labelledby="scroll-meter-settings-title">
 					<h2 id="scroll-meter-settings-title"><?php esc_html_e( 'Front-end extras', 'scroll-meter' ); ?></h2>
 					<p class="sm-sub"><?php esc_html_e( 'Optional notes on the public page. All are off by default, and none of them store a visitor.', 'scroll-meter' ); ?></p>
 					<form method="post" action="">
@@ -1204,7 +1246,7 @@ function render_heat_card( array $board ): void {
  */
 function render_depth_card( array $buckets, int $hits, string $id ): void {
 	?>
-	<section id="<?php echo esc_attr( $id ); ?>" class="sm-card sm-depth" aria-labelledby="<?php echo esc_attr( $id ); ?>-title">
+	<section id="<?php echo esc_attr( $id ); ?>" class="sm-card sm-depth"<?php pane_attr( 'posts' ); ?> aria-labelledby="<?php echo esc_attr( $id ); ?>-title">
 		<h2 id="<?php echo esc_attr( $id ); ?>-title"><?php esc_html_e( 'How far they actually read', 'scroll-meter' ); ?></h2>
 		<p class="sm-sub"><?php esc_html_e( 'Each ping counts toward every checkpoint it reached. “The ending” is 98% of the page, so a sticky footer does not steal the last metre.', 'scroll-meter' ); ?></p>
 		<ul class="sm-depth-list">

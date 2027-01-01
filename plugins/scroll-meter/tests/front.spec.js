@@ -1,6 +1,11 @@
 const { test, expect } = require('../../../tools/node_modules/@playwright/test');
 const { login } = require('./login');
 
+async function openSmTab(page, tab) {
+  await page.locator('#scroll-meter-tabs [data-sm-tab="' + tab + '"]').click();
+  await expect(page.locator('#scroll-meter-tabs [data-sm-tab="' + tab + '"]')).toHaveClass(/is-on/);
+}
+
 async function tallPostUrl(page) {
   const res = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=scroll-meter-tall-tale');
   const posts = await res.json();
@@ -43,6 +48,7 @@ test('Do Not Track skips the tracker script', async ({ browser }) => {
 test('turning the toast on shows a session distance note', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await openSmTab(page, 'share');
   await page.check('#scroll-meter-toast');
   await page.click('#scroll-meter-save');
   await expect(page.locator('.sm-flash')).toBeVisible();
@@ -59,6 +65,7 @@ test('turning the toast on shows a session distance note', async ({ browser }) =
 
   const reset = await login(browser, 'jabbar');
   await reset.page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await openSmTab(reset.page, 'share');
   await reset.page.uncheck('#scroll-meter-toast');
   await reset.page.click('#scroll-meter-save');
   await expect(reset.page.locator('.sm-flash')).toBeVisible();
@@ -68,6 +75,7 @@ test('turning the toast on shows a session distance note', async ({ browser }) =
 test('turning reading progress on draws a bar, even with Do Not Track', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await openSmTab(page, 'share');
   await page.check('#scroll-meter-reading');
   await page.click('#scroll-meter-save');
   await expect(page.locator('.sm-flash')).toBeVisible();
@@ -84,6 +92,7 @@ test('turning reading progress on draws a bar, even with Do Not Track', async ({
 
   const reset = await login(browser, 'jabbar');
   await reset.page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await openSmTab(reset.page, 'share');
   await reset.page.uncheck('#scroll-meter-reading');
   await reset.page.click('#scroll-meter-save');
   await expect(reset.page.locator('.sm-flash')).toBeVisible();
@@ -93,6 +102,7 @@ test('turning reading progress on draws a bar, even with Do Not Track', async ({
 test('turning post mileage on names stored totals, even with Do Not Track', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await openSmTab(page, 'share');
   await page.check('#scroll-meter-badge');
   await page.click('#scroll-meter-save');
   await expect(page.locator('.sm-flash')).toBeVisible();
@@ -108,6 +118,7 @@ test('turning post mileage on names stored totals, even with Do Not Track', asyn
 
   const reset = await login(browser, 'jabbar');
   await reset.page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await openSmTab(reset.page, 'share');
   await reset.page.uncheck('#scroll-meter-badge');
   await reset.page.click('#scroll-meter-save');
   await expect(reset.page.locator('.sm-flash')).toBeVisible();
@@ -117,6 +128,7 @@ test('turning post mileage on names stored totals, even with Do Not Track', asyn
 test('turning article height on names the page in CSS meters, even with Do Not Track', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await openSmTab(page, 'share');
   await page.check('#scroll-meter-tall');
   await page.click('#scroll-meter-save');
   await expect(page.locator('.sm-flash')).toBeVisible();
@@ -132,6 +144,7 @@ test('turning article height on names the page in CSS meters, even with Do Not T
 
   const reset = await login(browser, 'jabbar');
   await reset.page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await openSmTab(reset.page, 'share');
   await reset.page.uncheck('#scroll-meter-tall');
   await reset.page.click('#scroll-meter-save');
   await expect(reset.page.locator('.sm-flash')).toBeVisible();

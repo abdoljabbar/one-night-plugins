@@ -2,24 +2,60 @@ const path = require('path');
 const { test, expect } = require('../../../tools/node_modules/@playwright/test');
 const { login } = require('./login');
 
+async function openSmTab(page, tab) {
+  await page.locator('#scroll-meter-tabs [data-sm-tab="' + tab + '"]').click();
+  await expect(page.locator('#scroll-meter-tabs [data-sm-tab="' + tab + '"]')).toHaveClass(/is-on/);
+}
+
 test('the dashboard shows distance, landmarks, chart and badges', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=scroll-meter');
   await expect(page.locator('#scroll-meter-app')).toBeVisible();
+  await expect(page.locator('#scroll-meter-tabs')).toBeVisible();
+  await expect(page.locator('#scroll-meter-tabs [data-sm-tab="overview"]')).toHaveClass(/is-on/);
   await expect(page.locator('#scroll-meter-total')).not.toHaveText('');
   await expect(page.locator('#scroll-meter-index')).toBeVisible();
   await expect(page.locator('#scroll-meter-landmarks')).toContainText('Eiffel');
   await expect(page.locator('#scroll-meter-landmarks')).toContainText('Milad');
-  await expect(page.locator('#scroll-meter-chart-svg')).toBeVisible();
   await expect(page.locator('#scroll-meter-week')).toBeVisible();
+  await expect(page.locator('#scroll-meter-next')).toContainText(/Everest|Milad|Eiffel|marathon/i);
+  await expect(page.locator('#scroll-meter-forecast')).toBeVisible();
+  await expect(page.locator('#scroll-meter-quiet')).toBeVisible();
+  await expect(page.locator('#scroll-meter-quiet')).toHaveAttribute('data-sm-quiet-days', /\d+/);
+  await expect(page.locator('#scroll-meter-next-badge')).toBeVisible();
+  await expect(page.locator('#scroll-meter-next-badge')).toHaveAttribute('data-sm-next-badge', /kilo|milad|everest|marathon/);
+  await expect(page.locator('[data-sm-badge="eiffel"]')).toHaveAttribute('data-sm-on', '1');
+  await expect(page.locator('#scroll-meter-journey')).toBeVisible();
+  await expect(page.locator('#scroll-meter-journey-svg')).toBeVisible();
+  await expect(page.locator('#scroll-meter-journey-svg [data-sm-journey-stop="eiffel"]')).toBeVisible();
+  await page.locator('#scroll-meter-journey-svg [data-sm-journey-stop="start"] text').click();
+  await expect(page.locator('#scroll-meter-journey-note')).toHaveText(/.+/);
+  await expect(page.locator('#scroll-meter-csv')).toHaveAttribute('href', /scroll_meter_csv/);
+  await expect(page.locator('#scroll-meter-board')).toContainText('Scroll Meter Tall Tale');
+  await expect(page.locator('#scroll-meter-heat')).toBeVisible();
+  await expect(page.locator('#scroll-meter-heat-title')).toContainText('Scroll Meter Tall Tale');
+  await page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Teaser' }).locator('.sm-heat-svg').click();
+  await expect(page.locator('#scroll-meter-heat-title')).toHaveText('Scroll Meter Teaser');
+  await expect(page.locator('#scroll-meter-heat [data-sm-heat-band="25"]')).toBeVisible();
+  await expect(page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Teaser' })).toHaveClass(/is-on/);
+  await openSmTab(page, 'time');
+  await expect(page.locator('#scroll-meter-chart-svg')).toBeVisible();
   await expect(page.locator('#scroll-meter-hours-svg')).toBeVisible();
   await expect(page.locator('#scroll-meter-dayparts [data-sm-daypart="night"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-dayparts [data-sm-daypart="evening"]')).toBeVisible();
-  await expect(page.locator('#scroll-meter-next')).toContainText(/Everest|Milad|Eiffel|marathon/i);
+  await expect(page.locator('#scroll-meter-weekdays [data-sm-weekday="0"]')).toBeVisible();
+  await expect(page.locator('#scroll-meter-cal')).toBeVisible();
+  await expect(page.locator('#scroll-meter-cal [data-sm-cal-day]')).toHaveCount(30);
+  await page.locator('#scroll-meter-cal [data-sm-cal-day]').first().click();
+  await expect(page.locator('#scroll-meter-cal-note')).toHaveText(/.+/);
+  await expect(page.locator('#scroll-meter-year')).toBeVisible();
+  await expect(page.locator('#scroll-meter-year [data-sm-year-month]')).toHaveCount(12);
+  await page.locator('#scroll-meter-year [data-sm-year-month]').first().click();
+  await expect(page.locator('#scroll-meter-year-note')).toHaveText(/.+/);
+  await openSmTab(page, 'posts');
   await expect(page.locator('#scroll-meter-viewports [data-sm-viewport="desktop"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-pace')).toBeVisible();
   await expect(page.locator('#scroll-meter-pace [data-sm-kind="post"]')).toBeVisible();
-  await expect(page.locator('#scroll-meter-weekdays [data-sm-weekday="0"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-abandoned')).toContainText('Scroll Meter Teaser');
   await expect(page.locator('#scroll-meter-finishers')).toContainText('Scroll Meter Finisher');
   await expect(page.locator('#scroll-meter-authors')).toBeVisible();
@@ -58,34 +94,13 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-funnel')).toBeVisible();
   await expect(page.locator('#scroll-meter-funnel [data-sm-funnel="100"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-skips [data-sm-skip="dnt"]')).toBeVisible();
-  await expect(page.locator('#scroll-meter-forecast')).toBeVisible();
-  await expect(page.locator('#scroll-meter-quiet')).toBeVisible();
-  await expect(page.locator('#scroll-meter-quiet')).toHaveAttribute('data-sm-quiet-days', /\d+/);
-  await expect(page.locator('#scroll-meter-cal')).toBeVisible();
-  await expect(page.locator('#scroll-meter-cal [data-sm-cal-day]')).toHaveCount(30);
-  await page.locator('#scroll-meter-cal [data-sm-cal-day]').first().click();
-  await expect(page.locator('#scroll-meter-cal-note')).toHaveText(/.+/);
-  await expect(page.locator('#scroll-meter-year')).toBeVisible();
-  await expect(page.locator('#scroll-meter-year [data-sm-year-month]')).toHaveCount(12);
-  await page.locator('#scroll-meter-year [data-sm-year-month]').first().click();
-  await expect(page.locator('#scroll-meter-year-note')).toHaveText(/.+/);
-  await expect(page.locator('#scroll-meter-next-badge')).toBeVisible();
-  await expect(page.locator('#scroll-meter-next-badge')).toHaveAttribute('data-sm-next-badge', /kilo|milad|everest|marathon/);
   await expect(page.locator('#scroll-meter-lengths [data-sm-length="short"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-lengths [data-sm-length="long"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-streak')).toContainText(/streak/i);
-  await expect(page.locator('#scroll-meter-csv')).toHaveAttribute('href', /scroll_meter_csv/);
   await expect(page.locator('#scroll-meter-depth')).toBeVisible();
   await expect(page.locator('#scroll-meter-depth [data-sm-depth="25"]')).toContainText('A glance');
   await expect(page.locator('#scroll-meter-depth [data-sm-depth="100"]')).toContainText('The ending');
-  await expect(page.locator('#scroll-meter-board')).toContainText('Scroll Meter Tall Tale');
-  await expect(page.locator('#scroll-meter-heat')).toBeVisible();
-  await expect(page.locator('#scroll-meter-heat-title')).toContainText('Scroll Meter Tall Tale');
-  await page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Teaser' }).locator('.sm-heat-svg').click();
-  await expect(page.locator('#scroll-meter-heat-title')).toHaveText('Scroll Meter Teaser');
-  await expect(page.locator('#scroll-meter-heat [data-sm-heat-band="25"]')).toBeVisible();
-  await expect(page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Teaser' })).toHaveClass(/is-on/);
-  await expect(page.locator('[data-sm-badge="eiffel"]')).toHaveAttribute('data-sm-on', '1');
+  await openSmTab(page, 'share');
   await expect(page.locator('#scroll-meter-toast')).toBeVisible();
   await expect(page.locator('#scroll-meter-toast')).not.toBeChecked();
   await expect(page.locator('#scroll-meter-reading')).toBeVisible();
@@ -94,16 +109,12 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-tall')).not.toBeChecked();
   await expect(page.locator('#scroll-meter-badge')).toBeVisible();
   await expect(page.locator('#scroll-meter-badge')).not.toBeChecked();
-  await expect(page.locator('#scroll-meter-journey')).toBeVisible();
-  await expect(page.locator('#scroll-meter-journey-svg')).toBeVisible();
-  await expect(page.locator('#scroll-meter-journey-svg [data-sm-journey-stop="eiffel"]')).toBeVisible();
-  await page.locator('#scroll-meter-journey-svg [data-sm-journey-stop="start"] text').click();
-  await expect(page.locator('#scroll-meter-journey-note')).toHaveText(/.+/);
   await expect(page.locator('#scroll-meter-share')).toBeVisible();
   await expect(page.locator('#scroll-meter-share-svg')).toBeVisible();
   await expect(page.locator('#scroll-meter-share-svg-dl')).toBeVisible();
   await expect(page.locator('#scroll-meter-share-png')).toBeVisible();
   await expect(page.locator('#scroll-meter-share-svg [data-sm-share-stop="eiffel"]')).toBeVisible();
+  await openSmTab(page, 'overview');
   await page.locator('#scroll-meter-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
   });
@@ -113,6 +124,7 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
 test('a density row filters the leaderboard without injecting html', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await openSmTab(page, 'posts');
   const row = page.locator('#scroll-meter-dense [data-sm-dense-title="Scroll Meter Tall Tale"]');
   await expect(row).toBeVisible();
   await row.click();
@@ -127,6 +139,7 @@ test('a density row filters the leaderboard without injecting html', async ({ br
 test('a stickiness row filters the leaderboard without injecting html', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await openSmTab(page, 'posts');
   const row = page.locator('#scroll-meter-stick [data-sm-stick-title="Scroll Meter Tall Tale"]');
   await expect(row).toBeVisible();
   await row.click();
@@ -141,6 +154,7 @@ test('a stickiness row filters the leaderboard without injecting html', async ({
 test('a funnel rung filters posts that reached that depth without injecting html', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await openSmTab(page, 'posts');
   const rung = page.locator('#scroll-meter-funnel [data-sm-funnel="100"]');
   await expect(rung).toBeVisible();
   await rung.click();
@@ -155,6 +169,7 @@ test('a funnel rung filters posts that reached that depth without injecting html
 test('a silent post names zero miles without injecting html', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await openSmTab(page, 'posts');
   const row = page.locator('#scroll-meter-silent [data-sm-silent-title="Scroll Meter Silent Piece"]');
   await expect(row).toBeVisible();
   await row.click();
