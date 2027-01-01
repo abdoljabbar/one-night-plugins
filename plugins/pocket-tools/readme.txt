@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.5.0
+Stable tag: 2.6.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,6 +21,7 @@ Server tools:
 * Batch compress or convert up to eight images; originals stay
 * Duplicate image finder: same original bytes, preview only, nothing deleted
 * Unused image cleanup: preview recent orphans, optional trash (never force-delete)
+* Where used: parent post, featured slot, and content mention (titles only)
 * Crop and resize: write a copy at a new size or crop box; originals stay
 * Rotate and flip: write a turned or mirrored copy; originals stay
 * Strip camera metadata: re-encode a copy so EXIF does not come along; originals stay
@@ -64,6 +65,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 2.6.0 =
+* Where used: parent post, featured image slot, and content mention among recent images. Titles only. Nothing is edited.
 
 = 2.5.0 =
 * Rotate and flip: write a turned or mirrored copy through the WordPress image editor. Originals stay.

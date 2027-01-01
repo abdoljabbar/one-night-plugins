@@ -97,6 +97,31 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/where-list',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_where_list',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/where',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_where',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/unused-trash',
 		array(
 			'methods'             => 'POST',
@@ -542,6 +567,29 @@ function rest_duplicates( \WP_REST_Request $request ) {
  */
 function rest_unused() {
 	$result = unused_images();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_where_list() {
+	$result = where_preview();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_where( \WP_REST_Request $request ) {
+	$result = attachment_where_used( (int) $request->get_param( 'id' ) );
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

@@ -56,72 +56,82 @@ function enqueue_admin( string $hook ): void {
 			'tools'     => tools_payload(),
 			'favorites' => favorites(),
 			'strings'   => array(
-				'copied'       => __( 'Copied', 'pocket-tools' ),
-				'failed'       => __( 'That did not work.', 'pocket-tools' ),
-				'pick'         => __( 'Choose image', 'pocket-tools' ),
-				'done'         => __( 'Saved to the Media Library', 'pocket-tools' ),
-				'emptyQr'      => __( 'Type something to encode.', 'pocket-tools' ),
-				'saveAlt'      => __( 'Save alt', 'pocket-tools' ),
-				'saved'        => __( 'Saved', 'pocket-tools' ),
-				'noAlt'        => __( 'Every recent image already has alternative text. Nice.', 'pocket-tools' ),
-				'altNeed'      => __( 'Write a short description first.', 'pocket-tools' ),
-				'openMedia'    => __( 'Open in Media', 'pocket-tools' ),
-				'altCount'     => __( '%1$s of the last %2$s images are missing alternative text.', 'pocket-tools' ),
-				'diffStats'    => __( '%1$s added, %2$s removed, %3$s unchanged.', 'pocket-tools' ),
-				'diffTrunc'    => __( 'Stopped at 400 lines so the compare stays snappy.', 'pocket-tools' ),
-				'clockUnix'    => __( 'Unix', 'pocket-tools' ),
-				'clockLocal'   => __( 'Site time', 'pocket-tools' ),
-				'clockUtc'     => __( 'UTC', 'pocket-tools' ),
-				'clockRfc'     => __( 'RFC 3339', 'pocket-tools' ),
-				'clockRel'     => __( 'Relative', 'pocket-tools' ),
-				'clockTz'      => __( 'Timezone', 'pocket-tools' ),
-				'urlScheme'    => __( 'Scheme', 'pocket-tools' ),
-				'urlHost'      => __( 'Host', 'pocket-tools' ),
-				'urlPort'      => __( 'Port', 'pocket-tools' ),
-				'urlPath'      => __( 'Path', 'pocket-tools' ),
-				'urlQuery'     => __( 'Query', 'pocket-tools' ),
-				'urlFrag'      => __( 'Fragment', 'pocket-tools' ),
-				'urlPairs'     => __( 'Pairs', 'pocket-tools' ),
-				'rewPath'      => __( 'Path', 'pocket-tools' ),
-				'rewQuery'     => __( 'Query', 'pocket-tools' ),
-				'rewRule'      => __( 'Rule', 'pocket-tools' ),
-				'rewMatch'     => __( 'Rewrite', 'pocket-tools' ),
-				'rewPost'      => __( 'Post', 'pocket-tools' ),
-				'rewVars'      => __( 'Vars', 'pocket-tools' ),
-				'rewNone'      => __( 'No public post for that path.', 'pocket-tools' ),
-				'ksesKept'     => __( 'Kept', 'pocket-tools' ),
-				'ksesTags'     => __( 'Tags', 'pocket-tools' ),
-				'ksesDrop'     => __( 'Dropped', 'pocket-tools' ),
-				'ksesBytes'    => __( 'Bytes', 'pocket-tools' ),
-				'ksesNone'     => __( 'Nothing dropped.', 'pocket-tools' ),
-				'emailOk'      => __( 'Valid', 'pocket-tools' ),
-				'emailNo'      => __( 'Not an email', 'pocket-tools' ),
-				'emailSan'     => __( 'Sanitized', 'pocket-tools' ),
-				'emailLocal'   => __( 'Local', 'pocket-tools' ),
-				'emailHost'    => __( 'Host', 'pocket-tools' ),
-				'emailSpam'    => __( 'antispambot', 'pocket-tools' ),
-				'batchPick'    => __( 'Choose images', 'pocket-tools' ),
-				'batchNone'    => __( 'Choose at least one image first.', 'pocket-tools' ),
-				'batchOk'      => __( 'Saved', 'pocket-tools' ),
-				'batchFail'    => __( 'Failed', 'pocket-tools' ),
-				'batchCount'   => __( '%1$s saved, %2$s failed.', 'pocket-tools' ),
-				'dupNone'      => __( 'No duplicate files in the last forty images.', 'pocket-tools' ),
-				'dupCount'     => __( '%1$s duplicate groups in the last %2$s images.', 'pocket-tools' ),
-				'dupBytes'     => __( '%s each', 'pocket-tools' ),
-				'dupOpen'      => __( 'Open in Media', 'pocket-tools' ),
-				'unusedNone'   => __( 'No unused images in the last forty.', 'pocket-tools' ),
-				'unusedCount'  => __( '%1$s unused images in the last %2$s.', 'pocket-tools' ),
-				'unusedTrash'  => __( 'Move to trash', 'pocket-tools' ),
-				'unusedGone'   => __( 'In the trash', 'pocket-tools' ),
-				'unusedOpen'   => __( 'Open in Media', 'pocket-tools' ),
-				'reshapeNeed'  => __( 'Set a width, a height, or a crop box.', 'pocket-tools' ),
-				'rotateNeed'   => __( 'Choose an image first.', 'pocket-tools' ),
-				'rotateTurn'   => __( 'Choose a turn or a flip.', 'pocket-tools' ),
-				'exifNeed'     => __( 'Choose an image first.', 'pocket-tools' ),
-				'exifHad'      => __( 'Camera metadata was present. Copy is clean.', 'pocket-tools' ),
-				'exifNone'     => __( 'No camera metadata on the original. Copy still saved.', 'pocket-tools' ),
-				'star'         => __( 'Favorite this tool', 'pocket-tools' ),
-				'paletteEmpty' => __( 'No tool matches that.', 'pocket-tools' ),
+				'copied'        => __( 'Copied', 'pocket-tools' ),
+				'failed'        => __( 'That did not work.', 'pocket-tools' ),
+				'pick'          => __( 'Choose image', 'pocket-tools' ),
+				'done'          => __( 'Saved to the Media Library', 'pocket-tools' ),
+				'emptyQr'       => __( 'Type something to encode.', 'pocket-tools' ),
+				'saveAlt'       => __( 'Save alt', 'pocket-tools' ),
+				'saved'         => __( 'Saved', 'pocket-tools' ),
+				'noAlt'         => __( 'Every recent image already has alternative text. Nice.', 'pocket-tools' ),
+				'altNeed'       => __( 'Write a short description first.', 'pocket-tools' ),
+				'openMedia'     => __( 'Open in Media', 'pocket-tools' ),
+				'altCount'      => __( '%1$s of the last %2$s images are missing alternative text.', 'pocket-tools' ),
+				'diffStats'     => __( '%1$s added, %2$s removed, %3$s unchanged.', 'pocket-tools' ),
+				'diffTrunc'     => __( 'Stopped at 400 lines so the compare stays snappy.', 'pocket-tools' ),
+				'clockUnix'     => __( 'Unix', 'pocket-tools' ),
+				'clockLocal'    => __( 'Site time', 'pocket-tools' ),
+				'clockUtc'      => __( 'UTC', 'pocket-tools' ),
+				'clockRfc'      => __( 'RFC 3339', 'pocket-tools' ),
+				'clockRel'      => __( 'Relative', 'pocket-tools' ),
+				'clockTz'       => __( 'Timezone', 'pocket-tools' ),
+				'urlScheme'     => __( 'Scheme', 'pocket-tools' ),
+				'urlHost'       => __( 'Host', 'pocket-tools' ),
+				'urlPort'       => __( 'Port', 'pocket-tools' ),
+				'urlPath'       => __( 'Path', 'pocket-tools' ),
+				'urlQuery'      => __( 'Query', 'pocket-tools' ),
+				'urlFrag'       => __( 'Fragment', 'pocket-tools' ),
+				'urlPairs'      => __( 'Pairs', 'pocket-tools' ),
+				'rewPath'       => __( 'Path', 'pocket-tools' ),
+				'rewQuery'      => __( 'Query', 'pocket-tools' ),
+				'rewRule'       => __( 'Rule', 'pocket-tools' ),
+				'rewMatch'      => __( 'Rewrite', 'pocket-tools' ),
+				'rewPost'       => __( 'Post', 'pocket-tools' ),
+				'rewVars'       => __( 'Vars', 'pocket-tools' ),
+				'rewNone'       => __( 'No public post for that path.', 'pocket-tools' ),
+				'ksesKept'      => __( 'Kept', 'pocket-tools' ),
+				'ksesTags'      => __( 'Tags', 'pocket-tools' ),
+				'ksesDrop'      => __( 'Dropped', 'pocket-tools' ),
+				'ksesBytes'     => __( 'Bytes', 'pocket-tools' ),
+				'ksesNone'      => __( 'Nothing dropped.', 'pocket-tools' ),
+				'emailOk'       => __( 'Valid', 'pocket-tools' ),
+				'emailNo'       => __( 'Not an email', 'pocket-tools' ),
+				'emailSan'      => __( 'Sanitized', 'pocket-tools' ),
+				'emailLocal'    => __( 'Local', 'pocket-tools' ),
+				'emailHost'     => __( 'Host', 'pocket-tools' ),
+				'emailSpam'     => __( 'antispambot', 'pocket-tools' ),
+				'batchPick'     => __( 'Choose images', 'pocket-tools' ),
+				'batchNone'     => __( 'Choose at least one image first.', 'pocket-tools' ),
+				'batchOk'       => __( 'Saved', 'pocket-tools' ),
+				'batchFail'     => __( 'Failed', 'pocket-tools' ),
+				'batchCount'    => __( '%1$s saved, %2$s failed.', 'pocket-tools' ),
+				'dupNone'       => __( 'No duplicate files in the last forty images.', 'pocket-tools' ),
+				'dupCount'      => __( '%1$s duplicate groups in the last %2$s images.', 'pocket-tools' ),
+				'dupBytes'      => __( '%s each', 'pocket-tools' ),
+				'dupOpen'       => __( 'Open in Media', 'pocket-tools' ),
+				'unusedNone'    => __( 'No unused images in the last forty.', 'pocket-tools' ),
+				'unusedCount'   => __( '%1$s unused images in the last %2$s.', 'pocket-tools' ),
+				'unusedTrash'   => __( 'Move to trash', 'pocket-tools' ),
+				'unusedGone'    => __( 'In the trash', 'pocket-tools' ),
+				'unusedOpen'    => __( 'Open in Media', 'pocket-tools' ),
+				'whereNeed'     => __( 'Choose an image first.', 'pocket-tools' ),
+				'whereNone'     => __( 'This image is not on a post.', 'pocket-tools' ),
+				'whereCount'    => __( '%1$s places on the site.', 'pocket-tools' ),
+				'whereList'     => __( '%1$s used images in the last %2$s.', 'pocket-tools' ),
+				'whereEmpty'    => __( 'No used images in the last forty.', 'pocket-tools' ),
+				'whereParent'   => __( 'Parent', 'pocket-tools' ),
+				'whereFeatured' => __( 'Featured', 'pocket-tools' ),
+				'whereContent'  => __( 'Content', 'pocket-tools' ),
+				'whereEdit'     => __( 'Edit', 'pocket-tools' ),
+				'whereOpen'     => __( 'Open in Media', 'pocket-tools' ),
+				'reshapeNeed'   => __( 'Set a width, a height, or a crop box.', 'pocket-tools' ),
+				'rotateNeed'    => __( 'Choose an image first.', 'pocket-tools' ),
+				'rotateTurn'    => __( 'Choose a turn or a flip.', 'pocket-tools' ),
+				'exifNeed'      => __( 'Choose an image first.', 'pocket-tools' ),
+				'exifHad'       => __( 'Camera metadata was present. Copy is clean.', 'pocket-tools' ),
+				'exifNone'      => __( 'No camera metadata on the original. Copy still saved.', 'pocket-tools' ),
+				'star'          => __( 'Favorite this tool', 'pocket-tools' ),
+				'paletteEmpty'  => __( 'No tool matches that.', 'pocket-tools' ),
 			),
 		)
 	);
@@ -162,6 +172,7 @@ function render_page(): void {
 				<?php render_batch_card(); ?>
 				<?php render_dup_card(); ?>
 				<?php render_unused_card(); ?>
+				<?php render_where_card(); ?>
 				<?php render_reshape_card(); ?>
 				<?php render_rotate_card(); ?>
 				<?php render_exif_card(); ?>
@@ -383,6 +394,63 @@ function render_unused_card(): void {
 				</li>
 			<?php endforeach; ?>
 		</ul>
+	</section>
+	<?php
+}
+
+/**
+ * Images that still appear on a live post. Preview only.
+ */
+function render_where_card(): void {
+	$report = where_preview();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'items'   => array(),
+			'scanned' => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="where" data-pt-group="media" id="pt-where">
+		<h2><?php esc_html_e( 'Where is this image used?', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Parent post, featured image slot, and content mention among the last forty images you can edit. Titles only. Nothing is changed.', 'pocket-tools' ); ?></p>
+		<p id="pt-where-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $report['items'] ) ) {
+				esc_html_e( 'No used images in the last forty.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: used images, 2: images scanned */
+						__( '%1$s used images in the last %2$s.', 'pocket-tools' ),
+						number_format_i18n( count( $report['items'] ) ),
+						number_format_i18n( (int) $report['scanned'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-where-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-where-pick"><?php esc_html_e( 'Choose image', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn pt-btn-accent" id="pt-where-go" disabled><?php esc_html_e( 'Find uses', 'pocket-tools' ); ?></button>
+		</div>
+		<ul id="pt-where-out" class="pt-where-out">
+			<?php foreach ( $report['items'] as $item ) : ?>
+				<li>
+					<?php if ( $item['thumb'] ) : ?>
+						<img src="<?php echo esc_url( $item['thumb'] ); ?>" alt="" width="48" height="48">
+					<?php endif; ?>
+					<button type="button" data-pt-where-id="<?php echo esc_attr( (string) $item['id'] ); ?>">
+						<?php echo esc_html( $item['title'] ); ?>
+					</button>
+					<?php if ( $item['edit'] ) : ?>
+						<a href="<?php echo esc_url( $item['edit'] ); ?>"><?php esc_html_e( 'Open in Media', 'pocket-tools' ); ?></a>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p id="pt-where-note" class="pt-out" role="status"></p>
+		<ul id="pt-where-hits" class="pt-where-hits"></ul>
 	</section>
 	<?php
 }

@@ -914,3 +914,191 @@ function trash_unused_attachment( int $attachment_id ) {
 		'trashed' => true,
 	);
 }
+
+/**
+ * Host posts and pages only. Attachments, trash, and internals stay out of the finder.
+ *
+ * @param mixed $post Post.
+ */
+function usage_post_is_live( $post ): bool {
+	if ( ! $post instanceof \WP_Post ) {
+		return false;
+	}
+	if ( in_array( $post->post_type, array( 'attachment', 'revision', 'nav_menu_item' ), true ) ) {
+		return false;
+	}
+	return ! in_array( $post->post_status, array( 'trash', 'auto-draft' ), true );
+}
+
+/**
+ * One host post for the where-used card. Titles only — never the sentence.
+ *
+ * @param int                 $post_id Host post.
+ * @param array<string, bool> $kinds   parent / featured / content.
+ * @return array{id: int, title: string, type: string, kinds: list<string>, edit: string}
+ */
+function usage_hit_row( int $post_id, array $kinds ): array {
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return array(
+			'id'    => 0,
+			'title' => '',
+			'type'  => '',
+			'kinds' => array(),
+			'edit'  => '',
+		);
+	}
+	$edit  = '';
+	$clean = array();
+	if ( current_user_can( 'edit_post', $post_id ) ) {
+		$link = get_edit_post_link( $post_id, 'raw' );
+		$edit = is_string( $link ) ? $link : '';
+	}
+	foreach ( array( 'parent', 'featured', 'content' ) as $kind ) {
+		if ( ! empty( $kinds[ $kind ] ) ) {
+			$clean[] = $kind;
+		}
+	}
+	return array(
+		'id'    => $post_id,
+		'title' => get_the_title( $post_id ),
+		'type'  => (string) $post->post_type,
+		'kinds' => $clean,
+		'edit'  => $edit,
+	);
+}
+
+/**
+ * Posts that still point at this image. Preview only — nothing is edited.
+ *
+ * @param int $attachment_id Attachment.
+ * @return array{id: int, title: string, thumb: string, used: bool, n: int, items: list<array{id: int, title: string, type: string, kinds: list<string>, edit: string}>}|\WP_Error
+ */
+function attachment_where_used( int $attachment_id ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	if ( ! wp_attachment_is_image( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$post = get_post( $attachment_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$kinds  = array();
+	$parent = (int) $post->post_parent;
+	if ( $parent > 0 ) {
+		$host = get_post( $parent );
+		if ( usage_post_is_live( $host ) && current_user_can( 'read_post', $parent ) ) {
+			$kinds[ $parent ]['parent'] = true;
+		}
+	}
+	$thumbs = get_posts(
+		array(
+			'post_type'              => 'any',
+			'post_status'            => 'any',
+			'posts_per_page'         => WHERE_HITS,
+			'fields'                 => 'ids',
+			'meta_key'               => '_thumbnail_id', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one-id lookup for where-used preview.
+			'meta_value'             => $attachment_id, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_value -- one-id lookup for where-used preview.
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	foreach ( $thumbs as $thumb_id ) {
+		$thumb_id = (int) $thumb_id;
+		$host     = get_post( $thumb_id );
+		if ( ! usage_post_is_live( $host ) || ! current_user_can( 'read_post', $thumb_id ) ) {
+			continue;
+		}
+		$kinds[ $thumb_id ]['featured'] = true;
+	}
+	$file = get_attached_file( $attachment_id );
+	$base = is_string( $file ) ? wp_basename( $file ) : '';
+	if ( '' !== $base ) {
+		global $wpdb;
+		$like  = '%' . $wpdb->esc_like( $base ) . '%';
+		$found = $wpdb->get_col(
+			$wpdb->prepare(
+				"SELECT ID FROM {$wpdb->posts} WHERE post_type NOT IN ('attachment','revision','nav_menu_item') AND post_status NOT IN ('trash','auto-draft') AND post_content LIKE %s LIMIT 8",
+				$like
+			)
+		);
+		foreach ( $found as $content_id ) {
+			$content_id = (int) $content_id;
+			if ( $content_id <= 0 || ! current_user_can( 'read_post', $content_id ) ) {
+				continue;
+			}
+			$kinds[ $content_id ]['content'] = true;
+		}
+	}
+	$items = array();
+	foreach ( $kinds as $host_id => $map ) {
+		$row = usage_hit_row( (int) $host_id, $map );
+		if ( $row['id'] < 1 || empty( $row['kinds'] ) ) {
+			continue;
+		}
+		$items[] = $row;
+		if ( count( $items ) >= WHERE_HITS ) {
+			break;
+		}
+	}
+	$thumb = wp_get_attachment_image_url( $attachment_id, 'thumbnail' );
+	$edit  = get_edit_post_link( $attachment_id, 'raw' );
+	return array(
+		'id'    => $attachment_id,
+		'title' => get_the_title( $attachment_id ),
+		'thumb' => is_string( $thumb ) ? $thumb : '',
+		'edit'  => is_string( $edit ) ? $edit : '',
+		'used'  => ! empty( $items ),
+		'n'     => count( $items ),
+		'items' => $items,
+	);
+}
+
+/**
+ * Recent images that still appear on a live post. Preview; nothing is edited.
+ *
+ * @return array{items: list<array{id: int, title: string, thumb: string, edit: string, n: int}>, scanned: int}|\WP_Error
+ */
+function where_preview() {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => 'attachment',
+			'post_status'            => 'inherit',
+			'post_mime_type'         => 'image',
+			'posts_per_page'         => WHERE_SCAN,
+			'orderby'                => 'ID',
+			'order'                  => 'DESC',
+			'fields'                 => 'ids',
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$ids   = is_array( $query->posts ) ? $query->posts : array();
+	$items = array();
+	foreach ( $ids as $attachment_id ) {
+		$attachment_id = (int) $attachment_id;
+		$report        = attachment_where_used( $attachment_id );
+		if ( is_wp_error( $report ) || empty( $report['items'] ) ) {
+			continue;
+		}
+		$items[] = array(
+			'id'    => (int) $report['id'],
+			'title' => (string) $report['title'],
+			'thumb' => (string) $report['thumb'],
+			'edit'  => (string) $report['edit'],
+			'n'     => (int) $report['n'],
+		);
+		if ( count( $items ) >= WHERE_MAX ) {
+			break;
+		}
+	}
+	return array(
+		'items'   => $items,
+		'scanned' => count( $ids ),
+	);
+}

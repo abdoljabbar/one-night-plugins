@@ -247,6 +247,54 @@ $unused_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/unused' );
 $unused_rest = rest_do_request( $unused_req );
 media_ok( 200 === $unused_rest->get_status(), 'editor can list unused' );
 
+$where_bits = wp_upload_bits( 'pt-where-used.png', null, $png );
+media_ok( empty( $where_bits['error'] ), 'uploaded a where-used pixel' );
+$where_post = wp_insert_post(
+	array(
+		'post_title'   => 'Pocket Tools Where Used Post',
+		'post_status'  => 'publish',
+		'post_content' => 'See ' . wp_basename( (string) $where_bits['file'] ),
+	)
+);
+media_ok( $where_post > 0, 'published a host post for where-used' );
+$where_att = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Pocket Tools Where Used Image',
+		'post_status'    => 'inherit',
+		'post_parent'    => (int) $where_post,
+	),
+	$where_bits['file'],
+	(int) $where_post
+);
+media_ok( $where_att > 0, 'where-used attachment id' );
+set_post_thumbnail( (int) $where_post, (int) $where_att );
+$where_report = attachment_where_used( (int) $where_att );
+media_ok( ! is_wp_error( $where_report ), 'where used runs' );
+media_ok( is_array( $where_report ) && 1 === (int) $where_report['n'], 'one host post' );
+$where_kinds = ( is_array( $where_report ) && ! empty( $where_report['items'][0]['kinds'] ) ) ? $where_report['items'][0]['kinds'] : array();
+media_ok( in_array( 'parent', $where_kinds, true ), 'parent kind' );
+media_ok( in_array( 'featured', $where_kinds, true ), 'featured kind' );
+media_ok( in_array( 'content', $where_kinds, true ), 'content kind' );
+$lonely_where = attachment_where_used( (int) $lonely );
+media_ok( is_array( $lonely_where ) && empty( $lonely_where['items'] ), 'orphan has no hosts' );
+$preview      = where_preview();
+media_ok( ! is_wp_error( $preview ), 'where preview runs' );
+$preview_ids = array();
+if ( is_array( $preview ) ) {
+	foreach ( $preview['items'] as $row ) {
+		$preview_ids[] = (int) $row['id'];
+	}
+}
+media_ok( in_array( (int) $where_att, $preview_ids, true ), 'combined fixture is in the used preview' );
+media_ok( ! in_array( (int) $lonely, $preview_ids, true ), 'orphan is not in the used preview' );
+$where_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/where' );
+$where_req->set_param( 'id', (int) $where_att );
+$where_rest = rest_do_request( $where_req );
+media_ok( 200 === $where_rest->get_status(), 'editor can look up where-used' );
+$list_rest = rest_do_request( new \WP_REST_Request( 'GET', '/pocket-tools/v1/where-list' ) );
+media_ok( 200 === $list_rest->get_status(), 'editor can list used images' );
+
 $trashed = trash_unused_attachment( (int) $lonely );
 media_ok( ! is_wp_error( $trashed ) && ! empty( $trashed['trashed'] ), 'unused image can be trashed' );
 media_ok( 'trash' === get_post_status( (int) $lonely ), 'lonely image is in the trash' );
@@ -398,6 +446,14 @@ $guest_rotate = rotate_attachment( (int) $spin, 90, '' );
 media_ok( is_wp_error( $guest_rotate ), 'guest cannot rotate' );
 $guest_rotate_rest = rest_do_request( $rotate_req );
 media_ok( 401 === $guest_rotate_rest->get_status() || 403 === $guest_rotate_rest->get_status(), 'guest cannot hit rotate route' );
+$guest_where = attachment_where_used( (int) $where_att );
+media_ok( is_wp_error( $guest_where ), 'guest cannot look up where-used' );
+$guest_where_rest = rest_do_request( $where_req );
+media_ok( 401 === $guest_where_rest->get_status() || 403 === $guest_where_rest->get_status(), 'guest cannot hit where route' );
+$guest_where_list = where_preview();
+media_ok( is_wp_error( $guest_where_list ), 'guest cannot list used images' );
+$guest_list_rest = rest_do_request( new \WP_REST_Request( 'GET', '/pocket-tools/v1/where-list' ) );
+media_ok( 401 === $guest_list_rest->get_status() || 403 === $guest_list_rest->get_status(), 'guest cannot hit where-list route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

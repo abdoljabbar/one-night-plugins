@@ -11,6 +11,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-batch')).toBeVisible();
   await expect(page.locator('#pt-dup')).toBeVisible();
   await expect(page.locator('#pt-unused')).toBeVisible();
+  await expect(page.locator('#pt-where')).toBeVisible();
   await expect(page.locator('#pt-reshape')).toBeVisible();
   await expect(page.locator('#pt-rotate')).toBeVisible();
   await expect(page.locator('#pt-exif')).toBeVisible();
@@ -91,6 +92,26 @@ test('crop and resize stays disabled until an image is picked', async ({ browser
   });
   await page.click('#pt-reshape-go');
   await expect(page.locator('#pt-reshape-out')).toContainText(/width|height|crop/i);
+  await context.close();
+});
+
+test('where used lists a host post without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await expect(page.locator('#pt-where')).toBeVisible();
+  await expect(page.locator('#pt-where-go')).toBeDisabled();
+  await page.locator('#pt-where-go').evaluate((btn) => {
+    btn.disabled = false;
+  });
+  await page.click('#pt-where-go');
+  await expect(page.locator('#pt-where-status')).toContainText(/choose an image/i);
+  const row = page.locator('#pt-where [data-pt-where-id]', { hasText: 'Pocket Tools Where Used Image' });
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(page.locator('#pt-where-hits [data-pt-where-hit]')).toContainText('Pocket Tools Where Used Post');
+  await expect(page.locator('#pt-where-hits [data-pt-where-kind="parent"]')).toBeVisible();
+  await expect(page.locator('#pt-where-hits [data-pt-where-kind="featured"]')).toBeVisible();
+  await expect(page.locator('#pt-where-hits [data-pt-where-kind="content"]')).toBeVisible();
   await context.close();
 });
 

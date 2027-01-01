@@ -480,6 +480,176 @@
     });
   }
 
+  var whereId = 0;
+
+  function whereKindLabel(kind) {
+    if (kind === 'parent') {
+      return strings.whereParent || 'Parent';
+    }
+    if (kind === 'featured') {
+      return strings.whereFeatured || 'Featured';
+    }
+    if (kind === 'content') {
+      return strings.whereContent || 'Content';
+    }
+    return kind;
+  }
+
+  function paintWhereHits(data) {
+    var box = $('pt-where-hits');
+    var note = $('pt-where-note');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = data.items || [];
+    if (!items.length) {
+      setText(note, strings.whereNone || '');
+      return;
+    }
+    var tpl = strings.whereCount || '%1$s places on the site.';
+    setText(note, tpl.replace('%1$s', String(items.length)));
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      li.setAttribute('data-pt-where-hit', String(item.id || ''));
+      var name = document.createElement('strong');
+      name.textContent = item.title || ('#' + String(item.id || ''));
+      li.appendChild(name);
+      (item.kinds || []).forEach(function (kind) {
+        var chip = document.createElement('span');
+        chip.setAttribute('data-pt-where-kind', String(kind));
+        chip.textContent = whereKindLabel(kind);
+        li.appendChild(chip);
+      });
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.setAttribute('href', item.edit);
+        link.textContent = strings.whereEdit || 'Edit';
+        li.appendChild(link);
+      }
+      box.appendChild(li);
+    });
+  }
+
+  function markWhereRow(id) {
+    var box = $('pt-where-out');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-where-id]').forEach(function (other) {
+      if (other.getAttribute('data-pt-where-id') === String(id)) {
+        other.classList.add('is-on');
+      } else {
+        other.classList.remove('is-on');
+      }
+    });
+  }
+
+  function loadWhere(id) {
+    if (!id) {
+      setText($('pt-where-status'), strings.whereNeed || '');
+      return;
+    }
+    whereId = id;
+    if ($('pt-where-go')) {
+      $('pt-where-go').disabled = false;
+    }
+    markWhereRow(id);
+    setText($('pt-where-note'), '…');
+    rest('/where', { id: id }).then(function (data) {
+      paintWhereHits(data);
+    }).catch(function (err) {
+      setText($('pt-where-note'), err.message);
+    });
+  }
+
+  function renderWhereList(data) {
+    var box = $('pt-where-out');
+    var status = $('pt-where-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = data.items || [];
+    if (!items.length) {
+      setText(status, strings.whereEmpty || '');
+      return;
+    }
+    var tpl = strings.whereList || '%1$s used images in the last %2$s.';
+    setText(status, tpl.replace('%1$s', String(items.length)).replace('%2$s', String(data.scanned || 0)));
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      if (item.thumb) {
+        var img = document.createElement('img');
+        img.setAttribute('src', item.thumb);
+        img.setAttribute('alt', '');
+        img.setAttribute('width', '48');
+        img.setAttribute('height', '48');
+        li.appendChild(img);
+      }
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-where-id', String(item.id || ''));
+      btn.textContent = item.title || ('#' + String(item.id || ''));
+      li.appendChild(btn);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.setAttribute('href', item.edit);
+        link.textContent = strings.whereOpen || 'Open in Media';
+        li.appendChild(link);
+      }
+      box.appendChild(li);
+    });
+  }
+
+  var whereOut = $('pt-where-out');
+  if (whereOut) {
+    whereOut.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-where-id]');
+      if (!btn || !whereOut.contains(btn)) {
+        return;
+      }
+      var id = parseInt(btn.getAttribute('data-pt-where-id') || '0', 10);
+      loadWhere(id);
+    });
+  }
+
+  var wherePick = $('pt-where-pick');
+  if (wherePick) {
+    wherePick.addEventListener('click', function () {
+      pickImage(function (id) {
+        whereId = id;
+        if ($('pt-where-go')) {
+          $('pt-where-go').disabled = false;
+        }
+        setText($('pt-where-status'), '#' + id);
+      });
+    });
+  }
+
+  var whereGo = $('pt-where-go');
+  if (whereGo) {
+    whereGo.addEventListener('click', function () {
+      if (!whereId) {
+        setText($('pt-where-status'), strings.whereNeed || '');
+        return;
+      }
+      loadWhere(whereId);
+    });
+  }
+
+  var whereScan = $('pt-where-scan');
+  if (whereScan) {
+    whereScan.addEventListener('click', function () {
+      setText($('pt-where-status'), '…');
+      rest('/where-list').then(function (data) {
+        renderWhereList(data);
+      }).catch(function (err) {
+        setText($('pt-where-status'), err.message);
+      });
+    });
+  }
+
   var sideloadGo = $('pt-sideload-go');
   if (sideloadGo) {
     sideloadGo.addEventListener('click', function () {

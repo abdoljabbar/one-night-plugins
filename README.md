@@ -105,6 +105,7 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 - Compress, WebP, or batch-compress/WebP up to eight images through `WP_Image_Editor` (originals stay)
 - Duplicate image finder: same original bytes among recent library files, preview only
 - Unused image cleanup: preview orphans, optional trash, never force-delete
+- Where used: parent post, featured slot, and content mention among recent images; titles only
 - Crop and resize: write a copy at a new size or crop box; originals stay
 - Rotate and flip: write a turned or mirrored copy; originals stay
 - Strip camera metadata: re-encode a copy so EXIF does not come along; originals stay

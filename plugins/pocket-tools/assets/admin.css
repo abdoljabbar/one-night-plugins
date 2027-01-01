@@ -394,6 +394,78 @@
 	opacity: 0.55;
 }
 
+.pt-where-out,
+.pt-where-hits {
+	display: grid;
+	gap: 0.45rem;
+	margin-top: 0.75rem;
+	padding: 0;
+	list-style: none;
+}
+
+.pt-where-out li,
+.pt-where-hits li {
+	display: grid;
+	grid-template-columns: 48px minmax(0, 1fr) auto;
+	gap: 0.65rem;
+	align-items: center;
+	padding: 0.55rem 0.65rem;
+	border-radius: 12px;
+	border: 1px solid var(--pt-line);
+	background: rgba(0, 0, 0, 0.22);
+}
+
+.pt-where-hits li {
+	display: flex;
+	flex-wrap: wrap;
+	grid-template-columns: none;
+}
+
+.pt-where-out img {
+	width: 48px;
+	height: 48px;
+	object-fit: cover;
+	border-radius: 10px;
+	background: #000;
+}
+
+.pt-where-out button {
+	appearance: none;
+	border: 0;
+	background: transparent;
+	color: #fff;
+	font: inherit;
+	font-weight: 700;
+	text-align: start;
+	cursor: pointer;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pt-where-out button.is-on {
+	color: var(--pt-accent);
+}
+
+.pt-where-hits strong {
+	color: #fff;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.pt-where-hits [data-pt-where-kind] {
+	display: inline-block;
+	border-radius: 999px;
+	padding: 0.2rem 0.55rem;
+	font-size: 0.72rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	background: rgba(124, 92, 255, 0.18);
+	color: #d7c9ff;
+}
+
 .pt-dup-group img {
 	width: 48px;
 	height: 48px;
