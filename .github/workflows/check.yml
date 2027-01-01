@@ -42,12 +42,20 @@ jobs:
           grep -q 'docs/look-scroll-meter.png' README.md
           grep -q 'docs/look-pocket-tools.png' README.md
           grep -q 'docs/look-promise-keeper.png' README.md
+          grep -q 'plugins/team-status/docs/demo.gif' README.md
+          grep -q 'plugins/scroll-meter/docs/demo.gif' README.md
+          grep -q 'plugins/pocket-tools/docs/demo.gif' README.md
+          grep -q 'plugins/promise-keeper/docs/demo.gif' README.md
           for f in \
             docs/collection-banner.png \
             docs/look-team-status.png \
             docs/look-scroll-meter.png \
             docs/look-pocket-tools.png \
             docs/look-promise-keeper.png \
+            plugins/team-status/docs/demo.gif \
+            plugins/scroll-meter/docs/demo.gif \
+            plugins/pocket-tools/docs/demo.gif \
+            plugins/promise-keeper/docs/demo.gif \
             plugins/team-status/README.md \
             plugins/scroll-meter/README.md \
             plugins/pocket-tools/README.md \

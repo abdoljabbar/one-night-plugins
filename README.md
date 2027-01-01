@@ -29,14 +29,14 @@
   <tr>
     <td align="center" valign="top" width="50%">
       <h3>🟢 <a href="plugins/team-status/README.md">Team Status</a></h3>
-      <p>Who is actually in <code>wp-admin</code> — without opening Slack.</p>
+      <p>👋 Who is actually in <code>wp-admin</code>? Slack can wait.</p>
       <img src="plugins/team-status/docs/demo.gif" alt="Team Status hub, team page, and Users column" width="100%">
       <p><a href="plugins/team-status/README.md">Plugin page</a></p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/team-status/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Team Status live"></a></p>
     </td>
     <td align="center" valign="top" width="50%">
       <h3>📏 <a href="plugins/scroll-meter/README.md">Scroll Meter</a></h3>
-      <p>Pageviews lie. Metres of scroll, plus which heading to rewrite first.</p>
+      <p>📉 Pageviews lie. Metres of scroll — and the heading that made them bounce.</p>
       <img src="plugins/scroll-meter/docs/demo.gif" alt="Scroll Meter dashboard and visitor page map" width="100%">
       <p><a href="plugins/scroll-meter/README.md">Plugin page</a></p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/scroll-meter/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Scroll Meter live"></a></p>
@@ -45,14 +45,14 @@
   <tr>
     <td align="center" valign="top" width="50%">
       <h3>🧰 <a href="plugins/pocket-tools/README.md">Pocket Tools</a></h3>
-      <p>A dark drawer of media and text jobs, plus a command palette, that should have been one plugin, not twelve.</p>
+      <p>🪄 Twelve tiny jobs that should have been one dark drawer. Plus a command palette.</p>
       <img src="plugins/pocket-tools/docs/demo.gif" alt="Pocket Tools bench, Make tab, and text tools" width="100%">
       <p><a href="plugins/pocket-tools/README.md">Plugin page</a></p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/pocket-tools/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Pocket Tools live"></a></p>
     </td>
     <td align="center" valign="top" width="50%">
       <h3>🧾 <a href="plugins/promise-keeper/README.md">Promise Keeper</a></h3>
-      <p>You said “coming soon”. It kept the receipts.</p>
+      <p>🫣 You said “coming soon”. It kept the receipts — huddle and morning edition included.</p>
       <img src="plugins/promise-keeper/docs/demo.gif" alt="Promise Keeper ledger, debt clock, and share postcard" width="100%">
       <p><a href="plugins/promise-keeper/README.md">Plugin page</a></p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/promise-keeper/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Promise Keeper live"></a></p>
@@ -132,7 +132,7 @@ You can also copy a folder from `plugins/` in this repository into `wp-content/p
 
 GPLv2 or later.
 
-## Compare
+## 📊 Compare
 
 | | Team Status | Scroll Meter | Pocket Tools | Promise Keeper |
 | --- | --- | --- | --- | --- |
@@ -141,16 +141,16 @@ GPLv2 or later.
 | Stores | Two user meta keys | Site and post totals | User meta favorites | Options and post meta |
 | Page | [`plugins/team-status/README.md`](plugins/team-status/README.md) | [`plugins/scroll-meter/README.md`](plugins/scroll-meter/README.md) | [`plugins/pocket-tools/README.md`](plugins/pocket-tools/README.md) | [`plugins/promise-keeper/README.md`](plugins/promise-keeper/README.md) |
 
-## Contributing
+## 🤝 Contributing
 
 PRs that keep the GitHub Check workflow green are welcome. Do not change the locked contract files (`AGENTS.md`, `PLAN.md`, `check`, `sandbox`, `acceptance/`, `tools/`, `.gitignore`). Do not move the `contract` tag.
 
-## Changelog
+## 📝 Changelog
 
 Each plugin keeps its own history in `plugins/<slug>/readme.txt`. Recent:
 
 - **Collection** — leftover-token night, a live GIF on every plugin card
 - **Team Status 2.0.0** — plugin page, subscriber REST checks, a single theme icon, refreshed screenshots
-- **Scroll Meter 5.0.0** — a rewrite queue of how many stored pings fade, one rewrite strip instead of three stacked glances, and a quieter page map with stored mileage inside it
+- **Scroll Meter 5.0.0** — a rewrite queue of how many stored pings fade, one rewrite strip, one pace strip, and a quieter page map with stored mileage inside it
 - **Pocket Tools 4.8.0** — leftover transients emptied from a site pantry
-- **Promise Keeper 4.7.0** — a private morning edition of titles, plus the huddle, hall, and kanban with preview and undo
+- **Promise Keeper 5.0.0** — huddle and morning edition on one newsroom desk
