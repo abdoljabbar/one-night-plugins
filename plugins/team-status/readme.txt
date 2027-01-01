@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.67.0
+Stable tag: 1.68.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,6 +72,9 @@ Demo teammates: Maya in deep work with DND, working hours, a reaction, and a pos
 3. Status pills on the Users screen, including DND, last seen, and out of office.
 
 == Changelog ==
+
+= 1.68.0 =
+* Shared this week: each day’s overlapping working window, from hours, weekday hours, out of office, and holidays, without extra meta.
 
 = 1.67.0 =
 * Team holidays: shared days off on the week and month boards, in the calendar download, and they pause shared hours, without extra meta.

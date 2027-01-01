@@ -578,6 +578,60 @@ function render_overlap( string $wrap_id ): void {
 }
 
 /**
+ * Shared hours for each day of this calendar week. Hub Week pane and Team page share the markup.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_meet( string $wrap_id ): void {
+	$rows       = team_week_overlap();
+	$tz         = wp_timezone();
+	$today      = site_day();
+	$heading_id = $wrap_id . '-label';
+	$any        = false;
+	foreach ( $rows as $row ) {
+		if ( '' !== $row['from'] && '' !== $row['to'] ) {
+			$any = true;
+			break;
+		}
+	}
+	?>
+	<aside class="ts-meet" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-meet-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Shared this week', 'team-status' ); ?></h3>
+		<div class="ts-meet-days" dir="ltr">
+			<?php foreach ( $rows as $row ) : ?>
+				<?php
+				$day     = (string) $row['day'];
+				$has     = '' !== $row['from'] && '' !== $row['to'];
+				$stamp   = ( new \DateTimeImmutable( $day . ' 12:00:00', $tz ) )->getTimestamp();
+				$layout  = day_hours_layout( (int) $row['from_mins'], (int) $row['to_mins'] );
+				$classes = 'ts-meet-day';
+				if ( $today === $day ) {
+					$classes .= ' is-today';
+				}
+				if ( is_holiday( $day ) ) {
+					$classes .= ' is-holiday';
+				}
+				?>
+				<div class="<?php echo esc_attr( $classes ); ?>" data-ts-day="<?php echo esc_attr( $day ); ?>">
+					<p class="ts-meet-label">
+						<span class="ts-meet-dow"><?php echo esc_html( wp_date( 'D', $stamp ) ); ?></span>
+						<span class="ts-meet-num"><?php echo esc_html( wp_date( 'j', $stamp ) ); ?></span>
+					</p>
+					<p class="ts-meet-range" dir="ltr"<?php echo $has ? '' : ' hidden'; ?>>
+						<?php echo $has ? esc_html( $row['from'] . '–' . $row['to'] ) : ''; ?>
+					</p>
+					<div class="ts-meet-track" dir="ltr"<?php echo $has ? '' : ' hidden'; ?>>
+						<span class="ts-meet-band"<?php echo $has && $layout['hours'] ? ' style="' . esc_attr( $layout['hours'] ) . '"' : ''; ?>></span>
+					</div>
+				</div>
+			<?php endforeach; ?>
+		</div>
+		<p class="ts-meet-empty"<?php echo $any ? ' hidden' : ''; ?>><?php esc_html_e( 'No shared hours this week.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
  * Who is asking to be interrupted. Hub Team pane and Team page share the markup.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -1643,6 +1697,7 @@ function render_panel(): void {
 			<h3 id="team-status-week-label"><?php esc_html_e( 'This week', 'team-status' ); ?></h3>
 			<?php render_calendar_button( 'team-status-hub-ics' ); ?>
 			<?php render_holidays( 'team-status-hub-holidays', 'team-status-hub-holiday-day', 'team-status-hub-holiday-add' ); ?>
+			<?php render_meet( 'team-status-hub-meet' ); ?>
 			<?php render_week_board( 'team-status-hub-week' ); ?>
 			<?php render_month_board( 'team-status-hub-month' ); ?>
 		</section>
@@ -1862,7 +1917,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.67.0';
+	$version = '1.68.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2039,6 +2094,8 @@ function enqueue_assets( $hook = '' ): void {
 			'holidayFailed'   => __( 'Could not save the holiday.', 'team-status' ),
 			'holidayRemove'   => __( 'Remove', 'team-status' ),
 			'holidayEmpty'    => __( 'No team holidays.', 'team-status' ),
+			'meet'            => team_week_overlap(),
+			'meetEmpty'       => __( 'No shared hours this week.', 'team-status' ),
 		)
 	);
 }
@@ -2106,6 +2163,7 @@ function render_team_page(): void {
 			<h2 id="team-status-week-heading"><?php esc_html_e( 'This week', 'team-status' ); ?></h2>
 			<?php render_calendar_button( 'team-status-ics' ); ?>
 			<?php render_holidays( 'team-status-page-holidays', 'team-status-page-holiday-day', 'team-status-page-holiday-add' ); ?>
+			<?php render_meet( 'team-status-page-meet' ); ?>
 			<?php render_week_board( 'team-status-week' ); ?>
 			<?php render_month_board( 'team-status-page-month' ); ?>
 		</section>

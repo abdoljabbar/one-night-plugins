@@ -398,6 +398,109 @@
 	text-transform: uppercase;
 }
 
+.ts-meet {
+	margin: 0 0 0.85rem;
+	padding: 0.7rem 0.75rem 0.75rem;
+	border-radius: 14px;
+	background: rgba(255, 255, 255, 0.04);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ts-meet-heading {
+	margin: 0 0 0.55rem;
+	color: var(--ts-panel-muted);
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ts-meet-days {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 0.4rem;
+	direction: ltr;
+}
+
+.ts-meet-day {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	min-inline-size: 0;
+	padding: 0.4rem 0.35rem 0.5rem;
+	border-radius: 12px;
+	background: rgba(255, 255, 255, 0.04);
+	border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.ts-meet-day.is-today {
+	border-color: color-mix(in srgb, var(--ts-accent) 55%, transparent);
+	background: color-mix(in srgb, var(--ts-accent) 16%, transparent);
+}
+
+.ts-meet-day.is-holiday {
+	border-color: color-mix(in srgb, #f59e0b 55%, transparent);
+	background: color-mix(in srgb, #f59e0b 14%, transparent);
+}
+
+.ts-meet-label {
+	display: flex;
+	flex-direction: column;
+	gap: 0.08rem;
+	margin: 0;
+	color: var(--ts-panel-muted);
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.ts-meet-dow {
+	font-size: 10px;
+}
+
+.ts-meet-num {
+	color: inherit;
+	font-size: 1.05rem;
+	font-weight: 800;
+	letter-spacing: 0;
+	line-height: 1;
+	text-transform: none;
+}
+
+.ts-meet-range {
+	margin: 0;
+	font-size: 11px;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+}
+
+.ts-meet-range[hidden],
+.ts-meet-track[hidden],
+.ts-meet-empty[hidden] {
+	display: none;
+}
+
+.ts-meet-track {
+	position: relative;
+	block-size: 0.45rem;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.08);
+	overflow: hidden;
+}
+
+.ts-meet-band {
+	position: absolute;
+	inset-block: 0;
+	border-radius: inherit;
+	background: color-mix(in srgb, var(--ts-accent) 75%, #fff);
+}
+
+.ts-meet-empty {
+	margin: 0.5rem 0 0;
+	color: var(--ts-panel-muted);
+	font-size: 13px;
+}
+
 .ts-week-day {
 	display: flex;
 	flex-direction: column;
@@ -3384,6 +3487,50 @@ body.admin-color-modern #team-status-widget-sort {
 	color: #64748b;
 }
 
+.ts-page .ts-meet {
+	background: #fff;
+	border-color: #e2e8f0;
+}
+
+.ts-page .ts-meet-heading {
+	color: #4338ca;
+}
+
+.ts-page .ts-meet-day {
+	background: #f8fafc;
+	border-color: #e2e8f0;
+}
+
+.ts-page .ts-meet-day.is-today {
+	background: color-mix(in srgb, var(--ts-accent) 10%, #fff);
+	border-color: color-mix(in srgb, var(--ts-accent) 35%, #e2e8f0);
+}
+
+.ts-page .ts-meet-day.is-holiday {
+	background: #fffbeb;
+	border-color: #fcd34d;
+}
+
+.ts-page .ts-meet-label {
+	color: #64748b;
+}
+
+.ts-page .ts-meet-num {
+	color: #0f172a;
+}
+
+.ts-page .ts-meet-range {
+	color: #0f172a;
+}
+
+.ts-page .ts-meet-track {
+	background: #e2e8f0;
+}
+
+.ts-page .ts-meet-empty {
+	color: #64748b;
+}
+
 .ts-page .ts-holiday-chip {
 	background: #fffbeb;
 	border-color: #fcd34d;
@@ -4105,6 +4252,41 @@ body.admin-color-modern .ts-user-pill {
 
 #team-status-panel[data-ts-theme='light'] .ts-holidays-empty {
 	color: #64748b;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-meet {
+	background: #fff;
+	border-color: rgba(15, 23, 42, 0.12);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-meet-heading,
+#team-status-panel[data-ts-theme='light'] .ts-meet-empty,
+#team-status-panel[data-ts-theme='light'] .ts-meet-label {
+	color: #64748b;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-meet-day {
+	background: #f8fafc;
+	border-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-meet-day.is-today {
+	background: color-mix(in srgb, var(--ts-accent) 10%, #fff);
+	border-color: color-mix(in srgb, var(--ts-accent) 35%, #e2e8f0);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-meet-day.is-holiday {
+	background: #fffbeb;
+	border-color: #fcd34d;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-meet-num,
+#team-status-panel[data-ts-theme='light'] .ts-meet-range {
+	color: #0f172a;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-meet-track {
+	background: #e2e8f0;
 }
 
 #team-status-panel[data-ts-theme='light'] .ts-holiday-chip {

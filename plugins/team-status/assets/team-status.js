@@ -186,6 +186,20 @@
 		};
 	}
 	var lastOverlap = asOverlap(settings.overlap);
+	function asMeetRows(list) {
+		var next = [];
+		(Array.isArray(list) ? list : []).forEach(function (row) {
+			var item;
+			if (!row || !row.day) {
+				return;
+			}
+			item = asOverlap(row);
+			item.day = String(row.day);
+			next.push(item);
+		});
+		return next;
+	}
+	var lastMeet = asMeetRows(settings.meet);
 	function asHolidays(list) {
 		var next = [];
 		(Array.isArray(list) ? list : []).forEach(function (day) {
@@ -616,6 +630,62 @@
 			}
 			if (empty) {
 				empty.hidden = has;
+			}
+		});
+	}
+
+	function paintMeet() {
+		var wraps = document.querySelectorAll('.ts-meet');
+		if (!wraps.length) {
+			return;
+		}
+		var rows = Array.isArray(lastMeet) ? lastMeet : [];
+		var any = false;
+		rows.forEach(function (row) {
+			if (row && row.from && row.to) {
+				any = true;
+			}
+		});
+		wraps.forEach(function (wrap) {
+			var empty = wrap.querySelector('.ts-meet-empty');
+			rows.forEach(function (row) {
+				var col = wrap.querySelector('.ts-meet-day[data-ts-day="' + row.day + '"]');
+				var rangeNode;
+				var track;
+				var band;
+				var has;
+				var layout;
+				if (!col) {
+					return;
+				}
+				has = Boolean(row.from && row.to);
+				rangeNode = col.querySelector('.ts-meet-range');
+				track = col.querySelector('.ts-meet-track');
+				band = col.querySelector('.ts-meet-band');
+				layout = has ? hourBandStyle(row.from_mins, row.to_mins) : null;
+				if (has && (row.from_mins < 0 || row.to_mins < 0)) {
+					layout = hourBandStyle(parseHourMinutes(row.from), parseHourMinutes(row.to));
+				}
+				if (rangeNode) {
+					rangeNode.textContent = has ? row.from + '–' + row.to : '';
+					rangeNode.hidden = !has;
+				}
+				if (track) {
+					track.hidden = !has;
+				}
+				if (band) {
+					if (layout && layout.hours) {
+						band.setAttribute('style', layout.hours);
+					} else {
+						band.removeAttribute('style');
+					}
+				}
+			});
+			if (empty) {
+				empty.hidden = any;
+				if (!any) {
+					empty.textContent = settings.meetEmpty || '';
+				}
 			}
 		});
 	}
@@ -2044,6 +2114,7 @@
 		paintWorld();
 		paintFree();
 		paintOverlap();
+		paintMeet();
 		paintHolidays();
 		paintHelp();
 		paintBacks();
@@ -2141,6 +2212,9 @@
 				}
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'overlap')) {
 					lastOverlap = asOverlap(response.team_status.overlap);
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'meet')) {
+					lastMeet = asMeetRows(response.team_status.meet);
 				}
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'holidays')) {
 					applyHolidays(response.team_status.holidays, true);
@@ -4675,6 +4749,11 @@
 				return postHoursDays().then(function (daysResult) {
 					if (daysResult && daysResult.ok && daysResult.data && daysResult.data.overlap) {
 						lastOverlap = asOverlap(daysResult.data.overlap);
+						paintOverlap();
+					}
+					if (daysResult && daysResult.ok && daysResult.data && daysResult.data.meet) {
+						lastMeet = asMeetRows(daysResult.data.meet);
+						paintMeet();
 					}
 					if (daysResult && daysResult.ok && daysResult.data && daysResult.data.times) {
 						applyTimes(daysResult.data.times);
@@ -4822,6 +4901,10 @@
 					lastOverlap = asOverlap(result.data.overlap);
 					paintOverlap();
 				}
+				if (Object.prototype.hasOwnProperty.call(result.data, 'meet')) {
+					lastMeet = asMeetRows(result.data.meet);
+					paintMeet();
+				}
 				if (message) {
 					message.textContent = settings.holidaySaved || 'Team holiday saved.';
 				}
@@ -4863,6 +4946,10 @@
 				if (Object.prototype.hasOwnProperty.call(result.data, 'overlap')) {
 					lastOverlap = asOverlap(result.data.overlap);
 					paintOverlap();
+				}
+				if (Object.prototype.hasOwnProperty.call(result.data, 'meet')) {
+					lastMeet = asMeetRows(result.data.meet);
+					paintMeet();
 				}
 				if (message) {
 					message.textContent = settings.holidayCleared || 'Team holiday removed.';

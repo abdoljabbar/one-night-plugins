@@ -76,6 +76,7 @@ Shipped on `team-status-pro`:
 - Shared hours: today’s overlapping working window for the team, from hours and weekday hours, without extra meta
 - Team calendar: download out of office and scheduled statuses as an iCalendar file, from the existing choice meta
 - Team holidays: shared days off on the week and month boards, in the calendar download, and they pause shared hours, as a site option
+- Shared this week: each day’s overlapping working window, from hours, weekday hours, out of office, and holidays, without extra meta
 
 Next, if they stay substantial and keep `./check 6` green:
 

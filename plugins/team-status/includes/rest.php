@@ -552,6 +552,7 @@ function rest_post_holiday( \WP_REST_Request $request ) {
 	return array(
 		'holidays' => holidays(),
 		'overlap'  => (object) team_overlap(),
+		'meet'     => team_week_overlap(),
 	);
 }
 
@@ -570,6 +571,7 @@ function rest_delete_holiday( \WP_REST_Request $request ) {
 	return array(
 		'holidays' => holidays(),
 		'overlap'  => (object) team_overlap(),
+		'meet'     => team_week_overlap(),
 	);
 }
 
@@ -856,6 +858,7 @@ function rest_post_hours_days( \WP_REST_Request $request ) {
 		'days'    => (object) current_week_days( get_current_user_id() ),
 		'times'   => team_times(),
 		'overlap' => (object) team_overlap(),
+		'meet'    => team_week_overlap(),
 	);
 }
 

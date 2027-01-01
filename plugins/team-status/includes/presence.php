@@ -891,7 +891,17 @@ function overlap_clock( int $mins ): string {
  * @return array{from: string, to: string, from_mins: int, to_mins: int, count: int, people: array<int, array{id: int, name: string}>}
  */
 function team_overlap(): array {
-	$empty = array(
+	return team_overlap_on( site_day() );
+}
+
+/**
+ * Shared working hours on one calendar day. Holidays, OOO, and days off skip that person.
+ *
+ * @param string $day Y-m-d in the site timezone.
+ * @return array{from: string, to: string, from_mins: int, to_mins: int, count: int, people: array<int, array{id: int, name: string}>}
+ */
+function team_overlap_on( string $day ): array {
+	$empty  = array(
 		'from'      => '',
 		'to'        => '',
 		'from_mins' => -1,
@@ -899,16 +909,21 @@ function team_overlap(): array {
 		'count'     => 0,
 		'people'    => array(),
 	);
-	if ( is_holiday() ) {
+	$parsed = parse_day( $day );
+	if ( ! $parsed ) {
 		return $empty;
 	}
-	$w     = (int) ( new \DateTimeImmutable( 'now', wp_timezone() ) )->format( 'w' );
+	$key = $parsed->format( 'Y-m-d' );
+	if ( is_holiday( $key ) ) {
+		return $empty;
+	}
+	$w     = (int) $parsed->format( 'w' );
 	$start = 0;
 	$end   = 1440;
 	$used  = array();
 	foreach ( team() as $person ) {
 		$id = (int) $person['id'];
-		if ( is_ooo( $id ) ) {
+		if ( ooo_covers_day( current_ooo( $id ), $key ) ) {
 			continue;
 		}
 		$win = person_hours_window( $id, $w );
@@ -943,6 +958,21 @@ function team_overlap(): array {
 		'count'     => count( $used ),
 		'people'    => $used,
 	);
+}
+
+/**
+ * Shared hours for each day of the current calendar week. Sibling of team().
+ *
+ * @return array<int, array{day: string, from: string, to: string, from_mins: int, to_mins: int, count: int, people: array<int, array{id: int, name: string}>}>
+ */
+function team_week_overlap(): array {
+	$out = array();
+	foreach ( week_day_keys() as $day ) {
+		$row        = team_overlap_on( $day );
+		$row['day'] = $day;
+		$out[]      = $row;
+	}
+	return $out;
 }
 
 /**
@@ -1341,6 +1371,7 @@ function heartbeat_received( $response, $data ) {
 		'backs'      => (object) team_backs(),
 		'overlap'    => (object) team_overlap(),
 		'holidays'   => holidays(),
+		'meet'       => team_week_overlap(),
 	);
 	return $response;
 }
