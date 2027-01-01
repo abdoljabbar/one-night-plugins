@@ -15,7 +15,7 @@ if ( is_array( $old ) ) {
 		wp_delete_post( (int) $pid, true );
 	}
 }
-foreach ( array( 'The great sequel', 'قسمت بعد', 'The sequel', 'Hot take coming soon', 'We shipped it', 'Stay tuned page', 'Snoozed next week' ) as $title ) {
+foreach ( array( 'The great sequel', 'Follow-up: The great sequel', 'Follow-up: Hot take coming soon', 'قسمت بعد', 'The sequel', 'Hot take coming soon', 'We shipped it', 'Stay tuned page', 'Snoozed next week' ) as $title ) {
 	$found = get_posts(
 		array(
 			'post_type'   => array( 'post', 'page' ),
@@ -132,6 +132,13 @@ foreach ( open_promises() as $row ) {
 foreach ( index_rows() as $row ) {
 	if ( (int) $row['post_id'] === (int) $snooze ) {
 		apply_action( (int) $snooze, (string) $row['hash'], 'snooze', 1 );
+		break;
+	}
+}
+
+foreach ( open_promises() as $row ) {
+	if ( (int) $row['post_id'] === (int) $now ) {
+		create_follow_up( (int) $now, (string) $row['hash'] );
 		break;
 	}
 }

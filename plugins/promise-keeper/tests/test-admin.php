@@ -75,6 +75,8 @@ admin_ok( false !== strpos( $html, 'data-pk-kept-day="' . (string) wp_date( 'Y-m
 admin_ok( false !== strpos( $html, 'id="pk-kept-note"' ), 'kept note' );
 admin_ok( false !== strpos( $html, 'id="pk-topics"' ), 'topic board' );
 admin_ok( false !== strpos( $html, 'id="pk-topics-note"' ), 'topic note' );
+admin_ok( false !== strpos( $html, 'id="pk-waiting"' ), 'waiting drafts' );
+admin_ok( false !== strpos( $html, 'id="pk-waiting-note"' ), 'waiting note' );
 admin_ok( false !== strpos( $html, 'data-pk-type-filter="page"' ), 'page type chip' );
 admin_ok( false !== strpos( $html, 'id="pk-phrases"' ), 'phrase list' );
 admin_ok( false !== strpos( $html, 'id="pk-kept-notice"' ), 'kept notice setting' );

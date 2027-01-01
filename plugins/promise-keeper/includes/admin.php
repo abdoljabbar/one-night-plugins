@@ -312,6 +312,7 @@ function render_page(): void {
 			<?php render_wake_card(); ?>
 			<?php render_kept_card(); ?>
 			<?php render_topics_card(); ?>
+			<?php render_waiting_card(); ?>
 			<section id="pk-waking" class="pk-card" aria-labelledby="pk-waking-title">
 				<h2 id="pk-waking-title"><?php esc_html_e( 'Waking this week', 'promise-keeper' ); ?></h2>
 				<p class="pk-sub"><?php esc_html_e( 'Snoozed promises whose alarm rings in the next seven days.', 'promise-keeper' ); ?></p>
@@ -761,6 +762,22 @@ function render_topics_card(): void {
 	echo '<p class="pk-sub" id="pk-topics-story">' . esc_html( $story ) . '</p>';
 	echo topic_markup( $rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- topic_markup() escapes every text node.
 	echo '<p class="pk-cal-note" id="pk-topics-note" role="status"></p>';
+	echo '</section>';
+}
+
+/**
+ * Unpublished follow-up drafts. Click a row to filter. Never quotes a sentence.
+ */
+function render_waiting_card(): void {
+	$rows  = waiting_drafts();
+	$story = waiting_story( $rows );
+	echo '<section id="pk-waiting" class="pk-card" aria-labelledby="pk-waiting-title">';
+	echo '<h2 id="pk-waiting-title">' . esc_html__( 'Follow-ups still waiting', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub" id="pk-waiting-story">' . esc_html( $story ) . '</p>';
+	if ( $rows ) {
+		echo waiting_markup( $rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- waiting_markup() escapes every text node.
+	}
+	echo '<p class="pk-cal-note" id="pk-waiting-note" role="status"></p>';
 	echo '</section>';
 }
 

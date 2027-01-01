@@ -184,6 +184,16 @@ $follow     = create_follow_up( (int) $fresh_id, $hash_fresh );
 store_ok( ! is_wp_error( $follow ) && (int) $follow['id'] > 0, 'follow-up draft' );
 $draft = get_post( (int) $follow['id'] );
 store_ok( $draft instanceof \WP_Post && 'draft' === $draft->post_status, 'follow-up is a draft' );
+$waiting_hit = 0;
+foreach ( waiting_drafts() as $item ) {
+	if ( (int) $item['id'] === (int) $follow['id'] ) {
+		$waiting_hit = 1;
+	}
+}
+store_ok( 1 === $waiting_hit, 'waiting board lists the draft' );
+$waiting_html = waiting_markup( waiting_drafts() );
+store_ok( false !== strpos( $waiting_html, 'data-pk-waiting-id="' . (string) (int) $follow['id'] . '"' ), 'waiting markup marks the draft' );
+store_ok( false === strpos( strtolower( $waiting_html ), 'part 2 is on the way' ), 'waiting board does not quote a promise' );
 store_ok( count( pk_mine( open_promises(), (int) $fresh_id ) ) >= 1, 'draft does not keep the promise' );
 $again = create_follow_up( (int) $fresh_id, $hash_fresh );
 store_ok( ! is_wp_error( $again ) && (int) $again['id'] === (int) $follow['id'], 'second follow-up reuses the draft' );
@@ -199,6 +209,13 @@ wp_update_post(
 		'post_status' => 'publish',
 	)
 );
+$waiting_gone = 0;
+foreach ( waiting_drafts() as $item ) {
+	if ( (int) $item['id'] === (int) $follow['id'] ) {
+		$waiting_gone = 1;
+	}
+}
+store_ok( 0 === $waiting_gone, 'published follow-up leaves the waiting board' );
 store_ok( 0 === count( pk_mine( open_promises(), (int) $fresh_id ) ), 'publishing follow-up marks kept' );
 store_ok( count( pk_mine( promises_by_status( 'kept' ), (int) $fresh_id ) ) >= 1, 'kept after follow-up' );
 store_ok( 0 === open_count_for_post( (int) $follow['id'] ), 'follow-up is not indexed as a new promise' );
@@ -377,6 +394,7 @@ foreach ( $guest_wake as $cell ) {
 }
 store_ok( 0 === $guest_n, 'guest wake calendar is empty' );
 store_ok( array() === topic_board(), 'guest topic board is empty' );
+store_ok( array() === waiting_drafts(), 'guest waiting board is empty' );
 $guest_follow = create_follow_up( $post, $hash );
 store_ok( is_wp_error( $guest_follow ), 'guest cannot write a follow-up' );
 $guest_rest = rest_do_request( $request );

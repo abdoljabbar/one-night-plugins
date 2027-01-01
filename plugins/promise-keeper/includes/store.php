@@ -1062,6 +1062,112 @@ function topic_markup( array $rows = array() ): string {
 }
 
 /**
+ * @param array{title?: string, origin_title?: string} $item Draft row.
+ */
+function waiting_note( array $item ): string {
+	$title  = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$origin = isset( $item['origin_title'] ) ? (string) $item['origin_title'] : '';
+	return sprintf(
+		/* translators: 1: follow-up title, 2: original post title */
+		__( '%1$s is still a draft for %2$s.', 'promise-keeper' ),
+		$title,
+		$origin
+	);
+}
+
+/**
+ * @param list<array{title: string}> $rows Draft rows.
+ */
+function waiting_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No follow-up drafts are waiting. Open one from an open promise.', 'promise-keeper' );
+	}
+	return sprintf(
+		/* translators: %s: how many unpublished follow-ups */
+		_n( '%s follow-up draft is still unpublished. Click a row.', '%s follow-up drafts are still unpublished. Click a row.', $n, 'promise-keeper' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Unpublished follow-ups for open promises the current user can edit. Titles only.
+ *
+ * @return list<array{id: int, origin: int, title: string, origin_title: string, edit: string, status: string, note: string}>
+ */
+function waiting_drafts( int $limit = 8 ): array {
+	$limit = max( 1, min( WAITING_MAX, $limit ) );
+	$items = array();
+	$seen  = array();
+	foreach ( open_promises( 80 ) as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$origin = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+		$follow = isset( $row['follow'] ) ? absint( $row['follow'] ) : 0;
+		if ( $origin <= 0 || $follow <= 0 || isset( $seen[ $follow ] ) ) {
+			continue;
+		}
+		if ( ! current_user_can( 'edit_post', $origin ) ) {
+			continue;
+		}
+		$post = get_post( $follow );
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		if ( ! in_array( $post->post_status, array( 'draft', 'pending', 'future' ), true ) ) {
+			continue;
+		}
+		$seen[ $follow ] = true;
+		$item            = array(
+			'id'           => $follow,
+			'origin'       => $origin,
+			'title'        => get_the_title( $post ),
+			'origin_title' => isset( $row['title'] ) ? (string) $row['title'] : get_the_title( $origin ),
+			'edit'         => (string) get_edit_post_link( $follow, 'raw' ),
+			'status'       => (string) $post->post_status,
+			'note'         => '',
+		);
+		$item['note']    = waiting_note( $item );
+		$items[]         = $item;
+		if ( count( $items ) >= $limit ) {
+			break;
+		}
+	}
+	return $items;
+}
+
+/**
+ * List of waiting drafts. Escapes every text node. Never quotes a sentence.
+ *
+ * @param list<array{id: int, title: string, origin_title: string, note: string}> $rows Board.
+ */
+function waiting_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = waiting_drafts();
+	}
+	$html = '<ul class="pk-score" id="pk-waiting-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$title  = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$origin = isset( $item['origin_title'] ) ? (string) $item['origin_title'] : '';
+		$note   = isset( $item['note'] ) ? (string) $item['note'] : waiting_note( $item );
+		$html  .= sprintf(
+			'<li><button type="button" class="pk-score-btn" data-pk-waiting-id="%1$s" data-pk-waiting-note="%2$s"><span>%3$s</span><span>%4$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $note ),
+			esc_html( $title ),
+			esc_html( $origin )
+		);
+	}
+	$html .= '</ul>';
+	return $html;
+}
+
+/**
  * How often each phrase appears on the open list.
  *
  * @param list<array<string, mixed>> $rows Open rows.

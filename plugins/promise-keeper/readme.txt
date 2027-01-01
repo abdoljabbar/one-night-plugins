@@ -4,7 +4,7 @@ Tags: editorial, content, reminders, dashboard, writing
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.8.0
+Stable tag: 2.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,7 +21,7 @@ The report is deliberately a little mean:
 * A link to the post
 * Mark kept, snooze for a day / week / month, or dismiss
 
-The scan runs in batches of 12 so a large archive does not time out. Saving a post rescans that post. The phrase list is editable. The block editor has a sidebar warning while you write; classic editor gets a meta box. A dashboard widget lists the oldest open promises. Search the report, filter by age, author, post vs page, or favourite phrase, snooze for a day, a week, or a month, browse kept and dismissed archives, reopen a closed one, keep or dismiss several at once, export CSV, see an open-promise count on Posts and Pages, and jump from the admin bar into the ancient filter. The hall of shame names the oldest open promise. An author scoreboard ranks who still owes, and repeat-offender posts show more than one open promise. Filter open promises by publication year or month. A waking list names snoozes that ring in the next seven days. A thirty-day wake calendar shows when those alarms ring; click a day to filter the snoozed archive. A thirty-day kept calendar shows when you actually kept them; click a day to filter the kept archive. A category board groups open promises by public post topic; click a bar to filter. Titles only, never the sentence. The archive also lists snoozed promises and when they wake. Write a follow-up draft from a promise; publishing that draft marks the promise kept. A month timeline shows when the open promises were made. Editorial reminders on the Dashboard and Posts list name the oldest promises you can still edit; postpone them until tomorrow. This week shows a seven-day kept strip, recent editorial actions, and promises that turned a year old. An optional notice on the front of a post can say a promise was kept — off by default, and it never quotes the original sentence. A debt clock totals the overdue days and a kept ratio; click an age bar to filter the list. A shareable postcard of those totals downloads as SVG or PNG and never quotes the original sentence.
+The scan runs in batches of 12 so a large archive does not time out. Saving a post rescans that post. The phrase list is editable. The block editor has a sidebar warning while you write; classic editor gets a meta box. A dashboard widget lists the oldest open promises. Search the report, filter by age, author, post vs page, or favourite phrase, snooze for a day, a week, or a month, browse kept and dismissed archives, reopen a closed one, keep or dismiss several at once, export CSV, see an open-promise count on Posts and Pages, and jump from the admin bar into the ancient filter. The hall of shame names the oldest open promise. An author scoreboard ranks who still owes, and repeat-offender posts show more than one open promise. Filter open promises by publication year or month. A waking list names snoozes that ring in the next seven days. A thirty-day wake calendar shows when those alarms ring; click a day to filter the snoozed archive. A thirty-day kept calendar shows when you actually kept them; click a day to filter the kept archive. A category board groups open promises by public post topic; click a bar to filter. Titles only, never the sentence. The archive also lists snoozed promises and when they wake. Write a follow-up draft from a promise; publishing that draft marks the promise kept. Unpublished follow-up drafts sit on a waiting board; click a row to filter. Titles only, never the sentence. A month timeline shows when the open promises were made. Editorial reminders on the Dashboard and Posts list name the oldest promises you can still edit; postpone them until tomorrow. This week shows a seven-day kept strip, recent editorial actions, and promises that turned a year old. An optional notice on the front of a post can say a promise was kept — off by default, and it never quotes the original sentence. A debt clock totals the overdue days and a kept ratio; click an age bar to filter the list. A shareable postcard of those totals downloads as SVG or PNG and never quotes the original sentence.
 
 == Installation ==
 
@@ -30,6 +30,9 @@ The scan runs in batches of 12 so a large archive does not time out. Saving a po
 3. Open **Promises** in wp-admin and run a scan.
 
 == Changelog ==
+
+= 2.9.0 =
+* Waiting follow-up drafts. Click a row to filter the original promise. Titles only, never the sentence.
 
 = 2.8.0 =
 * Category board of open promises. Click a bar to filter. Titles only, never the sentence.
