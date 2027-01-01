@@ -270,3 +270,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify`: `COLLECTION VERIFY PASSED`
 کامیت: `8daa5dc`
+
+## میز عنوان
+
+تب Brief عنوان `h2` را در بازهٔ افت نام می‌برد (`#scroll-meter-desk`). نگاه اجمالی، نقشه در متاباکس، `CSV`، و کش شمار واژه/عنوان در هر درخواست. نوار پیشرفت خواننده داخل `#scroll-meter-atlas` است. نسخه `4.9.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `742e7d6`
