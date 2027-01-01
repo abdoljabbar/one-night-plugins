@@ -42,6 +42,11 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-toast')).not.toBeChecked();
   await expect(page.locator('#scroll-meter-reading')).toBeVisible();
   await expect(page.locator('#scroll-meter-reading')).not.toBeChecked();
+  await expect(page.locator('#scroll-meter-share')).toBeVisible();
+  await expect(page.locator('#scroll-meter-share-svg')).toBeVisible();
+  await expect(page.locator('#scroll-meter-share-svg-dl')).toBeVisible();
+  await expect(page.locator('#scroll-meter-share-png')).toBeVisible();
+  await expect(page.locator('#scroll-meter-share-svg [data-sm-share-stop="eiffel"]')).toBeVisible();
   await page.locator('#scroll-meter-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
   });

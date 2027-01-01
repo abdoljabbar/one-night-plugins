@@ -62,6 +62,26 @@ units_ok( 'eiffel' === $badge_eiffel['key'], 'one metre unlocks the Eiffel badge
 $badge_done = next_badge( 50000.0 );
 units_ok( '' === $badge_done['key'], 'past the marathon has every badge' );
 
+$head = share_headline( 990.0 );
+units_ok( false !== strpos( $head, 'Milad' ) && false !== strpos( $head, '2' ), 'share headline is the tallest unlocked landmark' );
+$head_short = share_headline( 33.0 );
+units_ok( false !== strpos( $head_short, '%' ) && false !== strpos( $head_short, 'Eiffel' ), 'below the first landmark is an Eiffel percent' );
+units_ok( 2 === journey_percent( 990.0 ), '990 m is 2 percent of a marathon' );
+units_ok( abs( journey_x( 0.0 ) - 80.0 ) < 0.001, 'journey starts at the left of the track' );
+units_ok( abs( journey_x( 42195.0 ) - 1120.0 ) < 0.001, 'marathon sits at the right of the track' );
+
+$payload = share_card_payload( 990.0, 42, 'Test <b>Site</b>' );
+units_ok( 'Test <b>Site</b>' === $payload['site'], 'payload keeps the site name for later escape' );
+units_ok( false !== strpos( $payload['headline'], 'Milad' ), 'payload headline matches the share line' );
+units_ok( 42 === $payload['index'], 'payload keeps the interest index' );
+
+$svg = share_card_svg( $payload );
+units_ok( false !== strpos( $svg, 'id="scroll-meter-share-svg"' ), 'share svg has a stable id' );
+units_ok( false === strpos( $svg, '<b>' ), 'share svg does not keep raw tags' );
+units_ok( false !== strpos( $svg, 'Test &lt;b&gt;Site&lt;/b&gt;' ), 'share svg escapes the site name' );
+units_ok( false !== strpos( $svg, 'data-sm-share-stop="eiffel"' ), 'share svg marks the Eiffel station' );
+units_ok( false !== strpos( $svg, 'data-sm-share-stop="marathon"' ), 'share svg marks the marathon station' );
+
 units_ok( abs( meters_to_px( 1.0 ) - ( 9600.0 / 2.54 ) ) < 0.0001, 'one metre inverts to CSS pixels' );
 units_ok( abs( px_to_meters( meters_to_px( 12.5 ) ) - 12.5 ) < 0.0001, 'metres round-trip' );
 units_ok( 'short' === length_from_words( 12 ), 'postcard length' );

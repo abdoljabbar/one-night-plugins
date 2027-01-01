@@ -435,6 +435,18 @@ function render_page(): void {
 				</ul>
 			</section>
 
+			<section id="scroll-meter-share" class="sm-card" aria-labelledby="scroll-meter-share-title">
+				<h2 id="scroll-meter-share-title"><?php esc_html_e( 'Share the joke', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub"><?php esc_html_e( 'A postcard of the site-wide journey. Totals only — no visitors on it.', 'scroll-meter' ); ?></p>
+				<div class="sm-share-frame">
+					<?php echo share_card_svg( share_card_payload( $meters, $index ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- share_card_svg() escapes every text node. ?>
+				</div>
+				<div class="sm-share-actions">
+					<button type="button" class="sm-save" id="scroll-meter-share-svg-dl"><?php esc_html_e( 'Download SVG', 'scroll-meter' ); ?></button>
+					<button type="button" class="sm-save" id="scroll-meter-share-png"><?php esc_html_e( 'Download PNG', 'scroll-meter' ); ?></button>
+				</div>
+			</section>
+
 			<?php render_depth_card( $row['depth'], (int) $row['hits'], 'scroll-meter-depth' ); ?>
 
 			<section id="scroll-meter-week" class="sm-card" data-sm-delta="<?php echo esc_attr( (string) $week['delta'] ); ?>" aria-labelledby="scroll-meter-week-title">

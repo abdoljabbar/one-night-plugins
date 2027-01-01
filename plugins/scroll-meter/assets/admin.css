@@ -397,6 +397,36 @@
 	cursor: pointer;
 }
 
+.sm-share-frame {
+	margin: 0.85rem 0 1rem;
+	border-radius: 18px;
+	overflow: hidden;
+	background: #10182a;
+	border: 1px solid var(--sm-line);
+}
+
+.sm-share-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.sm-share-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.6rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sm-share-svg animate {
+		display: none;
+	}
+
+	.sm-share-run {
+		stroke-dashoffset: 0;
+	}
+}
+
 .sm-save:focus-visible,
 .sm-filter input:focus-visible,
 .sm-switch input:focus-visible {

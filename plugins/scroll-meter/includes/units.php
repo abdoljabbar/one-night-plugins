@@ -287,3 +287,129 @@ function next_badge( float $meters ): array {
 		'need'   => 0.0,
 	);
 }
+
+/**
+ * How far the site is along the marathon joke, 0–100.
+ *
+ * @param float $meters Site-wide metres.
+ */
+function journey_percent( float $meters ): int {
+	$marks = landmarks();
+	$end   = (float) $marks['marathon']['meters'];
+	if ( $end <= 0.0 ) {
+		return 0;
+	}
+	$pct = (int) round( ( max( 0.0, $meters ) / $end ) * 100 );
+	if ( $pct < 0 ) {
+		return 0;
+	}
+	if ( $pct > 100 ) {
+		return 100;
+	}
+	return $pct;
+}
+
+/**
+ * X position on the 1200-wide postcard track.
+ *
+ * @param float $meters Site-wide metres.
+ * @param float $start  Left of the track.
+ * @param float $span   Track width.
+ */
+function journey_x( float $meters, float $start = 80.0, float $span = 1040.0 ): float {
+	$marks = landmarks();
+	$end   = (float) $marks['marathon']['meters'];
+	$t     = ( $end <= 0.0 ) ? 0.0 : max( 0.0, $meters ) / $end;
+	if ( $t > 1.0 ) {
+		$t = 1.0;
+	}
+	return $start + ( $t * $span );
+}
+
+/**
+ * The punchiest unlocked comparison, or the Eiffel percent.
+ *
+ * @param float $meters Site-wide metres.
+ */
+function share_headline( float $meters ): string {
+	$line = '';
+	foreach ( landmarks() as $item ) {
+		if ( $meters >= (float) $item['meters'] ) {
+			$line = comparison_line( $meters, $item );
+		}
+	}
+	if ( '' !== $line ) {
+		return $line;
+	}
+	$marks = landmarks();
+	return comparison_line( $meters, $marks['eiffel'] );
+}
+
+/**
+ * Copy for the shareable postcard. Site name is stripped, then escaped on output.
+ *
+ * @param float  $meters Site-wide metres.
+ * @param int    $index  Interest index.
+ * @param string $site   Optional site title for tests.
+ * @return array{site: string, distance: string, headline: string, index: int, label: string, percent: int, x: float}
+ */
+function share_card_payload( float $meters, int $index, string $site = '' ): array {
+	if ( '' === $site ) {
+		$site = wp_strip_all_tags( (string) get_bloginfo( 'name' ) );
+	}
+	$index = max( 0, min( 100, $index ) );
+	return array(
+		'site'     => $site,
+		'distance' => format_meters( $meters ),
+		'headline' => share_headline( $meters ),
+		'index'    => $index,
+		'label'    => interest_label( $index ),
+		'percent'  => journey_percent( $meters ),
+		'x'        => journey_x( $meters ),
+	);
+}
+
+/**
+ * 1200×630 postcard. Text is escaped; the journey dots are numeric.
+ *
+ * @param array{site?: string, distance?: string, headline?: string, index?: int, label?: string, percent?: int, x?: float} $payload Card copy.
+ */
+function share_card_svg( array $payload ): string {
+	$site     = esc_html( isset( $payload['site'] ) ? (string) $payload['site'] : '' );
+	$distance = esc_html( isset( $payload['distance'] ) ? (string) $payload['distance'] : '' );
+	$headline = esc_html( isset( $payload['headline'] ) ? (string) $payload['headline'] : '' );
+	$index    = isset( $payload['index'] ) ? (int) $payload['index'] : 0;
+	$x        = isset( $payload['x'] ) ? (float) $payload['x'] : 80.0;
+	$kicker   = esc_html__( 'Scroll Meter', 'scroll-meter' );
+	$interest = esc_html(
+		sprintf(
+			/* translators: 1: interest index, 2: interest label */
+			__( 'Scroll Interest Index %1$s · %2$s', 'scroll-meter' ),
+			number_format_i18n( $index ),
+			isset( $payload['label'] ) ? (string) $payload['label'] : ''
+		)
+	);
+	$dots = '';
+	foreach ( landmarks() as $key => $item ) {
+		$dx    = journey_x( (float) $item['meters'] );
+		$dots .= '<circle data-sm-share-stop="' . esc_attr( (string) $key ) . '" cx="' . esc_attr( (string) round( $dx, 1 ) ) . '" cy="478" r="7" fill="#fbb020"/>';
+	}
+	$x_attr = esc_attr( (string) round( $x, 1 ) );
+	$run    = esc_attr( (string) round( max( 0.0, $x - 80.0 ), 1 ) );
+	$title  = esc_html__( 'Shareable Scroll Meter card', 'scroll-meter' );
+	return '<svg xmlns="http://www.w3.org/2000/svg" id="scroll-meter-share-svg" class="sm-share-svg" viewBox="0 0 1200 630" width="100%" role="img"><title>'
+		. $title
+		. '</title><defs><linearGradient id="smShareBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10182a"/><stop offset="1" stop-color="#16233d"/></linearGradient><linearGradient id="smShareLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2ee6c8"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs>'
+		. '<rect width="1200" height="630" rx="28" fill="url(#smShareBg)"/>'
+		. '<text x="80" y="88" fill="#2ee6c8" font-size="22" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="3">' . $kicker . '</text>'
+		. '<text x="80" y="150" fill="#e8fbff" font-size="36" font-family="system-ui,sans-serif" font-weight="700">' . $site . '</text>'
+		. '<text x="80" y="250" fill="#ffffff" font-size="72" font-family="system-ui,sans-serif" font-weight="800">' . $distance . '</text>'
+		. '<text x="80" y="320" fill="#ffd58a" font-size="28" font-family="system-ui,sans-serif" font-weight="650">' . $headline . '</text>'
+		. '<text x="80" y="380" fill="#9bb4c8" font-size="22" font-family="system-ui,sans-serif">' . $interest . '</text>'
+		. '<line x1="80" y1="478" x2="1120" y2="478" stroke="rgba(255,255,255,0.16)" stroke-width="6" stroke-linecap="round"/>'
+		. '<line class="sm-share-run" x1="80" y1="478" x2="' . $x_attr . '" y2="478" stroke="url(#smShareLine)" stroke-width="6" stroke-linecap="round" stroke-dasharray="' . $run . '" stroke-dashoffset="' . $run . '">'
+		. '<animate attributeName="stroke-dashoffset" from="' . $run . '" to="0" dur="1.15s" fill="freeze"/>'
+		. '</line>'
+		. $dots
+		. '<circle class="sm-share-dot" cx="' . $x_attr . '" cy="478" r="12" fill="#2ee6c8"/></svg>';
+}
