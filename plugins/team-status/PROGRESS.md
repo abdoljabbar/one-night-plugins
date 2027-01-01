@@ -599,3 +599,9 @@
 هاب، صفحهٔ تیم، ستون `Users` و `demo.gif` از محصول زنده گرفته شد؛ بنر طراحی‌شده `1544×500` ماند.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `aef5507`
+
+## صفحهٔ مجموعه
+
+`README.md` ریشه چهار کارت پلاگین است؛ `Scroll Meter` و `Pocket Tools` و `Promise Keeper` با ادغام `new-plugins` آمدند. از این به بعد `verify` به‌جای `./check 6`.
+آخرین خط تست: `COLLECTION VERIFY PASSED`
+کامیت: `1db86a5`
