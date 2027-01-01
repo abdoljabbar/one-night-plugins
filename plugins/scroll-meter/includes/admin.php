@@ -367,6 +367,7 @@ function render_page(): void {
 	$writers   = author_board( $row['authors'] );
 	$topics    = topic_board();
 	$written   = written_board();
+	$plot      = plot_points();
 	$skips     = sanitize_skips( $row['skips'] );
 	$lengths   = sanitize_lengths( $row['lengths'] );
 	$forecast  = landmark_forecast( $row );
@@ -797,6 +798,17 @@ function render_page(): void {
 					<?php endforeach; ?>
 				</ul>
 				<p class="sm-cal-note" id="scroll-meter-written-note" role="status"></p>
+			</section>
+
+			<section id="scroll-meter-plot" class="sm-card" aria-labelledby="scroll-meter-plot-title">
+				<h2 id="scroll-meter-plot-title"><?php esc_html_e( 'Words versus metres', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-plot-story"><?php echo esc_html( plot_story( $plot ) ); ?></p>
+				<?php if ( ! $plot ) : ?>
+					<p class="sm-empty"><?php esc_html_e( 'No scrolled writing to plot yet.', 'scroll-meter' ); ?></p>
+				<?php else : ?>
+					<?php echo plot_svg( $plot ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- plot_svg() escapes every text node. ?>
+				<?php endif; ?>
+				<p class="sm-cal-note" id="scroll-meter-plot-note" role="status"></p>
 			</section>
 
 			<section id="scroll-meter-authors" class="sm-card" aria-labelledby="scroll-meter-authors-title">

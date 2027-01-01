@@ -1606,6 +1606,160 @@ function written_board(): array {
 }
 
 /**
+ * Horizontal slot on the scatter. Words grow to the right.
+ *
+ * @param int $words     Word count.
+ * @param int $max_words Largest word count on the board.
+ */
+function plot_x( int $words, int $max_words ): int {
+	$max_words = max( 1, $max_words );
+	$words     = max( 0, min( $words, $max_words ) );
+	return 56 + (int) round( ( $words / $max_words ) * 560 );
+}
+
+/**
+ * Vertical slot on the scatter. More pixels sit higher.
+ *
+ * @param int $px     Stored CSS pixels.
+ * @param int $max_px Largest pixel total on the board.
+ */
+function plot_y( int $px, int $max_px ): int {
+	$max_px = max( 1, $max_px );
+	$px     = max( 0, min( $px, $max_px ) );
+	return 232 - (int) round( ( $px / $max_px ) * 200 );
+}
+
+/**
+ * @param array{title?: string, words?: int, px?: int} $item Dot.
+ */
+function plot_note( array $item ): string {
+	$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$words = isset( $item['words'] ) ? (int) $item['words'] : 0;
+	$px    = isset( $item['px'] ) ? (int) $item['px'] : 0;
+	return sprintf(
+		/* translators: 1: post title, 2: word count, 3: formatted distance */
+		_n( '%1$s · %2$s word · %3$s', '%1$s · %2$s words · %3$s', $words, 'scroll-meter' ),
+		$title,
+		number_format_i18n( $words ),
+		format_px( (float) $px )
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Dots.
+ */
+function plot_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No scrolled writing to plot yet. Publish, then wait.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: %s: how many posts */
+		_n( '%s post on a words-versus-metres map. Click a dot to filter.', '%s posts on a words-versus-metres map. Click a dot to filter.', $n, 'scroll-meter' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Recent scrolled posts as words vs metres. Derived, never stored, never visitors.
+ *
+ * @return list<array{id: int, title: string, words: int, px: int, x: int, y: int, note: string}>
+ */
+function plot_points( int $limit = 12 ): array {
+	$limit = max( 1, min( PLOT_MAX, $limit ) );
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- scatter is a small meta lookup on the admin page.
+			'orderby'                => 'meta_value_num',
+			'order'                  => 'DESC',
+			'posts_per_page'         => PLOT_SCAN,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$raw   = array();
+	$max_w = 1;
+	$max_p = 1;
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$px = (int) get_post_meta( $post->ID, META_PX, true );
+		if ( $px <= 0 ) {
+			continue;
+		}
+		$words = post_word_count( (int) $post->ID );
+		if ( $words < 1 ) {
+			continue;
+		}
+		$raw[] = array(
+			'id'    => (int) $post->ID,
+			'title' => get_the_title( $post ),
+			'words' => $words,
+			'px'    => $px,
+		);
+		if ( $words > $max_w ) {
+			$max_w = $words;
+		}
+		if ( $px > $max_p ) {
+			$max_p = $px;
+		}
+		if ( count( $raw ) >= $limit ) {
+			break;
+		}
+	}
+	$out = array();
+	foreach ( $raw as $item ) {
+		$item['x']    = plot_x( (int) $item['words'], $max_w );
+		$item['y']    = plot_y( (int) $item['px'], $max_p );
+		$item['note'] = plot_note( $item );
+		$out[]        = $item;
+	}
+	return $out;
+}
+
+/**
+ * Scatter SVG. Escapes every text node. Totals only.
+ *
+ * @param list<array{id: int, title: string, words: int, px: int, x: int, y: int, note: string}> $rows Dots.
+ */
+function plot_svg( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = plot_points();
+	}
+	$svg  = '<svg class="sm-plot" id="scroll-meter-plot-svg" viewBox="0 0 640 260" width="100%" height="260" role="img">';
+	$svg .= '<title>' . esc_html__( 'Words versus metres', 'scroll-meter' ) . '</title>';
+	$svg .= '<line x1="56" y1="232" x2="616" y2="232" stroke="rgba(255,255,255,0.18)" />';
+	$svg .= '<line x1="56" y1="32" x2="56" y2="232" stroke="rgba(255,255,255,0.18)" />';
+	$svg .= '<line x1="56" y1="132" x2="616" y2="132" stroke="rgba(255,255,255,0.06)" />';
+	$svg .= '<text x="320" y="252" text-anchor="middle" fill="#93a4bb" font-size="12">' . esc_html__( 'Words →', 'scroll-meter' ) . '</text>';
+	$svg .= '<text x="18" y="40" fill="#93a4bb" font-size="12">' . esc_html__( '↑ m', 'scroll-meter' ) . '</text>';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : plot_note( $item );
+		$cx    = isset( $item['x'] ) ? (int) $item['x'] : 56;
+		$cy    = isset( $item['y'] ) ? (int) $item['y'] : 232;
+		$svg  .= sprintf(
+			'<circle class="sm-plot-dot" r="9" cx="%1$s" cy="%2$s" data-sm-plot="%3$s" data-sm-plot-title="%4$s" data-sm-plot-note="%5$s"><title>%6$s</title></circle>',
+			esc_attr( (string) $cx ),
+			esc_attr( (string) $cy ),
+			esc_attr( (string) $id ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_html( $note )
+		);
+	}
+	$svg .= '</svg>';
+	return $svg;
+}
+
+/**
  * Word-count buckets of the writing, never of the reader.
  *
  * @return list<string>

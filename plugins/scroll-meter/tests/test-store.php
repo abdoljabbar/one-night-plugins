@@ -180,6 +180,21 @@ foreach ( $ages as $item ) {
 }
 store_ok( $old_px >= 1000, 'written board includes the archive' );
 store_ok( false !== strpos( written_note( array( 'key' => 'older', 'px' => 1000, 'n' => 1 ) ), 'archive' ), 'written note names the archive' );
+store_ok( 56 === plot_x( 0, 100 ), 'empty words sit on the origin' );
+store_ok( plot_x( 100, 100 ) > plot_x( 10, 100 ), 'more words sit further right' );
+store_ok( plot_y( 100, 100 ) < plot_y( 10, 100 ), 'more pixels sit higher' );
+$dots     = plot_points();
+$plot_hit = 0;
+foreach ( $dots as $item ) {
+	if ( (int) $item['id'] === (int) $post_id ) {
+		$plot_hit = 1;
+	}
+}
+store_ok( 1 === $plot_hit, 'scatter includes the store post' );
+$plot_html = plot_svg( $dots );
+store_ok( false !== strpos( $plot_html, 'id="scroll-meter-plot-svg"' ), 'scatter svg has a stable id' );
+store_ok( false !== strpos( $plot_html, 'data-sm-plot="' . (string) (int) $post_id . '"' ), 'scatter marks the store post' );
+store_ok( false !== strpos( plot_note( array( 'title' => 'Meter Store Post', 'words' => 1, 'px' => 1000 ) ), 'Meter Store Post' ), 'plot note names the post' );
 
 record( 80, (int) $post_id, 0.1 );
 $mix = engagement_mix( state()['depth'], (int) state()['hits'] );

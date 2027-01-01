@@ -173,11 +173,13 @@
 
   var topicFilter = 'all';
   var writtenFilter = 'all';
+  var plotFilter = 'all';
   var filter = document.getElementById('scroll-meter-filter');
   var board = document.querySelector('#scroll-meter-board .sm-board');
   var empty = document.getElementById('scroll-meter-board-empty');
   var topicNote = document.getElementById('scroll-meter-topics-note');
   var writtenNote = document.getElementById('scroll-meter-written-note');
+  var plotNote = document.getElementById('scroll-meter-plot-note');
 
   function applyBoardFilters() {
     if (!board) {
@@ -191,7 +193,8 @@
       var topics = (row.getAttribute('data-sm-topics') || '').split(',');
       var topicOk = 'all' === topicFilter || topics.indexOf(topicFilter) !== -1;
       var writtenOk = 'all' === writtenFilter || row.getAttribute('data-sm-written') === writtenFilter;
-      var match = topicOk && writtenOk && ('' === needle || title.indexOf(needle) !== -1);
+      var plotOk = 'all' === plotFilter || row.getAttribute('data-sm-post') === plotFilter;
+      var match = topicOk && writtenOk && plotOk && ('' === needle || title.indexOf(needle) !== -1);
       row.hidden = !match;
       if (match) {
         shown += 1;
@@ -227,6 +230,21 @@
       });
       if (writtenNote) {
         writtenNote.textContent = ( 'all' === writtenFilter ) ? '' : (btn.getAttribute('data-sm-written-note') || '');
+      }
+      applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('#scroll-meter-plot [data-sm-plot]').forEach(function (dot) {
+    dot.addEventListener('click', function () {
+      var next = dot.getAttribute('data-sm-plot') || 'all';
+      plotFilter = (plotFilter === next) ? 'all' : next;
+      document.querySelectorAll('#scroll-meter-plot [data-sm-plot]').forEach(function (other) {
+        var on = 'all' !== plotFilter && other.getAttribute('data-sm-plot') === plotFilter;
+        other.classList.toggle('is-on', on);
+      });
+      if (plotNote) {
+        plotNote.textContent = ( 'all' === plotFilter ) ? '' : (dot.getAttribute('data-sm-plot-note') || '');
       }
       applyBoardFilters();
     });

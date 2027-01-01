@@ -39,6 +39,16 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])', { hasText: 'Scroll Meter Teaser' })).toHaveCount(0);
   await page.locator('#scroll-meter-written [data-sm-written="older"]').click();
   await expect(page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Teaser' })).toBeVisible();
+  await expect(page.locator('#scroll-meter-plot')).toBeVisible();
+  await expect(page.locator('#scroll-meter-plot-svg')).toBeVisible();
+  const tallDot = page.locator('#scroll-meter-plot [data-sm-plot-title="Scroll Meter Tall Tale"]');
+  await expect(tallDot).toBeVisible();
+  await tallDot.click();
+  await expect(page.locator('#scroll-meter-plot-note')).toHaveText(/.+/);
+  await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])')).toContainText('Scroll Meter Tall Tale');
+  await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])', { hasText: 'Scroll Meter Teaser' })).toHaveCount(0);
+  await tallDot.click();
+  await expect(page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Teaser' })).toBeVisible();
   await expect(page.locator('#scroll-meter-skips [data-sm-skip="dnt"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-forecast')).toBeVisible();
   await expect(page.locator('#scroll-meter-quiet')).toBeVisible();

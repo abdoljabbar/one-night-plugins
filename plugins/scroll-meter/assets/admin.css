@@ -370,6 +370,24 @@
 	outline-offset: 1px;
 }
 
+.sm-plot {
+	display: block;
+	width: 100%;
+	height: auto;
+	margin: 0.75rem 0 0;
+}
+
+.sm-plot-dot {
+	fill: #2ee6c8;
+	cursor: pointer;
+}
+
+.sm-plot-dot.is-on {
+	fill: #ffb020;
+	stroke: #fff;
+	stroke-width: 2;
+}
+
 .sm-year-label {
 	color: var(--sm-muted);
 	font-size: 0.68rem;
