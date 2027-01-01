@@ -466,12 +466,27 @@ store_ok( false === strpos( $lab_html, 'Alpha lead' ), 'lab markup does not quot
 wp_set_current_user( 0 );
 store_ok( array() === lab_board(), 'guest lab board is empty' );
 
+wp_set_current_user( (int) $jabbar->ID );
+save_notes( (int) $post_id, array( 25 => 'The ridge is still ahead.', 50 => '<b>Halfway</b>', 75 => '', 100 => '' ) );
+store_ok( true === post_has_notes( (int) $post_id ), 'mile notes are live' );
+store_ok( 'The ridge is still ahead.' === notes_get( (int) $post_id )[25], 'quarter note is stored' );
+store_ok( 'Halfway' === notes_get( (int) $post_id )[50], 'mile notes strip tags' );
+store_ok( isset( notes_front( (int) $post_id )['25'] ), 'front payload uses string keys' );
+store_ok( false === isset( notes_front( (int) $post_id )['75'] ), 'empty mile notes stay off the front' );
+save_notes( (int) $post_id, array() );
+store_ok( false === post_has_notes( (int) $post_id ), 'empty mile notes delete meta' );
+save_notes( (int) $post_id, array( 25 => 'The ridge is still ahead.' ) );
+wipe();
+store_ok( false === post_has_notes( (int) $post_id ), 'wipe deletes mile notes' );
+save_notes( (int) $post_id, array( 25 => 'The ridge is still ahead.', 100 => 'You walked the whole mile.' ) );
+
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a post' );
 store_ok( (int) $demo['teaser_id'] > 0, 'playground seed published a teaser' );
 store_ok( 30 === count( cal_days( $demo['state']['daily'] ) ), 'playground seed fills thirty days' );
 store_ok( 12 === count( year_months( $demo['state']['months'] ) ), 'playground seed fills twelve months' );
 store_ok( (int) $demo['state']['total_px'] > 0, 'playground seed has distance' );
+store_ok( true === post_has_notes( (int) $demo['post_id'] ), 'playground seed has mile notes' );
 wp_delete_post( (int) $demo['post_id'], true );
 wp_delete_post( (int) $demo['teaser_id'], true );
 

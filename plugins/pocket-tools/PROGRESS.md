@@ -220,3 +220,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `a728bbc`
+
+## پین تصویر به نوشته
+
+کارت `#pt-pin` تصویر کتابخانه را با پیش‌نمایش به تصویر شاخص نوشته می‌زند؛ Undo تصویر قبلی را برمی‌گرداند. مسیرهای `REST` برابر `/pin-images`، `/pin-posts`، `/pin-preview`، `/pin` و `/pin-undo`. نسخه `4.1.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `fbea25f`

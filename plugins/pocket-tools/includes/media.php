@@ -2855,3 +2855,221 @@ function trash_recipe_attachment( int $attachment_id ) {
 		'note'    => __( 'Moved the recipe copy to the trash. Original stayed.', 'pocket-tools' ),
 	);
 }
+
+/**
+ * Recent posts and pages the current user can edit. Titles only.
+ *
+ * @return array{items: list<array{id: int, title: string, thumb: int, thumbTitle: string}>, scanned: int}|\WP_Error
+ */
+function pin_posts() {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'posts_per_page'         => PIN_SCAN,
+			'orderby'                => 'date',
+			'order'                  => 'DESC',
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$posts = is_array( $query->posts ) ? $query->posts : array();
+	$items = array();
+	foreach ( $posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$post_id = (int) $post->ID;
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			continue;
+		}
+		$thumb   = (int) get_post_thumbnail_id( $post_id );
+		$items[] = array(
+			'id'         => $post_id,
+			'title'      => get_the_title( $post ),
+			'thumb'      => $thumb,
+			'thumbTitle' => $thumb > 0 ? get_the_title( $thumb ) : '',
+		);
+		if ( count( $items ) >= PIN_LIST ) {
+			break;
+		}
+	}
+	return array(
+		'items'   => $items,
+		'scanned' => count( $posts ),
+	);
+}
+
+/**
+ * Confirm the image and the post before writing anything.
+ *
+ * @param int $image_id Attachment.
+ * @param int $post_id  Post or page.
+ * @return array{image: int, post: int, prev: int, imageTitle: string, postTitle: string, prevTitle: string}|\WP_Error
+ */
+function pin_prepare( int $image_id, int $post_id ) {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	if ( $post_id <= 0 || ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that post.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post || ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
+		return new \WP_Error( 'pocket_tools_pin', __( 'Pick a post or page.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	if ( $image_id <= 0 || ! can_edit_attachment( $image_id ) || ! wp_attachment_is_image( $image_id ) ) {
+		return new \WP_Error( 'pocket_tools_pin', __( 'Pick an image from the library.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$prev = (int) get_post_thumbnail_id( $post_id );
+	return array(
+		'image'      => $image_id,
+		'post'       => $post_id,
+		'prev'       => $prev,
+		'imageTitle' => get_the_title( $image_id ),
+		'postTitle'  => get_the_title( $post ),
+		'prevTitle'  => $prev > 0 ? get_the_title( $prev ) : '',
+	);
+}
+
+/**
+ * Dry-run note. Nothing is written.
+ *
+ * @param int $image_id Attachment.
+ * @param int $post_id  Post or page.
+ * @return array{image: int, post: int, prev: int, same: int, note: string}|\WP_Error
+ */
+function pin_preview( int $image_id, int $post_id ) {
+	$row = pin_prepare( $image_id, $post_id );
+	if ( is_wp_error( $row ) ) {
+		return $row;
+	}
+	$same = ( (int) $row['prev'] === (int) $row['image'] ) ? 1 : 0;
+	if ( $same ) {
+		$note = sprintf(
+			/* translators: 1: image title, 2: post title */
+			__( 'Preview: %1$s is already the featured image on %2$s.', 'pocket-tools' ),
+			(string) $row['imageTitle'],
+			(string) $row['postTitle']
+		);
+	} elseif ( (int) $row['prev'] > 0 ) {
+		$note = sprintf(
+			/* translators: 1: new image title, 2: current image title, 3: post title */
+			__( 'Preview: %1$s would replace %2$s on %3$s.', 'pocket-tools' ),
+			(string) $row['imageTitle'],
+			(string) $row['prevTitle'],
+			(string) $row['postTitle']
+		);
+	} else {
+		$note = sprintf(
+			/* translators: 1: image title, 2: post title */
+			__( 'Preview: %1$s would cover %2$s. Currently empty.', 'pocket-tools' ),
+			(string) $row['imageTitle'],
+			(string) $row['postTitle']
+		);
+	}
+	return array(
+		'image' => (int) $row['image'],
+		'post'  => (int) $row['post'],
+		'prev'  => (int) $row['prev'],
+		'same'  => $same,
+		'note'  => $note,
+	);
+}
+
+/**
+ * Set the featured image and remember the previous one for undo.
+ *
+ * @param int $image_id Attachment.
+ * @param int $post_id  Post or page.
+ * @return array{image: int, post: int, prev: int, saved: int, note: string}|\WP_Error
+ */
+function pin_to_post( int $image_id, int $post_id ) {
+	$row = pin_prepare( $image_id, $post_id );
+	if ( is_wp_error( $row ) ) {
+		return $row;
+	}
+	if ( (int) $row['prev'] === (int) $row['image'] ) {
+		return new \WP_Error( 'pocket_tools_pin', __( 'That image is already the featured image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$ok = set_post_thumbnail( (int) $row['post'], (int) $row['image'] );
+	if ( ! $ok ) {
+		// Tiny originals sometimes have no thumbnail size; the featured slot still uses this meta.
+		$ok = (bool) update_post_meta( (int) $row['post'], '_thumbnail_id', (int) $row['image'] );
+	}
+	if ( ! $ok ) {
+		return new \WP_Error( 'pocket_tools_pin', __( 'WordPress would not pin that image.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	update_post_meta(
+		(int) $row['post'],
+		META_PIN,
+		array(
+			'image' => (int) $row['image'],
+			'prev'  => (int) $row['prev'],
+		)
+	);
+	return array(
+		'image' => (int) $row['image'],
+		'post'  => (int) $row['post'],
+		'prev'  => (int) $row['prev'],
+		'saved' => 1,
+		'note'  => sprintf(
+			/* translators: 1: image title, 2: post title */
+			__( 'Pinned %1$s to %2$s.', 'pocket-tools' ),
+			(string) $row['imageTitle'],
+			(string) $row['postTitle']
+		),
+	);
+}
+
+/**
+ * Restore the previous featured image, or clear it.
+ *
+ * @param int $post_id Post or page.
+ * @return array{post: int, restored: int, note: string}|\WP_Error
+ */
+function pin_undo( int $post_id ) {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	if ( $post_id <= 0 || ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that post.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$saved = get_post_meta( $post_id, META_PIN, true );
+	if ( ! is_array( $saved ) || empty( $saved['image'] ) ) {
+		return new \WP_Error( 'pocket_tools_pin', __( 'That post has no pin to undo.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$image = (int) $saved['image'];
+	$prev  = isset( $saved['prev'] ) ? (int) $saved['prev'] : 0;
+	$now   = (int) get_post_thumbnail_id( $post_id );
+	if ( $now !== $image ) {
+		return new \WP_Error( 'pocket_tools_pin', __( 'The featured image changed since this pin.', 'pocket-tools' ), array( 'status' => 409 ) );
+	}
+	if ( $prev > 0 ) {
+		$ok = set_post_thumbnail( $post_id, $prev );
+		if ( ! $ok ) {
+			$ok = (bool) update_post_meta( $post_id, '_thumbnail_id', $prev );
+		}
+	} else {
+		$ok = delete_post_thumbnail( $post_id );
+		if ( ! $ok ) {
+			$ok = (bool) delete_post_meta( $post_id, '_thumbnail_id' );
+		}
+	}
+	if ( ! $ok ) {
+		return new \WP_Error( 'pocket_tools_pin', __( 'WordPress would not move that pin.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	delete_post_meta( $post_id, META_PIN );
+	return array(
+		'post'     => $post_id,
+		'restored' => $prev,
+		'note'     => sprintf(
+			/* translators: %s: post title */
+			__( 'Moved the pin off %s.', 'pocket-tools' ),
+			get_the_title( $post_id )
+		),
+	);
+}

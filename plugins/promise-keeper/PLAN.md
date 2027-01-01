@@ -51,3 +51,4 @@ Default phrases include English and Persian: coming soon, next week, part 2 is o
 29. Assign an editor who is supposed to keep a promise. Distinct from the byline. Click a name to filter. Titles only. Never quotes the sentence.
 30. Schedule a follow-up for a morning on the next thirty days. Distinct from snooze. The original promise stays open until that follow-up publishes. Click a square to filter. Titles only. Never quotes the sentence.
 31. Keep in public: write what shipped, dry-run preview, stamp the post, mark kept. Undo removes the stamp and reopens. Never quotes the original sentence.
+32. Ledger dashboard: a stronger debt-clock hero, sticky tabs that do not cover cards, polished empty states, reduced-motion, and a plugin GitHub page at `README.md`.

@@ -121,6 +121,11 @@ function tools_catalog(): array {
 			'group' => 'media',
 			'cap'   => 'upload',
 		),
+		'pin'        => array(
+			'label' => __( 'Pin to a post', 'pocket-tools' ),
+			'group' => 'media',
+			'cap'   => 'upload',
+		),
 		'alt'        => array(
 			'label' => __( 'Alt text clinic', 'pocket-tools' ),
 			'group' => 'media',

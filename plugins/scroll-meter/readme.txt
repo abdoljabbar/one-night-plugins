@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 4.0.0
+Stable tag: 4.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -23,6 +23,7 @@ What it stores:
 * A site-wide pixel total, a ping count, daily buckets, monthly buckets, hour-of-day ping counts, CSS-width viewport buckets (phone/tablet/desktop), post vs page totals, weekday buckets, skip counts, post-author totals, post-length buckets, and depth checkpoints (25/50/75/100). The dashboard category board, writing-age board, words-versus-metres scatter, silent-posts board, completion funnel, metres-per-ping stickiness board, and metres-per-thousand-words density board are derived on the fly and never stored.
 * Per-post pixel totals, ping counts, and depth buckets for the leaderboard, list table, and editor
 * Optional two-lead reading experiment (`_scroll_meter_lab`): which version was shown is a coin-flip per view; only A/B totals are stored
+* Optional mile notes (`_scroll_meter_notes`): four short lines at 25/50/75/100. Shown locally as the visitor crosses each depth. No extra beacon.
 * Settings flags for an optional front-end toast, a reading progress bar, an article-height note, and a post-mileage badge (all off by default)
 
 What it does not store: visitor names, IPs (only a short HMAC for rate limits), cookies, fingerprints, or form fields. Post authors are counted because they wrote the page, not because they visited.
@@ -74,6 +75,9 @@ Yes. The editor metabox has a pause checkbox. That post sends no beacon. Distinc
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 4.1.0 =
+* Mile notes: write a short line at 25/50/75/100 in the editor. Visitors see the deepest reached line on the page. Local copy, no extra beacon, still draws with Do Not Track.
 
 = 4.0.0 =
 * Night-stage dashboard: a stronger hero with a fourteen-day sparkline, sticky tabs that stay above the cards, and polished empty states.

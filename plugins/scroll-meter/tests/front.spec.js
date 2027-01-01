@@ -24,6 +24,15 @@ async function labPostUrl(page) {
   return posts[0].link;
 }
 
+async function milePostUrl(page) {
+  const res = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=scroll-meter-mile-note');
+  const posts = await res.json();
+  if (!Array.isArray(posts) || !posts[0] || !posts[0].link) {
+    throw new Error('mile seed post missing');
+  }
+  return posts[0].link;
+}
+
 async function privatePostUrl(page) {
   const res = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=scroll-meter-private-note');
   const posts = await res.json();
@@ -42,6 +51,7 @@ test('guests get the tracker and no toast by default', async ({ browser }) => {
   await expect(page.locator('#scroll-meter-progress')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-tall')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-miles')).toHaveCount(0);
+  await expect(page.locator('#scroll-meter-mile')).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 2400));
   await page.waitForTimeout(500);
   await expect(page.locator('#scroll-meter-toast')).toHaveCount(0);
@@ -52,6 +62,23 @@ test('administrators are not tracked on the front end', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto(await tallPostUrl(page), { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#scroll-meter-js')).toHaveCount(0);
+  await context.close();
+});
+
+test('mile notes appear as the visitor crosses a depth without injecting html', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(await milePostUrl(page), { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#scroll-meter-js')).toHaveCount(1);
+  await expect(page.locator('#scroll-meter-mile')).toHaveCount(0);
+  await page.evaluate(() => {
+    var root = document.documentElement;
+    window.scrollTo(0, root.scrollHeight);
+    window.dispatchEvent(new Event('scroll'));
+  });
+  await expect(page.locator('#scroll-meter-mile')).toBeVisible({ timeout: 5000 });
+  await expect(page.locator('#scroll-meter-mile')).toHaveText('You walked the whole mile.');
+  await expect(page.locator('#scroll-meter-mile script')).toHaveCount(0);
   await context.close();
 });
 

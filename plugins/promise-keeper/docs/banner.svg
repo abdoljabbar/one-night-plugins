@@ -3,14 +3,29 @@
   <desc id="pk-banner-desc">You said next week. Next week was ambitious.</desc>
   <defs>
     <linearGradient id="pk-sky" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#221018"/>
+      <stop offset="0" stop-color="#2a141c"/>
       <stop offset="1" stop-color="#160d12"/>
+    </linearGradient>
+    <linearGradient id="pk-rose" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fb7185"/>
+      <stop offset="1" stop-color="#fbbf24"/>
     </linearGradient>
   </defs>
   <rect width="1544" height="500" fill="url(#pk-sky)"/>
-  <circle cx="1280" cy="-20" r="260" fill="rgba(251,113,133,0.22)"/>
-  <circle cx="160" cy="520" r="200" fill="rgba(251,191,36,0.14)"/>
-  <text x="80" y="150" fill="#fb7185" font-family="Georgia, serif" font-size="28" letter-spacing="8">ONE NIGHT PLUGINS</text>
-  <text x="80" y="250" fill="#fff5f7" font-family="Georgia, serif" font-size="88" font-weight="700">Promise Keeper</text>
-  <text x="80" y="330" fill="#c9a8b0" font-family="Georgia, serif" font-size="32">You said next week. Next week was ambitious.</text>
+  <circle cx="1320" cy="-40" r="280" fill="rgba(251,113,133,0.24)"/>
+  <circle cx="80" cy="520" r="220" fill="rgba(251,191,36,0.16)"/>
+  <rect x="1088" y="92" width="372" height="316" rx="32" fill="rgba(255,245,247,0.04)" stroke="rgba(251,113,133,0.28)"/>
+  <text x="1116" y="138" fill="#c9a8b0" font-family="Georgia, serif" font-size="18" letter-spacing="4">THE DEBT CLOCK</text>
+  <text x="1116" y="214" fill="#fff5f7" font-family="Georgia, serif" font-size="72" font-weight="700">2,847</text>
+  <text x="1116" y="252" fill="#c9a8b0" font-family="Georgia, serif" font-size="20">overdue days · kept 41</text>
+  <rect x="1116" y="286" width="28" height="86" rx="8" fill="rgba(251,113,133,0.35)"/>
+  <rect x="1158" y="248" width="28" height="124" rx="8" fill="rgba(251,113,133,0.55)"/>
+  <rect x="1200" y="214" width="28" height="158" rx="8" fill="url(#pk-rose)"/>
+  <rect x="1110" y="92" width="48" height="48" rx="16" fill="#1a1014" stroke="#fb7185"/>
+  <path d="M1122 110h24v18a4 4 0 0 1-4 4h-16a4 4 0 0 1-4-4v-18z" fill="none" stroke="#fb7185" stroke-width="2"/>
+  <path d="M1126 110v-4a8 8 0 0 1 16 0v4" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+  <text x="80" y="132" fill="#fb7185" font-family="Georgia, serif" font-size="26" letter-spacing="8">ONE NIGHT PLUGINS</text>
+  <text x="80" y="242" fill="#fff5f7" font-family="Georgia, serif" font-size="88" font-weight="700">Promise Keeper</text>
+  <text x="80" y="322" fill="#c9a8b0" font-family="Georgia, serif" font-size="32">You said next week. Next week was ambitious.</text>
+  <text x="80" y="392" fill="#fb7185" font-family="Georgia, serif" font-size="22" letter-spacing="3">TITLES ONLY · NEVER THE SENTENCE</text>
 </svg>

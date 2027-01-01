@@ -1,41 +1,50 @@
 # Promise Keeper
 
 <p align="center">
-  <img src="docs/banner.svg" alt="Promise Keeper — you said next week. Next week was ambitious." width="100%">
+  <img src="docs/banner.svg" alt="Promise Keeper — you said next week" width="100%">
 </p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/WordPress-6.4%2B-21759b" alt="WordPress 6.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4" alt="PHP 7.4+">
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
-  <img src="https://img.shields.io/badge/version-3.8.0-fb7185" alt="3.8.0">
+  <img src="https://img.shields.io/badge/version-4.0.0-fb7185" alt="4.0.0">
 </p>
 
-Finds forgotten “coming soon” promises in your posts and reminds you how long ago you made them.
-
-<p align="center">
-  <a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/promise-keeper/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Promise Keeper in your browser"></a>
-</p>
+Finds forgotten “coming soon” promises in published posts and pages, then reminds you how long ago you made them. English phrases and their Persian cousins sit in one editable list. The report is a little mean on purpose.
 
 <p align="center">
-  <img src="docs/dashboard.png" alt="Promise Keeper report in wp-admin" width="720">
+  <a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/new-plugins/plugins/promise-keeper/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Promise Keeper in your browser"></a>
 </p>
+
+<p align="center">
+  <img src="docs/demo.gif" alt="Promise Keeper ledger: debt clock, calendars, and the share postcard" width="720">
+</p>
+
+## Screenshots
+
+| Ledger dashboard | Calendars |
+| --- | --- |
+| <img src="docs/dashboard.png" alt="Debt-clock hero above Overview, Calendars, People, and Share" width="360"> | <img src="docs/calendars.png" alt="Month timeline and thirty-day calendars" width="360"> |
+
+| Share postcard | Phone |
+| --- | --- |
+| <img src="docs/share.png" alt="Shareable SVG postcard of site-wide totals" width="360"> | <img src="docs/mobile.png" alt="Promise Keeper dashboard on a narrow viewport" width="360"> |
 
 ## Features
 
-- Scans published posts and pages for “coming soon”, “next week”, and Persian cousins
-- Overview, Calendars, People, and Share tabs so every board stays reachable
-- Mark kept, snooze, dismiss, export CSV, hand a promise to an editor
-- Follow-up drafts and a public keep stamp with preview and undo
-- Optional front-end notices that never quote the original sentence
-- Dashboard widget and Posts/Pages counts for the oldest open promises
+- Batch scan of posts and pages (12 at a time) for English and Persian promise phrases
+- Ledger dashboard: a debt-clock hero above the tabs, sticky navigation that stays above the cards, polished empty frames, and reduced-motion
+- Tabbed report (Overview, Calendars, People, Share) so every board stays reachable; the list and filters sit under the tabs
+- Keep, dismiss, reopen, bulk actions, snooze for 1/7/30 days or until a picked morning
+- Follow-up drafts, a thirty-day plan calendar, and keep-in-public stamps with preview and undo (never quotes the original sentence)
+- Hall of shame, author scoreboard, assigned editors, waiting drafts, lag and keep-speed boards, scatter, category board
+- Optional public kept/owed notices (off by default), editorial reminders, a shareable SVG/PNG postcard, CSV, and an admin-bar ancient count
 
-WordPress.org-style notes live in [`readme.txt`](readme.txt).
+## Install
 
-## Installation
-
-1. Copy the `promise-keeper` folder into `wp-content/plugins`.
-2. Activate Promise Keeper.
+1. Copy `plugins/promise-keeper` into `wp-content/plugins`.
+2. Activate **Promise Keeper**.
 3. Open **Promises** in wp-admin and run a scan.
 
 ```
@@ -45,6 +54,8 @@ plugins/promise-keeper/tests/run
 
 PHP 7.4, WordPress 6.4+, namespace `OneNight\PromiseKeeper`, text domain `promise-keeper`.
 
-## License
+## Tests
 
-GPLv2 or later.
+Plugin PHP tests run through `./sandbox wp eval-file`. Browser tests use Playwright against the isolated sandbox on port `8948`. phpcs uses `plugins/promise-keeper/phpcs.xml`.
+
+Playground demo data is seed-only (`seed_playground()` from `blueprint.json`). It never runs on a normal install.

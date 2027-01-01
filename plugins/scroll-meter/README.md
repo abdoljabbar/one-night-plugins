@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/WordPress-6.4%2B-21759b" alt="WordPress 6.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4" alt="PHP 7.4+">
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
-  <img src="https://img.shields.io/badge/version-4.0.0-2ee6c8" alt="4.0.0">
+  <img src="https://img.shields.io/badge/version-4.1.0-2ee6c8" alt="4.1.0">
 </p>
 
 How far did people actually travel down the page? Scroll Meter converts CSS pixels to centimetres using the CSS reference pixel, adds that up site-wide, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon.
@@ -40,7 +40,8 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 - Night-stage dashboard: a strong hero with a fourteen-day sparkline, sticky tabs that stay above the cards, polished empty states, and reduced-motion
 - Tabbed report (Overview, Calendars, Posts, Share) so every board stays reachable
 - Per-post leaderboard, daily chart, badges, optional “you scrolled 4.2 m” toast, a reading progress bar with remaining metres, a local continue button, and heading jumps
-- Depth histogram, a Scroll column on Posts and Pages, and an editor metabox with a per-post pause and a two-lead reading experiment
+- Depth histogram, a Scroll column on Posts and Pages, and an editor metabox with a per-post pause, a two-lead reading experiment, and mile notes at 25/50/75/100
+- Mile notes: four short lines that appear as a visitor crosses each depth. Local copy, `textContent`, no extra beacon
 - Reading experiment: one of two leads per view (`wp_rand`, no cookie); dashboard compares A vs B metres; totals only
 - This week versus last week, hour-of-day chart, daypart mix, CSS-width viewport buckets, weekday heatmap, next-landmark remainder, posts vs pages, a streak, quiet days, a thirty-day calendar, a twelve-month year strip, a category board, a writing-age board, a words-versus-metres scatter, silent posts, a completion funnel, stickiness, density, abandoned reads, finishers, post-author board, quiet-refusal counts, word-count buckets, a days-to-landmark forecast, the next badge, a shareable SVG/PNG postcard, a per-post reading heat map, an animated landmark journey, CSV export, and an admin-bar total
 

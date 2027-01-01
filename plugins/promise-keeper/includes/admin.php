@@ -289,10 +289,10 @@ function render_page(): void {
 				<p class="pk-flash" role="status"><?php esc_html_e( 'Phrase list saved.', 'promise-keeper' ); ?></p>
 			<?php endif; ?>
 			<?php
-			render_tab_nav();
 			$tally = debt_tally();
-			open_pane( 'inbox' );
 			render_debt_card( $tally );
+			render_tab_nav();
+			open_pane( 'inbox' );
 			render_reminder_card();
 			render_week_card();
 			?>
@@ -802,13 +802,18 @@ function render_debt_card( array $tally = array() ): void {
 	if ( array() === $tally ) {
 		$tally = debt_tally();
 	}
-	echo '<section id="pk-debt" class="pk-card pk-debt" data-pk-debt-open="' . esc_attr( (string) $tally['open'] ) . '" data-pk-debt-days="' . esc_attr( (string) $tally['days'] ) . '" data-pk-debt-index="' . esc_attr( (string) $tally['index'] ) . '" aria-labelledby="pk-debt-title">';
+	echo '<section id="pk-debt" class="pk-hero" data-pk-debt-open="' . esc_attr( (string) $tally['open'] ) . '" data-pk-debt-days="' . esc_attr( (string) $tally['days'] ) . '" data-pk-debt-index="' . esc_attr( (string) $tally['index'] ) . '" aria-labelledby="pk-debt-title">';
+	echo '<div class="pk-hero-main">';
 	echo '<h2 id="pk-debt-title">' . esc_html__( 'The debt clock', 'promise-keeper' ) . '</h2>';
 	echo '<p class="pk-debt-days" id="pk-debt-days">' . esc_html( number_format_i18n( $tally['days'] ) ) . '</p>';
 	echo '<p class="pk-sub" id="pk-debt-story">' . esc_html( debt_story( $tally ) ) . '</p>';
-	echo '<p class="pk-debt-index" id="pk-debt-index">' . esc_html( (string) $tally['index'] ) . ' · ' . esc_html( debt_label( (int) $tally['index'] ) ) . '</p>';
 	echo debt_bars( $tally['pyramid'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- debt_bars() escapes every text node.
-	echo '</section>';
+	echo '</div>';
+	echo '<div class="pk-hero-side">';
+	echo '<p class="pk-label">' . esc_html__( 'Kept ratio', 'promise-keeper' ) . '</p>';
+	echo '<p class="pk-debt-index" id="pk-debt-index">' . esc_html( (string) $tally['index'] ) . '</p>';
+	echo '<p class="pk-sub">' . esc_html( debt_label( (int) $tally['index'] ) ) . '</p>';
+	echo '</div></section>';
 }
 
 /**

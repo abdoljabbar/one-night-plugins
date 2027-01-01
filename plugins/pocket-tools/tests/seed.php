@@ -630,4 +630,31 @@ if ( $rev_copy <= 0 ) {
 	exit( 1 );
 }
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . "\n";
+$pin_title = 'Pocket Tools Pin Target';
+$old_pin   = get_posts(
+	array(
+		'post_type'      => array( 'post', 'page' ),
+		'post_status'    => 'any',
+		'posts_per_page' => 20,
+		's'              => $pin_title,
+	)
+);
+foreach ( $old_pin as $old ) {
+	if ( 0 === strpos( get_the_title( $old ), $pin_title ) ) {
+		wp_delete_post( (int) $old->ID, true );
+	}
+}
+$pin_post = wp_insert_post(
+	array(
+		'post_title'   => $pin_title,
+		'post_status'  => 'publish',
+		'post_content' => 'A post waiting for a featured image.',
+		'post_name'    => 'pocket-tools-pin-target',
+	)
+);
+if ( $pin_post <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . ' ' . (int) $pin_post . "\n";

@@ -959,8 +959,12 @@
 	font-size: 0.82rem;
 }
 
-.sm-box-lab textarea {
+.sm-box-lab textarea,
+.sm-box-lab input[type='text'] {
 	width: 100%;
+}
+
+.sm-box-lab textarea {
 	min-height: 4.5rem;
 }
 

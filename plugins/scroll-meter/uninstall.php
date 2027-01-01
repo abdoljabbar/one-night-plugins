@@ -14,3 +14,4 @@ delete_metadata( 'post', 0, '_scroll_meter_hits', '', true );
 delete_metadata( 'post', 0, '_scroll_meter_depth', '', true );
 delete_metadata( 'post', 0, '_scroll_meter_off', '', true );
 delete_metadata( 'post', 0, '_scroll_meter_lab', '', true );
+delete_metadata( 'post', 0, '_scroll_meter_notes', '', true );

@@ -2091,6 +2091,216 @@
 
   syncRecipeButtons();
 
+  var pinImage = 0;
+  var pinPost = 0;
+  var pinReady = false;
+  var pinSaved = 0;
+
+  function syncPinButtons() {
+    if ($('pt-pin-preview')) {
+      $('pt-pin-preview').disabled = !(pinImage && pinPost);
+    }
+    if ($('pt-pin-go')) {
+      $('pt-pin-go').disabled = !pinReady;
+    }
+    if ($('pt-pin-undo')) {
+      $('pt-pin-undo').disabled = pinSaved <= 0;
+    }
+  }
+
+  function markPinImage(id) {
+    var box = $('pt-pin-images');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-pin-image]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pt-pin-image') === String(id));
+    });
+  }
+
+  function markPinPost(id) {
+    var box = $('pt-pin-posts');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-pin-post]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pt-pin-post') === String(id));
+    });
+  }
+
+  function pickPinImage(id) {
+    pinImage = id;
+    pinReady = false;
+    pinSaved = 0;
+    markPinImage(id);
+    syncPinButtons();
+  }
+
+  function pickPinPost(id) {
+    pinPost = id;
+    pinReady = false;
+    pinSaved = 0;
+    markPinPost(id);
+    syncPinButtons();
+  }
+
+  function renderPinImages(data) {
+    var box = $('pt-pin-images');
+    var status = $('pt-pin-status');
+    if (!box) {
+      return;
+    }
+    var items = (data && data.items) || [];
+    if (!items.length) {
+      setText(status, strings.pinNone || '');
+    } else {
+      var tpl = strings.pinImages || '%1$s recent images in the last %2$s.';
+      setText(status, tpl.replace('%1$s', String(items.length)).replace('%2$s', String(data.scanned || items.length)));
+    }
+    box.textContent = '';
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-pin-image', String(item.id || ''));
+      btn.textContent = item.title || ('#' + item.id);
+      li.appendChild(btn);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.href = item.edit;
+        link.textContent = strings.pinOpen || 'Open in Media';
+        li.appendChild(link);
+      }
+      box.appendChild(li);
+    });
+  }
+
+  function renderPinPosts(data) {
+    var box = $('pt-pin-posts');
+    if (!box) {
+      return;
+    }
+    var items = (data && data.items) || [];
+    box.textContent = '';
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-pin-post', String(item.id || ''));
+      btn.textContent = item.title || ('#' + item.id);
+      li.appendChild(btn);
+      box.appendChild(li);
+    });
+  }
+
+  var pinImages = $('pt-pin-images');
+  if (pinImages) {
+    pinImages.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-pin-image]');
+      if (!btn || !pinImages.contains(btn)) {
+        return;
+      }
+      pickPinImage(parseInt(btn.getAttribute('data-pt-pin-image') || '0', 10));
+    });
+  }
+
+  var pinPosts = $('pt-pin-posts');
+  if (pinPosts) {
+    pinPosts.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-pin-post]');
+      if (!btn || !pinPosts.contains(btn)) {
+        return;
+      }
+      pickPinPost(parseInt(btn.getAttribute('data-pt-pin-post') || '0', 10));
+    });
+  }
+
+  var pinPick = $('pt-pin-pick');
+  if (pinPick) {
+    pinPick.addEventListener('click', function () {
+      pickImage(function (id) {
+        pickPinImage(id);
+      });
+    });
+  }
+
+  var pinScan = $('pt-pin-scan');
+  if (pinScan) {
+    pinScan.addEventListener('click', function () {
+      setText($('pt-pin-status'), '…');
+      Promise.all([rest('/pin-images'), rest('/pin-posts')]).then(function (rows) {
+        renderPinImages(rows[0]);
+        renderPinPosts(rows[1]);
+        pinImage = 0;
+        pinPost = 0;
+        pinReady = false;
+        pinSaved = 0;
+        syncPinButtons();
+      }).catch(function (err) {
+        setText($('pt-pin-status'), err.message);
+      });
+    });
+  }
+
+  var pinPreview = $('pt-pin-preview');
+  if (pinPreview) {
+    pinPreview.addEventListener('click', function () {
+      if (!pinImage || !pinPost) {
+        setText($('pt-pin-note'), strings.pinNeed || '');
+        return;
+      }
+      setText($('pt-pin-note'), '…');
+      rest('/pin-preview', { image: pinImage, post: pinPost }).then(function (data) {
+        setText($('pt-pin-note'), data.note || '');
+        pinReady = !data.same;
+        syncPinButtons();
+      }).catch(function (err) {
+        pinReady = false;
+        setText($('pt-pin-note'), err.message);
+        syncPinButtons();
+      });
+    });
+  }
+
+  var pinGo = $('pt-pin-go');
+  if (pinGo) {
+    pinGo.addEventListener('click', function () {
+      if (!pinImage || !pinPost || !pinReady) {
+        setText($('pt-pin-note'), strings.pinNeed || '');
+        return;
+      }
+      setText($('pt-pin-note'), '…');
+      rest('/pin', { image: pinImage, post: pinPost }).then(function (data) {
+        setText($('pt-pin-note'), data.note || '');
+        pinSaved = parseInt(data.post, 10) || 0;
+        pinReady = false;
+        syncPinButtons();
+      }).catch(function (err) {
+        setText($('pt-pin-note'), err.message);
+      });
+    });
+  }
+
+  var pinUndo = $('pt-pin-undo');
+  if (pinUndo) {
+    pinUndo.addEventListener('click', function () {
+      if (pinSaved <= 0) {
+        return;
+      }
+      setText($('pt-pin-note'), '…');
+      rest('/pin-undo', { post: pinSaved }).then(function (data) {
+        setText($('pt-pin-note'), data.note || '');
+        pinSaved = 0;
+        pinReady = false;
+        syncPinButtons();
+      }).catch(function (err) {
+        setText($('pt-pin-note'), err.message);
+      });
+    });
+  }
+
+  syncPinButtons();
+
   var sideloadGo = $('pt-sideload-go');
   if (sideloadGo) {
     sideloadGo.addEventListener('click', function () {

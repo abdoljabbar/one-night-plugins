@@ -7,10 +7,41 @@ async function openPkTab(page, tab) {
   await expect(page.locator('[data-pk-pane="' + tab + '"]')).toBeVisible();
 }
 
+async function shotApp(page, file, target) {
+  if (target) {
+    await page.locator(target).scrollIntoViewIfNeeded();
+  } else {
+    await page.locator('#promise-keeper-app').evaluate(function (node) {
+      node.scrollIntoView({ block: 'start' });
+    });
+  }
+  const box = await page.locator('#promise-keeper-app').boundingBox();
+  const bar = await page.locator('#wpadminbar').boundingBox();
+  const view = page.viewportSize();
+  if (!box || !view) {
+    return;
+  }
+  const minY = bar ? bar.y + bar.height : 0;
+  const top = Math.max(minY, box.y, 0);
+  await page.screenshot({
+    path: file,
+    animations: 'disabled',
+    clip: {
+      x: Math.max(0, box.x),
+      y: top,
+      width: Math.min(box.width, view.width - Math.max(0, box.x)),
+      height: Math.min(box.height, view.height - top - 8),
+    },
+  });
+}
+
 test('the report lists overdue promises with actions', async ({ browser }) => {
+  test.setTimeout(120000);
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
   await expect(page.locator('#promise-keeper-app')).toBeVisible();
+  await expect(page.locator('#pk-debt')).toBeVisible();
+  await expect(page.locator('#pk-debt-days')).not.toHaveText('');
   await expect(page.locator('#pk-tabs')).toBeVisible();
   await expect(page.locator('#pk-tabs [data-pk-tab="inbox"]')).toHaveClass(/is-on/);
   await expect(page.locator('.pk-row')).not.toHaveCount(0);
@@ -85,9 +116,14 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-owed-notice')).toBeVisible();
   await expect(page.locator('#pk-owed-notice')).not.toBeChecked();
   await openPkTab(page, 'inbox');
-  await page.locator('#promise-keeper-app').screenshot({
-    path: path.join(__dirname, '../docs/dashboard.png'),
-  });
+  await shotApp(page, path.join(__dirname, '../docs/dashboard.png'));
+  await openPkTab(page, 'time');
+  await shotApp(page, path.join(__dirname, '../docs/calendars.png'));
+  await openPkTab(page, 'share');
+  await shotApp(page, path.join(__dirname, '../docs/share.png'), '#pk-share');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPkTab(page, 'inbox');
+  await shotApp(page, path.join(__dirname, '../docs/mobile.png'));
   await context.close();
 });
 
