@@ -425,3 +425,9 @@
 `#team-status-hub-month` و `#team-status-page-month` مرخصی و برنامه‌های همین ماه را روی گرید نشان می‌دهند؛ از همان OOO و صف است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `1e43e3a`
+
+## فهرست دیدگاه‌ها
+
+ستون `Here` روی `edit-comments.php` کسانی را نشان می‌دهد که روی پست والد هستند؛ کلاس `.ts-comment-editors` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `0f2163a`
