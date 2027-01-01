@@ -563,3 +563,9 @@
 دکمه `#team-status-save` کنار وضعیت می‌ماند؛ بقیه در `#team-status-you-now` / `-away` / `-work` می‌مانند و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `e15172d`
+
+## آرام بعد از ساعت کار
+
+چک‌باکس `#team-status-quiet` بج `.ts-quiet-badge` را بعد از ساعت کار نشان می‌دهد؛ فلگ داخل `_team_status_choice` می‌ماند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `17a577f`
