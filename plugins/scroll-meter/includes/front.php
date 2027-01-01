@@ -23,14 +23,17 @@ function visitor_is_trackable(): bool {
  * Localize a nonce and the REST URL. No visitor identifier.
  */
 function enqueue_front(): void {
-	if ( is_admin() ) {
-		return;
-	}
-	if ( ! visitor_is_trackable() ) {
+	if ( is_admin() || is_customize_preview() ) {
 		return;
 	}
 
 	$settings = settings();
+	$track    = visitor_is_trackable();
+	$progress = ! empty( $settings['progress'] ) && is_singular();
+	if ( ! $track && ! $progress ) {
+		return;
+	}
+
 	wp_enqueue_script(
 		'scroll-meter',
 		plugins_url( 'assets/scroll-meter.js', PLUGIN_FILE ),
@@ -51,9 +54,12 @@ function enqueue_front(): void {
 			'endpoint' => esc_url_raw( rest_url( REST_NAMESPACE . '/beacon' ) ),
 			'nonce'    => wp_create_nonce( NONCE_ACTION ),
 			'postId'   => is_singular() ? (int) get_queried_object_id() : 0,
-			'toast'    => ! empty( $settings['toast'] ),
+			'track'    => $track,
+			'toast'    => $track && ! empty( $settings['toast'] ),
+			'progress' => $progress,
 			'strings'  => array(
-				'toast' => __( 'You scrolled %s', 'scroll-meter' ),
+				'toast'    => __( 'You scrolled %s', 'scroll-meter' ),
+				'progress' => __( 'Reading progress', 'scroll-meter' ),
 			),
 		)
 	);

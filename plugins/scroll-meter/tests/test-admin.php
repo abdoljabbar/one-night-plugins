@@ -73,6 +73,7 @@ admin_ok( false !== strpos( $html, 'data-sm-skip="dnt"' ), 'dnt skip row' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-csv"' ), 'csv export' );
 admin_ok( false !== strpos( $html, 'data-sm-depth="100"' ), 'ending checkpoint' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-toast"' ), 'toast setting for admin' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-reading"' ), 'progress setting for admin' );
 admin_ok( false !== strpos( $html, 'Eiffel' ), 'Eiffel comparison' );
 admin_ok( false !== strpos( $html, 'Milad' ), 'Milad comparison' );
 admin_ok( false !== strpos( $html, 'A Very Long Read' ), 'leaderboard title' );
@@ -105,6 +106,7 @@ render_page();
 $editor = ob_get_clean();
 admin_ok( false !== strpos( $editor, 'id="scroll-meter-app"' ), 'editor can view the page' );
 admin_ok( false === strpos( $editor, 'id="scroll-meter-toast"' ), 'editor has no toast setting' );
+admin_ok( false === strpos( $editor, 'id="scroll-meter-reading"' ), 'editor has no progress setting' );
 
 $uninstall = dirname( __DIR__ ) . '/uninstall.php';
 admin_ok( is_readable( $uninstall ), 'uninstall.php exists' );

@@ -2,14 +2,16 @@
   'use strict';
 
   var cfg = window.scrollMeter;
-  if (!cfg || !cfg.endpoint || !cfg.nonce) {
+  if (!cfg) {
     return;
   }
+
+  var track = !!cfg.track;
   if (navigator.doNotTrack === '1' || navigator.doNotTrack === 'yes') {
-    return;
+    track = false;
   }
   if (navigator.globalPrivacyControl === true) {
-    return;
+    track = false;
   }
 
   var lastY = window.scrollY || window.pageYOffset || 0;
@@ -57,6 +59,33 @@
     return Math.round(meters * 100) + ' cm';
   }
 
+  function paintProgress() {
+    if (!cfg.progress) {
+      return;
+    }
+    var bar = document.getElementById('scroll-meter-progress');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'scroll-meter-progress';
+      bar.className = 'scroll-meter-progress';
+      bar.setAttribute('role', 'progressbar');
+      bar.setAttribute('aria-valuemin', '0');
+      bar.setAttribute('aria-valuemax', '100');
+      bar.setAttribute('aria-label', (cfg.strings && cfg.strings.progress) || 'Reading progress');
+      var fill = document.createElement('span');
+      fill.className = 'scroll-meter-progress-fill';
+      fill.setAttribute('data-sm-progress-fill', '');
+      bar.appendChild(fill);
+      document.body.appendChild(bar);
+    }
+    var pct = Math.round(depth() * 100);
+    bar.setAttribute('aria-valuenow', String(pct));
+    var fillEl = bar.querySelector('[data-sm-progress-fill]');
+    if (fillEl) {
+      fillEl.style.width = String(pct) + '%';
+    }
+  }
+
   function showToast() {
     if (!cfg.toast || session <= 0 || toasted) {
       return;
@@ -82,6 +111,12 @@
   }
 
   function send(all) {
+    if (!track || !cfg.endpoint || !cfg.nonce) {
+      if (all) {
+        showToast();
+      }
+      return;
+    }
     var px = pending;
     if (px <= 0 || sending) {
       if (all) {
@@ -132,6 +167,7 @@
     if (y > maxY) {
       maxY = y;
     }
+    paintProgress();
     if (delta < 1) {
       return;
     }
@@ -141,6 +177,8 @@
       showToast();
     }
   }
+
+  paintProgress();
 
   var ticking = false;
   window.addEventListener(

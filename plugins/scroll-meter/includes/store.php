@@ -10,7 +10,7 @@ namespace OneNight\ScrollMeter;
 defined( 'ABSPATH' ) || exit;
 
 /**
- * @return array{toast: bool}
+ * @return array{toast: bool, progress: bool}
  */
 function settings(): array {
 	$saved = get_option( OPTION_SETTINGS, array() );
@@ -18,18 +18,20 @@ function settings(): array {
 		$saved = array();
 	}
 	return array(
-		'toast' => ! empty( $saved['toast'] ),
+		'toast'    => ! empty( $saved['toast'] ),
+		'progress' => ! empty( $saved['progress'] ),
 	);
 }
 
 /**
- * @param array{toast?: bool} $next Settings to keep.
+ * @param array{toast?: bool, progress?: bool} $next Settings to keep.
  */
 function save_settings( array $next ): void {
 	update_option(
 		OPTION_SETTINGS,
 		array(
-			'toast' => ! empty( $next['toast'] ),
+			'toast'    => ! empty( $next['toast'] ),
+			'progress' => ! empty( $next['progress'] ),
 		),
 		false
 	);

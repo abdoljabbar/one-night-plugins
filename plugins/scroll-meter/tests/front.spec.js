@@ -16,6 +16,7 @@ test('guests get the tracker and no toast by default', async ({ browser }) => {
   await page.goto(await tallPostUrl(page), { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#scroll-meter-js')).toHaveCount(1);
   await expect(page.locator('#scroll-meter-toast')).toHaveCount(0);
+  await expect(page.locator('#scroll-meter-progress')).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 2400));
   await page.waitForTimeout(500);
   await expect(page.locator('#scroll-meter-toast')).toHaveCount(0);
@@ -57,6 +58,31 @@ test('turning the toast on shows a session distance note', async ({ browser }) =
   const reset = await login(browser, 'jabbar');
   await reset.page.goto('/wp-admin/admin.php?page=scroll-meter');
   await reset.page.uncheck('#scroll-meter-toast');
+  await reset.page.click('#scroll-meter-save');
+  await expect(reset.page.locator('.sm-flash')).toBeVisible();
+  await reset.context.close();
+});
+
+test('turning reading progress on draws a bar, even with Do Not Track', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await page.check('#scroll-meter-reading');
+  await page.click('#scroll-meter-save');
+  await expect(page.locator('.sm-flash')).toBeVisible();
+  await context.close();
+
+  const guest = await browser.newContext({ extraHTTPHeaders: { DNT: '1' } });
+  const view = await guest.newPage();
+  await view.goto(await tallPostUrl(view), { waitUntil: 'domcontentloaded' });
+  await expect(view.locator('#scroll-meter-js')).toHaveCount(1);
+  await expect(view.locator('#scroll-meter-progress')).toBeVisible();
+  await view.evaluate(() => window.scrollTo(0, 4000));
+  await expect(view.locator('[data-sm-progress-fill]')).not.toHaveCSS('width', '0px');
+  await guest.close();
+
+  const reset = await login(browser, 'jabbar');
+  await reset.page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await reset.page.uncheck('#scroll-meter-reading');
   await reset.page.click('#scroll-meter-save');
   await expect(reset.page.locator('.sm-flash')).toBeVisible();
   await reset.context.close();

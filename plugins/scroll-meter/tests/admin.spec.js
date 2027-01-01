@@ -40,6 +40,8 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('[data-sm-badge="eiffel"]')).toHaveAttribute('data-sm-on', '1');
   await expect(page.locator('#scroll-meter-toast')).toBeVisible();
   await expect(page.locator('#scroll-meter-toast')).not.toBeChecked();
+  await expect(page.locator('#scroll-meter-reading')).toBeVisible();
+  await expect(page.locator('#scroll-meter-reading')).not.toBeChecked();
   await page.locator('#scroll-meter-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
   });
@@ -67,6 +69,7 @@ test('an editor can view the meter but not the toast setting', async ({ browser 
   await page.goto('/wp-admin/admin.php?page=scroll-meter');
   await expect(page.locator('#scroll-meter-app')).toBeVisible();
   await expect(page.locator('#scroll-meter-toast')).toHaveCount(0);
+  await expect(page.locator('#scroll-meter-reading')).toHaveCount(0);
   await context.close();
 });
 

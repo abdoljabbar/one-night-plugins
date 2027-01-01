@@ -28,6 +28,7 @@ wipe();
 
 $defaults = settings();
 store_ok( false === $defaults['toast'], 'toast is off by default' );
+store_ok( false === $defaults['progress'], 'progress is off by default' );
 
 $empty = state();
 store_ok( 0 === $empty['total_px'], 'empty total' );
@@ -226,6 +227,10 @@ save_settings( array( 'toast' => true ) );
 store_ok( true === settings()['toast'], 'toast can turn on' );
 save_settings( array( 'toast' => false ) );
 store_ok( false === settings()['toast'], 'toast can turn off' );
+save_settings( array( 'progress' => true ) );
+store_ok( true === settings()['progress'], 'progress can turn on' );
+save_settings( array( 'progress' => false ) );
+store_ok( false === settings()['progress'], 'progress can turn off' );
 
 wp_delete_post( (int) $post_id, true );
 wp_delete_post( (int) $page_id, true );

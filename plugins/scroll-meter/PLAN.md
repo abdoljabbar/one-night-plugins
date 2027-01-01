@@ -9,12 +9,13 @@ Playfully measures how far visitors scroll, in real physical units, and jokes th
 | Folder and main file | `plugins/scroll-meter/scroll-meter.php` |
 | Namespace / text domain | `OneNight\ScrollMeter` / `scroll-meter` |
 | Who is tracked | Front-end visitors. Administrators (`manage_options`) are never tracked. Do Not Track and Global Privacy Control skip tracking. |
-| Who sees the dashboard | Users with `edit_posts`. Settings (toast) require `manage_options`. |
-| Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Posts/Pages column. Editor metabox. Optional toast, off by default. |
+| Who sees the dashboard | Users with `edit_posts`. Settings (toast, reading progress) require `manage_options`. |
+| Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Posts/Pages column. Editor metabox. Optional toast and reading progress, both off by default. |
 | Units | CSS reference pixel = 1/96 inch; 1 inch = 2.54 cm. No device probing. |
 | Storage | Option `scroll_meter_state` (totals, daily buckets, hour-of-day pings, CSS-width viewport buckets, post/page kinds, weekday buckets, skip counts, post-author totals, post-length buckets, interest running average, depth checkpoints). Option `scroll_meter_settings`. Post meta `_scroll_meter_px`, `_scroll_meter_hits`, `_scroll_meter_depth`. Dayparts are folded from hours, never stored separately. No custom table, no cookies, no visitor identity. |
 | Beacon | `POST /scroll-meter/v1/beacon` with a plugin nonce. Rate-limited. Caps pixels per request. |
 | Toast | Off by default. Session distance only, drawn with `textContent`. |
+| Reading progress | Off by default. Singular posts/pages only. Local CSS bar, no extra beacon. |
 | Dependencies | None |
 
 Not in this version: heatmaps, session replay, user identity, geolocation, external analytics, WooCommerce funnels.
@@ -54,5 +55,6 @@ plugins/scroll-meter/
 13. Post-length buckets (word count of the writing) and days-to-landmark at this week's pace.
 14. Daypart mix from the hour buckets, and posts that actually finish.
 15. Quiet days in the last thirty, and the next unearned badge.
+16. Optional visitor reading progress bar on singular posts and pages (off by default, local UI, no extra beacon).
 
 Done when `plugins/scroll-meter/tests/run` passes and `./check 6` still reports Team Status green aside from the locked contract allowlist.

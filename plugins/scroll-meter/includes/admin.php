@@ -39,7 +39,7 @@ function register_menu(): void {
 }
 
 /**
- * Save the toast flag. Capability is checked again, not only the menu.
+ * Save the toast and progress flags. Capability is checked again, not only the menu.
  */
 function handle_settings(): void {
 	if ( ! isset( $_POST['scroll_meter_save'] ) ) {
@@ -51,7 +51,8 @@ function handle_settings(): void {
 	check_admin_referer( 'scroll_meter_settings' );
 	save_settings(
 		array(
-			'toast' => ! empty( $_POST['scroll_meter_toast'] ),
+			'toast'    => ! empty( $_POST['scroll_meter_toast'] ),
+			'progress' => ! empty( $_POST['scroll_meter_progress'] ),
 		)
 	);
 	wp_safe_redirect(
@@ -389,7 +390,7 @@ function render_page(): void {
 			</header>
 
 			<?php if ( $saved ) : ?>
-				<p class="sm-flash" role="status"><?php esc_html_e( 'Settings saved. The toast will follow on the next front-end visit.', 'scroll-meter' ); ?></p>
+				<p class="sm-flash" role="status"><?php esc_html_e( 'Settings saved. Front-end extras follow on the next visit.', 'scroll-meter' ); ?></p>
 			<?php endif; ?>
 
 			<section class="sm-hero" aria-label="<?php esc_attr_e( 'Site-wide distance', 'scroll-meter' ); ?>">
@@ -863,13 +864,17 @@ function render_page(): void {
 
 			<?php if ( can_manage() ) : ?>
 				<section id="scroll-meter-settings" class="sm-card" aria-labelledby="scroll-meter-settings-title">
-					<h2 id="scroll-meter-settings-title"><?php esc_html_e( 'Front-end toast', 'scroll-meter' ); ?></h2>
-					<p class="sm-sub"><?php esc_html_e( 'A tiny “you scrolled 4.2 m” note. Off by default — it is a joke, not a guilt trip.', 'scroll-meter' ); ?></p>
+					<h2 id="scroll-meter-settings-title"><?php esc_html_e( 'Front-end extras', 'scroll-meter' ); ?></h2>
+					<p class="sm-sub"><?php esc_html_e( 'Optional notes on the public page. Both are off by default, and neither stores a visitor.', 'scroll-meter' ); ?></p>
 					<form method="post" action="">
 						<?php wp_nonce_field( 'scroll_meter_settings' ); ?>
 						<label class="sm-switch" for="scroll-meter-toast">
 							<input id="scroll-meter-toast" name="scroll_meter_toast" type="checkbox" value="1" <?php checked( $settings['toast'] ); ?>>
 							<span><?php esc_html_e( 'Show visitors how far they scrolled', 'scroll-meter' ); ?></span>
+						</label>
+						<label class="sm-switch" for="scroll-meter-reading">
+							<input id="scroll-meter-reading" name="scroll_meter_progress" type="checkbox" value="1" <?php checked( $settings['progress'] ); ?>>
+							<span><?php esc_html_e( 'Show a reading progress bar on posts and pages', 'scroll-meter' ); ?></span>
 						</label>
 						<button id="scroll-meter-save" class="sm-save" type="submit" name="scroll_meter_save" value="1"><?php esc_html_e( 'Save', 'scroll-meter' ); ?></button>
 					</form>

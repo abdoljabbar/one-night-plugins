@@ -1,3 +1,28 @@
+.scroll-meter-progress {
+	position: fixed;
+	z-index: 100001;
+	inset-block-start: 0;
+	inset-inline: 0;
+	height: 3px;
+	pointer-events: none;
+	background: rgba(12, 18, 32, 0.18);
+}
+
+.scroll-meter-progress-fill {
+	display: block;
+	height: 100%;
+	width: 0;
+	background: linear-gradient(90deg, #2ee6c8, #ffb020);
+	box-shadow: 0 0 12px rgba(46, 230, 200, 0.45);
+	transition: width 0.12s linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.scroll-meter-progress-fill {
+		transition: none;
+	}
+}
+
 .scroll-meter-toast {
 	position: fixed;
 	z-index: 100000;
