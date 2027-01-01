@@ -13,7 +13,7 @@ Finds forgotten “coming soon” promises in posts and pages, then jokes about 
 | Storage | Option `promise_keeper_phrases`, option `promise_keeper_index`, option `promise_keeper_settings`, post meta `_promise_keeper_state`, post meta `_promise_keeper_follow`, user meta `_promise_keeper_remind` |
 | Actions | kept / dismiss / snooze (1, 7, or 30 days) |
 | Editor | Block editor sidebar + classic meta box |
-| Extra | Age buckets, author filter, CSV export, Posts/Pages column, rescan on `save_post`, search, snooze 1/7/30 days, kept/dismissed/snoozed archive, phrase frequency chips, reopen, bulk keep/dismiss, admin-bar ancient count, post vs page chips, hall of shame, query-arg filters, author scoreboard, repeat-offender posts, year chips, month chips, waking-snooze list, follow-up drafts that keep on publish, waiting follow-up drafts board, visual month timeline, editorial reminders, this-week kept strip, optional public kept notice, debt clock, shareable totals postcard, thirty-day snooze wake calendar, thirty-day kept calendar, category board of open promises |
+| Extra | Age buckets, author filter, CSV export, Posts/Pages column, rescan on `save_post`, search, snooze 1/7/30 days, kept/dismissed/snoozed archive, phrase frequency chips, reopen, bulk keep/dismiss, admin-bar ancient count, post vs page chips, hall of shame, query-arg filters, author scoreboard, repeat-offender posts, year chips, month chips, waking-snooze list, follow-up drafts that keep on publish, waiting follow-up drafts board, visual month timeline, editorial reminders, this-week kept strip, optional public kept notice, debt clock, shareable totals postcard, thirty-day snooze wake calendar, thirty-day kept calendar, category board of open promises, words-versus-overdue scatter of open promises |
 | Dependencies | None |
 
 Default phrases include English and Persian: coming soon, next week, part 2 is on the way, stay tuned, به‌زودی, هفته‌ی بعد, قسمت دوم در راه است, منتظر باشید.
@@ -42,3 +42,4 @@ Default phrases include English and Persian: coming soon, next week, part 2 is o
 20. Thirty-day kept calendar of recent keep actions (site timezone, click a day). Reuses the this-week acted filter. Titles only. Never the sentence.
 21. Category board of open promises. Public post categories, derived, never stored. Click a bar to filter. Titles only. Never the sentence.
 22. Waiting follow-up drafts: unpublished answers still sitting in the library. Click a row to filter. Titles only. Never the sentence.
+23. Words-versus-overdue scatter of open promises. Click a dot to filter. Titles only. Never the sentence. Never stored.

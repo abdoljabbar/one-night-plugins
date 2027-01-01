@@ -664,6 +664,25 @@
 	align-items: center;
 }
 
+.pk-plot {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-height: 260px;
+}
+
+.pk-plot-dot {
+	fill: #fb7185;
+	stroke: #160d12;
+	stroke-width: 2;
+	cursor: pointer;
+}
+
+.pk-plot-dot:hover,
+.pk-plot-dot.is-on {
+	fill: #fbbf24;
+}
+
 @media (max-width: 782px) {
 	.pk-app {
 		padding: 1rem;

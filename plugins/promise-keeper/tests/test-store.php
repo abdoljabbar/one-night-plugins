@@ -297,6 +297,21 @@ foreach ( $index as $i => $row ) {
 }
 update_option( OPTION_INDEX, $index, false );
 store_ok( count( open_promises() ) >= 1, 'expired snooze returns' );
+store_ok( 56 === plot_x( 0, 100 ), 'empty scatter hugs the axis' );
+store_ok( 232 === plot_y( 0, 100 ), 'zero days sit on the floor' );
+store_ok( post_word_count( (int) $id ) >= 1, 'sequel has words' );
+$dots     = plot_points();
+$plot_hit = 0;
+foreach ( $dots as $item ) {
+	if ( (int) $item['id'] === (int) $id ) {
+		$plot_hit = 1;
+	}
+}
+store_ok( 1 === $plot_hit, 'scatter includes the sequel' );
+$plot_html = plot_svg( $dots );
+store_ok( false !== strpos( $plot_html, 'id="pk-plot-svg"' ), 'scatter has a stable id' );
+store_ok( false !== strpos( $plot_html, 'data-pk-plot-id="' . (string) (int) $id . '"' ), 'scatter marks the sequel' );
+store_ok( false === strpos( strtolower( $plot_html ), 'part 2 is on the way' ), 'scatter does not quote a promise' );
 
 $later = wp_insert_post(
 	array(
@@ -395,6 +410,7 @@ foreach ( $guest_wake as $cell ) {
 store_ok( 0 === $guest_n, 'guest wake calendar is empty' );
 store_ok( array() === topic_board(), 'guest topic board is empty' );
 store_ok( array() === waiting_drafts(), 'guest waiting board is empty' );
+store_ok( array() === plot_points(), 'guest scatter is empty' );
 $guest_follow = create_follow_up( $post, $hash );
 store_ok( is_wp_error( $guest_follow ), 'guest cannot write a follow-up' );
 $guest_rest = rest_do_request( $request );

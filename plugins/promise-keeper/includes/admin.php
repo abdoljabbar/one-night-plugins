@@ -313,6 +313,7 @@ function render_page(): void {
 			<?php render_kept_card(); ?>
 			<?php render_topics_card(); ?>
 			<?php render_waiting_card(); ?>
+			<?php render_plot_card(); ?>
 			<section id="pk-waking" class="pk-card" aria-labelledby="pk-waking-title">
 				<h2 id="pk-waking-title"><?php esc_html_e( 'Waking this week', 'promise-keeper' ); ?></h2>
 				<p class="pk-sub"><?php esc_html_e( 'Snoozed promises whose alarm rings in the next seven days.', 'promise-keeper' ); ?></p>
@@ -778,6 +779,22 @@ function render_waiting_card(): void {
 		echo waiting_markup( $rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- waiting_markup() escapes every text node.
 	}
 	echo '<p class="pk-cal-note" id="pk-waiting-note" role="status"></p>';
+	echo '</section>';
+}
+
+/**
+ * Words versus overdue days. Click a dot to filter. Never quotes a sentence.
+ */
+function render_plot_card(): void {
+	$rows  = plot_points();
+	$story = plot_story( $rows );
+	echo '<section id="pk-plot" class="pk-card" aria-labelledby="pk-plot-title">';
+	echo '<h2 id="pk-plot-title">' . esc_html__( 'Words versus overdue days', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub" id="pk-plot-story">' . esc_html( $story ) . '</p>';
+	if ( $rows ) {
+		echo plot_svg( $rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- plot_svg() escapes every text node.
+	}
+	echo '<p class="pk-cal-note" id="pk-plot-note" role="status"></p>';
 	echo '</section>';
 }
 

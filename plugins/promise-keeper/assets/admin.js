@@ -152,6 +152,7 @@
   var wakeFilter = 'all';
   var topicFilter = 'all';
   var followFilter = 'all';
+  var postFilter = 'all';
   var searchNeedle = '';
 
   function queryParam(name) {
@@ -200,6 +201,7 @@
     setParam('pk_wake', wakeFilter, 'all');
     setParam('pk_topic', topicFilter, 'all');
     setParam('pk_follow', followFilter, 'all');
+    setParam('pk_post', postFilter, 'all');
     window.history.replaceState({}, '', url.toString());
   }
 
@@ -233,8 +235,9 @@
       var topics = (row.getAttribute('data-pk-topics') || '').split(',');
       var topicOk = 'all' === topicFilter || topics.indexOf(topicFilter) !== -1;
       var followOk = 'all' === followFilter || row.getAttribute('data-pk-follow') === followFilter;
+      var postOk = 'all' === postFilter || row.getAttribute('data-pk-post') === postFilter;
       var searchOk = !needle || rowHaystack(row).toLowerCase().indexOf(needle) !== -1;
-      var show = statusOk && ageOk && authorOk && phraseOk && typeOk && yearOk && monthOk && actedOk && wakeOk && topicOk && followOk && searchOk;
+      var show = statusOk && ageOk && authorOk && phraseOk && typeOk && yearOk && monthOk && actedOk && wakeOk && topicOk && followOk && postOk && searchOk;
       row.hidden = !show;
       if (show) {
         visible += 1;
@@ -401,6 +404,27 @@
         other.classList.toggle('is-on', other.getAttribute('data-pk-waiting-id') === followFilter);
       });
       paintWaitingNote(followFilter === 'all' ? null : btn);
+      applyFilters();
+    });
+  });
+
+  function paintPlotNote(btn) {
+    var note = document.getElementById('pk-plot-note');
+    if (note) {
+      note.textContent = btn ? (btn.getAttribute('data-pk-plot-note') || '') : '';
+    }
+  }
+
+  document.querySelectorAll('#pk-plot [data-pk-plot-id]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var id = btn.getAttribute('data-pk-plot-id') || 'all';
+      postFilter = postFilter === id ? 'all' : id;
+      statusFilter = 'open';
+      document.querySelectorAll('#pk-plot [data-pk-plot-id]').forEach(function (other) {
+        other.classList.toggle('is-on', other.getAttribute('data-pk-plot-id') === postFilter);
+      });
+      pickChip('data-pk-status-filter', statusFilter);
+      paintPlotNote(postFilter === 'all' ? null : btn);
       applyFilters();
     });
   });
@@ -609,6 +633,10 @@
   if (followFilter !== 'all' && !/^\d+$/.test(followFilter)) {
     followFilter = 'all';
   }
+  postFilter = queryParam('pk_post') || 'all';
+  if (postFilter !== 'all' && !/^\d+$/.test(postFilter)) {
+    postFilter = 'all';
+  }
   pickChip('data-pk-age-filter', ageFilter);
   pickChip('data-pk-debt-bar', ageFilter);
   pickChip('data-pk-type-filter', typeFilter);
@@ -620,11 +648,15 @@
   pickChip('data-pk-wake-day', wakeFilter);
   pickChip('data-pk-topic', topicFilter);
   pickChip('data-pk-waiting-id', followFilter);
+  pickChip('data-pk-plot-id', postFilter);
   if (topicFilter !== 'all') {
     paintTopicNote(document.querySelector('#pk-topics [data-pk-topic="' + topicFilter + '"]'));
   }
   if (followFilter !== 'all') {
     paintWaitingNote(document.querySelector('#pk-waiting [data-pk-waiting-id="' + followFilter + '"]'));
+  }
+  if (postFilter !== 'all') {
+    paintPlotNote(document.querySelector('#pk-plot [data-pk-plot-id="' + postFilter + '"]'));
   }
   if (actedFilter !== 'all') {
     paintKeptNote(document.querySelector('#pk-kept [data-pk-kept-day="' + actedFilter + '"]'));

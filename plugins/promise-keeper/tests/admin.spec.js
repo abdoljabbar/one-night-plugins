@@ -53,6 +53,9 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-topics [data-pk-topic="promise-keeper-trail"]')).toBeVisible();
   await expect(page.locator('#pk-waiting')).toBeVisible();
   await expect(page.locator('#pk-waiting [data-pk-waiting-id]')).toBeVisible();
+  await expect(page.locator('#pk-plot')).toBeVisible();
+  await expect(page.locator('#pk-plot-svg')).toBeVisible();
+  await expect(page.locator('#pk-plot [data-pk-plot-title="The great sequel"]')).toBeVisible();
   await expect(page.locator('[data-pk-type-filter="page"]')).toBeVisible();
   await page.locator('#promise-keeper-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
@@ -69,6 +72,20 @@ test('a wake-calendar day filters snoozed promises without injecting html', asyn
   await expect(page.locator('#pk-wake-note')).not.toHaveText('');
   await expect(page.locator('#pk-archive')).toBeVisible();
   await expect(page.locator('#pk-archive .pk-row:not([hidden])')).toContainText('Snoozed next week');
+  await context.close();
+});
+
+test('a scatter dot filters open promises without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const dot = page.locator('#pk-plot [data-pk-plot-title="The great sequel"]');
+  await expect(dot).toBeVisible();
+  await dot.click();
+  await expect(page.locator('#pk-plot-note')).not.toHaveText('');
+  await expect(page.locator('#pk-list .pk-row:not([hidden])', { hasText: 'The great sequel' }).first()).toBeVisible();
+  await expect(page.locator('#pk-list .pk-row:not([hidden])', { hasText: 'Hot take coming soon' })).toHaveCount(0);
+  await dot.click();
+  await expect(page.locator('#pk-list .pk-row:not([hidden])', { hasText: 'Hot take coming soon' })).toBeVisible();
   await context.close();
 });
 

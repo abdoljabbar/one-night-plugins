@@ -1168,6 +1168,192 @@ function waiting_markup( array $rows = array() ): string {
 }
 
 /**
+ * Whitespace tokens after stripping tags. Works for English and Persian.
+ *
+ * @param int $post_id Post.
+ */
+function post_word_count( int $post_id ): int {
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return 0;
+	}
+	$text = trim( wp_strip_all_tags( (string) $post->post_content ) );
+	if ( '' === $text ) {
+		return 0;
+	}
+	$parts = preg_split( '/\s+/u', $text );
+	if ( ! is_array( $parts ) ) {
+		return 0;
+	}
+	return count( array_filter( $parts ) );
+}
+
+/**
+ * Horizontal slot on the scatter. Words grow to the right.
+ *
+ * @param int $words     Word count.
+ * @param int $max_words Largest word count on the board.
+ */
+function plot_x( int $words, int $max_words ): int {
+	$max_words = max( 1, $max_words );
+	$words     = max( 0, min( $words, $max_words ) );
+	return 56 + (int) round( ( $words / $max_words ) * 560 );
+}
+
+/**
+ * Vertical slot. More overdue days sit higher.
+ *
+ * @param int $days     Overdue days.
+ * @param int $max_days Largest overdue total on the board.
+ */
+function plot_y( int $days, int $max_days ): int {
+	$max_days = max( 1, $max_days );
+	$days     = max( 0, min( $days, $max_days ) );
+	return 232 - (int) round( ( $days / $max_days ) * 200 );
+}
+
+/**
+ * @param array{title?: string, words?: int, days?: int, n?: int} $item Dot.
+ */
+function plot_note( array $item ): string {
+	$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$words = isset( $item['words'] ) ? (int) $item['words'] : 0;
+	$days  = isset( $item['days'] ) ? (int) $item['days'] : 0;
+	$n     = isset( $item['n'] ) ? (int) $item['n'] : 0;
+	return sprintf(
+		/* translators: 1: post title, 2: open count, 3: word count, 4: overdue days */
+		_n( '%1$s · %2$s open promise · %3$s words · %4$s days late.', '%1$s · %2$s open promises · %3$s words · %4$s days late.', $n, 'promise-keeper' ),
+		$title,
+		number_format_i18n( max( 1, $n ) ),
+		number_format_i18n( $words ),
+		number_format_i18n( $days )
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Dots.
+ */
+function plot_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No open writing to plot yet. Scan, then wait.', 'promise-keeper' );
+	}
+	return sprintf(
+		/* translators: %s: how many posts */
+		_n( '%s post on a words-versus-overdue map. Click a dot to filter.', '%s posts on a words-versus-overdue map. Click a dot to filter.', $n, 'promise-keeper' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Open posts as words vs overdue days. One dot per post. Derived, never stored, never the sentence.
+ *
+ * @return list<array{id: int, title: string, words: int, days: int, n: int, x: int, y: int, note: string}>
+ */
+function plot_points( int $limit = 12 ): array {
+	$limit = max( 1, min( PLOT_MAX, $limit ) );
+	$now   = time();
+	$by    = array();
+	foreach ( open_promises( 80 ) as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$id = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+		if ( $id <= 0 || ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$words = post_word_count( $id );
+		if ( $words < 1 ) {
+			continue;
+		}
+		$when = isset( $row['when'] ) ? (int) $row['when'] : 0;
+		$days = debt_days( $when, $now );
+		if ( ! isset( $by[ $id ] ) ) {
+			$by[ $id ] = array(
+				'id'    => $id,
+				'title' => isset( $row['title'] ) ? (string) $row['title'] : get_the_title( $id ),
+				'words' => $words,
+				'days'  => $days,
+				'n'     => 0,
+			);
+		}
+		++$by[ $id ]['n'];
+		if ( $days > (int) $by[ $id ]['days'] ) {
+			$by[ $id ]['days'] = $days;
+		}
+	}
+	$raw = array_values( $by );
+	usort(
+		$raw,
+		static function ( $a, $b ) {
+			$cmp = (int) $b['days'] <=> (int) $a['days'];
+			if ( 0 !== $cmp ) {
+				return $cmp;
+			}
+			return (int) $b['n'] <=> (int) $a['n'];
+		}
+	);
+	$raw   = array_slice( $raw, 0, $limit );
+	$max_w = 1;
+	$max_d = 1;
+	foreach ( $raw as $item ) {
+		if ( (int) $item['words'] > $max_w ) {
+			$max_w = (int) $item['words'];
+		}
+		if ( (int) $item['days'] > $max_d ) {
+			$max_d = (int) $item['days'];
+		}
+	}
+	$out = array();
+	foreach ( $raw as $item ) {
+		$item['x']    = plot_x( (int) $item['words'], $max_w );
+		$item['y']    = plot_y( (int) $item['days'], $max_d );
+		$item['note'] = plot_note( $item );
+		$out[]        = $item;
+	}
+	return $out;
+}
+
+/**
+ * Scatter SVG. Escapes every text node. Never quotes a sentence.
+ *
+ * @param list<array{id: int, title: string, words: int, days: int, x: int, y: int, note: string}> $rows Dots.
+ */
+function plot_svg( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = plot_points();
+	}
+	$svg  = '<svg class="pk-plot" id="pk-plot-svg" viewBox="0 0 640 260" width="100%" height="260" role="img">';
+	$svg .= '<title>' . esc_html__( 'Words versus overdue days', 'promise-keeper' ) . '</title>';
+	$svg .= '<line x1="56" y1="232" x2="616" y2="232" stroke="rgba(255,255,255,0.18)" />';
+	$svg .= '<line x1="56" y1="32" x2="56" y2="232" stroke="rgba(255,255,255,0.18)" />';
+	$svg .= '<line x1="56" y1="132" x2="616" y2="132" stroke="rgba(255,255,255,0.06)" />';
+	$svg .= '<text x="320" y="252" text-anchor="middle" fill="#c9a8b0" font-size="12">' . esc_html__( 'Words →', 'promise-keeper' ) . '</text>';
+	$svg .= '<text x="18" y="40" fill="#c9a8b0" font-size="12">' . esc_html__( '↑ days', 'promise-keeper' ) . '</text>';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : plot_note( $item );
+		$cx    = isset( $item['x'] ) ? (int) $item['x'] : 56;
+		$cy    = isset( $item['y'] ) ? (int) $item['y'] : 232;
+		$svg  .= sprintf(
+			'<circle class="pk-plot-dot" r="9" cx="%1$s" cy="%2$s" data-pk-plot-id="%3$s" data-pk-plot-title="%4$s" data-pk-plot-note="%5$s"><title>%6$s</title></circle>',
+			esc_attr( (string) $cx ),
+			esc_attr( (string) $cy ),
+			esc_attr( (string) $id ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_html( $note )
+		);
+	}
+	$svg .= '</svg>';
+	return $svg;
+}
+
+/**
  * How often each phrase appears on the open list.
  *
  * @param list<array<string, mixed>> $rows Open rows.
