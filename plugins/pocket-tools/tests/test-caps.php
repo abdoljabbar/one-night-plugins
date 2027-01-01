@@ -45,6 +45,7 @@ cap_ok( false !== strpos( $editor, 'data-pt-filter="media"' ), 'media tab' );
 cap_ok( false !== strpos( $editor, 'data-pt-filter="text"' ), 'text tab' );
 cap_ok( false !== strpos( $editor, 'id="pt-alt"' ), 'editor sees alt clinic' );
 cap_ok( false !== strpos( $editor, 'id="pt-diff"' ), 'editor sees line diff' );
+cap_ok( false !== strpos( $editor, 'id="pt-revisions"' ), 'editor sees revision compare' );
 cap_ok( false !== strpos( $editor, 'id="pt-clock"' ), 'editor sees timestamp lab' );
 cap_ok( false !== strpos( $editor, 'id="pt-url"' ), 'editor sees url lab' );
 cap_ok( false !== strpos( $editor, 'id="pt-rewrite"' ), 'editor sees permalink lab' );

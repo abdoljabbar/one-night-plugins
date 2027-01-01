@@ -541,4 +541,46 @@ wp_update_post(
 	)
 );
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . "\n";
+$rev_title = 'Pocket Tools Revision Draft';
+$old_rev   = get_posts(
+	array(
+		'post_type'      => array( 'post', 'page' ),
+		'post_status'    => 'any',
+		'posts_per_page' => 20,
+		's'              => $rev_title,
+	)
+);
+foreach ( $old_rev as $old ) {
+	if ( 0 === strpos( get_the_title( $old ), $rev_title ) ) {
+		wp_delete_post( (int) $old->ID, true );
+	}
+}
+$rev_post = wp_insert_post(
+	array(
+		'post_title'   => $rev_title,
+		'post_status'  => 'publish',
+		'post_content' => "Alpha line.\nGamma new.",
+		'post_name'    => 'pocket-tools-revision-draft',
+	)
+);
+if ( $rev_post <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$rev_copy = wp_insert_post(
+	array(
+		'post_type'    => 'revision',
+		'post_parent'  => (int) $rev_post,
+		'post_status'  => 'inherit',
+		'post_title'   => $rev_title,
+		'post_name'    => (int) $rev_post . '-pt-rev',
+		'post_content' => "Alpha line.\nBeta stays.",
+		'post_author'  => get_current_user_id(),
+	)
+);
+if ( $rev_copy <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $rev_post . "\n";

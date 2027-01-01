@@ -166,6 +166,11 @@ function tools_catalog(): array {
 			'group' => 'text',
 			'cap'   => 'upload',
 		),
+		'revisions'  => array(
+			'label' => __( 'Revision compare', 'pocket-tools' ),
+			'group' => 'text',
+			'cap'   => 'upload',
+		),
 		'clock'      => array(
 			'label' => __( 'Timestamp lab', 'pocket-tools' ),
 			'group' => 'text',

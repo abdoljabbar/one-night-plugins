@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 3.7.0
+Stable tag: 3.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -44,6 +44,7 @@ Server tools:
 * WP-Cron viewer for administrators
 * Site pulse: autoloaded option sizes, transients, rewrite rules (administrators)
 * Line diff of two drafts (nothing stored)
+* Revision compare: two stored copies of a post you can edit. Same line engine. Nothing extra is stored.
 * Timestamp lab in the site timezone
 * URL lab (parse only, never fetch)
 * Permalink lab: same-site path → rewrite rule and public post (never fetch)
@@ -77,6 +78,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 3.8.0 =
+* Revision compare: two stored copies of a post you can edit. Same line engine as the paste diff. Nothing extra is stored.
 
 = 3.7.0 =
 * Replace file: swap the original bytes of an existing library image. The attachment ID stays. Images only, 2 MB.

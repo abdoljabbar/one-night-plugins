@@ -480,6 +480,52 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/revision-list',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_revision_list',
+			'permission_callback' => __NAMESPACE__ . '\\can_view_page',
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/revisions',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_revisions',
+			'permission_callback' => __NAMESPACE__ . '\\can_view_page',
+			'args'                => array(
+				'id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/revision-diff',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_revision_diff',
+			'permission_callback' => __NAMESPACE__ . '\\can_view_page',
+			'args'                => array(
+				'left'  => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'right' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/diff',
 		array(
 			'methods'             => 'POST',
@@ -1048,6 +1094,45 @@ function rest_slug( \WP_REST_Request $request ) {
 			'slug' => sanitize_title( (string) $request->get_param( 'text' ) ),
 		)
 	);
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response
+ */
+function rest_revision_list() {
+	$result = revision_posts();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_revisions( \WP_REST_Request $request ) {
+	$result = revision_versions( (int) $request->get_param( 'id' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_revision_diff( \WP_REST_Request $request ) {
+	$result = revision_diff(
+		(int) $request->get_param( 'left' ),
+		(int) $request->get_param( 'right' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
 }
 
 /**

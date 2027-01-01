@@ -46,6 +46,26 @@ function seed_playground(): array {
 			wp_update_attachment_metadata( $id, wp_generate_attachment_metadata( $id, $bits['file'] ) );
 		}
 	}
+	$rev = (int) wp_insert_post(
+		array(
+			'post_title'   => 'Playground revision draft',
+			'post_status'  => 'publish',
+			'post_content' => "Alpha line.\nGamma new.",
+		)
+	);
+	if ( $rev > 0 ) {
+		wp_insert_post(
+			array(
+				'post_type'    => 'revision',
+				'post_parent'  => $rev,
+				'post_status'  => 'inherit',
+				'post_title'   => 'Playground revision draft',
+				'post_name'    => $rev . '-pt-rev',
+				'post_content' => "Alpha line.\nBeta stays.",
+			)
+		);
+	}
+
 	return array(
 		'post_id' => $id,
 	);

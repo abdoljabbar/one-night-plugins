@@ -166,6 +166,10 @@ function enqueue_admin( string $hook ): void {
 				'exifNone'      => __( 'No camera metadata on the original. Copy still saved.', 'pocket-tools' ),
 				'pasteNeed'     => __( 'Choose an image first.', 'pocket-tools' ),
 				'pasteOk'       => __( 'Saved', 'pocket-tools' ),
+				'revNeed'       => __( 'Pick two different revisions first.', 'pocket-tools' ),
+				'revNone'       => __( 'No recent posts with revisions.', 'pocket-tools' ),
+				'revCount'      => __( '%1$s posts with revisions in the last %2$s.', 'pocket-tools' ),
+				'revOpen'       => __( 'Edit', 'pocket-tools' ),
 				'replaceNeed'   => __( 'Choose an image and a replacement file first.', 'pocket-tools' ),
 				'replaceNone'   => __( 'No images in the last forty.', 'pocket-tools' ),
 				'replaceCount'  => __( '%1$s recent images in the last %2$s.', 'pocket-tools' ),
@@ -273,6 +277,7 @@ function render_page(): void {
 				<?php render_hash_card(); ?>
 				<?php render_json_card(); ?>
 				<?php render_diff_card(); ?>
+				<?php render_revisions_card(); ?>
 				<?php render_clock_card(); ?>
 				<?php render_url_card(); ?>
 				<?php render_rewrite_card(); ?>
@@ -1400,6 +1405,60 @@ function render_diff_card(): void {
 		<button type="button" class="pt-btn pt-btn-accent" id="pt-diff-go"><?php esc_html_e( 'Compare', 'pocket-tools' ); ?></button>
 		<p id="pt-diff-stats" class="pt-out" role="status"></p>
 		<ol id="pt-diff-out" class="pt-diff-out"></ol>
+	</section>
+	<?php
+}
+
+/**
+ * Compare stored revisions of a post the user can edit.
+ */
+function render_revisions_card(): void {
+	$report = revision_posts();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'items'   => array(),
+			'scanned' => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="revisions" data-pt-group="text"<?php card_hidden( 'text' ); ?> id="pt-revisions">
+		<h2><?php esc_html_e( 'Revision compare', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Pick a post you can edit, then two stored copies. The line diff is the same engine as the paste compare. Nothing extra is stored.', 'pocket-tools' ); ?></p>
+		<p id="pt-rev-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $report['items'] ) ) {
+				esc_html_e( 'No recent posts with revisions.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: listed posts, 2: posts scanned */
+						__( '%1$s posts with revisions in the last %2$s.', 'pocket-tools' ),
+						number_format_i18n( count( $report['items'] ) ),
+						number_format_i18n( (int) $report['scanned'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-rev-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn pt-btn-accent" id="pt-rev-go" disabled><?php esc_html_e( 'Compare revisions', 'pocket-tools' ); ?></button>
+		</div>
+		<ul id="pt-rev-posts" class="pt-sizes-list">
+			<?php foreach ( $report['items'] as $item ) : ?>
+				<li>
+					<button type="button" data-pt-rev-post="<?php echo esc_attr( (string) $item['id'] ); ?>">
+						<?php echo esc_html( $item['title'] ); ?>
+					</button>
+					<?php if ( $item['edit'] ) : ?>
+						<a href="<?php echo esc_url( $item['edit'] ); ?>"><?php esc_html_e( 'Edit', 'pocket-tools' ); ?></a>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<ul id="pt-rev-list" class="pt-sizes-list"></ul>
+		<p id="pt-rev-note" class="pt-out" role="status"></p>
+		<ol id="pt-rev-out" class="pt-diff-out"></ol>
 	</section>
 	<?php
 }

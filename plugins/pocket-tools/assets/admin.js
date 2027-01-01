@@ -2251,6 +2251,180 @@
     });
   }
 
+  var revLeft = 0;
+  var revRight = 0;
+
+  function markRevPost(id) {
+    var box = $('pt-rev-posts');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-rev-post]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pt-rev-post') === String(id));
+    });
+  }
+
+  function markRevPick() {
+    var box = $('pt-rev-list');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-rev]').forEach(function (other) {
+      var id = other.getAttribute('data-pt-rev');
+      other.classList.toggle('is-on', id === String(revLeft) || id === String(revRight));
+    });
+    if ($('pt-rev-go')) {
+      $('pt-rev-go').disabled = ! (revLeft && revRight && revLeft !== revRight);
+    }
+  }
+
+  function renderRevPosts(data) {
+    var box = $('pt-rev-posts');
+    var status = $('pt-rev-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = data.items || [];
+    if (!items.length) {
+      setText(status, strings.revNone || '');
+      return;
+    }
+    var tpl = strings.revCount || '%1$s posts with revisions in the last %2$s.';
+    setText(status, tpl.replace('%1$s', String(items.length)).replace('%2$s', String(data.scanned || 0)));
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-rev-post', String(item.id || ''));
+      btn.textContent = item.title || ('#' + String(item.id || ''));
+      li.appendChild(btn);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.setAttribute('href', item.edit);
+        link.textContent = strings.revOpen || 'Edit';
+        li.appendChild(link);
+      }
+      box.appendChild(li);
+    });
+  }
+
+  function renderRevVersions(data) {
+    var box = $('pt-rev-list');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    revLeft = 0;
+    revRight = 0;
+    markRevPick();
+    var items = data.items || [];
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-rev', String(item.id || ''));
+      btn.textContent = item.note || ('#' + String(item.id || ''));
+      li.appendChild(btn);
+      box.appendChild(li);
+    });
+  }
+
+  function renderRevDiff(data) {
+    var list = $('pt-rev-out');
+    if (!list) {
+      return;
+    }
+    list.textContent = '';
+    setText($('pt-rev-note'), data.note || formatDiffStats(data.added || 0, data.removed || 0, data.same || 0));
+    var rows = data.rows || [];
+    rows.forEach(function (row) {
+      var li = document.createElement('li');
+      var op = row.op || 'same';
+      li.className = 'pt-diff-' + op;
+      li.setAttribute('data-pt-diff', op);
+      var mark = document.createElement('span');
+      mark.className = 'pt-diff-mark';
+      mark.textContent = 'add' === op ? '+' : ( 'del' === op ? '-' : '·' );
+      var text = document.createElement('span');
+      text.className = 'pt-diff-text';
+      text.textContent = row.text || '';
+      li.appendChild(mark);
+      li.appendChild(text);
+      list.appendChild(li);
+    });
+  }
+
+  var revPosts = $('pt-rev-posts');
+  if (revPosts) {
+    revPosts.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-rev-post]');
+      if (!btn || !revPosts.contains(btn)) {
+        return;
+      }
+      var id = parseInt(btn.getAttribute('data-pt-rev-post') || '0', 10);
+      markRevPost(id);
+      setText($('pt-rev-note'), '…');
+      rest('/revisions', { id: id }).then(function (data) {
+        renderRevVersions(data);
+        setText($('pt-rev-note'), data.title || '');
+      }).catch(function (err) {
+        setText($('pt-rev-note'), err.message);
+      });
+    });
+  }
+
+  var revList = $('pt-rev-list');
+  if (revList) {
+    revList.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-rev]');
+      if (!btn || !revList.contains(btn)) {
+        return;
+      }
+      var id = parseInt(btn.getAttribute('data-pt-rev') || '0', 10);
+      if (!id) {
+        return;
+      }
+      if (revLeft === id) {
+        revLeft = 0;
+      } else if (revRight === id) {
+        revRight = 0;
+      } else if (!revLeft) {
+        revLeft = id;
+      } else if (!revRight) {
+        revRight = id;
+      } else {
+        revLeft = id;
+        revRight = 0;
+      }
+      markRevPick();
+    });
+  }
+
+  var revScan = $('pt-rev-scan');
+  if (revScan) {
+    revScan.addEventListener('click', function () {
+      setText($('pt-rev-status'), '…');
+      rest('/revision-list').then(renderRevPosts).catch(function (err) {
+        setText($('pt-rev-status'), err.message);
+      });
+    });
+  }
+
+  var revGo = $('pt-rev-go');
+  if (revGo) {
+    revGo.addEventListener('click', function () {
+      if (!revLeft || !revRight || revLeft === revRight) {
+        setText($('pt-rev-note'), strings.revNeed || '');
+        return;
+      }
+      setText($('pt-rev-note'), '…');
+      rest('/revision-diff', { left: revLeft, right: revRight }).then(renderRevDiff).catch(function (err) {
+        setText($('pt-rev-note'), err.message);
+      });
+    });
+  }
+
   function renderClock(data) {
     var box = $('pt-clock-out');
     if (!box) {

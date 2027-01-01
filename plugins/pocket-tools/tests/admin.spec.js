@@ -46,6 +46,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-chart-svg-el')).toBeVisible();
   await openPtTab(page, 'text');
   await expect(page.locator('#pt-diff')).toBeVisible();
+  await expect(page.locator('#pt-revisions')).toBeVisible();
   await expect(page.locator('#pt-clock')).toBeVisible();
   await expect(page.locator('#pt-url')).toBeVisible();
   await expect(page.locator('#pt-rewrite')).toBeVisible();
@@ -375,6 +376,24 @@ test('url lab splits host path and query', async ({ browser }) => {
   await expect(page.locator('#pt-url-out [data-pt-url="host"]')).toHaveText('example.com');
   await expect(page.locator('#pt-url-out [data-pt-url="port"]')).toHaveText('8443');
   await expect(page.locator('#pt-url-out [data-pt-url="pairs"]')).toContainText('x=1');
+  await context.close();
+});
+
+test('revision compare marks added and removed lines without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await openPtTab(page, 'text');
+  const row = page.locator('#pt-revisions [data-pt-rev-post]', { hasText: 'Pocket Tools Revision Draft' });
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(page.locator('#pt-rev-list [data-pt-rev]')).toHaveCount(2);
+  await page.locator('#pt-rev-list [data-pt-rev]').nth(1).click();
+  await page.locator('#pt-rev-list [data-pt-rev]').nth(0).click();
+  await page.click('#pt-rev-go');
+  await expect(page.locator('#pt-rev-out [data-pt-diff="del"]')).toContainText('Beta stays.');
+  await expect(page.locator('#pt-rev-out [data-pt-diff="add"]')).toContainText('Gamma new.');
+  await expect(page.locator('#pt-rev-note')).toContainText(/Compared two revisions/i);
+  await expect(page.locator('#pt-rev-out script')).toHaveCount(0);
   await context.close();
 });
 

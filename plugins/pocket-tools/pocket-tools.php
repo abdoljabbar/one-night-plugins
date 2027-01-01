@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Pocket Tools
- * Description:       A small toolbox in wp-admin: compress, batch compress, WebP, copy as JPEG, grayscale copy, crop and resize, rotate and flip, metadata strip, duplicate finder, unused media cleanup, missing-file finder, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, JPEG quality ladder, alt text, QR, charts, sideload, paste an image, replace a library file, site pulse, line diff, timestamps, URLs, permalinks, KSES, email, a command palette, and a few text utilities.
- * Version:           3.7.0
+ * Description:       A small toolbox in wp-admin: compress, batch compress, WebP, copy as JPEG, grayscale copy, crop and resize, rotate and flip, metadata strip, duplicate finder, unused media cleanup, missing-file finder, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, JPEG quality ladder, alt text, QR, charts, sideload, paste an image, replace a library file, site pulse, line diff, revision compare, timestamps, URLs, permalinks, KSES, email, a command palette, and a few text utilities.
+ * Version:           3.8.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\PocketTools;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE  = __FILE__;
-const VERSION      = '3.7.0';
+const VERSION      = '3.8.0';
 const REST_NS      = 'pocket-tools/v1';
 const SIDELOAD_MAX = 2097152;
 const BATCH_MAX    = 8;
@@ -42,6 +42,9 @@ const SIZE_SCAN    = 40;
 const SIZE_LIST    = 16;
 const SIZE_ROWS    = 12;
 const CROP_MAX     = 4096;
+const REV_SCAN     = 20;
+const REV_LIST     = 12;
+const REV_MAX      = 12;
 const META_FAVS    = 'pocket_tools_favs';
 
 require_once __DIR__ . '/includes/ssrf.php';
