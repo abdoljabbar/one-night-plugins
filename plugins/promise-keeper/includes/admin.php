@@ -315,6 +315,29 @@ function render_page(): void {
 					</ul>
 				<?php endif; ?>
 			</section>
+			<section id="pk-timeline" class="pk-card" aria-labelledby="pk-timeline-title">
+				<h2 id="pk-timeline-title"><?php esc_html_e( 'When you promised', 'promise-keeper' ); ?></h2>
+				<p class="pk-sub"><?php esc_html_e( 'Open promises by publication month. A bar is a month you still owe.', 'promise-keeper' ); ?></p>
+				<?php if ( ! $months ) : ?>
+					<p class="pk-empty"><?php esc_html_e( 'Nothing on the timeline yet. Scan, then come back to wince.', 'promise-keeper' ); ?></p>
+				<?php else : ?>
+					<?php $time_max = timeline_max( $months ); ?>
+					<div class="pk-timeline" role="group" aria-label="<?php esc_attr_e( 'Filter by month on the timeline', 'promise-keeper' ); ?>">
+						<?php foreach ( $months as $month => $n ) : ?>
+							<?php
+							$stamp = strtotime( (string) $month . '-01 12:00:00' );
+							$label = $stamp ? (string) wp_date( 'M Y', $stamp ) : (string) $month;
+							$pct   = timeline_height( (int) $n, $time_max );
+							?>
+							<button type="button" class="pk-time" data-pk-month-filter="<?php echo esc_attr( (string) $month ); ?>" data-pk-time="<?php echo esc_attr( (string) $month ); ?>">
+								<span class="pk-time-bar" style="height: <?php echo esc_attr( (string) $pct ); ?>%"></span>
+								<span class="pk-time-n"><?php echo esc_html( number_format_i18n( (int) $n ) ); ?></span>
+								<span class="pk-time-label"><?php echo esc_html( $label ); ?></span>
+							</button>
+						<?php endforeach; ?>
+					</div>
+				<?php endif; ?>
+			</section>
 			<div class="pk-toolbar">
 				<button type="button" class="pk-btn pk-btn-accent" id="pk-scan"><?php esc_html_e( 'Scan posts', 'promise-keeper' ); ?></button>
 				<a class="pk-btn" id="pk-csv" href="<?php echo esc_url( csv_url() ); ?>"><?php esc_html_e( 'Download CSV', 'promise-keeper' ); ?></a>

@@ -649,6 +649,42 @@ function month_counts( array $rows ): array {
 }
 
 /**
+ * Tallest month on the timeline, so bars can scale.
+ *
+ * @param array<string, int> $counts Year-month => n.
+ */
+function timeline_max( array $counts ): int {
+	$max = 0;
+	foreach ( $counts as $n ) {
+		$n = (int) $n;
+		if ( $n > $max ) {
+			$max = $n;
+		}
+	}
+	return $max;
+}
+
+/**
+ * Bar height 12–100 so a lonely promise still shows.
+ *
+ * @param int $n   Count.
+ * @param int $max Peak count.
+ */
+function timeline_height( int $n, int $max ): int {
+	if ( $n <= 0 || $max <= 0 ) {
+		return 12;
+	}
+	$pct = (int) round( ( $n / $max ) * 100 );
+	if ( $pct < 12 ) {
+		return 12;
+	}
+	if ( $pct > 100 ) {
+		return 100;
+	}
+	return $pct;
+}
+
+/**
  * Oldest open promise, or an empty array.
  *
  * @return array<string, mixed>

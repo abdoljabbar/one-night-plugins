@@ -44,6 +44,7 @@ admin_ok( false !== strpos( $html, 'id="pk-archive"' ), 'archive' );
 admin_ok( false !== strpos( $html, 'data-pk-status-filter="kept"' ), 'kept chip' );
 admin_ok( false !== strpos( $html, 'data-pk-status-filter="snoozed"' ), 'snoozed chip' );
 admin_ok( false !== strpos( $html, 'id="pk-months"' ), 'month chips' );
+admin_ok( false !== strpos( $html, 'id="pk-timeline"' ), 'month timeline' );
 admin_ok( false !== strpos( $html, 'data-pk-month-filter="all"' ), 'any-month chip' );
 admin_ok( false !== strpos( $html, 'data-pk-snooze-days' ), 'snooze durations' );
 admin_ok( false !== strpos( $html, 'id="pk-bulk-kept"' ), 'bulk keep' );

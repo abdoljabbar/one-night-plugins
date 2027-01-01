@@ -216,7 +216,7 @@
     btn.addEventListener('click', function () {
       monthFilter = btn.getAttribute('data-pk-month-filter') || 'all';
       document.querySelectorAll('[data-pk-month-filter]').forEach(function (other) {
-        other.classList.toggle('is-on', other === btn);
+        other.classList.toggle('is-on', other.getAttribute('data-pk-month-filter') === monthFilter);
       });
       applyFilters();
     });
