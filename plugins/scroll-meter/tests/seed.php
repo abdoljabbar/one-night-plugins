@@ -191,6 +191,13 @@ if ( $fin_id > 0 ) {
 if ( $post_id > 0 && $fin_id > 0 ) {
 	save_next_stop( (int) $post_id, (int) $fin_id );
 }
+if ( $post_id > 0 && $fin_id > 0 && $tease_id > 0 ) {
+	save_ride(
+		'The Night Ride',
+		'Three stops after dark.',
+		array( (int) $post_id, (int) $fin_id, (int) $tease_id )
+	);
+}
 if ( $lab_id > 0 ) {
 	save_lab( (int) $lab_id, true, 'Alpha lead stays on the ridge.', 'Beta lead walks the longer valley.' );
 	record( 70000, (int) $lab_id, 0.45 );

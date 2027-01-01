@@ -974,6 +974,34 @@
 	color: var(--sm-accent);
 }
 
+#scroll-meter-ride-board .sm-topic span:last-child {
+	color: var(--sm-accent);
+	font-variant-numeric: tabular-nums;
+}
+
+.sm-ride-frame {
+	margin: 0.85rem 0 0;
+	border-radius: 18px;
+	overflow: hidden;
+	background: #10182a;
+	border: 1px solid var(--sm-line);
+}
+
+.sm-ride-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+.sm-ride-picks {
+	margin: 0.4rem 0 1rem;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 0.35rem;
+	grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
 .sm-box-lab textarea {
 	min-height: 4.5rem;
 }

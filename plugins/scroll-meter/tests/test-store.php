@@ -522,6 +522,28 @@ save_next_stop( (int) $post_id, 0 );
 store_ok( 0 === next_stop_id( (int) $post_id ), 'zero clears the next stop' );
 save_next_stop( (int) $post_id, (int) $stop_id );
 
+save_ride( 'Night Ride', '<b>After dark</b>', array( (int) $post_id, (int) $stop_id, (int) $post_id, (int) $draft ) );
+store_ok( true === ride_is_live(), 'ride is live with a name and two stops' );
+store_ok( 'After dark' === ride_get()['pitch'], 'ride pitch strips tags' );
+store_ok( 2 === count( ride_get()['stops'] ), 'ride drops duplicates and drafts' );
+store_ok( 0 === ride_front( (int) $post_id )['here'], 'origin is station one' );
+store_ok( 1 === ride_front( (int) $stop_id )['here'], 'next valley is station two' );
+store_ok( -1 === ride_index( (int) $draft ), 'drafts are not on the ride' );
+$ride_html = ride_markup( ride_board() );
+store_ok( false !== strpos( $ride_html, 'data-sm-ride="' . (string) (int) $post_id . '"' ), 'ride markup marks the station' );
+store_ok( false !== strpos( $ride_html, 'Meter Store Post' ), 'ride markup names the station' );
+store_ok( false === strpos( $ride_html, '<script' ), 'ride markup does not inject a script' );
+store_ok( false !== strpos( ride_map_svg( ride_board(), 'Night Ride' ), 'id="scroll-meter-ride-svg"' ), 'ride map svg' );
+store_ok( false !== strpos( ride_map_svg( ride_board(), 'Night Ride' ), 'data-sm-ride-stop="' . (string) (int) $post_id . '"' ), 'ride map marks the station' );
+wp_set_current_user( 0 );
+store_ok( array() === ride_board(), 'guest ride board is empty' );
+wp_set_current_user( (int) $jabbar->ID );
+save_ride( '', '', array() );
+store_ok( false === ride_is_live(), 'empty ride is not live' );
+save_ride( 'Night Ride', 'Three stops after dark.', array( (int) $post_id, (int) $stop_id ) );
+wipe();
+store_ok( false === ride_is_live(), 'wipe deletes the ride' );
+
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a post' );
 store_ok( (int) $demo['teaser_id'] > 0, 'playground seed published a teaser' );
@@ -532,6 +554,8 @@ store_ok( true === post_has_notes( (int) $demo['post_id'] ), 'playground seed ha
 store_ok( true === settings()['progress'], 'playground turns the page map on' );
 store_ok( (int) $demo['next_id'] > 0, 'playground seed published a next stop' );
 store_ok( (int) $demo['next_id'] === next_stop_id( (int) $demo['post_id'] ), 'playground seed points at the next stop' );
+store_ok( true === ride_is_live(), 'playground seed has a night ride' );
+store_ok( 0 === ride_index( (int) $demo['post_id'] ), 'playground tall tale is station one' );
 wp_delete_post( (int) $demo['post_id'], true );
 wp_delete_post( (int) $demo['teaser_id'], true );
 wp_delete_post( (int) $demo['next_id'], true );

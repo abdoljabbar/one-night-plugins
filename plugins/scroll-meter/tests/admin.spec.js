@@ -140,6 +140,14 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])', { hasText: 'Scroll Meter Teaser' })).toHaveCount(0);
   await page.locator('#scroll-meter-line [data-sm-line]').filter({ hasText: 'Scroll Meter Tall Tale' }).click();
   await expect(page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Teaser' })).toBeVisible();
+  await expect(page.locator('#scroll-meter-ride-board')).toBeVisible();
+  await expect(page.locator('#scroll-meter-ride-board [data-sm-ride]').filter({ hasText: 'Scroll Meter Tall Tale' })).toBeVisible();
+  await page.locator('#scroll-meter-ride-board [data-sm-ride]').filter({ hasText: 'Scroll Meter Tall Tale' }).click();
+  await expect(page.locator('#scroll-meter-ride-note')).toHaveText(/.+/);
+  await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])')).toContainText('Scroll Meter Tall Tale');
+  await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])', { hasText: 'Scroll Meter Teaser' })).toHaveCount(0);
+  await page.locator('#scroll-meter-ride-board [data-sm-ride]').filter({ hasText: 'Scroll Meter Tall Tale' }).click();
+  await expect(page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Teaser' })).toBeVisible();
   await expect(page.locator('#scroll-meter-lab [data-sm-lab]').filter({ hasText: 'Scroll Meter Lab Note' })).toBeVisible();
   await page.locator('#scroll-meter-lab [data-sm-lab]').filter({ hasText: 'Scroll Meter Lab Note' }).click();
   await expect(page.locator('#scroll-meter-lab-note')).toHaveText(/.+/);
@@ -179,6 +187,12 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-ticket')).toBeVisible();
   await expect(page.locator('#scroll-meter-ticket-svg')).toBeVisible();
   await expect(page.locator('#scroll-meter-ticket-svg [data-sm-ticket-dest]')).toBeVisible();
+  await expect(page.locator('#scroll-meter-ride-card')).toBeVisible();
+  await expect(page.locator('#scroll-meter-ride-svg')).toBeVisible();
+  await expect(page.locator('#scroll-meter-ride-svg [data-sm-ride-stop]').first()).toBeVisible();
+  await expect(page.locator('#scroll-meter-ride-name')).toHaveValue('The Night Ride');
+  await expect(page.locator('#scroll-meter-ride-pitch')).toHaveValue('Three stops after dark.');
+  await expect(page.locator('#scroll-meter-ride-stop-1')).toBeVisible();
   await page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Tall Tale' }).locator('.sm-heat-svg').click();
   await openSmTab(page, 'overview');
   await shotApp(page, path.join(__dirname, '../docs/dashboard.png'));
@@ -186,6 +200,7 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await shotApp(page, path.join(__dirname, '../docs/calendars.png'), '#scroll-meter-hours');
   await openSmTab(page, 'share');
   await shotApp(page, path.join(__dirname, '../docs/share.png'), '#scroll-meter-share');
+  await shotApp(page, path.join(__dirname, '../docs/ride-board.png'), '#scroll-meter-ride-card');
   await page.setViewportSize({ width: 390, height: 844 });
   await openSmTab(page, 'overview');
   await shotApp(page, path.join(__dirname, '../docs/mobile.png'));
@@ -275,6 +290,8 @@ test('an editor can view the meter but not the toast setting', async ({ browser 
   await expect(page.locator('#scroll-meter-reading')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-tall')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-badge')).toHaveCount(0);
+  await expect(page.locator('#scroll-meter-ride-name')).toHaveCount(0);
+  await expect(page.locator('#scroll-meter-ride-board')).toHaveCount(1);
   await context.close();
 });
 

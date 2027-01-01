@@ -531,6 +531,382 @@ function line_markup( array $rows = array() ): string {
 }
 
 /**
+ * Ride titles. Tags come off. Length is capped so the HUD stays a HUD.
+ *
+ * @param string $raw Name or pitch.
+ * @param int    $max Max characters.
+ */
+function ride_text( string $raw, int $max ): string {
+	$text = trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( $raw ) ) );
+	$max  = max( 1, $max );
+	if ( function_exists( 'mb_substr' ) ) {
+		if ( function_exists( 'mb_strlen' ) && mb_strlen( $text ) > $max ) {
+			return (string) mb_substr( $text, 0, $max - 1 ) . '…';
+		}
+		return $text;
+	}
+	if ( strlen( $text ) > $max ) {
+		return substr( $text, 0, $max - 1 ) . '…';
+	}
+	return $text;
+}
+
+/**
+ * @return array{name: string, pitch: string, stops: list<int>}
+ */
+function empty_ride(): array {
+	return array(
+		'name'  => '',
+		'pitch' => '',
+		'stops' => array(),
+	);
+}
+
+/**
+ * A published post or page. Duplicates are dropped by the saver.
+ *
+ * @param int $post_id Candidate.
+ */
+function ride_stop_valid( int $post_id ): int {
+	if ( $post_id <= 0 || ! post_is_public( $post_id ) ) {
+		return 0;
+	}
+	return $post_id;
+}
+
+/**
+ * Named reading tour. Editorial only — never a visitor.
+ *
+ * @return array{name: string, pitch: string, stops: list<int>}
+ */
+function ride_get(): array {
+	$empty = empty_ride();
+	$saved = get_option( OPTION_RIDE, array() );
+	if ( ! is_array( $saved ) ) {
+		return $empty;
+	}
+	$empty['name']  = ride_text( isset( $saved['name'] ) ? (string) $saved['name'] : '', RIDE_NAME );
+	$empty['pitch'] = ride_text( isset( $saved['pitch'] ) ? (string) $saved['pitch'] : '', RIDE_PITCH );
+	$raw            = isset( $saved['stops'] ) && is_array( $saved['stops'] ) ? $saved['stops'] : array();
+	$stops          = array();
+	$seen           = array();
+	foreach ( $raw as $id ) {
+		$id = ride_stop_valid( (int) $id );
+		if ( $id < 1 || isset( $seen[ $id ] ) ) {
+			continue;
+		}
+		$stops[]     = $id;
+		$seen[ $id ] = true;
+		if ( count( $stops ) >= RIDE_MAX ) {
+			break;
+		}
+	}
+	$empty['stops'] = $stops;
+	return $empty;
+}
+
+/**
+ * A live ride has a name and at least two stations.
+ */
+function ride_is_live(): bool {
+	$ride = ride_get();
+	return '' !== $ride['name'] && count( $ride['stops'] ) >= 2;
+}
+
+/**
+ * @param string     $name  Ride name.
+ * @param string     $pitch One-line pitch.
+ * @param list<mixed> $ids  Ordered post IDs.
+ */
+function save_ride( string $name, string $pitch, array $ids ): void {
+	$name  = ride_text( $name, RIDE_NAME );
+	$pitch = ride_text( $pitch, RIDE_PITCH );
+	$stops = array();
+	$seen  = array();
+	foreach ( $ids as $id ) {
+		$id = ride_stop_valid( (int) $id );
+		if ( $id < 1 || isset( $seen[ $id ] ) ) {
+			continue;
+		}
+		$stops[]     = $id;
+		$seen[ $id ] = true;
+		if ( count( $stops ) >= RIDE_MAX ) {
+			break;
+		}
+	}
+	if ( '' === $name && array() === $stops ) {
+		delete_option( OPTION_RIDE );
+		return;
+	}
+	update_option(
+		OPTION_RIDE,
+		array(
+			'name'  => $name,
+			'pitch' => $pitch,
+			'stops' => $stops,
+		),
+		false
+	);
+}
+
+/**
+ * Published writing an editor can put on the ride.
+ *
+ * @return list<array{id: int, title: string}>
+ */
+function ride_choices(): array {
+	$ride = ride_get();
+	$out  = array();
+	$seen = array();
+	foreach ( $ride['stops'] as $id ) {
+		$id = ride_stop_valid( (int) $id );
+		if ( $id < 1 ) {
+			continue;
+		}
+		$out[]       = array(
+			'id'    => $id,
+			'title' => get_the_title( $id ),
+		);
+		$seen[ $id ] = true;
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'orderby'                => 'date',
+			'order'                  => 'DESC',
+			'posts_per_page'         => NEXT_PICK,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id = (int) $post->ID;
+		if ( isset( $seen[ $id ] ) ) {
+			continue;
+		}
+		$out[]       = array(
+			'id'    => $id,
+			'title' => get_the_title( $post ),
+		);
+		$seen[ $id ] = true;
+	}
+	return $out;
+}
+
+/**
+ * Front payload. Empty name means the HUD stays off.
+ *
+ * @param int $post_id Current post, or 0.
+ * @return array{name: string, pitch: string, here: int, stops: list<array{id: int, title: string, url: string, index: int}>}
+ */
+function ride_front( int $post_id ): array {
+	$empty = array(
+		'name'  => '',
+		'pitch' => '',
+		'here'  => -1,
+		'stops' => array(),
+	);
+	if ( ! ride_is_live() ) {
+		return $empty;
+	}
+	$ride  = ride_get();
+	$here  = -1;
+	$stops = array();
+	foreach ( $ride['stops'] as $i => $id ) {
+		$url = get_permalink( $id );
+		if ( ! is_string( $url ) || '' === $url ) {
+			continue;
+		}
+		$stops[] = array(
+			'id'    => (int) $id,
+			'title' => ticket_text( get_the_title( $id ) ),
+			'url'   => $url,
+			'index' => (int) $i,
+		);
+		if ( (int) $id === $post_id ) {
+			$here = count( $stops ) - 1;
+		}
+	}
+	if ( count( $stops ) < 2 ) {
+		return $empty;
+	}
+	return array(
+		'name'  => $ride['name'],
+		'pitch' => $ride['pitch'],
+		'here'  => $here,
+		'stops' => $stops,
+	);
+}
+
+/**
+ * @param int $post_id Post.
+ */
+function ride_index( int $post_id ): int {
+	if ( $post_id <= 0 || ! ride_is_live() ) {
+		return -1;
+	}
+	foreach ( ride_get()['stops'] as $i => $id ) {
+		if ( (int) $id === $post_id ) {
+			return (int) $i;
+		}
+	}
+	return -1;
+}
+
+/**
+ * @param array{title?: string, index?: int, ending?: int} $item Station.
+ * @param string                                           $name Ride name.
+ */
+function ride_note( array $item, string $name ): string {
+	$n = (int) ( isset( $item['index'] ) ? $item['index'] : 0 ) + 1;
+	return sprintf(
+		/* translators: 1: station number, 2: ride name, 3: post title, 4: finish percent */
+		__( 'Station %1$s on %2$s: %3$s. %4$s%% finished. Totals only.', 'scroll-meter' ),
+		number_format_i18n( $n ),
+		$name,
+		isset( $item['title'] ) ? (string) $item['title'] : '',
+		number_format_i18n( isset( $item['ending'] ) ? (int) $item['ending'] : 0 )
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Stations.
+ */
+function ride_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No night ride yet. Name one with at least two published posts on the Share tab.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: 1: how many stations, 2: ride name */
+		_n( '%1$s station on %2$s. Click a stop.', '%1$s stations on %2$s. Click a stop.', $n, 'scroll-meter' ),
+		number_format_i18n( $n ),
+		ride_get()['name']
+	);
+}
+
+/**
+ * Stations with stored metres. Derived, never stored as a board. Never visitors.
+ *
+ * @return list<array{id: int, index: int, title: string, px: int, hits: int, ending: int, note: string}>
+ */
+function ride_board(): array {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		return array();
+	}
+	if ( ! ride_is_live() ) {
+		return array();
+	}
+	$ride = ride_get();
+	$out  = array();
+	foreach ( $ride['stops'] as $i => $id ) {
+		$id = (int) $id;
+		if ( $id <= 0 || ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$px           = (int) get_post_meta( $id, META_PX, true );
+		$hits         = (int) get_post_meta( $id, META_HITS, true );
+		$item         = array(
+			'id'     => $id,
+			'index'  => (int) $i,
+			'title'  => get_the_title( $id ),
+			'px'     => $px,
+			'hits'   => $hits,
+			'ending' => depth_rate( post_depth( $id ), $hits, 100 ),
+			'note'   => '',
+		);
+		$item['note'] = ride_note( $item, $ride['name'] );
+		$out[]        = $item;
+	}
+	return $out;
+}
+
+/**
+ * Station list. Escapes every text node. Editorial only.
+ *
+ * @param list<array{id: int, title: string, px: int, note: string}> $rows Board.
+ */
+function ride_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = ride_board();
+	}
+	$html = '<ol class="sm-silent sm-ride-list" id="scroll-meter-ride-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$dist  = format_px( (float) ( isset( $item['px'] ) ? (int) $item['px'] : 0 ) );
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : '';
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-ride="%1$s" data-sm-ride-title="%2$s" data-sm-ride-note="%3$s"><span>%4$s</span><span>%5$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_html( $title ),
+			esc_html( $dist )
+		);
+	}
+	$html .= '</ol>';
+	return $html;
+}
+
+/**
+ * Metro map of the named ride. Totals only.
+ *
+ * @param list<array{id: int, title: string, px: int, index?: int}> $rows Stations.
+ * @param string                                                   $name Ride name.
+ */
+function ride_map_svg( array $rows = array(), string $name = '' ): string {
+	if ( array() === $rows ) {
+		$rows = ride_board();
+	}
+	if ( '' === $name ) {
+		$name = ride_get()['name'];
+	}
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return '';
+	}
+	$width   = 960;
+	$height  = 220;
+	$pad     = 72;
+	$inner   = $width - ( 2 * $pad );
+	$y       = 96;
+	$kicker  = esc_html__( 'Night ride', 'scroll-meter' );
+	$title   = esc_html( ticket_text( $name ) );
+	$parts   = array();
+	$parts[] = '<line x1="' . esc_attr( (string) $pad ) . '" y1="' . esc_attr( (string) $y ) . '" x2="' . esc_attr( (string) ( $width - $pad ) ) . '" y2="' . esc_attr( (string) $y ) . '" stroke="#2ee6c8" stroke-width="7" stroke-linecap="round"/>';
+	foreach ( $rows as $i => $item ) {
+		$t       = 1 === $n ? 0.5 : ( $i / max( 1, $n - 1 ) );
+		$x       = $pad + ( $t * $inner );
+		$id      = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		$label   = esc_html( ride_text( isset( $item['title'] ) ? (string) $item['title'] : '', 18 ) );
+		$dist    = esc_html( format_px( (float) ( isset( $item['px'] ) ? (int) $item['px'] : 0 ) ) );
+		$num     = esc_html( (string) ( $i + 1 ) );
+		$x_s     = esc_attr( number_format( $x, 2, '.', '' ) );
+		$parts[] = '<g data-sm-ride-stop="' . esc_attr( (string) $id ) . '">';
+		$parts[] = '<circle cx="' . $x_s . '" cy="' . esc_attr( (string) $y ) . '" r="16" fill="#10182a" stroke="#ffb020" stroke-width="4"/>';
+		$parts[] = '<text x="' . $x_s . '" y="' . esc_attr( (string) ( $y + 5 ) ) . '" fill="#ffd27a" font-size="13" font-family="system-ui,sans-serif" font-weight="800" text-anchor="middle">' . $num . '</text>';
+		$parts[] = '<text x="' . $x_s . '" y="' . esc_attr( (string) ( $y + 42 ) ) . '" fill="#e8fbff" font-size="14" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $label . '</text>';
+		$parts[] = '<text x="' . $x_s . '" y="' . esc_attr( (string) ( $y + 62 ) ) . '" fill="#2ee6c8" font-size="12" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $dist . '</text>';
+		$parts[] = '</g>';
+	}
+	return '<svg xmlns="http://www.w3.org/2000/svg" id="scroll-meter-ride-svg" class="sm-ride-svg" viewBox="0 0 960 220" width="100%" role="img"><title>'
+		. esc_html__( 'Night ride map', 'scroll-meter' )
+		. '</title><rect width="960" height="220" rx="24" fill="#10182a"/>'
+		. '<text x="72" y="36" fill="#ffd27a" font-size="12" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="3">' . $kicker . '</text>'
+		. '<text x="200" y="38" fill="#e8fbff" font-size="18" font-family="system-ui,sans-serif" font-weight="700">' . $title . '</text>'
+		. implode( '', $parts )
+		. '</svg>';
+}
+
+/**
  * Add miles to one arm. Never stores who scrolled.
  *
  * @param int    $post_id Post.
@@ -3583,6 +3959,7 @@ function finishers_posts( int $limit = 5 ): array {
 function wipe(): void {
 	delete_option( OPTION_STATE );
 	delete_option( OPTION_SETTINGS );
+	delete_option( OPTION_RIDE );
 	delete_metadata( 'post', 0, META_PX, '', true );
 	delete_metadata( 'post', 0, META_HITS, '', true );
 	delete_metadata( 'post', 0, META_DEPTH, '', true );

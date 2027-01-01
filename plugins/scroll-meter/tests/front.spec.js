@@ -111,6 +111,9 @@ test('guests get the tracker and no toast by default', async ({ browser }) => {
   await page.goto(await tallPostUrl(page), { waitUntil: 'load' });
   await expect(page.locator('#scroll-meter-js')).toHaveCount(1);
   await expect(page.locator('#scroll-meter-toast')).toHaveCount(0);
+  await waitForMeter(page);
+  await expect(page.locator('#scroll-meter-ride')).toBeVisible();
+  await expect(page.locator('#scroll-meter-ride-title')).toHaveText('The Night Ride');
   await expect(page.locator('#scroll-meter-progress')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-atlas')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-done')).toHaveCount(0);
@@ -275,6 +278,9 @@ test('the page map jumps to a depth and the finish recap stays local', async ({ 
     await expect(view.locator('#scroll-meter-done-joke')).not.toHaveText('');
     await expect(view.locator('#scroll-meter-ticket')).toBeVisible();
     await expect(view.locator('#scroll-meter-ticket-title')).toHaveText('Scroll Meter Tall Tale');
+    await expect(view.locator('#scroll-meter-ticket-ride')).toBeVisible();
+    await expect(view.locator('#scroll-meter-ticket-ride')).toHaveText(/Station 1 of 3/);
+    await expect(view.locator('#scroll-meter-ride [aria-current="true"]')).toHaveAttribute('data-sm-on', '1');
     await expect(view.locator('#scroll-meter-next-stop')).toBeVisible();
     await expect(view.locator('#scroll-meter-next-stop')).toHaveAttribute('href', await finisherPostUrl(view));
     await expect(view.locator('#scroll-meter-next-stop .scroll-meter-next-stop-title')).toHaveText('Scroll Meter Finisher');
@@ -288,6 +294,34 @@ test('the page map jumps to a depth and the finish recap stays local', async ({ 
     });
     await view.click('#scroll-meter-done-dismiss');
     await expect(view.locator('#scroll-meter-done')).toBeHidden();
+  } finally {
+    await guest.close();
+    await setShareFlag(browser, '#scroll-meter-reading', false);
+  }
+});
+
+test('a night ride names the stations and stamps this browser at the ending', async ({ browser }) => {
+  await setShareFlag(browser, '#scroll-meter-reading', true);
+  const guest = await browser.newContext({ extraHTTPHeaders: { DNT: '1' } });
+  try {
+    const view = await guest.newPage();
+    await gotoFront(view, await tallPostUrl(view));
+    await waitForMeter(view);
+    await expect(view.locator('#scroll-meter-ride')).toBeVisible();
+    await expect(view.locator('#scroll-meter-ride-title')).toHaveText('The Night Ride');
+    await expect(view.locator('#scroll-meter-ride-pitch')).toHaveText('Three stops after dark.');
+    await expect(view.locator('#scroll-meter-ride [data-sm-ride-stop]')).toHaveCount(3);
+    await expect(view.locator('#scroll-meter-ride [data-sm-ride-stop][aria-current="true"]')).toHaveCount(1);
+    await expect(view.locator('#scroll-meter-ride [data-sm-ride-stop][aria-current="true"] .scroll-meter-ride-stop-title')).toHaveText('Scroll Meter Tall Tale');
+    await expect(view.locator('#scroll-meter-ride [data-sm-ride-stop]').nth(1)).toHaveAttribute('href', await finisherPostUrl(view));
+    await expect(view.locator('#scroll-meter-ride script')).toHaveCount(0);
+    await view.screenshot({
+      path: path.join(__dirname, '../docs/ride.png'),
+      animations: 'disabled',
+    });
+    await view.locator('#scroll-meter-atlas-track [data-sm-atlas-stop="100"]').click();
+    await expect(view.locator('#scroll-meter-ride [aria-current="true"]')).toHaveAttribute('data-sm-on', '1');
+    await expect(view.locator('#scroll-meter-ticket-ride')).toHaveText(/The Night Ride/);
   } finally {
     await guest.close();
     await setShareFlag(browser, '#scroll-meter-reading', false);

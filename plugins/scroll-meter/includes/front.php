@@ -90,6 +90,12 @@ function enqueue_front(): void {
 				'title' => '',
 				'url'   => '',
 			),
+			'ride'      => $post_id > 0 ? ride_front( $post_id ) : array(
+				'name'  => '',
+				'pitch' => '',
+				'here'  => -1,
+				'stops' => array(),
+			),
 			'strings'   => array(
 				'toast'           => __( 'You scrolled %s', 'scroll-meter' ),
 				'progress'        => __( 'Reading progress', 'scroll-meter' ),
@@ -123,6 +129,9 @@ function enqueue_front(): void {
 				'endLine'         => __( 'End of the line', 'scroll-meter' ),
 				'thisPage'        => __( 'This page', 'scroll-meter' ),
 				'brand'           => __( 'Scroll Meter', 'scroll-meter' ),
+				'ride'            => __( 'Night ride', 'scroll-meter' ),
+				/* translators: 1: station number, 2: how many stations, 3: ride name */
+				'rideStation'     => __( 'Station %1$s of %2$s · %3$s', 'scroll-meter' ),
 			),
 		)
 	);

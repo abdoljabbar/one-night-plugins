@@ -70,6 +70,36 @@ function handle_settings(): void {
 }
 
 /**
+ * Save the named night ride. Capability is checked again, not only the menu.
+ */
+function handle_ride(): void {
+	if ( ! isset( $_POST['scroll_meter_ride_save'] ) ) {
+		return;
+	}
+	if ( ! can_manage() ) {
+		wp_die( esc_html__( 'You are not allowed to change Scroll Meter settings.', 'scroll-meter' ) );
+	}
+	check_admin_referer( 'scroll_meter_ride' );
+	$name  = isset( $_POST['scroll_meter_ride_name'] ) ? sanitize_text_field( wp_unslash( $_POST['scroll_meter_ride_name'] ) ) : '';
+	$pitch = isset( $_POST['scroll_meter_ride_pitch'] ) ? sanitize_text_field( wp_unslash( $_POST['scroll_meter_ride_pitch'] ) ) : '';
+	$ids   = array();
+	if ( isset( $_POST['scroll_meter_ride_stop'] ) && is_array( $_POST['scroll_meter_ride_stop'] ) ) {
+		$ids = array_map( 'absint', wp_unslash( $_POST['scroll_meter_ride_stop'] ) );
+	}
+	save_ride( $name, $pitch, $ids );
+	wp_safe_redirect(
+		add_query_arg(
+			array(
+				'page'               => 'scroll-meter',
+				'scroll_meter_saved' => '1',
+			),
+			admin_url( 'admin.php' )
+		)
+	);
+	exit;
+}
+
+/**
  * One RFC-style CSV row.
  *
  * @param list<string> $cells Cells.
@@ -412,6 +442,8 @@ function render_page(): void {
 	$silent    = silent_posts();
 	$lab_rows  = lab_board();
 	$line_rows = line_board();
+	$ride_rows = ride_board();
+	$ride      = ride_get();
 	$stick     = stick_posts();
 	$dense     = density_posts();
 	$funnel    = funnel_tally();
@@ -518,6 +550,18 @@ function render_page(): void {
 				<div class="sm-share-frame sm-ticket-frame">
 					<?php echo ticket_svg( ticket_payload( $meters, $index, (string) get_bloginfo( 'name' ), $line_rows ? (string) $line_rows[0]['next_title'] : '' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ticket_svg() escapes every text node. ?>
 				</div>
+			</section>
+
+			<section id="scroll-meter-ride-card" class="sm-card"<?php pane_attr( 'share' ); ?> aria-labelledby="scroll-meter-ride-card-title">
+				<h2 id="scroll-meter-ride-card-title"><?php esc_html_e( 'Night ride', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub"><?php esc_html_e( 'A named line of posts. Visitors see the stations on the page. Stamps stay in this browser. Totals on the map are stored miles, never people.', 'scroll-meter' ); ?></p>
+				<?php if ( $ride_rows ) : ?>
+					<div class="sm-share-frame sm-ride-frame">
+						<?php echo ride_map_svg( $ride_rows, (string) $ride['name'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ride_map_svg() escapes every text node. ?>
+					</div>
+				<?php else : ?>
+					<p class="sm-empty"><?php echo esc_html( ride_story( array() ) ); ?></p>
+				<?php endif; ?>
 			</section>
 
 			<?php render_depth_card( $row['depth'], (int) $row['hits'], 'scroll-meter-depth' ); ?>
@@ -889,6 +933,15 @@ function render_page(): void {
 				<p class="sm-cal-note" id="scroll-meter-line-note" role="status"></p>
 			</section>
 
+			<section id="scroll-meter-ride-board" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-ride-board-title">
+				<h2 id="scroll-meter-ride-board-title"><?php esc_html_e( 'Night ride', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-ride-story"><?php echo esc_html( ride_story( $ride_rows ) ); ?></p>
+				<?php if ( $ride_rows ) : ?>
+					<?php echo ride_markup( $ride_rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ride_markup() escapes every text node. ?>
+				<?php endif; ?>
+				<p class="sm-cal-note" id="scroll-meter-ride-note" role="status"></p>
+			</section>
+
 			<section id="scroll-meter-silent" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-silent-title">
 				<h2 id="scroll-meter-silent-title"><?php esc_html_e( 'Published, never travelled', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-silent-story"><?php echo esc_html( silent_story( $silent ) ); ?></p>
@@ -1103,6 +1156,53 @@ function render_page(): void {
 							<span><?php esc_html_e( 'Show how far this post has already been travelled. Totals only.', 'scroll-meter' ); ?></span>
 						</label>
 						<button id="scroll-meter-save" class="sm-save" type="submit" name="scroll_meter_save" value="1"><?php esc_html_e( 'Save', 'scroll-meter' ); ?></button>
+					</form>
+				</section>
+
+				<section id="scroll-meter-ride-form" class="sm-card"<?php pane_attr( 'share' ); ?> aria-labelledby="scroll-meter-ride-form-title">
+					<h2 id="scroll-meter-ride-form-title"><?php esc_html_e( 'Compose the night ride', 'scroll-meter' ); ?></h2>
+					<p class="sm-sub"><?php esc_html_e( 'Name a line of up to eight published posts. Visitors on those pages see the stations. A finish stamps this browser only. The boarding pass uses the next station when no per-post next stop is set.', 'scroll-meter' ); ?></p>
+					<form method="post" action="">
+						<?php wp_nonce_field( 'scroll_meter_ride' ); ?>
+						<label class="sm-box-lab" for="scroll-meter-ride-name">
+							<span><?php esc_html_e( 'Ride name', 'scroll-meter' ); ?></span>
+							<input id="scroll-meter-ride-name" name="scroll_meter_ride_name" type="text" maxlength="<?php echo esc_attr( (string) RIDE_NAME ); ?>" value="<?php echo esc_attr( (string) $ride['name'] ); ?>">
+						</label>
+						<label class="sm-box-lab" for="scroll-meter-ride-pitch">
+							<span><?php esc_html_e( 'One-line pitch', 'scroll-meter' ); ?></span>
+							<input id="scroll-meter-ride-pitch" name="scroll_meter_ride_pitch" type="text" maxlength="<?php echo esc_attr( (string) RIDE_PITCH ); ?>" value="<?php echo esc_attr( (string) $ride['pitch'] ); ?>">
+						</label>
+						<ol class="sm-ride-picks">
+							<?php
+							$picks = ride_choices();
+							for ( $slot = 0; $slot < RIDE_MAX; $slot++ ) :
+								$current = isset( $ride['stops'][ $slot ] ) ? (int) $ride['stops'][ $slot ] : 0;
+								$field   = 'scroll-meter-ride-stop-' . (string) ( $slot + 1 );
+								?>
+								<li>
+									<label class="sm-box-lab" for="<?php echo esc_attr( $field ); ?>">
+										<span>
+											<?php
+											echo esc_html(
+												sprintf(
+													/* translators: %s: station number */
+													__( 'Station %s', 'scroll-meter' ),
+													number_format_i18n( $slot + 1 )
+												)
+											);
+											?>
+										</span>
+										<select id="<?php echo esc_attr( $field ); ?>" name="scroll_meter_ride_stop[]">
+											<option value="0"><?php esc_html_e( 'Empty', 'scroll-meter' ); ?></option>
+											<?php foreach ( $picks as $choice ) : ?>
+												<option value="<?php echo esc_attr( (string) (int) $choice['id'] ); ?>" <?php selected( $current, (int) $choice['id'] ); ?>><?php echo esc_html( (string) $choice['title'] ); ?></option>
+											<?php endforeach; ?>
+										</select>
+									</label>
+								</li>
+							<?php endfor; ?>
+						</ol>
+						<button id="scroll-meter-ride-save" class="sm-save" type="submit" name="scroll_meter_ride_save" value="1"><?php esc_html_e( 'Save the ride', 'scroll-meter' ); ?></button>
 					</form>
 				</section>
 			<?php endif; ?>
@@ -1486,6 +1586,25 @@ function render_metabox( \WP_Post $post ): void {
 					<?php endforeach; ?>
 				</select>
 			</label>
+			<?php
+			$ride_at = ride_index( (int) $post->ID );
+			if ( $ride_at >= 0 && ride_is_live() ) :
+				$ride_now = ride_get();
+				?>
+				<p class="sm-box-hits" id="scroll-meter-ride-meta">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: 1: station number, 2: how many stations, 3: ride name */
+							__( 'Station %1$s of %2$s on %3$s. Compose the ride on the Scroll Meter Share tab.', 'scroll-meter' ),
+							number_format_i18n( $ride_at + 1 ),
+							number_format_i18n( count( $ride_now['stops'] ) ),
+							$ride_now['name']
+						)
+					);
+					?>
+				</p>
+			<?php endif; ?>
 			<?php if ( (int) $lab['a_hits'] + (int) $lab['b_hits'] > 0 ) : ?>
 				<p class="sm-box-hits" data-sm-lab-score>
 					<?php echo esc_html( lab_note( array_merge( $lab, array( 'title' => get_the_title( $post ) ) ) ) ); ?>

@@ -50,6 +50,7 @@ wp_set_current_user( (int) $jabbar->ID );
 save_lab( (int) $post_id, true, 'Alpha admin lead.', 'Beta admin lead.' );
 record_lab( (int) $post_id, 'a', 2400, 0.4 );
 save_next_stop( (int) $post_id, (int) $quiet_id );
+save_ride( 'Night Ride', 'Three stops after dark.', array( (int) $post_id, (int) $quiet_id ) );
 ob_start();
 render_page();
 $html = ob_get_clean();
@@ -101,6 +102,14 @@ admin_ok( false !== strpos( $html, 'id="scroll-meter-lab"' ), 'reading experimen
 admin_ok( false !== strpos( $html, 'id="scroll-meter-line"' ), 'next-stop board' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-line-note"' ), 'next-stop note' );
 admin_ok( false !== strpos( $html, 'data-sm-line="' . (string) (int) $post_id . '"' ), 'next-stop row' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-board"' ), 'night-ride board' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-note"' ), 'night-ride note' );
+admin_ok( false !== strpos( $html, 'data-sm-ride="' . (string) (int) $post_id . '"' ), 'night-ride row' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-card"' ), 'night-ride share card' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-svg"' ), 'night-ride map svg' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-form"' ), 'night-ride composer' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-name"' ), 'night-ride name field' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-ride-stop-1"' ), 'night-ride first station' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-ticket"' ), 'boarding pass card' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-ticket-svg"' ), 'boarding pass svg' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-lab-note"' ), 'lab note' );
@@ -178,6 +187,7 @@ admin_ok( false !== strpos( $box, 'id="scroll-meter-note-25"' ), 'metabox quarte
 admin_ok( false !== strpos( $box, 'id="scroll-meter-note-100"' ), 'metabox ending note' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-drop"' ), 'metabox drop atlas' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-next-post"' ), 'metabox next stop' );
+admin_ok( false !== strpos( $box, 'id="scroll-meter-ride-meta"' ), 'metabox names the ride station' );
 admin_ok( false !== strpos( $box, 'data-sm-drop-band="100"' ), 'metabox drop ending band' );
 admin_ok( false !== strpos( $html, 'data-sm-skip="pause"' ), 'pause skip row' );
 
@@ -190,6 +200,8 @@ admin_ok( false === strpos( $editor, 'id="scroll-meter-toast"' ), 'editor has no
 admin_ok( false === strpos( $editor, 'id="scroll-meter-reading"' ), 'editor has no progress setting' );
 admin_ok( false === strpos( $editor, 'id="scroll-meter-tall"' ), 'editor has no article height setting' );
 admin_ok( false === strpos( $editor, 'id="scroll-meter-badge"' ), 'editor has no mileage setting' );
+admin_ok( false !== strpos( $editor, 'id="scroll-meter-ride-board"' ), 'editor can view the ride board' );
+admin_ok( false === strpos( $editor, 'id="scroll-meter-ride-name"' ), 'editor has no ride composer' );
 
 $uninstall = dirname( __DIR__ ) . '/uninstall.php';
 admin_ok( is_readable( $uninstall ), 'uninstall.php exists' );
@@ -201,6 +213,7 @@ admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_off' ), 'uninstall de
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_lab' ), 'uninstall deletes lab meta' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_notes' ), 'uninstall deletes mile-note meta' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_next' ), 'uninstall deletes next-stop meta' );
+admin_ok( false !== strpos( $uninstall_src, 'scroll_meter_ride' ), 'uninstall deletes the ride' );
 
 $readme = dirname( __DIR__ ) . '/README.md';
 admin_ok( is_readable( $readme ), 'plugin github page exists' );

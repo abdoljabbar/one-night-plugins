@@ -204,6 +204,7 @@
     paintEta();
     paintDone();
     paintMile();
+    paintRide();
   }
 
   function atlasCopy() {
@@ -710,15 +711,182 @@
     return node;
   }
 
+  function ridePayload() {
+    var ride = cfg.ride && typeof cfg.ride === 'object' ? cfg.ride : {};
+    var stops = Array.isArray(ride.stops) ? ride.stops : [];
+    return {
+      name: typeof ride.name === 'string' ? ride.name : '',
+      pitch: typeof ride.pitch === 'string' ? ride.pitch : '',
+      here: parseInt(ride.here, 10),
+      stops: stops
+    };
+  }
+
+  function rideStampKey() {
+    return 'scroll-meter-ride';
+  }
+
+  function readStamps() {
+    if (!window.localStorage) {
+      return {};
+    }
+    try {
+      var raw = window.localStorage.getItem(rideStampKey());
+      var parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch (err) {
+      return {};
+    }
+  }
+
+  function writeStamp(id) {
+    var key = String(id);
+    if (!id || !window.localStorage) {
+      return;
+    }
+    var stamps = readStamps();
+    stamps[key] = 1;
+    try {
+      window.localStorage.setItem(rideStampKey(), JSON.stringify(stamps));
+    } catch (err) {
+      // Quota or private-mode failures must not break the page.
+    }
+  }
+
+  function stampCurrentRide() {
+    var ride = ridePayload();
+    if (ride.here < 0 || !ride.stops[ride.here]) {
+      return;
+    }
+    var id = parseInt(ride.stops[ride.here].id, 10) || 0;
+    if (id < 1) {
+      return;
+    }
+    writeStamp(id);
+  }
+
+  function rideNextStop() {
+    var ride = ridePayload();
+    if (ride.here < 0) {
+      return null;
+    }
+    var stop = ride.stops[ride.here + 1];
+    if (!stop || !stop.url) {
+      return null;
+    }
+    return {
+      id: parseInt(stop.id, 10) || 0,
+      url: String(stop.url),
+      title: String(stop.title || '')
+    };
+  }
+
+  function fillRideStation(template, a, b, c) {
+    if (template.indexOf('%1$s') !== -1) {
+      return template.replace('%1$s', a).replace('%2$s', b).replace('%3$s', c);
+    }
+    return template.replace('%s', a).replace('%s', b).replace('%s', c);
+  }
+
   function nextPayload() {
     var next = cfg.next && typeof cfg.next === 'object' ? cfg.next : {};
     var url = typeof next.url === 'string' ? next.url : '';
     var title = typeof next.title === 'string' ? next.title : '';
     var id = parseInt(next.id, 10) || 0;
-    if (id < 1 || !url) {
+    if (id > 0 && url) {
+      return { id: id, url: url, title: title };
+    }
+    return rideNextStop();
+  }
+
+  function ensureRide() {
+    var ride = ridePayload();
+    if (!ride.name || ride.stops.length < 2 || ride.here < 0) {
       return null;
     }
-    return { id: id, url: url, title: title };
+    var el = document.getElementById('scroll-meter-ride');
+    if (el) {
+      return el;
+    }
+    el = document.createElement('aside');
+    el.id = 'scroll-meter-ride';
+    el.className = 'scroll-meter-ride';
+    el.setAttribute('aria-label', (cfg.strings && cfg.strings.ride) || 'Night ride');
+
+    var kicker = document.createElement('p');
+    kicker.className = 'scroll-meter-ride-kicker';
+    kicker.textContent = (cfg.strings && cfg.strings.ride) || 'Night ride';
+
+    var name = document.createElement('p');
+    name.id = 'scroll-meter-ride-title';
+    name.className = 'scroll-meter-ride-title';
+    name.textContent = ride.name;
+
+    var pitch = document.createElement('p');
+    pitch.id = 'scroll-meter-ride-pitch';
+    pitch.className = 'scroll-meter-ride-pitch';
+    if (ride.pitch) {
+      pitch.textContent = ride.pitch;
+    } else {
+      pitch.hidden = true;
+    }
+
+    var line = document.createElement('ol');
+    line.id = 'scroll-meter-ride-line';
+    line.className = 'scroll-meter-ride-line';
+
+    ride.stops.forEach(function (stop, i) {
+      var item = document.createElement('li');
+      var link = document.createElement('a');
+      link.className = 'scroll-meter-ride-stop';
+      link.setAttribute('data-sm-ride-stop', String(stop.id));
+      link.setAttribute('href', stop.url || '#');
+      link.setAttribute('rel', 'noopener');
+      var num = document.createElement('span');
+      num.className = 'scroll-meter-ride-num';
+      num.textContent = String(i + 1);
+      var titleEl = document.createElement('span');
+      titleEl.className = 'scroll-meter-ride-stop-title';
+      titleEl.textContent = stop.title || '';
+      link.appendChild(num);
+      link.appendChild(titleEl);
+      item.appendChild(link);
+      line.appendChild(item);
+    });
+
+    el.appendChild(kicker);
+    el.appendChild(name);
+    el.appendChild(pitch);
+    el.appendChild(line);
+    document.body.appendChild(el);
+    return el;
+  }
+
+  function paintRide() {
+    var ride = ridePayload();
+    if (!ride.name || ride.stops.length < 2 || ride.here < 0) {
+      return;
+    }
+    ensureRide();
+    if (depth() >= 0.98) {
+      stampCurrentRide();
+    }
+    var stamps = readStamps();
+    var links = document.querySelectorAll('#scroll-meter-ride [data-sm-ride-stop]');
+    var i;
+    for (i = 0; i < links.length; i++) {
+      var id = links[i].getAttribute('data-sm-ride-stop') || '';
+      if (stamps[id]) {
+        links[i].setAttribute('data-sm-on', '1');
+      } else {
+        links[i].removeAttribute('data-sm-on');
+      }
+      if (ride.here === i) {
+        links[i].setAttribute('aria-current', 'true');
+      } else {
+        links[i].removeAttribute('aria-current');
+      }
+    }
   }
 
   function downloadBlob(blob, name) {
@@ -739,6 +907,16 @@
     var title = cfg.postTitle || '';
     var next = nextPayload();
     var dest = next && next.title ? next.title : (strings.endLine || 'End of the line');
+    var ride = ridePayload();
+    var rideLine = '';
+    if (ride.name && ride.here >= 0) {
+      rideLine = fillRideStation(
+        strings.rideStation || 'Station %s of %s · %s',
+        String(ride.here + 1),
+        String(ride.stops.length),
+        ride.name
+      );
+    }
     var mood = interestLabel(meters, ratio);
     var score = Math.round(ratio * 55 + Math.min(45, meters * 8));
     if (score > 100) {
@@ -861,6 +1039,16 @@
       'font-family': 'system-ui,sans-serif',
       'font-weight': '700'
     }, dest));
+    if (rideLine) {
+      svg.appendChild(svgNode('text', {
+        x: '214',
+        y: '384',
+        fill: '#ffd27a',
+        'font-size': '14',
+        'font-family': 'system-ui,sans-serif',
+        'font-weight': '700'
+      }, rideLine));
+    }
     return svg;
   }
 
@@ -980,6 +1168,10 @@
       var mood = document.createElement('p');
       mood.id = 'scroll-meter-done-index';
       mood.className = 'scroll-meter-done-index';
+      var rideMeta = document.createElement('p');
+      rideMeta.id = 'scroll-meter-ticket-ride';
+      rideMeta.className = 'scroll-meter-ticket-ride';
+      rideMeta.hidden = true;
       var nextLink = document.createElement('a');
       nextLink.id = 'scroll-meter-next-stop';
       nextLink.className = 'scroll-meter-next-stop';
@@ -1018,6 +1210,7 @@
       body.appendChild(walk);
       body.appendChild(joke);
       body.appendChild(mood);
+      body.appendChild(rideMeta);
       body.appendChild(nextLink);
       body.appendChild(actions);
       pass.appendChild(stub);
@@ -1059,6 +1252,24 @@
     if (moodEl) {
       moodEl.textContent = interestLabel(meters, depth());
     }
+    var rideMetaEl = document.getElementById('scroll-meter-ticket-ride');
+    if (rideMetaEl) {
+      var rideNow = ridePayload();
+      if (rideNow.name && rideNow.here >= 0) {
+        var stationTpl = (cfg.strings && cfg.strings.rideStation) || 'Station %s of %s · %s';
+        rideMetaEl.hidden = false;
+        rideMetaEl.textContent = fillRideStation(
+          stationTpl,
+          String(rideNow.here + 1),
+          String(rideNow.stops.length),
+          rideNow.name
+        );
+      } else {
+        rideMetaEl.hidden = true;
+        rideMetaEl.textContent = '';
+      }
+    }
+    paintRide();
     paintNextStop();
   }
 
@@ -1153,6 +1364,7 @@
     paintEta();
     paintDone();
     paintMile();
+    paintRide();
     saveResume();
     if (delta < 1) {
       return;
@@ -1177,6 +1389,7 @@
   paintMile();
   paintEta();
   paintDone();
+  paintRide();
   window.addEventListener('resize', function () {
     headsBuilt = false;
     paintTall();
@@ -1185,6 +1398,7 @@
     paintAtlas();
     paintEta();
     paintMile();
+    paintRide();
   });
 
   var ticking = false;

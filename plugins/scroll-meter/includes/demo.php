@@ -236,6 +236,13 @@ function seed_playground(): array {
 	if ( $post_id > 0 && $next_id > 0 ) {
 		save_next_stop( $post_id, $next_id );
 	}
+	if ( $post_id > 0 && $next_id > 0 && $teaser_id > 0 ) {
+		save_ride(
+			'Playground Night Ride',
+			'A short walk through the demo posts.',
+			array( $post_id, $next_id, $teaser_id )
+		);
+	}
 
 	return array(
 		'post_id'   => $post_id,

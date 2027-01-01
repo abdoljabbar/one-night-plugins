@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Scroll Meter
- * Description:       Measures how far visitors scroll, in real meters, maps the page as they go, issues a boarding pass at the ending, and can send finishers on to the next post.
- * Version:           4.3.0
+ * Description:       Measures how far visitors scroll, in real meters, maps the page as they go, issues a boarding pass at the ending, and can send finishers along a named night ride.
+ * Version:           4.4.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,9 +17,10 @@ namespace OneNight\ScrollMeter;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE     = __FILE__;
-const VERSION         = '4.3.0';
+const VERSION         = '4.4.0';
 const OPTION_STATE    = 'scroll_meter_state';
 const OPTION_SETTINGS = 'scroll_meter_settings';
+const OPTION_RIDE     = 'scroll_meter_ride';
 const META_PX         = '_scroll_meter_px';
 const META_HITS       = '_scroll_meter_hits';
 const META_DEPTH      = '_scroll_meter_depth';
@@ -56,6 +57,9 @@ const NEXT_PICK       = 40;
 const LINE_SCAN       = 40;
 const LINE_MAX        = 8;
 const TICKET_TEXT     = 80;
+const RIDE_NAME       = 48;
+const RIDE_PITCH      = 120;
+const RIDE_MAX        = 8;
 
 require_once __DIR__ . '/includes/units.php';
 require_once __DIR__ . '/includes/store.php';
@@ -78,6 +82,7 @@ add_filter( 'the_content', __NAMESPACE__ . '\\filter_lab_note', 8 );
 add_filter( 'the_content', __NAMESPACE__ . '\\filter_mileage_note' );
 add_action( 'admin_menu', __NAMESPACE__ . '\\register_menu' );
 add_action( 'admin_init', __NAMESPACE__ . '\\handle_settings' );
+add_action( 'admin_init', __NAMESPACE__ . '\\handle_ride' );
 add_action( 'admin_init', __NAMESPACE__ . '\\handle_csv' );
 add_action( 'admin_enqueue_scripts', __NAMESPACE__ . '\\enqueue_admin' );
 add_action( 'admin_bar_menu', __NAMESPACE__ . '\\admin_bar', 80 );
