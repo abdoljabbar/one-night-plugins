@@ -437,3 +437,9 @@
 `#team-status-pair` همکار pairing را در همان `_team_status_choice` نگه می‌دارد؛ نشان `.ts-pair-badge` و نوار `#team-status-hub-pairs` است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `8209b39`
+
+## تمرکز امروز
+
+`#team-status-standup` خط روزانه را در همان `_team_status_choice` نگه می‌دارد؛ با عوض شدن وضعیت پاک نمی‌شود، روز بعد خالی می‌شود، و نوار `#team-status-hub-standup` است. شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `d61825c`
