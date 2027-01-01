@@ -1264,6 +1264,135 @@
     });
   }
 
+  var jpegId = 0;
+  var jpegQuality = 82;
+
+  function markJpegRow(id) {
+    var box = $('pt-jpeg-list');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-jpeg-id]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pt-jpeg-id') === String(id));
+    });
+  }
+
+  function runJpeg(id) {
+    if (!id) {
+      setText($('pt-jpeg-status'), strings.jpegNeed || '');
+      return;
+    }
+    jpegId = id;
+    if ($('pt-jpeg-go')) {
+      $('pt-jpeg-go').disabled = false;
+    }
+    markJpegRow(id);
+    setText($('pt-jpeg-note'), '…');
+    rest('/jpeg', { id: id, quality: jpegQuality }).then(function (data) {
+      setText($('pt-jpeg-note'), data.note || '');
+    }).catch(function (err) {
+      setText($('pt-jpeg-note'), err.message);
+    });
+  }
+
+  function renderJpegList(data) {
+    var box = $('pt-jpeg-list');
+    var status = $('pt-jpeg-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = data.items || [];
+    if (!items.length) {
+      setText(status, strings.jpegNone || '');
+      return;
+    }
+    var tpl = strings.jpegCount || '%1$s recent images in the last %2$s.';
+    setText(status, tpl.replace('%1$s', String(items.length)).replace('%2$s', String(data.scanned || 0)));
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      if (item.thumb) {
+        var img = document.createElement('img');
+        img.setAttribute('src', item.thumb);
+        img.setAttribute('alt', '');
+        img.setAttribute('width', '48');
+        img.setAttribute('height', '48');
+        li.appendChild(img);
+      }
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-jpeg-id', String(item.id || ''));
+      btn.textContent = item.title || ('#' + String(item.id || ''));
+      li.appendChild(btn);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.setAttribute('href', item.edit);
+        link.textContent = strings.jpegOpen || 'Open in Media';
+        li.appendChild(link);
+      }
+      box.appendChild(li);
+    });
+  }
+
+  document.querySelectorAll('#pt-jpeg [data-pt-jpeg-q]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = parseInt(btn.getAttribute('data-pt-jpeg-q') || '0', 10) || 0;
+      jpegQuality = next;
+      document.querySelectorAll('#pt-jpeg [data-pt-jpeg-q]').forEach(function (other) {
+        other.classList.toggle('is-on', other.getAttribute('data-pt-jpeg-q') === String(jpegQuality));
+      });
+    });
+  });
+
+  var jpegList = $('pt-jpeg-list');
+  if (jpegList) {
+    jpegList.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-jpeg-id]');
+      if (!btn || !jpegList.contains(btn)) {
+        return;
+      }
+      var id = parseInt(btn.getAttribute('data-pt-jpeg-id') || '0', 10);
+      jpegId = id;
+      if ($('pt-jpeg-go')) {
+        $('pt-jpeg-go').disabled = false;
+      }
+      markJpegRow(id);
+      setText($('pt-jpeg-status'), '#' + id);
+    });
+  }
+
+  var jpegPick = $('pt-jpeg-pick');
+  if (jpegPick) {
+    jpegPick.addEventListener('click', function () {
+      pickImage(function (id) {
+        jpegId = id;
+        if ($('pt-jpeg-go')) {
+          $('pt-jpeg-go').disabled = false;
+        }
+        setText($('pt-jpeg-status'), '#' + id);
+      });
+    });
+  }
+
+  var jpegGo = $('pt-jpeg-go');
+  if (jpegGo) {
+    jpegGo.addEventListener('click', function () {
+      runJpeg(jpegId);
+    });
+  }
+
+  var jpegScan = $('pt-jpeg-scan');
+  if (jpegScan) {
+    jpegScan.addEventListener('click', function () {
+      setText($('pt-jpeg-status'), '…');
+      rest('/jpeg-list').then(function (data) {
+        renderJpegList(data);
+      }).catch(function (err) {
+        setText($('pt-jpeg-status'), err.message);
+      });
+    });
+  }
+
   var whereId = 0;
 
   function whereKindLabel(kind) {

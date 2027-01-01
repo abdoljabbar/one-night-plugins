@@ -18,6 +18,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-sizes')).toBeVisible();
   await expect(page.locator('#pt-rebuild')).toBeVisible();
   await expect(page.locator('#pt-ladder')).toBeVisible();
+  await expect(page.locator('#pt-jpeg')).toBeVisible();
   await expect(page.locator('#pt-reshape')).toBeVisible();
   await expect(page.locator('#pt-rotate')).toBeVisible();
   await expect(page.locator('#pt-exif')).toBeVisible();
@@ -169,6 +170,22 @@ test('rebuild sizes names the original without injecting html', async ({ browser
   await page.locator('#pt-rebuild-go').click();
   await expect(page.locator('#pt-rebuild-note')).toContainText('Original stayed');
   await expect(row).toHaveClass(/is-on/);
+  await context.close();
+});
+
+test('copy as jpeg names the original without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await expect(page.locator('#pt-jpeg')).toBeVisible();
+  const row = page.locator('#pt-jpeg [data-pt-jpeg-id]', { hasText: 'Pocket Tools Jpeg Shot' });
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(page.locator('#pt-jpeg [data-pt-jpeg-q="82"]')).toHaveClass(/is-on/);
+  await page.click('#pt-jpeg [data-pt-jpeg-q="60"]');
+  await expect(page.locator('#pt-jpeg [data-pt-jpeg-q="60"]')).toHaveClass(/is-on/);
+  await page.locator('#pt-jpeg-go').click();
+  await expect(page.locator('#pt-jpeg-note')).toContainText('Original stayed');
+  await expect(page.locator('#pt-jpeg-note')).toContainText(/JPEG 60/i);
   await context.close();
 });
 

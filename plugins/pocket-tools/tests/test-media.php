@@ -552,6 +552,55 @@ media_ok( 200 === $ld_rest->get_status(), 'editor can run the ladder over rest' 
 $ld_list_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/ladder-list' );
 $ld_list_rest = rest_do_request( $ld_list_req );
 media_ok( 200 === $ld_list_rest->get_status(), 'editor can list ladder images' );
+media_ok( function_exists( 'imagecreatetruecolor' ), 'gd can paint a jpeg fixture' );
+$jp_im = imagecreatetruecolor( 48, 32 );
+$jp_c  = imagecolorallocate( $jp_im, 30, 90, 160 );
+imagefill( $jp_im, 0, 0, $jp_c );
+ob_start();
+imagepng( $jp_im );
+$jp_png = ob_get_clean();
+imagedestroy( $jp_im );
+media_ok( is_string( $jp_png ) && '' !== $jp_png, 'painted a 48×32 png' );
+$jp_bits = wp_upload_bits( 'pt-jpeg.png', null, $jp_png );
+media_ok( empty( $jp_bits['error'] ), 'uploaded the jpeg fixture' );
+$jp_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Pocket Tools Jpeg Shot',
+		'post_status'    => 'inherit',
+	),
+	$jp_bits['file']
+);
+media_ok( $jp_id > 0, 'jpeg attachment id' );
+wp_update_attachment_metadata( (int) $jp_id, wp_generate_attachment_metadata( (int) $jp_id, $jp_bits['file'] ) );
+$jp_bytes = (int) filesize( $jp_bits['file'] );
+media_ok( is_wp_error( jpeg_attachment( 0 ) ), 'empty jpeg copy is rejected' );
+$copied = jpeg_attachment( (int) $jp_id, 60 );
+media_ok( ! is_wp_error( $copied ), 'jpeg copy run' );
+media_ok( is_array( $copied ) && (int) $copied['id'] > 0 && (int) $copied['id'] !== (int) $jp_id, 'jpeg copy is a new attachment' );
+media_ok( is_array( $copied ) && 60 === (int) $copied['quality'], 'jpeg copy keeps quality 60' );
+media_ok( is_array( $copied ) && 'image/jpeg' === (string) $copied['mime'], 'jpeg copy is image/jpeg' );
+media_ok( file_exists( $jp_bits['file'] ) && $jp_bytes === (int) filesize( $jp_bits['file'] ), 'original jpeg source stays the same size' );
+media_ok( is_array( $copied ) && false !== strpos( (string) $copied['note'], 'Pocket Tools Jpeg Shot' ), 'jpeg note names the file' );
+media_ok( is_array( $copied ) && false !== strpos( (string) $copied['note'], 'Original stayed' ), 'jpeg note keeps the original' );
+$jp_listed = 0;
+$preview_jp = size_preview();
+if ( is_array( $preview_jp ) ) {
+	foreach ( $preview_jp['items'] as $row ) {
+		if ( (int) $row['id'] === (int) $jp_id ) {
+			$jp_listed = 1;
+		}
+	}
+}
+media_ok( 1 === $jp_listed, 'jpeg shot is on the board' );
+$jp_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/jpeg' );
+$jp_req->set_param( 'id', (int) $jp_id );
+$jp_req->set_param( 'quality', 75 );
+$jp_rest = rest_do_request( $jp_req );
+media_ok( 200 === $jp_rest->get_status(), 'editor can copy jpeg over rest' );
+$jp_list_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/jpeg-list' );
+$jp_list_rest = rest_do_request( $jp_list_req );
+media_ok( 200 === $jp_list_rest->get_status(), 'editor can list jpeg images' );
 media_ok( is_wp_error( sample_attachment( 0 ) ), 'empty sample is rejected' );
 $swatch_listed = 0;
 $preview_swatch = swatch_preview();
@@ -766,6 +815,12 @@ $guest_ladder_rest = rest_do_request( $ld_req );
 media_ok( 401 === $guest_ladder_rest->get_status() || 403 === $guest_ladder_rest->get_status(), 'guest cannot hit ladder route' );
 $guest_ladder_list_rest = rest_do_request( $ld_list_req );
 media_ok( 401 === $guest_ladder_list_rest->get_status() || 403 === $guest_ladder_list_rest->get_status(), 'guest cannot hit ladder-list route' );
+$guest_jpeg = jpeg_attachment( (int) $jp_id );
+media_ok( is_wp_error( $guest_jpeg ), 'guest cannot copy jpeg' );
+$guest_jpeg_rest = rest_do_request( $jp_req );
+media_ok( 401 === $guest_jpeg_rest->get_status() || 403 === $guest_jpeg_rest->get_status(), 'guest cannot hit jpeg route' );
+$guest_jpeg_list_rest = rest_do_request( $jp_list_req );
+media_ok( 401 === $guest_jpeg_list_rest->get_status() || 403 === $guest_jpeg_list_rest->get_status(), 'guest cannot hit jpeg-list route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

@@ -76,6 +76,11 @@ function tools_catalog(): array {
 			'group' => 'media',
 			'cap'   => 'upload',
 		),
+		'jpeg'       => array(
+			'label' => __( 'Copy as JPEG', 'pocket-tools' ),
+			'group' => 'media',
+			'cap'   => 'upload',
+		),
 		'reshape'    => array(
 			'label' => __( 'Crop & resize', 'pocket-tools' ),
 			'group' => 'media',

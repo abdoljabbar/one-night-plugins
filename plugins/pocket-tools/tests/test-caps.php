@@ -57,6 +57,7 @@ cap_ok( false !== strpos( $editor, 'id="pt-swatch"' ), 'editor sees colour sampl
 cap_ok( false !== strpos( $editor, 'id="pt-sizes"' ), 'editor sees generated sizes' );
 cap_ok( false !== strpos( $editor, 'id="pt-rebuild"' ), 'editor sees rebuild sizes' );
 cap_ok( false !== strpos( $editor, 'id="pt-ladder"' ), 'editor sees jpeg ladder' );
+cap_ok( false !== strpos( $editor, 'id="pt-jpeg"' ), 'editor sees copy as jpeg' );
 cap_ok( false !== strpos( $editor, 'id="pt-reshape"' ), 'editor sees crop and resize' );
 cap_ok( false !== strpos( $editor, 'id="pt-rotate"' ), 'editor sees rotate and flip' );
 cap_ok( false !== strpos( $editor, 'id="pt-exif"' ), 'editor sees metadata strip' );

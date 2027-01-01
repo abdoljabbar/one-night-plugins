@@ -154,6 +154,89 @@ function webp_attachment( int $attachment_id, int $quality ) {
 }
 
 /**
+ * @param array{title?: string, quality?: int, bytes?: int} $item Payload.
+ */
+function jpeg_note( array $item ): string {
+	$title   = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$quality = isset( $item['quality'] ) ? (int) $item['quality'] : 0;
+	$bytes   = isset( $item['bytes'] ) ? (int) $item['bytes'] : 0;
+	return sprintf(
+		/* translators: 1: attachment title, 2: JPEG quality, 3: formatted bytes */
+		__( '%1$s · JPEG %2$s · %3$s. Original stayed.', 'pocket-tools' ),
+		$title,
+		number_format_i18n( $quality ),
+		format_bytes( $bytes )
+	);
+}
+
+/**
+ * Write a JPEG copy into the library. The original attachment stays.
+ *
+ * @param int $attachment_id Source image.
+ * @param int $quality       10–95.
+ * @return array{id: int, url: string, bytes: int, quality: int, mime: string, note: string}|\WP_Error
+ */
+function jpeg_attachment( int $attachment_id, int $quality = 82 ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	load_media_api();
+	if ( ! wp_image_editor_supports( array( 'mime_type' => 'image/jpeg' ) ) ) {
+		return new \WP_Error( 'pocket_tools_jpeg', __( 'This server cannot write JPEG.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$file = get_attached_file( $attachment_id );
+	if ( ! is_string( $file ) || ! file_exists( $file ) || ! wp_attachment_is_image( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$original = (int) filesize( $file );
+	$quality  = clamp_quality( $quality );
+	$editor   = wp_get_image_editor( $file );
+	if ( is_wp_error( $editor ) ) {
+		return $editor;
+	}
+	$editor->set_quality( $quality );
+	$dir   = dirname( $file );
+	$base  = pathinfo( $file, PATHINFO_FILENAME ) . '-jpg' . $quality . '.jpg';
+	$dest  = trailingslashit( $dir ) . wp_unique_filename( $dir, $base );
+	$saved = $editor->save( $dest, 'image/jpeg' );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+	if ( is_array( $saved ) && empty( $saved['mime-type'] ) ) {
+		$saved['mime-type'] = 'image/jpeg';
+	}
+	$title = get_the_title( $attachment_id ) . ' ' . sprintf(
+		/* translators: %s: quality percent */
+		__( '(JPEG %s)', 'pocket-tools' ),
+		(string) $quality
+	);
+	$inserted = insert_saved_image( $saved, $attachment_id, $title );
+	if ( is_wp_error( $inserted ) ) {
+		return $inserted;
+	}
+	if ( ! file_exists( $file ) || (int) filesize( $file ) !== $original ) {
+		return new \WP_Error( 'pocket_tools_file', __( 'The original left the disk. That should not happen.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$mime        = get_post_mime_type( (int) $inserted['id'] );
+	$out         = array(
+		'id'      => (int) $inserted['id'],
+		'url'     => (string) $inserted['url'],
+		'bytes'   => (int) $inserted['bytes'],
+		'quality' => $quality,
+		'mime'    => is_string( $mime ) ? $mime : 'image/jpeg',
+		'note'    => '',
+	);
+	$out['note'] = jpeg_note(
+		array(
+			'title'   => get_the_title( $attachment_id ),
+			'quality' => $quality,
+			'bytes'   => (int) $inserted['bytes'],
+		)
+	);
+	return $out;
+}
+
+/**
  * Pixel edges stay in a range the image editor can chew.
  *
  * @param int $n Incoming length.
