@@ -142,6 +142,15 @@ function team_week(): array {
 }
 
 /**
+ * Newest status changes this week, capped. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<int, array{id: int, name: string, key: string, emoji: string, label: string, note: string, at: int}>
+ */
+function team_feed(): array {
+	return array_slice( team_week(), 0, FEED_MAX );
+}
+
+/**
  * Out-of-office ranges that overlap the current week board. Sibling of team().
  *
  * @return array<int, array{id: int, name: string, from: string, to: string, note: string}>

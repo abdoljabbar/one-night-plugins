@@ -471,6 +471,59 @@
 			paintWeekPlans(planWeek, board);
 			paintWeekHours(board);
 		});
+		paintFeed(events);
+	}
+
+	function paintFeed(events) {
+		var wraps = document.querySelectorAll('.ts-feed');
+		if (!wraps.length) {
+			return;
+		}
+		var cap = parseInt(String(settings.feedMax || 12), 10) || 12;
+		var rows = (events || weekEvents || []).slice().sort(function (a, b) {
+			return (b.at || 0) - (a.at || 0);
+		}).slice(0, cap);
+		wraps.forEach(function (wrap) {
+			var list = wrap.querySelector('.ts-feed-list');
+			var empty = wrap.querySelector('.ts-feed-empty');
+			if (!list) {
+				return;
+			}
+			while (list.firstChild) {
+				list.removeChild(list.firstChild);
+			}
+			rows.forEach(function (event) {
+				var li = document.createElement('li');
+				var whenEl;
+				li.className = 'ts-feed-row';
+				li.setAttribute('data-team-user', String(event.id || ''));
+				li.style.setProperty('--ts-hue', String(personChrome({ id: event.id, name: event.name }).hue));
+				appendText(li, 'ts-feed-when', formatUpcomingWhen(event.at));
+				whenEl = li.querySelector('.ts-feed-when');
+				if (whenEl) {
+					whenEl.setAttribute('dir', 'ltr');
+				}
+				appendText(li, 'ts-week-who', event.name || '');
+				appendText(li, 'team-status-emoji', event.emoji || '');
+				appendText(li, 'team-status-label', event.label || '');
+				if (event.note) {
+					appendText(li, 'team-status-note', event.note);
+				}
+				list.appendChild(li);
+			});
+			if (rows.length) {
+				list.removeAttribute('hidden');
+				if (empty) {
+					empty.setAttribute('hidden', '');
+				}
+			} else {
+				list.setAttribute('hidden', '');
+				if (empty) {
+					empty.removeAttribute('hidden');
+					empty.textContent = settings.feedEmpty || '';
+				}
+			}
+		});
 	}
 
 	function parseHourMinutes(value) {

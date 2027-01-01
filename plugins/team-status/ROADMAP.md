@@ -63,6 +63,7 @@ Shipped on `team-status-pro`:
 - Working from: office, home, remote, or traveling, inside the existing choice meta
 - Around the clock: one live clock per teammate timezone
 - Free now: who is online and interruptible, from live presence
+- Activity: newest status changes this week, from the existing history
 
 Next, if they stay substantial and keep `./check 6` green:
 

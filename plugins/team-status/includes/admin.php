@@ -507,6 +507,35 @@ function render_upcoming( string $wrap_id ): void {
 }
 
 /**
+ * Newest status changes this week. Hub Week pane and Team page share the markup.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_feed( string $wrap_id ): void {
+	$rows       = team_feed();
+	$heading_id = $wrap_id . '-label';
+	?>
+	<aside class="ts-feed" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-feed-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Activity', 'team-status' ); ?></h3>
+		<ol class="ts-feed-list"<?php echo $rows ? '' : ' hidden'; ?>>
+			<?php foreach ( $rows as $row ) : ?>
+				<li class="ts-feed-row" data-team-user="<?php echo esc_attr( (string) $row['id'] ); ?>">
+					<span class="ts-feed-when" dir="ltr"><?php echo esc_html( wp_date( 'D H:i', (int) $row['at'] ) ); ?></span>
+					<span class="ts-week-who"><?php echo esc_html( $row['name'] ); ?></span>
+					<span class="team-status-emoji"><?php echo esc_html( $row['emoji'] ); ?></span>
+					<span class="team-status-label"><?php echo esc_html( $row['label'] ); ?></span>
+					<?php if ( '' !== (string) $row['note'] ) : ?>
+						<span class="team-status-note"><?php echo esc_html( (string) $row['note'] ); ?></span>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ol>
+		<p class="ts-feed-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'No activity this week.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
  * Today’s briefing. Hub and Team page share the markup; JS refills with textContent.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -1140,6 +1169,7 @@ function render_panel(): void {
 		<div id="team-status-pane-week" class="ts-pane" role="tabpanel" aria-labelledby="team-status-tab-week" hidden>
 		<section class="ts-section ts-section-week" aria-labelledby="team-status-week-label">
 			<?php render_today_briefing( 'team-status-hub-today' ); ?>
+			<?php render_feed( 'team-status-hub-feed' ); ?>
 			<?php render_team_days( 'team-status-hub-days' ); ?>
 			<h3 id="team-status-week-label"><?php esc_html_e( 'This week', 'team-status' ); ?></h3>
 			<?php render_week_board( 'team-status-hub-week' ); ?>
@@ -1329,7 +1359,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.54.0';
+	$version = '1.55.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1454,6 +1484,8 @@ function enqueue_assets( $hook = '' ): void {
 			'worldBehind'     => __( '%s behind', 'team-status' ),
 			'free'            => team_free(),
 			'freeEmpty'       => __( 'Nobody is free right now.', 'team-status' ),
+			'feedMax'         => FEED_MAX,
+			'feedEmpty'       => __( 'No activity this week.', 'team-status' ),
 		)
 	);
 }
@@ -1511,6 +1543,7 @@ function render_team_page(): void {
 		<p id="team-status-empty" class="ts-empty" role="status" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
 		<section class="ts-week-wrap" aria-labelledby="team-status-week-heading">
 			<?php render_today_briefing( 'team-status-page-today' ); ?>
+			<?php render_feed( 'team-status-page-feed' ); ?>
 			<?php render_team_days( 'team-status-page-days' ); ?>
 			<h2 id="team-status-week-heading"><?php esc_html_e( 'This week', 'team-status' ); ?></h2>
 			<?php render_week_board( 'team-status-week' ); ?>
