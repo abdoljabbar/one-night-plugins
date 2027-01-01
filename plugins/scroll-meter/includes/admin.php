@@ -370,6 +370,7 @@ function render_page(): void {
 	$plot      = plot_points();
 	$silent    = silent_posts();
 	$stick     = stick_posts();
+	$dense     = density_posts();
 	$funnel    = funnel_tally();
 	$skips     = sanitize_skips( $row['skips'] );
 	$lengths   = sanitize_lengths( $row['lengths'] );
@@ -830,6 +831,15 @@ function render_page(): void {
 					<?php echo stick_markup( $stick ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- stick_markup() escapes every text node. ?>
 				<?php endif; ?>
 				<p class="sm-cal-note" id="scroll-meter-stick-note" role="status"></p>
+			</section>
+
+			<section id="scroll-meter-dense" class="sm-card" aria-labelledby="scroll-meter-dense-title">
+				<h2 id="scroll-meter-dense-title"><?php esc_html_e( 'Metres packed into the writing', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-dense-story"><?php echo esc_html( density_story( $dense ) ); ?></p>
+				<?php if ( $dense ) : ?>
+					<?php echo density_markup( $dense ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- density_markup() escapes every text node. ?>
+				<?php endif; ?>
+				<p class="sm-cal-note" id="scroll-meter-dense-note" role="status"></p>
 			</section>
 
 			<section id="scroll-meter-funnel" class="sm-card" aria-labelledby="scroll-meter-funnel-title">

@@ -412,6 +412,24 @@ store_ok( false !== strpos( $stick_html, '/ ping' ), 'stick list names metres pe
 wp_set_current_user( 0 );
 store_ok( array() === stick_posts(), 'guest stick board is empty' );
 
+wp_set_current_user( (int) $jabbar->ID );
+store_ok( 1000 === density_px_per_k( 1, 1 ), 'one word keeps the pixels' );
+store_ok( 0 === density_px_per_k( 1000, 0 ), 'zero words have no density' );
+store_ok( 0 === density_px_per_k( 0, 12 ), 'zero pixels have no density' );
+$dense_hit = 0;
+foreach ( density_posts() as $item ) {
+	if ( (int) $item['id'] === (int) $post_id ) {
+		$dense_hit = (int) $item['each'];
+	}
+}
+store_ok( $dense_hit >= 1, 'density board includes the travelled post' );
+$dense_html = density_markup( density_posts() );
+store_ok( false !== strpos( $dense_html, 'id="scroll-meter-dense-list"' ), 'density list has a stable id' );
+store_ok( false !== strpos( $dense_html, 'data-sm-dense="' . (string) (int) $post_id . '"' ), 'density list marks the post' );
+store_ok( false !== strpos( $dense_html, '/ 1k words' ), 'density list names metres per thousand words' );
+wp_set_current_user( 0 );
+store_ok( array() === density_posts(), 'guest density board is empty' );
+
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a post' );
 store_ok( 30 === count( cal_days( $demo['state']['daily'] ) ), 'playground seed fills thirty days' );

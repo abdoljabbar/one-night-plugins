@@ -53,6 +53,8 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-silent [data-sm-silent-title="Scroll Meter Silent Piece"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-stick')).toBeVisible();
   await expect(page.locator('#scroll-meter-stick [data-sm-stick-title="Scroll Meter Tall Tale"]')).toBeVisible();
+  await expect(page.locator('#scroll-meter-dense')).toBeVisible();
+  await expect(page.locator('#scroll-meter-dense [data-sm-dense-title="Scroll Meter Tall Tale"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-funnel')).toBeVisible();
   await expect(page.locator('#scroll-meter-funnel [data-sm-funnel="100"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-skips [data-sm-skip="dnt"]')).toBeVisible();
@@ -105,6 +107,20 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await page.locator('#scroll-meter-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
   });
+  await context.close();
+});
+
+test('a density row filters the leaderboard without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  const row = page.locator('#scroll-meter-dense [data-sm-dense-title="Scroll Meter Tall Tale"]');
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(page.locator('#scroll-meter-dense-note')).toHaveText(/.+/);
+  await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])', { hasText: 'Scroll Meter Tall Tale' })).toBeVisible();
+  await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])', { hasText: 'Scroll Meter Teaser' })).toHaveCount(0);
+  await row.click();
+  await expect(page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Teaser' })).toBeVisible();
   await context.close();
 });
 

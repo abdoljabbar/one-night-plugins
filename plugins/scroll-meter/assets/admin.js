@@ -183,6 +183,7 @@
   var plotNote = document.getElementById('scroll-meter-plot-note');
   var silentNote = document.getElementById('scroll-meter-silent-note');
   var stickNote = document.getElementById('scroll-meter-stick-note');
+  var denseNote = document.getElementById('scroll-meter-dense-note');
   var funnelNote = document.getElementById('scroll-meter-funnel-note');
 
   function applyBoardFilters() {
@@ -254,6 +255,10 @@
       var on = 'all' !== plotFilter && other.getAttribute('data-sm-stick') === plotFilter;
       other.classList.toggle('is-on', on);
     });
+    document.querySelectorAll('#scroll-meter-dense [data-sm-dense]').forEach(function (other) {
+      var on = 'all' !== plotFilter && other.getAttribute('data-sm-dense') === plotFilter;
+      other.classList.toggle('is-on', on);
+    });
   }
 
   document.querySelectorAll('#scroll-meter-plot [data-sm-plot]').forEach(function (dot) {
@@ -269,6 +274,9 @@
       }
       if (stickNote) {
         stickNote.textContent = '';
+      }
+      if (denseNote) {
+        denseNote.textContent = '';
       }
       applyBoardFilters();
     });
@@ -288,6 +296,9 @@
       if (stickNote) {
         stickNote.textContent = '';
       }
+      if (denseNote) {
+        denseNote.textContent = '';
+      }
       applyBoardFilters();
     });
   });
@@ -305,6 +316,30 @@
       }
       if (silentNote) {
         silentNote.textContent = '';
+      }
+      if (denseNote) {
+        denseNote.textContent = '';
+      }
+      applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('#scroll-meter-dense [data-sm-dense]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('data-sm-dense') || 'all';
+      plotFilter = (plotFilter === next) ? 'all' : next;
+      paintPlotChips();
+      if (denseNote) {
+        denseNote.textContent = ( 'all' === plotFilter ) ? '' : (btn.getAttribute('data-sm-dense-note') || '');
+      }
+      if (plotNote) {
+        plotNote.textContent = '';
+      }
+      if (silentNote) {
+        silentNote.textContent = '';
+      }
+      if (stickNote) {
+        stickNote.textContent = '';
       }
       applyBoardFilters();
     });

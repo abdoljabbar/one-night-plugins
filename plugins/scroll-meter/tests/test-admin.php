@@ -90,6 +90,9 @@ admin_ok( false !== strpos( $html, 'data-sm-silent="' . (string) (int) $quiet_id
 admin_ok( false !== strpos( $html, 'id="scroll-meter-stick"' ), 'stick board' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-stick-note"' ), 'stick note' );
 admin_ok( false !== strpos( $html, 'data-sm-stick="' . (string) (int) $post_id . '"' ), 'stick row' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-dense"' ), 'density board' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-dense-note"' ), 'density note' );
+admin_ok( false !== strpos( $html, 'data-sm-dense="' . (string) (int) $post_id . '"' ), 'density row' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-funnel"' ), 'funnel card' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-funnel-note"' ), 'funnel note' );
 admin_ok( false !== strpos( $html, 'data-sm-funnel="100"' ), 'funnel ending rung' );

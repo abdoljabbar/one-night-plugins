@@ -2021,6 +2021,145 @@ function stick_markup( array $rows = array() ): string {
 }
 
 /**
+ * Stored pixels per thousand words. Totals, never people.
+ *
+ * @param int $px    Stored pixels.
+ * @param int $words Word count of the writing.
+ */
+function density_px_per_k( int $px, int $words ): int {
+	if ( $px < 1 || $words < 1 ) {
+		return 0;
+	}
+	return (int) floor( ( $px * 1000 ) / $words );
+}
+
+/**
+ * @param array{title?: string, words?: int, each?: int} $item Row.
+ */
+function density_note( array $item ): string {
+	$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$words = isset( $item['words'] ) ? (int) $item['words'] : 0;
+	$each  = isset( $item['each'] ) ? (int) $item['each'] : 0;
+	return sprintf(
+		/* translators: 1: post title, 2: metres per thousand words, 3: word count */
+		_n( '%1$s · %2$s per 1k words · %3$s word.', '%1$s · %2$s per 1k words · %3$s words.', $words, 'scroll-meter' ),
+		$title,
+		format_px( (float) $each ),
+		number_format_i18n( $words )
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Board.
+ */
+function density_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No scrolled writing with words yet. When they travel, this ranks metres per thousand words.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: %s: how many posts */
+		_n( '%s post ranked by metres per thousand words. Click a row.', '%s posts ranked by metres per thousand words. Click a row.', $n, 'scroll-meter' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Recent scrolled writing ranked by stored metres per thousand words. Derived, never stored, never visitors.
+ *
+ * @return list<array{id: int, title: string, px: int, words: int, each: int, note: string}>
+ */
+function density_posts( int $limit = 8 ): array {
+	$limit = max( 1, min( DENSE_MAX, $limit ) );
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- density is a small meta lookup on the admin page.
+			'orderby'                => 'meta_value_num',
+			'order'                  => 'DESC',
+			'posts_per_page'         => DENSE_SCAN,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$items = array();
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id = (int) $post->ID;
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$px    = (int) get_post_meta( $id, META_PX, true );
+		$words = post_word_count( $id );
+		$each  = density_px_per_k( $px, $words );
+		if ( $each < 1 ) {
+			continue;
+		}
+		$item         = array(
+			'id'    => $id,
+			'title' => get_the_title( $post ),
+			'px'    => $px,
+			'words' => $words,
+			'each'  => $each,
+			'note'  => '',
+		);
+		$item['note'] = density_note( $item );
+		$items[]      = $item;
+	}
+	usort(
+		$items,
+		static function ( $a, $b ) {
+			$cmp = (int) $b['each'] <=> (int) $a['each'];
+			if ( 0 !== $cmp ) {
+				return $cmp;
+			}
+			return (int) $b['px'] <=> (int) $a['px'];
+		}
+	);
+	return array_slice( $items, 0, $limit );
+}
+
+/**
+ * Density list. Escapes every text node. Totals only.
+ *
+ * @param list<array{id: int, title: string, each: int, note: string}> $rows Board.
+ */
+function density_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = density_posts();
+	}
+	$html = '<ul class="sm-silent" id="scroll-meter-dense-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$each  = isset( $item['each'] ) ? (int) $item['each'] : 0;
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : density_note( $item );
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-dense="%1$s" data-sm-dense-title="%2$s" data-sm-dense-note="%3$s"><span>%4$s</span><span>%5$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_html( $title ),
+			esc_html(
+				sprintf(
+					/* translators: %s: metres per thousand words */
+					__( '%s / 1k words', 'scroll-meter' ),
+					format_px( (float) $each )
+				)
+			)
+		);
+	}
+	$html .= '</ul>';
+	return $html;
+}
+
+/**
  * Depth checkpoints a post actually reached. Totals, never people.
  *
  * @param int $post_id Post.
