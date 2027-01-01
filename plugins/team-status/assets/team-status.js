@@ -85,6 +85,7 @@
 	var places = asPlaceMap(settings.places);
 	var placeHoldUntil = 0;
 	applyPlaces(places);
+	var lastFree = Array.isArray(settings.free) ? settings.free.slice() : [];
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -324,6 +325,45 @@
 				return;
 			}
 			clock.textContent = liveClock({ tz: row.getAttribute('data-ts-tz') });
+		});
+	}
+
+	function paintFree() {
+		var wraps = document.querySelectorAll('.ts-free');
+		if (!wraps.length) {
+			return;
+		}
+		var rows = Array.isArray(lastFree) ? lastFree : [];
+		wraps.forEach(function (wrap) {
+			var list = wrap.querySelector('.ts-free-list');
+			var empty = wrap.querySelector('.ts-free-empty');
+			if (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+				rows.forEach(function (row) {
+					var li = document.createElement('li');
+					li.className = 'ts-free-chip';
+					li.setAttribute('data-team-user', String(row.id || ''));
+					var chrome = personChrome(row);
+					var avatar = document.createElement('span');
+					avatar.className = 'ts-avatar';
+					avatar.setAttribute('aria-hidden', 'true');
+					avatar.style.setProperty('--ts-hue', String(chrome.hue));
+					avatar.appendChild(document.createTextNode(chrome.initials));
+					var presence = document.createElement('span');
+					presence.className = 'ts-presence';
+					avatar.appendChild(presence);
+					li.appendChild(avatar);
+					appendText(li, 'ts-free-name', row.name || '');
+					appendText(li, 'team-status-emoji', row.emoji || '');
+					list.appendChild(li);
+				});
+				list.hidden = !list.firstChild;
+			}
+			if (empty) {
+				empty.hidden = rows.length > 0;
+			}
 		});
 	}
 
@@ -1280,6 +1320,7 @@
 		notifyEditor(team);
 		paintToday();
 		paintWorld();
+		paintFree();
 	}
 
 	function notifyEditor(team) {
@@ -1349,6 +1390,9 @@
 				flags = response.team_status.flags || {};
 				applyOoo(response.team_status.ooo || {}, true);
 				applyPlaces(response.team_status.places || {}, true);
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'free')) {
+					lastFree = Array.isArray(response.team_status.free) ? response.team_status.free.slice() : [];
+				}
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
 				applyScreens(response.team_status.screens || {});
@@ -1661,6 +1705,13 @@
 				badge.hidden = !on;
 			}
 		});
+		var mine = Number(settings.currentId || 0);
+		if (on) {
+			lastFree = lastFree.filter(function (row) {
+				return Number(row.id) !== mine;
+			});
+			paintFree();
+		}
 	}
 
 	function formatOooDay(ymd) {
@@ -2208,6 +2259,7 @@
 		paintToday();
 		paintDay();
 		refreshChipFilters();
+		paintFree();
 	}
 
 	function paintPlan(plan) {

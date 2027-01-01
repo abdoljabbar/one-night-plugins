@@ -765,6 +765,50 @@ function team_world(): array {
 }
 
 /**
+ * Online and interruptible: not DND, idle, OOO, off hours, or a heads-down status.
+ *
+ * @param int $user_id User ID.
+ */
+function is_free_now( int $user_id ): bool {
+	if ( ! is_online( $user_id ) ) {
+		return false;
+	}
+	if ( is_dnd( $user_id ) || is_idle( $user_id ) || is_ooo( $user_id ) ) {
+		return false;
+	}
+	if ( person_off_hours( $user_id ) ) {
+		return false;
+	}
+
+	$key  = get_status( $user_id )['key'];
+	$busy = array( 'focus', 'call', 'meeting', 'deepwork' );
+	return ! in_array( $key, $busy, true );
+}
+
+/**
+ * People who can be interrupted right now. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<int, array{id: int, name: string, emoji: string, label: string}>
+ */
+function team_free(): array {
+	$out = array();
+	foreach ( team() as $person ) {
+		$id = (int) $person['id'];
+		if ( ! is_free_now( $id ) ) {
+			continue;
+		}
+		$status = get_status( $id );
+		$out[]  = array(
+			'id'    => $id,
+			'name'  => (string) $person['name'],
+			'emoji' => $status['emoji'],
+			'label' => $status['label'],
+		);
+	}
+	return $out;
+}
+
+/**
  * Last-seen unix time: heartbeat stamp, or the logout time stored in choice.
  *
  * @param int $user_id User ID.
@@ -900,6 +944,7 @@ function heartbeat_received( $response, $data ) {
 		'oooWeek'  => team_week_ooo(),
 		'planWeek' => team_week_plans(),
 		'places'   => (object) team_places(),
+		'free'     => team_free(),
 	);
 	return $response;
 }

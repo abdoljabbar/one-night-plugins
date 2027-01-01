@@ -417,6 +417,34 @@ function render_team_days( string $wrap_id ): void {
 }
 
 /**
+ * Who can be interrupted right now. Hub Team pane and Team page share the markup.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_free( string $wrap_id ): void {
+	$rows       = team_free();
+	$heading_id = $wrap_id . '-label';
+	?>
+	<aside class="ts-free" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-free-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Free now', 'team-status' ); ?></h3>
+		<ul class="ts-free-list"<?php echo $rows ? '' : ' hidden'; ?>>
+			<?php foreach ( $rows as $row ) : ?>
+				<li class="ts-free-chip" data-team-user="<?php echo esc_attr( (string) $row['id'] ); ?>">
+					<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $row['id'] ) ); ?>" aria-hidden="true">
+						<?php echo esc_html( initials( $row['name'] ) ); ?>
+						<span class="ts-presence"></span>
+					</span>
+					<span class="ts-free-name"><?php echo esc_html( $row['name'] ); ?></span>
+					<span class="team-status-emoji"><?php echo esc_html( $row['emoji'] ); ?></span>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p class="ts-free-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody is free right now.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
  * One clock per teammate timezone. Hub Team pane and Team page share the markup.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -1092,6 +1120,7 @@ function render_panel(): void {
 				</select>
 			</div>
 			<?php render_status_chips( 'team-status-hub-chips' ); ?>
+			<?php render_free( 'team-status-hub-free' ); ?>
 			<?php render_world( 'team-status-hub-world' ); ?>
 			<?php render_upcoming( 'team-status-hub-next' ); ?>
 			<div class="team-status-list ts-panel-list">
@@ -1300,7 +1329,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.53.0';
+	$version = '1.54.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1423,6 +1452,8 @@ function enqueue_assets( $hook = '' ): void {
 			'worldAhead'      => __( '%s ahead', 'team-status' ),
 			/* translators: %s: duration like 3h */
 			'worldBehind'     => __( '%s behind', 'team-status' ),
+			'free'            => team_free(),
+			'freeEmpty'       => __( 'Nobody is free right now.', 'team-status' ),
 		)
 	);
 }
@@ -1469,6 +1500,7 @@ function render_team_page(): void {
 			</select>
 		</div>
 		<?php render_status_chips( 'team-status-page-chips' ); ?>
+		<?php render_free( 'team-status-page-free' ); ?>
 		<?php render_world( 'team-status-page-world' ); ?>
 		<?php render_upcoming( 'team-status-page-next' ); ?>
 		<div id="team-status-grid" class="ts-grid">
