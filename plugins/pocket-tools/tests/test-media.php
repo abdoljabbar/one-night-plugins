@@ -293,6 +293,43 @@ $reshape_req->set_param( 'height', 4 );
 $reshape_rest = rest_do_request( $reshape_req );
 media_ok( 200 === $reshape_rest->get_status(), 'editor can reshape over rest' );
 
+media_ok( function_exists( 'imagejpeg' ), 'gd can paint a jpeg fixture' );
+$jpeg_im = imagecreatetruecolor( 8, 8 );
+$blue    = imagecolorallocate( $jpeg_im, 0, 80, 160 );
+imagefill( $jpeg_im, 0, 0, $blue );
+ob_start();
+imagejpeg( $jpeg_im, null, 90 );
+$jpeg_bin = ob_get_clean();
+imagedestroy( $jpeg_im );
+$exif_payload = "Exif\0\0PocketTools";
+$jpeg_exif    = "\xFF\xD8\xFF\xE1" . pack( 'n', strlen( $exif_payload ) + 2 ) . $exif_payload . substr( (string) $jpeg_bin, 2 );
+$exif_bits    = wp_upload_bits( 'pt-exif.jpg', null, $jpeg_exif );
+media_ok( empty( $exif_bits['error'] ), 'uploaded the tagged jpeg' );
+media_ok( file_has_exif( $exif_bits['file'] ), 'fixture still has an Exif marker' );
+$exif_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/jpeg',
+		'post_title'     => 'exif jpeg',
+		'post_status'    => 'inherit',
+	),
+	$exif_bits['file']
+);
+media_ok( $exif_id > 0, 'exif attachment id' );
+wp_update_attachment_metadata( (int) $exif_id, wp_generate_attachment_metadata( (int) $exif_id, $exif_bits['file'] ) );
+$stripped = strip_attachment_meta( (int) $exif_id );
+media_ok( ! is_wp_error( $stripped ), 'strip works' );
+media_ok( is_array( $stripped ) && ! empty( $stripped['had'] ), 'strip saw the Exif marker' );
+media_ok( is_array( $stripped ) && ! empty( $stripped['clean'] ), 'copy has no Exif marker' );
+media_ok( file_exists( $exif_bits['file'] ) && file_has_exif( $exif_bits['file'] ), 'original jpeg keeps its Exif marker' );
+$exif_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/exif' );
+$exif_req->set_param( 'id', (int) $exif_id );
+$exif_rest = rest_do_request( $exif_req );
+media_ok( 200 === $exif_rest->get_status(), 'editor can strip over rest' );
+
+$demo = seed_playground();
+media_ok( (int) $demo['post_id'] > 0, 'playground seed published an image' );
+wp_delete_post( (int) $demo['post_id'], true );
+
 wp_set_current_user( 0 );
 $guest = sideload_url( 'https://example.com/pt.png' );
 media_ok( is_wp_error( $guest ), 'guest cannot sideload' );
@@ -314,6 +351,10 @@ $guest_reshape = reshape_attachment( (int) $grid, 4, 4 );
 media_ok( is_wp_error( $guest_reshape ), 'guest cannot reshape' );
 $guest_reshape_rest = rest_do_request( $reshape_req );
 media_ok( 401 === $guest_reshape_rest->get_status() || 403 === $guest_reshape_rest->get_status(), 'guest cannot hit reshape route' );
+$guest_exif = strip_attachment_meta( (int) $exif_id );
+media_ok( is_wp_error( $guest_exif ), 'guest cannot strip metadata' );
+$guest_exif_rest = rest_do_request( $exif_req );
+media_ok( 401 === $guest_exif_rest->get_status() || 403 === $guest_exif_rest->get_status(), 'guest cannot hit exif route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "meta": {
+    "title": "Pocket Tools",
+    "description": "A dark toolbox in wp-admin: compress, WebP, crop, strip metadata, QR, charts, and a command palette.",
+    "author": "abdoljabbar",
+    "categories": [
+      "admin",
+      "media"
+    ]
+  },
+  "landingPage": "/wp-admin/tools.php?page=pocket-tools",
+  "preferredVersions": {
+    "php": "8.2",
+    "wp": "latest"
+  },
+  "features": {
+    "networking": true
+  },
+  "login": true,
+  "steps": [
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "git:directory",
+        "url": "https://github.com/abdoljabbar/one-night-plugins",
+        "ref": "new-plugins",
+        "refType": "branch",
+        "path": "plugins/pocket-tools"
+      },
+      "options": {
+        "activate": true,
+        "targetFolderName": "pocket-tools"
+      }
+    },
+    {
+      "step": "setSiteOptions",
+      "options": {
+        "blogname": "Pocket Tools"
+      }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php require '/wordpress/wp-load.php'; if ( function_exists( 'OneNight\\PocketTools\\seed_playground' ) ) { OneNight\\PocketTools\\seed_playground(); }"
+    }
+  ]
+}

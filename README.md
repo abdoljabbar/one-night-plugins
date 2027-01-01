@@ -91,6 +91,12 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\ScrollMeter`, text domain `scroll-m
 ## Pocket Tools
 
 <p align="center">
+  <img src="plugins/pocket-tools/docs/banner.svg" alt="Pocket Tools" width="720">
+</p>
+<p align="center">
+  <a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/new-plugins/plugins/pocket-tools/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Pocket Tools in your browser"></a>
+</p>
+<p align="center">
   <img src="plugins/pocket-tools/docs/dashboard.png" alt="Pocket Tools cards for media, QR, chart, colour, and cron" width="720">
 </p>
 
@@ -100,6 +106,7 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 - Duplicate image finder: same original bytes among recent library files, preview only
 - Unused image cleanup: preview orphans, optional trash, never force-delete
 - Crop and resize: write a copy at a new size or crop box; originals stay
+- Strip camera metadata: re-encode a copy so EXIF does not come along; originals stay
 - Alt text clinic for recent images missing alternative text
 - QR codes from a bundled encoder — no external API
 - CSV → SVG chart, with SVG and PNG download

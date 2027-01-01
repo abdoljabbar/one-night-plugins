@@ -113,6 +113,22 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/exif',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_exif',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/reshape',
 		array(
 			'methods'             => 'POST',
@@ -412,6 +428,18 @@ function rest_compress( \WP_REST_Request $request ) {
  */
 function rest_webp( \WP_REST_Request $request ) {
 	$result = webp_attachment( (int) $request->get_param( 'id' ), (int) $request->get_param( 'quality' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_exif( \WP_REST_Request $request ) {
+	$result = strip_attachment_meta( (int) $request->get_param( 'id' ) );
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

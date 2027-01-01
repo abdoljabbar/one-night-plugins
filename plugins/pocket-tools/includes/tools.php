@@ -46,6 +46,11 @@ function tools_catalog(): array {
 			'group' => 'media',
 			'cap'   => 'upload',
 		),
+		'exif'       => array(
+			'label' => __( 'Strip metadata', 'pocket-tools' ),
+			'group' => 'media',
+			'cap'   => 'upload',
+		),
 		'sideload'   => array(
 			'label' => __( 'Sideload a file', 'pocket-tools' ),
 			'group' => 'media',

@@ -115,6 +115,9 @@ function enqueue_admin( string $hook ): void {
 				'unusedGone'   => __( 'In the trash', 'pocket-tools' ),
 				'unusedOpen'   => __( 'Open in Media', 'pocket-tools' ),
 				'reshapeNeed'  => __( 'Set a width, a height, or a crop box.', 'pocket-tools' ),
+				'exifNeed'     => __( 'Choose an image first.', 'pocket-tools' ),
+				'exifHad'      => __( 'Camera metadata was present. Copy is clean.', 'pocket-tools' ),
+				'exifNone'     => __( 'No camera metadata on the original. Copy still saved.', 'pocket-tools' ),
 				'star'         => __( 'Favorite this tool', 'pocket-tools' ),
 				'paletteEmpty' => __( 'No tool matches that.', 'pocket-tools' ),
 			),
@@ -158,6 +161,7 @@ function render_page(): void {
 				<?php render_dup_card(); ?>
 				<?php render_unused_card(); ?>
 				<?php render_reshape_card(); ?>
+				<?php render_exif_card(); ?>
 				<?php render_sideload_card(); ?>
 				<?php render_alt_card(); ?>
 				<?php render_qr_card(); ?>
@@ -417,6 +421,21 @@ function render_reshape_card(): void {
 		<button type="button" class="pt-btn" id="pt-reshape-pick"><?php esc_html_e( 'Choose image', 'pocket-tools' ); ?></button>
 		<button type="button" class="pt-btn pt-btn-accent" id="pt-reshape-go" disabled><?php esc_html_e( 'Save copy', 'pocket-tools' ); ?></button>
 		<p class="pt-out" id="pt-reshape-out" role="status"></p>
+	</section>
+	<?php
+}
+
+/**
+ * Re-encode without camera metadata. Original stays.
+ */
+function render_exif_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="exif" data-pt-group="media" id="pt-exif">
+		<h2><?php esc_html_e( 'Strip metadata', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Write a re-encoded copy through the WordPress image editor. Camera EXIF does not come along. The original stays.', 'pocket-tools' ); ?></p>
+		<button type="button" class="pt-btn" id="pt-exif-pick"><?php esc_html_e( 'Choose image', 'pocket-tools' ); ?></button>
+		<button type="button" class="pt-btn pt-btn-accent" id="pt-exif-go" disabled><?php esc_html_e( 'Save clean copy', 'pocket-tools' ); ?></button>
+		<p class="pt-out" id="pt-exif-out" role="status"></p>
 	</section>
 	<?php
 }

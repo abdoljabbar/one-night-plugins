@@ -32,6 +32,7 @@ wp_set_current_user( (int) $jabbar->ID );
 delete_user_meta( (int) $jabbar->ID, META_FAVS );
 $admin_cat = tools_catalog();
 tools_ok( isset( $admin_cat['json'] ) && isset( $admin_cat['pulse'] ), 'admin catalog has json and pulse' );
+tools_ok( isset( $admin_cat['exif'] ) && isset( $admin_cat['reshape'] ), 'admin catalog has exif and reshape' );
 $saved = save_favorites( array( 'json', 'pulse', 'nope', 'json' ) );
 tools_ok( array( 'json', 'pulse' ) === $saved, 'admin favorites keep known tools once' );
 tools_ok( array( 'json', 'pulse' ) === favorites(), 'admin favorites persist' );

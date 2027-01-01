@@ -10,7 +10,7 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 | Namespace / text domain | `OneNight\PocketTools` / `pocket-tools` |
 | Where | Tools → Pocket Tools |
 | Who sees the page | `upload_files`. Cron list also needs `manage_options`. Sideload and alt clinic need `upload_files`. Saving alt also needs `edit_post` on the attachment. Favorites are per user. |
-| Server tools | Image compress, WebP, batch compress/WebP, crop and resize, duplicate image finder, unused image cleanup, sideload, QR matrix, slug, cron, alt clinic, site pulse, line diff, timestamp lab, URL lab, permalink lab, KSES lab, email lab |
+| Server tools | Image compress, WebP, batch compress/WebP, crop and resize, EXIF strip, duplicate image finder, unused image cleanup, sideload, QR matrix, slug, cron, alt clinic, site pulse, line diff, timestamp lab, URL lab, permalink lab, KSES lab, email lab |
 | Browser tools | Colour, regex, Base64, hash, JSON, CSV chart, command palette |
 | Sideload | `wp_safe_remote_get`, public http(s) only, 2 MB, image/PDF MIME, no credentials in the URL |
 | QR | Bundled byte-mode encoder, versions 1–6, EC level M, no external API |
@@ -38,3 +38,4 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 17. Command palette and favorites: jump to a tool, star a card, filter Favorites. Per-user meta, capability-checked.
 18. Unused images: last forty, preview, optional trash. Parent / featured / content mention counts as used.
 19. Crop and resize: WP_Image_Editor crop box and/or target size. Original stays.
+20. Strip camera metadata: re-encode a copy, original stays. Playground blueprint plus demo-only sample data.

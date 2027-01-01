@@ -51,6 +51,7 @@ cap_ok( false !== strpos( $editor, 'id="pt-batch"' ), 'editor sees batch images'
 cap_ok( false !== strpos( $editor, 'id="pt-dup"' ), 'editor sees duplicate finder' );
 cap_ok( false !== strpos( $editor, 'id="pt-unused"' ), 'editor sees unused images' );
 cap_ok( false !== strpos( $editor, 'id="pt-reshape"' ), 'editor sees crop and resize' );
+cap_ok( false !== strpos( $editor, 'id="pt-exif"' ), 'editor sees metadata strip' );
 cap_ok( false !== strpos( $editor, 'id="pt-palette"' ), 'editor sees command palette' );
 cap_ok( false !== strpos( $editor, 'id="pt-palette-open"' ), 'editor sees jump button' );
 cap_ok( false !== strpos( $editor, 'data-pt-filter="fav"' ), 'editor sees favorites chip' );
@@ -62,6 +63,13 @@ cap_ok( can_view_page(), 'author sees page' );
 
 wp_set_current_user( (int) $sam->ID );
 cap_ok( ! can_view_page(), 'subscriber is out' );
+
+wp_set_current_user( (int) $jabbar->ID );
+$blueprint = dirname( __DIR__ ) . '/blueprint.json';
+cap_ok( is_readable( $blueprint ), 'playground blueprint exists' );
+$blueprint_json = json_decode( (string) file_get_contents( $blueprint ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local plugin file.
+cap_ok( is_array( $blueprint_json ) && isset( $blueprint_json['steps'] ), 'blueprint is json' );
+cap_ok( false !== strpos( (string) wp_json_encode( $blueprint_json ), 'seed_playground' ), 'blueprint seeds demo data' );
 
 wp_set_current_user( (int) $jabbar->ID );
 $request = new \WP_REST_Request( 'POST', '/pocket-tools/v1/slug' );

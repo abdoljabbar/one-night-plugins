@@ -250,6 +250,94 @@ function reshape_attachment( int $attachment_id, int $width, int $height, int $x
 }
 
 /**
+ * GD re-encode drops APP1. Imagick save can copy it.
+ */
+function gd_drop_exif( string $path ): bool {
+	if ( ! is_readable( $path ) ) {
+		return false;
+	}
+	if ( ! file_has_exif( $path ) ) {
+		return true;
+	}
+	$info = getimagesize( $path );
+	if ( ! is_array( $info ) || empty( $info['mime'] ) ) {
+		return false;
+	}
+	$im = false;
+	if ( 'image/jpeg' === $info['mime'] && function_exists( 'imagecreatefromjpeg' ) ) {
+		$im = imagecreatefromjpeg( $path );
+	} elseif ( 'image/png' === $info['mime'] && function_exists( 'imagecreatefrompng' ) ) {
+		$im = imagecreatefrompng( $path );
+	}
+	if ( false === $im ) {
+		return false;
+	}
+	$ok = false;
+	if ( 'image/jpeg' === $info['mime'] ) {
+		$ok = imagejpeg( $im, $path, 90 );
+	} elseif ( 'image/png' === $info['mime'] ) {
+		$ok = imagepng( $im, $path );
+	}
+	imagedestroy( $im );
+	return $ok && ! file_has_exif( $path );
+}
+
+/**
+ * JPEG APP1 Exif marker. PNG and re-encoded copies usually have none.
+ */
+function file_has_exif( string $path ): bool {
+	if ( ! is_readable( $path ) ) {
+		return false;
+	}
+	$bin = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local upload, not a remote URL.
+	if ( strlen( $bin ) < 12 ) {
+		return false;
+	}
+	return (bool) preg_match( '/\xFF\xE1.{2}Exif\x00\x00/s', $bin );
+}
+
+/**
+ * Re-encode a copy through WP_Image_Editor so camera metadata is dropped. Original stays.
+ *
+ * @param int $attachment_id Source image.
+ * @return array{id: int, url: string, bytes: int, had: bool, clean: bool}|\WP_Error
+ */
+function strip_attachment_meta( int $attachment_id ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	load_media_api();
+	$file = get_attached_file( $attachment_id );
+	if ( ! is_string( $file ) || ! file_exists( $file ) || ! wp_attachment_is_image( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$had    = file_has_exif( $file );
+	$editor = wp_get_image_editor( $file );
+	if ( is_wp_error( $editor ) ) {
+		return $editor;
+	}
+	$dir   = dirname( $file );
+	$base  = pathinfo( $file, PATHINFO_FILENAME ) . '-clean.' . pathinfo( $file, PATHINFO_EXTENSION );
+	$dest  = trailingslashit( $dir ) . wp_unique_filename( $dir, $base );
+	$saved = $editor->save( $dest );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+	if ( ! empty( $saved['path'] ) ) {
+		gd_drop_exif( (string) $saved['path'] );
+	}
+	$title    = get_the_title( $attachment_id ) . ' ' . __( '(no metadata)', 'pocket-tools' );
+	$inserted = insert_saved_image( $saved, $attachment_id, $title );
+	if ( is_wp_error( $inserted ) ) {
+		return $inserted;
+	}
+	$copy              = isset( $saved['path'] ) ? (string) $saved['path'] : '';
+	$inserted['had']   = $had;
+	$inserted['clean'] = ( '' === $copy ) ? false : ! file_has_exif( $copy );
+	return $inserted;
+}
+
+/**
  * Unique positive attachment IDs, capped so a batch cannot stall the toolbox.
  *
  * @param mixed $value Raw REST value.

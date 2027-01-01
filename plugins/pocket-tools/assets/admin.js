@@ -58,6 +58,7 @@
   var compressId = 0;
   var webpId = 0;
   var reshapeId = 0;
+  var exifId = 0;
   var compressPick = $('pt-compress-pick');
   if (compressPick) {
     compressPick.addEventListener('click', function () {
@@ -128,6 +129,35 @@
         setText($('pt-reshape-out'), (strings.done || 'Saved') + ' · ' + size + ' · ' + (data.url || ''));
       }).catch(function (err) {
         setText($('pt-reshape-out'), err.message);
+      });
+    });
+  }
+
+  var exifPick = $('pt-exif-pick');
+  if (exifPick) {
+    exifPick.addEventListener('click', function () {
+      pickImage(function (id) {
+        exifId = id;
+        if ($('pt-exif-go')) {
+          $('pt-exif-go').disabled = false;
+        }
+        setText($('pt-exif-out'), '#' + id);
+      });
+    });
+  }
+  var exifGo = $('pt-exif-go');
+  if (exifGo) {
+    exifGo.addEventListener('click', function () {
+      if (!exifId) {
+        setText($('pt-exif-out'), strings.exifNeed || '');
+        return;
+      }
+      setText($('pt-exif-out'), '…');
+      rest('/exif', { id: exifId }).then(function (data) {
+        var note = data.had ? (strings.exifHad || '') : (strings.exifNone || '');
+        setText($('pt-exif-out'), note + ' · ' + (data.url || ''));
+      }).catch(function (err) {
+        setText($('pt-exif-out'), err.message);
       });
     });
   }

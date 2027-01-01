@@ -12,6 +12,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-dup')).toBeVisible();
   await expect(page.locator('#pt-unused')).toBeVisible();
   await expect(page.locator('#pt-reshape')).toBeVisible();
+  await expect(page.locator('#pt-exif')).toBeVisible();
   await expect(page.locator('[data-pt-tool="sideload"]')).toBeVisible();
   await expect(page.locator('#pt-alt')).toBeVisible();
   await expect(page.locator('[data-pt-tool="qr"]')).toBeVisible();
@@ -46,6 +47,19 @@ test('batch images asks for a selection before running', async ({ browser }) => 
   });
   await page.click('#pt-batch-compress');
   await expect(page.locator('#pt-batch-status')).toContainText(/choose at least one image/i);
+  await context.close();
+});
+
+test('metadata strip stays disabled until an image is picked', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await expect(page.locator('#pt-exif')).toBeVisible();
+  await expect(page.locator('#pt-exif-go')).toBeDisabled();
+  await page.locator('#pt-exif-go').evaluate((btn) => {
+    btn.disabled = false;
+  });
+  await page.click('#pt-exif-go');
+  await expect(page.locator('#pt-exif-out')).toContainText(/choose an image/i);
   await context.close();
 });
 
