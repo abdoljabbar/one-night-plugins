@@ -255,3 +255,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `5523561`
+
+## نسخهٔ صبح روزنامه
+
+کارت `#pk-press` در تب Share یک تیتر باز را به عنوان Lead می‌گیرد؛ ستون‌های باز و نوار Late city از وعده‌های نگهداشته پر می‌شود، بعد از پیش‌نمایش صفحهٔ `#pk-press-page` روی `index.php?pk_press=1` فقط برای ویرایشگر ذخیره می‌شود و Undo نسخهٔ قبلی را برمی‌گرداند. جمله نقل نمی‌شود. مسیرهای `REST` برابر `/press`، `/press-preview` و `/press-undo`. نسخه `4.7.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `ee779a5`
