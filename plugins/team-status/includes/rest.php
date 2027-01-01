@@ -762,8 +762,9 @@ function rest_post_hours_days( \WP_REST_Request $request ) {
 
 	set_week_days( get_current_user_id(), $days );
 	return array(
-		'days'  => (object) current_week_days( get_current_user_id() ),
-		'times' => team_times(),
+		'days'    => (object) current_week_days( get_current_user_id() ),
+		'times'   => team_times(),
+		'overlap' => (object) team_overlap(),
 	);
 }
 

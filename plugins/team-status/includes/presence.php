@@ -871,6 +871,78 @@ function team_free(): array {
 }
 
 /**
+ * HH:MM for overlap bounds. 1440 is the end of the day.
+ *
+ * @param int $mins Minutes past midnight.
+ */
+function overlap_clock( int $mins ): string {
+	if ( $mins >= 1440 ) {
+		return '24:00';
+	}
+	if ( $mins < 0 ) {
+		return '00:00';
+	}
+	return sprintf( '%02d:%02d', intdiv( $mins, 60 ), $mins % 60 );
+}
+
+/**
+ * Shared working hours today. Daytime windows only; OOO and days off do not shrink the rest.
+ *
+ * @return array{from: string, to: string, from_mins: int, to_mins: int, count: int, people: array<int, array{id: int, name: string}>}
+ */
+function team_overlap(): array {
+	$empty = array(
+		'from'      => '',
+		'to'        => '',
+		'from_mins' => -1,
+		'to_mins'   => -1,
+		'count'     => 0,
+		'people'    => array(),
+	);
+	$w     = (int) ( new \DateTimeImmutable( 'now', wp_timezone() ) )->format( 'w' );
+	$start = 0;
+	$end   = 1440;
+	$used  = array();
+	foreach ( team() as $person ) {
+		$id = (int) $person['id'];
+		if ( is_ooo( $id ) ) {
+			continue;
+		}
+		$win = person_hours_window( $id, $w );
+		if ( $win['off_all_day'] || ! $win['has'] ) {
+			continue;
+		}
+		if ( $win['from_mins'] > $win['to_mins'] ) {
+			continue;
+		}
+		if ( $win['from_mins'] < $win['to_mins'] ) {
+			if ( $win['from_mins'] > $start ) {
+				$start = $win['from_mins'];
+			}
+			if ( $win['to_mins'] < $end ) {
+				$end = $win['to_mins'];
+			}
+		}
+		$used[] = array(
+			'id'   => $id,
+			'name' => (string) $person['name'],
+		);
+	}
+	if ( count( $used ) < 2 || $start >= $end ) {
+		return $empty;
+	}
+
+	return array(
+		'from'      => overlap_clock( $start ),
+		'to'        => overlap_clock( $end ),
+		'from_mins' => $start,
+		'to_mins'   => $end,
+		'count'     => count( $used ),
+		'people'    => $used,
+	);
+}
+
+/**
  * People asking to be interrupted. Sibling of team() so locked row shapes stay exact.
  *
  * @return array<int, array{id: int, name: string, emoji: string, label: string}>
@@ -1084,6 +1156,7 @@ function heartbeat_received( $response, $data ) {
 		'help'       => team_help(),
 		'routines'   => (object) routines_payload( get_current_user_id() ),
 		'backs'      => (object) team_backs(),
+		'overlap'    => (object) team_overlap(),
 	);
 	return $response;
 }

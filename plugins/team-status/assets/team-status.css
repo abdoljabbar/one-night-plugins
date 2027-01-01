@@ -776,6 +776,101 @@
 	font-size: 12px;
 }
 
+.ts-overlap {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	margin: 0.65rem 0 0.85rem;
+	padding: 0.75rem 0.85rem;
+	border-radius: 14px;
+	background: rgba(8, 10, 18, 0.38);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ts-overlap-heading {
+	margin: 0;
+	color: #93c5fd;
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ts-overlap-range {
+	margin: 0;
+	color: var(--ts-panel-ink);
+	font-size: 13px;
+	font-weight: 650;
+	font-variant-numeric: tabular-nums;
+}
+
+.ts-overlap-range[hidden],
+.ts-overlap-track[hidden],
+.ts-overlap-list[hidden],
+.ts-overlap-empty[hidden] {
+	display: none;
+}
+
+.ts-overlap-track {
+	position: relative;
+	height: 0.7rem;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.08);
+	overflow: hidden;
+}
+
+.ts-overlap-band {
+	position: absolute;
+	inset-block: 0;
+	border-radius: 999px;
+	background: linear-gradient(90deg, rgba(147, 197, 253, 0.85), rgba(109, 124, 255, 0.7));
+}
+
+.ts-overlap-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ts-overlap-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	max-inline-size: 100%;
+	padding: 0.28rem 0.55rem 0.28rem 0.3rem;
+	border-radius: 999px;
+	background: rgba(147, 197, 253, 0.14);
+	border: 1px solid rgba(147, 197, 253, 0.28);
+}
+
+.ts-overlap-chip .ts-avatar {
+	inline-size: 1.65rem;
+	block-size: 1.65rem;
+	font-size: 0.62rem;
+}
+
+.ts-overlap-chip .ts-presence {
+	border-color: #0b1220;
+}
+
+.ts-overlap-name {
+	overflow: hidden;
+	color: #dbeafe;
+	font-size: 12px;
+	font-weight: 650;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ts-overlap-empty {
+	margin: 0;
+	color: var(--ts-panel-muted);
+	font-size: 12px;
+}
+
 .ts-help {
 	display: flex;
 	flex-direction: column;
@@ -3319,6 +3414,40 @@ body.admin-color-modern #team-status-widget-sort {
 	color: #64748b;
 }
 
+.ts-page .ts-overlap {
+	background: #f8fafc;
+	border-color: #e2e8f0;
+}
+
+.ts-page .ts-overlap-heading {
+	color: #1d4ed8;
+}
+
+.ts-page .ts-overlap-range {
+	color: #0f172a;
+}
+
+.ts-page .ts-overlap-track {
+	background: #e2e8f0;
+}
+
+.ts-page .ts-overlap-chip {
+	background: #eff6ff;
+	border-color: #bfdbfe;
+}
+
+.ts-page .ts-overlap-chip .ts-presence {
+	border-color: #eff6ff;
+}
+
+.ts-page .ts-overlap-name {
+	color: #1e3a8a;
+}
+
+.ts-page .ts-overlap-empty {
+	color: #64748b;
+}
+
 .ts-page .ts-help {
 	background: #f8fafc;
 	border-color: #e2e8f0;
@@ -4094,6 +4223,40 @@ body.admin-color-modern .ts-user-pill {
 }
 
 #team-status-panel[data-ts-theme='light'] .ts-free-empty {
+	color: #64748b;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-overlap {
+	background: #f8fafc;
+	border-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-overlap-heading {
+	color: #1d4ed8;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-overlap-range {
+	color: #0f172a;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-overlap-track {
+	background: #e2e8f0;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-overlap-chip {
+	background: #eff6ff;
+	border-color: #bfdbfe;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-overlap-chip .ts-presence {
+	border-color: #eff6ff;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-overlap-name {
+	color: #1e3a8a;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-overlap-empty {
 	color: #64748b;
 }
 

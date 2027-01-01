@@ -159,6 +159,33 @@
 		return next;
 	}
 	var lastBacks = asBackMap(settings.backs);
+	function asOverlap(map) {
+		var empty = { from: '', to: '', from_mins: -1, to_mins: -1, count: 0, people: [] };
+		if (!map || typeof map !== 'object' || Array.isArray(map)) {
+			return empty;
+		}
+		var people = [];
+		var fromMins = parseInt(map.from_mins, 10);
+		var toMins = parseInt(map.to_mins, 10);
+		(Array.isArray(map.people) ? map.people : []).forEach(function (row) {
+			if (!row || !row.id) {
+				return;
+			}
+			people.push({
+				id: Number(row.id),
+				name: String(row.name || '')
+			});
+		});
+		return {
+			from: String(map.from || ''),
+			to: String(map.to || ''),
+			from_mins: isFinite(fromMins) ? fromMins : -1,
+			to_mins: isFinite(toMins) ? toMins : -1,
+			count: people.length,
+			people: people
+		};
+	}
+	var lastOverlap = asOverlap(settings.overlap);
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -508,6 +535,74 @@
 			}
 			if (empty) {
 				empty.hidden = rows.length > 0;
+			}
+		});
+	}
+
+	function paintOverlap() {
+		var wraps = document.querySelectorAll('.ts-overlap');
+		if (!wraps.length) {
+			return;
+		}
+		var row = lastOverlap || {};
+		var has = Boolean(row.from && row.to);
+		var people = Array.isArray(row.people) ? row.people : [];
+		var layout = has ? hourBandStyle(parseHourMinutes(row.from), parseHourMinutes(row.to)) : null;
+		if (has && (row.from_mins >= 0 || row.to_mins >= 0)) {
+			layout = hourBandStyle(row.from_mins, row.to_mins);
+		}
+		var range = '';
+		if (has) {
+			var tpl = settings.overlapLabel || 'Shared hours %1$s–%2$s';
+			range = tpl.replace('%1$s', row.from).replace('%2$s', row.to);
+		}
+		wraps.forEach(function (wrap) {
+			var rangeNode = wrap.querySelector('.ts-overlap-range');
+			var track = wrap.querySelector('.ts-overlap-track');
+			var band = wrap.querySelector('.ts-overlap-band');
+			var list = wrap.querySelector('.ts-overlap-list');
+			var empty = wrap.querySelector('.ts-overlap-empty');
+			if (rangeNode) {
+				rangeNode.textContent = range;
+				rangeNode.hidden = !has;
+			}
+			if (track) {
+				track.hidden = !has;
+			}
+			if (band) {
+				if (layout && layout.hours) {
+					band.setAttribute('style', layout.hours);
+				} else {
+					band.removeAttribute('style');
+				}
+			}
+			if (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+				if (has) {
+					people.forEach(function (person) {
+						var li = document.createElement('li');
+						li.className = 'ts-overlap-chip';
+						li.setAttribute('data-team-user', String(person.id || ''));
+						var chrome = personChrome(person);
+						var avatar = document.createElement('span');
+						avatar.className = 'ts-avatar';
+						avatar.setAttribute('aria-hidden', 'true');
+						avatar.style.setProperty('--ts-hue', String(chrome.hue));
+						avatar.appendChild(document.createTextNode(chrome.initials));
+						var presence = document.createElement('span');
+						presence.className = 'ts-presence';
+						avatar.appendChild(presence);
+						li.appendChild(avatar);
+						appendText(li, 'ts-overlap-name', person.name || '');
+						list.appendChild(li);
+					});
+				}
+				list.hidden = !has || !list.firstChild;
+			}
+			if (empty) {
+				empty.hidden = has;
 			}
 		});
 	}
@@ -1864,6 +1959,7 @@
 		paintToday();
 		paintWorld();
 		paintFree();
+		paintOverlap();
 		paintHelp();
 		paintBacks();
 		paintPairs();
@@ -1957,6 +2053,9 @@
 				}
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'backs')) {
 					lastBacks = asBackMap(response.team_status.backs);
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'overlap')) {
+					lastOverlap = asOverlap(response.team_status.overlap);
 				}
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
@@ -4486,6 +4585,9 @@
 				rememberWeekEvent(result.data);
 				refreshHistory();
 				return postHoursDays().then(function (daysResult) {
+					if (daysResult && daysResult.ok && daysResult.data && daysResult.data.overlap) {
+						lastOverlap = asOverlap(daysResult.data.overlap);
+					}
 					if (daysResult && daysResult.ok && daysResult.data && daysResult.data.times) {
 						applyTimes(daysResult.data.times);
 					} else if (settings.currentId) {

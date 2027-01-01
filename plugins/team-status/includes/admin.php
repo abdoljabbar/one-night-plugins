@@ -536,6 +536,48 @@ function render_free( string $wrap_id ): void {
 }
 
 /**
+ * Shared working hours today. Hub Team pane and Team page share the markup.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_overlap( string $wrap_id ): void {
+	$row        = team_overlap();
+	$has        = '' !== $row['from'] && '' !== $row['to'];
+	$heading_id = $wrap_id . '-label';
+	$layout     = day_hours_layout( (int) $row['from_mins'], (int) $row['to_mins'] );
+	$range      = '';
+	if ( $has ) {
+		$range = sprintf(
+			/* translators: 1: start time HH:MM, 2: end time HH:MM */
+			__( 'Shared hours %1$s–%2$s', 'team-status' ),
+			$row['from'],
+			$row['to']
+		);
+	}
+	?>
+	<aside class="ts-overlap" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-overlap-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Shared hours', 'team-status' ); ?></h3>
+		<p class="ts-overlap-range"<?php echo $has ? '' : ' hidden'; ?>><?php echo esc_html( $range ); ?></p>
+		<div class="ts-overlap-track" dir="ltr"<?php echo $has ? '' : ' hidden'; ?>>
+			<span class="ts-overlap-band"<?php echo $layout['hours'] ? ' style="' . esc_attr( $layout['hours'] ) . '"' : ''; ?>></span>
+		</div>
+		<ul class="ts-overlap-list"<?php echo $has ? '' : ' hidden'; ?>>
+			<?php foreach ( $row['people'] as $person ) : ?>
+				<li class="ts-overlap-chip" data-team-user="<?php echo esc_attr( (string) $person['id'] ); ?>">
+					<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $person['id'] ) ); ?>" aria-hidden="true">
+						<?php echo esc_html( initials( $person['name'] ) ); ?>
+						<span class="ts-presence"></span>
+					</span>
+					<span class="ts-overlap-name"><?php echo esc_html( $person['name'] ); ?></span>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p class="ts-overlap-empty"<?php echo $has ? ' hidden' : ''; ?>><?php esc_html_e( 'No shared hours today.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
  * Who is asking to be interrupted. Hub Team pane and Team page share the markup.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -1507,6 +1549,7 @@ function render_panel(): void {
 			</div>
 			<?php render_status_chips( 'team-status-hub-chips' ); ?>
 			<?php render_free( 'team-status-hub-free' ); ?>
+			<?php render_overlap( 'team-status-hub-overlap' ); ?>
 			<?php render_help( 'team-status-hub-help' ); ?>
 			<?php render_backs( 'team-status-hub-back' ); ?>
 			<?php render_pairs( 'team-status-hub-pairs' ); ?>
@@ -1752,7 +1795,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.64.0';
+	$version = '1.65.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1892,6 +1935,10 @@ function enqueue_assets( $hook = '' ): void {
 			'worldBehind'     => __( '%s behind', 'team-status' ),
 			'free'            => team_free(),
 			'freeEmpty'       => __( 'Nobody is free right now.', 'team-status' ),
+			'overlap'         => (object) team_overlap(),
+			'overlapEmpty'    => __( 'No shared hours today.', 'team-status' ),
+			/* translators: 1: start time HH:MM, 2: end time HH:MM */
+			'overlapLabel'    => __( 'Shared hours %1$s–%2$s', 'team-status' ),
 			'helpUrl'         => rest_url( 'team-status/v1/help' ),
 			'help'            => team_help(),
 			'helpSaved'       => __( 'Need help is on.', 'team-status' ),
@@ -1962,6 +2009,7 @@ function render_team_page(): void {
 		</div>
 		<?php render_status_chips( 'team-status-page-chips' ); ?>
 		<?php render_free( 'team-status-page-free' ); ?>
+		<?php render_overlap( 'team-status-page-overlap' ); ?>
 		<?php render_help( 'team-status-page-help' ); ?>
 		<?php render_backs( 'team-status-page-back' ); ?>
 		<?php render_pairs( 'team-status-page-pairs' ); ?>
