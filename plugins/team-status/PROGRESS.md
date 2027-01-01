@@ -473,3 +473,9 @@
 نوار `#team-status-hub-overlap` تقاطع ساعات امروز را از همان متای ساعات می‌سازد؛ `OOO` و روز تعطیل بقیه را تنگ نمی‌کنند و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `38e00e7`
+
+## تقویم تیم
+
+`GET /team-status/v1/calendar` فایل `ICS` را از `OOO` و برنامه‌ها می‌سازد؛ دکمه‌های `#team-status-hub-ics` و `#team-status-ics` دانلود می‌کنند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `a1fb7ff`
