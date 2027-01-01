@@ -86,6 +86,7 @@ function enqueue_admin( string $hook ): void {
 					'scanning' => __( 'Scanning…', 'promise-keeper' ),
 					'done'     => __( 'Scan finished.', 'promise-keeper' ),
 					'failed'   => __( 'The scan stumbled.', 'promise-keeper' ),
+					'none'     => __( 'Select a promise first.', 'promise-keeper' ),
 				),
 			)
 		);
@@ -224,6 +225,8 @@ function render_page(): void {
 			<div class="pk-toolbar">
 				<button type="button" class="pk-btn pk-btn-accent" id="pk-scan"><?php esc_html_e( 'Scan posts', 'promise-keeper' ); ?></button>
 				<a class="pk-btn" id="pk-csv" href="<?php echo esc_url( csv_url() ); ?>"><?php esc_html_e( 'Download CSV', 'promise-keeper' ); ?></a>
+				<button type="button" class="pk-btn" id="pk-bulk-kept"><?php esc_html_e( 'Keep selected', 'promise-keeper' ); ?></button>
+				<button type="button" class="pk-btn" id="pk-bulk-dismiss"><?php esc_html_e( 'Dismiss selected', 'promise-keeper' ); ?></button>
 				<p id="pk-scan-status" class="pk-status" role="status"></p>
 			</div>
 			<section id="pk-find" class="pk-card" aria-labelledby="pk-find-title">
@@ -277,7 +280,7 @@ function render_page(): void {
 				<?php else : ?>
 					<ul class="pk-rows">
 						<?php foreach ( $rows as $row ) : ?>
-							<?php render_row( $row ); ?>
+							<?php render_row( $row, 'open' ); ?>
 						<?php endforeach; ?>
 					</ul>
 					<p id="pk-filter-empty" class="pk-empty" hidden><?php esc_html_e( 'No promises match that filter.', 'promise-keeper' ); ?></p>
@@ -290,10 +293,10 @@ function render_page(): void {
 				<?php else : ?>
 					<ul class="pk-rows">
 						<?php foreach ( $kept as $row ) : ?>
-							<?php render_row( $row, false ); ?>
+							<?php render_row( $row, 'archive' ); ?>
 						<?php endforeach; ?>
 						<?php foreach ( $dismissed as $row ) : ?>
-							<?php render_row( $row, false ); ?>
+							<?php render_row( $row, 'archive' ); ?>
 						<?php endforeach; ?>
 					</ul>
 					<p id="pk-archive-empty" class="pk-empty" hidden><?php esc_html_e( 'No promises match that filter.', 'promise-keeper' ); ?></p>
@@ -345,10 +348,10 @@ function status_label( string $status ): string {
 }
 
 /**
- * @param array<string, mixed> $row     Index row.
- * @param bool                 $actions Show keep / snooze / dismiss.
+ * @param array<string, mixed> $row  Index row.
+ * @param string               $mode open or archive.
  */
-function render_row( array $row, bool $actions = true ): void {
+function render_row( array $row, string $mode = 'open' ): void {
 	$post_id = (int) $row['post_id'];
 	$hash    = (string) $row['hash'];
 	$author  = row_author( $row );
@@ -361,7 +364,13 @@ function render_row( array $row, bool $actions = true ): void {
 		$status = 'open';
 	}
 	?>
-	<li class="pk-row" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>">
+	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>">
+		<?php if ( 'open' === $mode ) : ?>
+			<label class="pk-pick">
+				<input type="checkbox" data-pk-pick value="1">
+				<span class="screen-reader-text"><?php esc_html_e( 'Select this promise', 'promise-keeper' ); ?></span>
+			</label>
+		<?php endif; ?>
 		<div class="pk-row-main">
 			<a class="pk-title" href="<?php echo esc_url( (string) $row['edit'] ); ?>"><?php echo esc_html( (string) $row['title'] ); ?></a>
 			<p class="pk-age"><?php echo esc_html( age_line( (int) $row['when'] ) ); ?></p>
@@ -374,7 +383,7 @@ function render_row( array $row, bool $actions = true ): void {
 			<p class="pk-sentence"><?php echo highlight( (string) $row['sentence'], (string) $row['phrase'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- highlight() escapes then wraps <mark>. ?></p>
 		</div>
 		<div class="pk-actions">
-			<?php if ( $actions ) : ?>
+			<?php if ( 'open' === $mode ) : ?>
 				<button type="button" class="pk-btn" data-pk-do="kept"><?php esc_html_e( 'Mark kept', 'promise-keeper' ); ?></button>
 				<label class="pk-snooze">
 					<span class="screen-reader-text"><?php esc_html_e( 'Snooze for', 'promise-keeper' ); ?></span>
@@ -386,6 +395,8 @@ function render_row( array $row, bool $actions = true ): void {
 				</label>
 				<button type="button" class="pk-btn" data-pk-do="snooze"><?php esc_html_e( 'Snooze', 'promise-keeper' ); ?></button>
 				<button type="button" class="pk-btn" data-pk-do="dismiss"><?php esc_html_e( 'Dismiss', 'promise-keeper' ); ?></button>
+			<?php elseif ( 'archive' === $mode ) : ?>
+				<button type="button" class="pk-btn" data-pk-do="reopen"><?php esc_html_e( 'Reopen', 'promise-keeper' ); ?></button>
 			<?php endif; ?>
 			<a class="pk-btn" href="<?php echo esc_url( (string) $row['url'] ); ?>"><?php esc_html_e( 'View', 'promise-keeper' ); ?></a>
 		</div>

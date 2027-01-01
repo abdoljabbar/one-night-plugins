@@ -61,6 +61,31 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/bulk',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_bulk',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'do'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_key',
+				),
+				'days'  => array(
+					'type'              => 'integer',
+					'default'           => 7,
+					'sanitize_callback' => 'absint',
+				),
+				'items' => array(
+					'required' => true,
+					'type'     => 'array',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/post',
 		array(
 			'methods'             => 'GET',
@@ -114,6 +139,31 @@ function rest_action( \WP_REST_Request $request ) {
 		return $result;
 	}
 	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_bulk( \WP_REST_Request $request ) {
+	$action = sanitize_key( (string) $request->get_param( 'do' ) );
+	if ( ! in_array( $action, array( 'kept', 'dismiss', 'snooze', 'reopen' ), true ) ) {
+		return new \WP_Error( 'promise_keeper_action', __( 'Unknown action.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	$raw   = $request->get_param( 'items' );
+	$items = array();
+	if ( is_array( $raw ) ) {
+		foreach ( $raw as $item ) {
+			if ( ! is_array( $item ) ) {
+				continue;
+			}
+			$items[] = array(
+				'post_id' => isset( $item['post_id'] ) ? absint( $item['post_id'] ) : 0,
+				'hash'    => isset( $item['hash'] ) ? sanitize_text_field( (string) $item['hash'] ) : '',
+			);
+		}
+	}
+	return rest_ensure_response( bulk_actions( $items, $action, (int) $request->get_param( 'days' ) ) );
 }
 
 /**

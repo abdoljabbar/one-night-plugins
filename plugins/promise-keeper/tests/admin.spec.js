@@ -53,6 +53,28 @@ test('the kept archive lists shipped promises', async ({ browser }) => {
   await context.close();
 });
 
+test('reopen hides a kept row', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await page.click('[data-pk-status-filter="kept"]');
+  const archived = page.locator('.pk-row:not([hidden])', { hasText: 'We shipped it' }).first();
+  await expect(archived).toBeVisible();
+  await archived.locator('[data-pk-do="reopen"]').click();
+  await expect(archived).toBeHidden();
+  await context.close();
+});
+
+test('bulk keep hides selected open rows', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const row = page.locator('#pk-list .pk-row').first();
+  await expect(row).toBeVisible();
+  await row.locator('[data-pk-pick]').check();
+  await page.click('#pk-bulk-kept');
+  await expect(row).toBeHidden();
+  await context.close();
+});
+
 test('the posts list shows a Promises column', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/edit.php');

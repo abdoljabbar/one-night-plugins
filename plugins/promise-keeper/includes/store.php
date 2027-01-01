@@ -122,6 +122,7 @@ function apply_action( int $post_id, string $hash, string $action, int $days = 7
 		'kept'    => 'kept',
 		'dismiss' => 'dismissed',
 		'snooze'  => 'snoozed',
+		'reopen'  => 'open',
 	);
 	if ( ! isset( $map[ $action ] ) ) {
 		return new \WP_Error( 'promise_keeper_action', __( 'Unknown action.', 'promise-keeper' ), array( 'status' => 400 ) );
@@ -149,6 +150,45 @@ function apply_action( int $post_id, string $hash, string $action, int $days = 7
 	}
 	update_option( OPTION_INDEX, $index, false );
 	return $row;
+}
+
+/**
+ * Apply the same action to many findings. Each row still needs edit_post.
+ *
+ * @param list<array{post_id?: int, hash?: string}> $items  Rows.
+ * @param string                                    $action kept, dismiss, snooze, reopen.
+ * @param int                                       $days   Snooze length.
+ * @return array{ok: int, errors: int}
+ */
+function bulk_actions( array $items, string $action, int $days = 7 ): array {
+	$ok     = 0;
+	$errors = 0;
+	$n      = 0;
+	foreach ( $items as $item ) {
+		if ( $n >= 40 ) {
+			break;
+		}
+		if ( ! is_array( $item ) ) {
+			++$errors;
+			continue;
+		}
+		++$n;
+		$result = apply_action(
+			isset( $item['post_id'] ) ? (int) $item['post_id'] : 0,
+			isset( $item['hash'] ) ? (string) $item['hash'] : '',
+			$action,
+			$days
+		);
+		if ( is_wp_error( $result ) ) {
+			++$errors;
+			continue;
+		}
+		++$ok;
+	}
+	return array(
+		'ok'     => $ok,
+		'errors' => $errors,
+	);
 }
 
 /**

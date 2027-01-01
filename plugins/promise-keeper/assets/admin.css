@@ -265,6 +265,26 @@
 	border: 1px solid var(--pk-line);
 }
 
+.pk-row-open {
+	grid-template-columns: auto 1fr;
+}
+
+.pk-row-open .pk-actions {
+	grid-column: 1 / -1;
+}
+
+.pk-pick {
+	display: flex;
+	align-items: flex-start;
+	padding-top: 0.25rem;
+}
+
+.pk-pick input {
+	width: 1.1rem;
+	height: 1.1rem;
+	margin: 0;
+}
+
 .pk-row[hidden] {
 	display: none !important;
 }

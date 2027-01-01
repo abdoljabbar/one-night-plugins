@@ -172,5 +172,58 @@
     });
   });
 
+  function selectedRows() {
+    var out = [];
+    document.querySelectorAll('#pk-list .pk-row:not([hidden]) [data-pk-pick]:checked').forEach(function (box) {
+      var row = box.closest('.pk-row');
+      if (row) {
+        out.push(row);
+      }
+    });
+    return out;
+  }
+
+  function runBulk(action) {
+    var rows = selectedRows();
+    if (!rows.length) {
+      if (status) {
+        status.textContent = strings.none || '';
+      }
+      return;
+    }
+    var items = rows.map(function (row) {
+      return {
+        post_id: parseInt(row.getAttribute('data-pk-post'), 10),
+        hash: row.getAttribute('data-pk-hash')
+      };
+    });
+    rest('/bulk', { do: action, items: items }).then(function () {
+      rows.forEach(function (row) {
+        row.hidden = true;
+        var box = row.querySelector('[data-pk-pick]');
+        if (box) {
+          box.checked = false;
+        }
+      });
+    }).catch(function (err) {
+      if (status) {
+        status.textContent = err.message;
+      }
+    });
+  }
+
+  var bulkKept = document.getElementById('pk-bulk-kept');
+  if (bulkKept) {
+    bulkKept.addEventListener('click', function () {
+      runBulk('kept');
+    });
+  }
+  var bulkDismiss = document.getElementById('pk-bulk-dismiss');
+  if (bulkDismiss) {
+    bulkDismiss.addEventListener('click', function () {
+      runBulk('dismiss');
+    });
+  }
+
   applyFilters();
 })();

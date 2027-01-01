@@ -127,6 +127,21 @@ store_ok( count( pk_mine( promises_by_status( 'dismissed' ), (int) $later ) ) >=
 store_ok( 0 === count( pk_mine( promises_by_status( 'kept' ), (int) $later ) ), 'kept leaves when dismissed' );
 store_ok( ! empty( phrase_counts( open_promises() ) ), 'phrase counts' );
 
+$reopened = apply_action( (int) $later, $hash_later, 'reopen' );
+store_ok( ! is_wp_error( $reopened ) && 'open' === $reopened['status'], 'reopen' );
+store_ok( count( pk_mine( open_promises(), (int) $later ) ) >= 1, 'reopened returns to open' );
+$bulk = bulk_actions(
+	array(
+		array(
+			'post_id' => (int) $later,
+			'hash'    => $hash_later,
+		),
+	),
+	'kept'
+);
+store_ok( 1 === (int) $bulk['ok'] && 0 === (int) $bulk['errors'], 'bulk kept' );
+store_ok( 0 === count( pk_mine( open_promises(), (int) $later ) ), 'bulk leaves the open list' );
+
 wp_set_current_user( 0 );
 $guest = apply_action( $post, $hash, 'dismiss' );
 store_ok( is_wp_error( $guest ), 'guest cannot act' );
