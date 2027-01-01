@@ -1363,6 +1363,7 @@ function heartbeat_received( $response, $data ) {
 		'monthOoo'   => team_month_ooo(),
 		'monthPlans' => team_month_plans(),
 		'places'     => (object) team_places(),
+		'where'      => team_where(),
 		'pairs'      => (object) team_pairs(),
 		'standups'   => (object) team_standups(),
 		'free'       => team_free(),

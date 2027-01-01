@@ -782,6 +782,7 @@ function rest_post_place( \WP_REST_Request $request ) {
 
 	return array(
 		'places' => (object) team_places(),
+		'where'  => team_where(),
 	);
 }
 

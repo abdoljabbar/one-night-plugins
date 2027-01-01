@@ -716,6 +716,44 @@ function render_pairs( string $wrap_id ): void {
 }
 
 /**
+ * Working-from board. Hub Team pane and Team page share the markup.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_where( string $wrap_id ): void {
+	$rows       = team_where();
+	$heading_id = $wrap_id . '-label';
+	?>
+	<aside class="ts-where" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-where-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Where we work', 'team-status' ); ?></h3>
+		<div class="ts-where-cols">
+			<?php foreach ( $rows as $row ) : ?>
+				<section class="ts-where-col" data-ts-place="<?php echo esc_attr( $row['key'] ); ?>">
+					<h4 class="ts-where-col-head">
+						<span class="ts-where-emoji"><?php echo esc_html( $row['emoji'] ); ?></span>
+						<span class="ts-where-label"><?php echo esc_html( $row['label'] ); ?></span>
+						<span class="ts-where-count"><?php echo esc_html( (string) $row['count'] ); ?></span>
+					</h4>
+					<ul class="ts-where-list"<?php echo $row['people'] ? '' : ' hidden'; ?>>
+						<?php foreach ( $row['people'] as $person ) : ?>
+							<li class="ts-where-chip" data-team-user="<?php echo esc_attr( (string) $person['id'] ); ?>">
+								<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $person['id'] ) ); ?>" aria-hidden="true">
+									<?php echo esc_html( initials( $person['name'] ) ); ?>
+									<span class="ts-presence"></span>
+								</span>
+								<span class="ts-where-name"><?php echo esc_html( $person['name'] ); ?></span>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+					<p class="ts-where-empty"<?php echo $row['people'] ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody here.', 'team-status' ); ?></p>
+				</section>
+			<?php endforeach; ?>
+		</div>
+	</aside>
+	<?php
+}
+
+/**
  * Today's focus lines. Hub Team pane and Team page share the markup.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -1674,6 +1712,7 @@ function render_panel(): void {
 			<?php render_pairs( 'team-status-hub-pairs' ); ?>
 			<?php render_standups( 'team-status-hub-standup' ); ?>
 			<?php render_world( 'team-status-hub-world' ); ?>
+			<?php render_where( 'team-status-hub-where' ); ?>
 			<?php render_upcoming( 'team-status-hub-next' ); ?>
 			<div class="team-status-list ts-panel-list">
 				<?php foreach ( $people as $person ) : ?>
@@ -1917,7 +1956,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.68.0';
+	$version = '1.69.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2038,6 +2077,8 @@ function enqueue_assets( $hook = '' ): void {
 			'places'          => (object) team_places(),
 			'placeSaved'      => __( 'Working from saved.', 'team-status' ),
 			'placeCleared'    => __( 'Working from cleared.', 'team-status' ),
+			'where'           => team_where(),
+			'whereEmpty'      => __( 'Nobody here.', 'team-status' ),
 			'pairUrl'         => rest_url( 'team-status/v1/pair' ),
 			'pairs'           => (object) team_pairs(),
 			'pairSaved'       => __( 'Working with saved.', 'team-status' ),
@@ -2149,6 +2190,7 @@ function render_team_page(): void {
 		<?php render_pairs( 'team-status-page-pairs' ); ?>
 		<?php render_standups( 'team-status-page-standup' ); ?>
 		<?php render_world( 'team-status-page-world' ); ?>
+		<?php render_where( 'team-status-page-where' ); ?>
 		<?php render_upcoming( 'team-status-page-next' ); ?>
 		<div id="team-status-grid" class="ts-grid">
 			<?php foreach ( $people as $person ) : ?>

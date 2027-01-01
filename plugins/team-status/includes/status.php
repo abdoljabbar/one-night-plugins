@@ -2326,6 +2326,38 @@ function team_places(): array {
 }
 
 /**
+ * Teammates grouped by working-from. Always four columns, even when a place is empty.
+ *
+ * @return array<int, array{key: string, emoji: string, label: string, count: int, people: array<int, array{id: int, name: string}>}>
+ */
+function team_where(): array {
+	$out = array();
+	foreach ( places() as $key => $meta ) {
+		$out[ $key ] = array(
+			'key'    => $key,
+			'emoji'  => $meta['emoji'],
+			'label'  => $meta['label'],
+			'count'  => 0,
+			'people' => array(),
+		);
+	}
+	foreach ( team() as $person ) {
+		$id  = (int) $person['id'];
+		$key = current_place( $id );
+		if ( '' === $key || ! isset( $out[ $key ] ) ) {
+			continue;
+		}
+		$out[ $key ]['people'][] = array(
+			'id'   => $id,
+			'name' => (string) $person['name'],
+		);
+		++$out[ $key ]['count'];
+	}
+
+	return array_values( $out );
+}
+
+/**
  * Who this person is pairing with. 0 when unset or the other person left the team.
  *
  * @param int $user_id User ID.

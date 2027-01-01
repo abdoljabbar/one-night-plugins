@@ -86,6 +86,33 @@
 
 	var places = asPlaceMap(settings.places);
 	var placeHoldUntil = 0;
+	function asWhereRows(list) {
+		var next = [];
+		(Array.isArray(list) ? list : []).forEach(function (row) {
+			var people = [];
+			if (!row || !row.key) {
+				return;
+			}
+			(Array.isArray(row.people) ? row.people : []).forEach(function (person) {
+				if (!person || !person.id) {
+					return;
+				}
+				people.push({
+					id: Number(person.id),
+					name: String(person.name || '')
+				});
+			});
+			next.push({
+				key: String(row.key),
+				emoji: String(row.emoji || ''),
+				label: String(row.label || ''),
+				count: people.length,
+				people: people
+			});
+		});
+		return next;
+	}
+	var lastWhere = asWhereRows(settings.where);
 	applyPlaces(places);
 	function asPairMap(map) {
 		var next = {};
@@ -2107,6 +2134,7 @@
 		});
 		applyUserPills(team);
 		applyPlaces(places);
+		paintWhere();
 		applyPairs(pairs);
 		applyStandups(standups);
 		notifyEditor(team);
@@ -2194,6 +2222,9 @@
 			if (response && response.team_status && response.team_status.team) {
 				flags = response.team_status.flags || {};
 				applyOoo(response.team_status.ooo || {}, true);
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'where')) {
+					lastWhere = asWhereRows(response.team_status.where);
+				}
 				applyPlaces(response.team_status.places || {}, true);
 				applyPairs(response.team_status.pairs || {}, true);
 				applyStandups(response.team_status.standups || {}, true);
@@ -3073,6 +3104,122 @@
 				btn.setAttribute('aria-pressed', btn.getAttribute('data-ts-place') === key ? 'true' : 'false');
 			});
 		}
+		if (!fromHeartbeat) {
+			rebuildWhereFromPlaces();
+		}
+		paintWhere();
+	}
+
+	function rebuildWhereFromPlaces() {
+		var order = [];
+		var labels = {};
+		var groups = {};
+		(lastWhere || []).forEach(function (row) {
+			if (!row || !row.key) {
+				return;
+			}
+			order.push(row.key);
+			labels[row.key] = {
+				emoji: row.emoji || '',
+				label: row.label || row.key
+			};
+		});
+		document.querySelectorAll('#team-status-place [data-ts-place]').forEach(function (btn) {
+			var key = btn.getAttribute('data-ts-place') || '';
+			var emoji = btn.querySelector('.ts-choice-emoji');
+			var label = btn.querySelector('.ts-choice-label');
+			if (!key) {
+				return;
+			}
+			if (order.indexOf(key) === -1) {
+				order.push(key);
+			}
+			labels[key] = {
+				emoji: emoji ? String(emoji.textContent || '').trim() : (labels[key] ? labels[key].emoji : ''),
+				label: label ? String(label.textContent || '').trim() : (labels[key] ? labels[key].label : key)
+			};
+		});
+		order.forEach(function (key) {
+			groups[key] = {
+				key: key,
+				emoji: labels[key] ? labels[key].emoji : '',
+				label: labels[key] ? labels[key].label : key,
+				count: 0,
+				people: []
+			};
+		});
+		rosterPeople().forEach(function (person) {
+			var row = places[String(person.id)];
+			if (!row || !row.key || !groups[row.key]) {
+				return;
+			}
+			groups[row.key].people.push({
+				id: Number(person.id),
+				name: String(person.name || '')
+			});
+			groups[row.key].count += 1;
+		});
+		lastWhere = order.map(function (key) {
+			return groups[key];
+		});
+	}
+
+	function paintWhere() {
+		var wraps = document.querySelectorAll('.ts-where');
+		if (!wraps.length) {
+			return;
+		}
+		(lastWhere || []).forEach(function (row) {
+			if (!row || !row.key) {
+				return;
+			}
+			wraps.forEach(function (wrap) {
+				var col = wrap.querySelector('.ts-where-col[data-ts-place="' + row.key + '"]');
+				var list;
+				var empty;
+				var countNode;
+				var people;
+				if (!col) {
+					return;
+				}
+				people = Array.isArray(row.people) ? row.people : [];
+				list = col.querySelector('.ts-where-list');
+				empty = col.querySelector('.ts-where-empty');
+				countNode = col.querySelector('.ts-where-count');
+				if (countNode) {
+					countNode.textContent = String(row.count || people.length);
+				}
+				if (list) {
+					while (list.firstChild) {
+						list.removeChild(list.firstChild);
+					}
+					people.forEach(function (person) {
+						var li = document.createElement('li');
+						var chrome = personChrome(person);
+						var avatar = document.createElement('span');
+						var presence = document.createElement('span');
+						li.className = 'ts-where-chip';
+						li.setAttribute('data-team-user', String(person.id || ''));
+						avatar.className = 'ts-avatar';
+						avatar.setAttribute('aria-hidden', 'true');
+						avatar.style.setProperty('--ts-hue', String(chrome.hue));
+						avatar.appendChild(document.createTextNode(chrome.initials));
+						presence.className = 'ts-presence';
+						avatar.appendChild(presence);
+						li.appendChild(avatar);
+						appendText(li, 'ts-where-name', person.name || '');
+						list.appendChild(li);
+					});
+					list.hidden = !list.firstChild;
+				}
+				if (empty) {
+					empty.hidden = people.length > 0;
+					if (people.length < 1) {
+						empty.textContent = settings.whereEmpty || '';
+					}
+				}
+			});
+		});
 	}
 
 	function applyPairs(map, fromHeartbeat) {
@@ -3492,7 +3639,12 @@
 				return response.json().then(function (data) {
 					if (response.ok) {
 						placeHoldUntil = Date.now() + 8000;
-						applyPlaces(data && data.places ? data.places : places);
+						if (data && data.where) {
+							lastWhere = asWhereRows(data.where);
+							applyPlaces(data.places || places, true);
+						} else {
+							applyPlaces(data && data.places ? data.places : places);
+						}
 						if (message) {
 							message.textContent = key ? settings.placeSaved || '' : settings.placeCleared || '';
 						}
