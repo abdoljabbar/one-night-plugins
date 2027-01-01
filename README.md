@@ -50,7 +50,7 @@ Four polished WordPress plugins for people who live in wp-admin: live team prese
     <td align="center" valign="top" width="50%">
       <a href="plugins/promise-keeper/README.md"><img src="plugins/promise-keeper/docs/banner.svg" alt="Promise Keeper" width="100%"></a>
       <h3><a href="plugins/promise-keeper/README.md">Promise Keeper</a></h3>
-      <p>Finds forgotten “coming soon” promises, then a ledger with a debt clock, an editorial kanban, a public hall of kept titles, a private huddle of open titles, can point an open promise at its answer, retire the sentence, or replace it with a link.</p>
+      <p>Finds forgotten “coming soon” promises, then a ledger with a debt clock, an editorial kanban, a public hall of kept titles, a private huddle, a private morning edition of titles, can point an open promise at its answer, retire the sentence, or replace it with a link.</p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/promise-keeper/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Promise Keeper live"></a></p>
     </td>
   </tr>
@@ -140,7 +140,7 @@ Each plugin keeps its own history in `plugins/<slug>/readme.txt`. Recent:
 - **Team Status 2.0.0** — plugin page, subscriber REST checks, a single theme icon, refreshed screenshots
 - **Scroll Meter 5.0.0** — a rewrite queue of how many stored pings fade, a quieter page map with stored mileage inside it, and a measured dashboard scan
 - **Pocket Tools 4.6.0** — straighten heading outlines that start too deep, skip a level, or use more than one heading 1, with preview and undo
-- **Promise Keeper 4.6.0** — a private editorial huddle of open titles, plus the public hall and kanban with preview and undo
+- **Promise Keeper 4.7.0** — a private morning edition of titles, plus the huddle, hall, and kanban with preview and undo
 
 ## License
 
