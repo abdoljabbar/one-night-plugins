@@ -939,6 +939,21 @@
     }
     paintHarbour();
     paintFerry();
+    layoutRide();
+  }
+
+  function layoutRide() {
+    var ride = document.getElementById('scroll-meter-ride');
+    var root = document.documentElement;
+    if (!root) {
+      return;
+    }
+    if (!ride) {
+      root.style.removeProperty('--sm-ride-below');
+      return;
+    }
+    var box = ride.getBoundingClientRect();
+    root.style.setProperty('--sm-ride-below', Math.ceil(box.bottom + 12) + 'px');
   }
 
   function harbourWanted() {
@@ -3033,6 +3048,7 @@
     if (panel && !panel.hidden) {
       paintLanternSky();
     }
+    layoutRide();
   }
 
   function paintTicketLantern() {
@@ -3576,6 +3592,7 @@
   paintDone();
   paintRide();
   paintLantern();
+  layoutRide();
   window.addEventListener('resize', function () {
     headsBuilt = false;
     paintTall();
@@ -3587,6 +3604,7 @@
     settleMiles();
     paintRide();
     paintLantern();
+    layoutRide();
   });
 
   var ticking = false;

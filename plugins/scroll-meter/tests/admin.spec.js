@@ -57,6 +57,7 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-app')).toBeVisible();
   await expect(page.locator('#scroll-meter-tabs')).toBeVisible();
   await expect(page.locator('#scroll-meter-tabs [data-sm-tab="overview"]')).toHaveClass(/is-on/);
+  await expect(page.locator('.sm-rewrite-strip #scroll-meter-work-glance')).toBeVisible();
   await expect(page.locator('#scroll-meter-brief-glance')).toBeVisible();
   await expect(page.locator('#scroll-meter-brief-glance-story')).toHaveText(/.+/);
   await expect(page.locator('#scroll-meter-brief-open')).toBeVisible();
@@ -71,6 +72,7 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await page.locator('#scroll-meter-work-open').click();
   await expect(page.locator('#scroll-meter-tabs [data-sm-tab="brief"]')).toHaveClass(/is-on/);
   await expect(page.locator('#scroll-meter-brief')).toBeVisible();
+  await expect(page.locator('.sm-rewrite-desk #scroll-meter-work')).toBeVisible();
   await expect(page.locator('#scroll-meter-work')).toBeVisible();
   await expect(page.locator('#scroll-meter-work-story')).toHaveText(/.+/);
   await expect(page.locator('#scroll-meter-work-bar')).toBeVisible();
@@ -282,6 +284,9 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await shotApp(page, path.join(__dirname, '../docs/ferry-board.png'), '#scroll-meter-ferry-card');
   await page.setViewportSize({ width: 390, height: 844 });
   await openSmTab(page, 'overview');
+  for (const tab of ['overview', 'brief', 'time', 'posts', 'share']) {
+    await expect(page.locator('#scroll-meter-tabs [data-sm-tab="' + tab + '"]')).toBeInViewport();
+  }
   await shotApp(page, path.join(__dirname, '../docs/mobile.png'));
   await context.close();
 });

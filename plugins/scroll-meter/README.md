@@ -11,7 +11,7 @@
   <img src="https://img.shields.io/badge/version-5.0.0-2ee6c8" alt="5.0.0">
 </p>
 
-How far did people actually travel down the page? Scroll Meter converts CSS pixels to centimetres using the CSS reference pixel, adds that up site-wide, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon. Editors get one rewrite strip: how many stored pings fade, which `h2` sits in the drop, and what to rewrite first. Week-versus-week, the next landmark, and the next badge share one pace strip. Night-ride charts on Share sit on one desk. The visitor page map is one companion: remaining metres, heading jumps, stored mileage, and the progress bar live in that map. Night-ride extras share that map or one dock. At the ending visitors still get a boarding pass of this visit.
+How far did people actually travel down the page? Scroll Meter converts CSS pixels to centimetres using the CSS reference pixel, adds that up site-wide, and then makes the only reasonable comparison: your visitors versus the Eiffel Tower, Milad Tower, Everest, and a marathon. Editors get one rewrite strip: how many stored pings fade, which `h2` sits in the drop, and what to rewrite first. Week-versus-week, the next landmark, and the next badge share one pace strip. Night-ride charts on Share sit on one desk. The visitor page map is one companion: remaining metres, heading jumps, stored mileage, and the progress bar live in that map. The night ride sits across the top; the map sits under it. Night-ride extras share that map or one dock. At the ending visitors still get a boarding pass of this visit.
 
 The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the more “interested” they obviously are.
 

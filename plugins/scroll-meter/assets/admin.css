@@ -1604,11 +1604,22 @@
 
 	.sm-tabs {
 		top: 46px;
+		overflow-x: visible;
+		gap: 0.28rem;
+		padding-inline-end: var(--sm-pad);
+	}
+
+	.sm-tabs::after {
+		content: none;
+		flex: 0 0 0;
 	}
 
 	.sm-tab {
-		font-size: 0.85rem;
-		padding: 0.35rem 0.7rem;
+		flex: 1 1 0;
+		min-inline-size: 0;
+		font-size: 0.72rem;
+		padding: 0.32rem 0.28rem;
+		text-align: center;
 	}
 
 	.sm-csv {

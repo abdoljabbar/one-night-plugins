@@ -110,7 +110,7 @@ It ranks recent scrolled posts by how many stored pings fade in the steepest dro
 * Lost-ping work queue: ranks writing by how many stored pings fade (`#scroll-meter-work`). Overview glance, editor bar, CSV. Totals and the writing, never a visitor.
 * Brief, desk, and work rows are cached per request. The dashboard prints that scan (`#scroll-meter-load`).
 * One page map: stored mileage and leftover extras nest inside `#scroll-meter-atlas` when the map is on.
-* Final wrap: overlapping rewrite glances and Brief cards share one strip and one desk. Week, landmark, forecast, quiet-day, and next-badge cards share one pace strip. Night-ride charts share one Share desk. Visitor extras stay in the map or one dock. Mobile tabs no longer wrap. RTL fills and screenshots refreshed.
+* Final wrap: overlapping rewrite glances and Brief cards share one strip and one desk. Week, landmark, forecast, quiet-day, and next-badge cards share one pace strip. Night-ride charts share one Share desk. Visitor extras stay in the map or one dock. The night ride sits across the top of the page; the page map sits under it. Mobile tabs share one row. RTL fills and screenshots refreshed.
 
 = 4.9.0 =
 * Heading desk: names the H2 where stored pings fade (`#scroll-meter-desk`). Overview glance, editor map, and CSV. Totals and the writing, never a visitor.

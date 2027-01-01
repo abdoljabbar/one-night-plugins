@@ -45,7 +45,7 @@
   <tr>
     <td align="center" valign="top" width="50%">
       <h3>🧰 <a href="plugins/pocket-tools/README.md">Pocket Tools</a></h3>
-      <p>🪄 Twelve tiny jobs that should have been one dark drawer. Plus a command palette.</p>
+      <p>🪄 A dark drawer of editor jobs — copy desk, pantry, and a command palette.</p>
       <img src="plugins/pocket-tools/docs/demo.gif" alt="Pocket Tools bench, Make tab, and text tools" width="100%">
       <p><a href="plugins/pocket-tools/README.md">Plugin page</a></p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/pocket-tools/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Pocket Tools live"></a></p>
@@ -56,31 +56,6 @@
       <img src="plugins/promise-keeper/docs/demo.gif" alt="Promise Keeper ledger, debt clock, and share postcard" width="100%">
       <p><a href="plugins/promise-keeper/README.md">Plugin page</a></p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/promise-keeper/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Promise Keeper live"></a></p>
-    </td>
-  </tr>
-</table>
-
-## 👀 Look inside
-
-<table>
-  <tr>
-    <td align="center" valign="top" width="50%">
-      <a href="plugins/team-status/README.md"><img src="docs/look-team-status.png" alt="Team Status hub: six statuses and a live team list" width="100%"></a>
-      <p><strong>🟢 Team Status</strong> — a glass hub in the admin bar</p>
-    </td>
-    <td align="center" valign="top" width="50%">
-      <a href="plugins/scroll-meter/README.md"><img src="docs/look-scroll-meter.png" alt="Scroll Meter dashboard with metres scrolled and a Scroll Interest Index" width="100%"></a>
-      <p><strong>📏 Scroll Meter</strong> — metres, not pageviews</p>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="50%">
-      <a href="plugins/pocket-tools/README.md"><img src="docs/look-pocket-tools.png" alt="Pocket Tools compress and WebP cards in wp-admin" width="100%"></a>
-      <p><strong>🧰 Pocket Tools</strong> — a toolbox under Tools</p>
-    </td>
-    <td align="center" valign="top" width="50%">
-      <a href="plugins/promise-keeper/README.md"><img src="docs/look-promise-keeper.png" alt="Promise Keeper debt clock and editorial pile" width="100%"></a>
-      <p><strong>🧾 Promise Keeper</strong> — you said next week</p>
     </td>
   </tr>
 </table>
@@ -152,5 +127,5 @@ Each plugin keeps its own history in `plugins/<slug>/readme.txt`. Recent:
 - **Collection** — leftover-token night, a live GIF on every plugin card
 - **Team Status 2.0.0** — plugin page, subscriber REST checks, a single theme icon, refreshed screenshots
 - **Scroll Meter 5.0.0** — a rewrite queue of how many stored pings fade, one rewrite strip, one pace strip, and a quieter page map with stored mileage inside it
-- **Pocket Tools 4.8.0** — leftover transients emptied from a site pantry
+- **Pocket Tools 5.0.0** — auditor outline and stitch on one copy desk
 - **Promise Keeper 5.0.0** — huddle and morning edition on one newsroom desk
