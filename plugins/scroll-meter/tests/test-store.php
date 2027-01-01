@@ -394,6 +394,24 @@ store_ok( false !== strpos( funnel_note( array( 'step' => 100, 'n' => 1, 'starts
 wp_set_current_user( 0 );
 store_ok( 0 === (int) funnel_tally()['n'], 'guest funnel is empty' );
 
+wp_set_current_user( (int) $jabbar->ID );
+store_ok( 1000 === stick_px_per_hit( 1000, 1 ), 'one ping keeps the pixels' );
+store_ok( 0 === stick_px_per_hit( 1000, 0 ), 'zero pings have no stickiness' );
+store_ok( 0 === stick_px_per_hit( 0, 2 ), 'zero pixels have no stickiness' );
+$stick_hit = 0;
+foreach ( stick_posts() as $item ) {
+	if ( (int) $item['id'] === (int) $post_id ) {
+		$stick_hit = (int) $item['each'];
+	}
+}
+store_ok( $stick_hit >= 1, 'stick board includes the travelled post' );
+$stick_html = stick_markup( stick_posts() );
+store_ok( false !== strpos( $stick_html, 'id="scroll-meter-stick-list"' ), 'stick list has a stable id' );
+store_ok( false !== strpos( $stick_html, 'data-sm-stick="' . (string) (int) $post_id . '"' ), 'stick list marks the post' );
+store_ok( false !== strpos( $stick_html, '/ ping' ), 'stick list names metres per ping' );
+wp_set_current_user( 0 );
+store_ok( array() === stick_posts(), 'guest stick board is empty' );
+
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a post' );
 store_ok( 30 === count( cal_days( $demo['state']['daily'] ) ), 'playground seed fills thirty days' );

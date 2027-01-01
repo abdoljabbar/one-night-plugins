@@ -744,6 +744,11 @@
 	font-size: 0.85rem;
 }
 
+#scroll-meter-stick .sm-topic span:last-child {
+	color: var(--sm-accent);
+	font-variant-numeric: tabular-nums;
+}
+
 .sm-funnel {
 	margin: 0;
 	padding: 0;

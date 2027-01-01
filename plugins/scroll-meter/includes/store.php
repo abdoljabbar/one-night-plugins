@@ -1882,6 +1882,145 @@ function silent_markup( array $rows = array() ): string {
 }
 
 /**
+ * Average stored pixels in one ping. Totals, never people.
+ *
+ * @param int $px   Stored pixels.
+ * @param int $hits Stored pings.
+ */
+function stick_px_per_hit( int $px, int $hits ): int {
+	if ( $px < 1 || $hits < 1 ) {
+		return 0;
+	}
+	return (int) floor( $px / $hits );
+}
+
+/**
+ * @param array{title?: string, hits?: int, each?: int} $item Row.
+ */
+function stick_note( array $item ): string {
+	$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$hits  = isset( $item['hits'] ) ? (int) $item['hits'] : 0;
+	$each  = isset( $item['each'] ) ? (int) $item['each'] : 0;
+	return sprintf(
+		/* translators: 1: post title, 2: metres per ping, 3: ping count */
+		_n( '%1$s · %2$s per ping · %3$s ping.', '%1$s · %2$s per ping · %3$s pings.', $hits, 'scroll-meter' ),
+		$title,
+		format_px( (float) $each ),
+		number_format_i18n( $hits )
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Board.
+ */
+function stick_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No pings on recent writing yet. When they travel, this ranks how far each ping went.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: %s: how many posts */
+		_n( '%s post ranked by metres per ping. Click a row.', '%s posts ranked by metres per ping. Click a row.', $n, 'scroll-meter' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Recent scrolled writing ranked by stored metres per ping. Derived, never stored, never visitors.
+ *
+ * @return list<array{id: int, title: string, px: int, hits: int, each: int, note: string}>
+ */
+function stick_posts( int $limit = 8 ): array {
+	$limit = max( 1, min( STICK_MAX, $limit ) );
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- stickiness is a small meta lookup on the admin page.
+			'orderby'                => 'meta_value_num',
+			'order'                  => 'DESC',
+			'posts_per_page'         => STICK_SCAN,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$items = array();
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id = (int) $post->ID;
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$px   = (int) get_post_meta( $id, META_PX, true );
+		$hits = (int) get_post_meta( $id, META_HITS, true );
+		$each = stick_px_per_hit( $px, $hits );
+		if ( $each < 1 ) {
+			continue;
+		}
+		$item         = array(
+			'id'    => $id,
+			'title' => get_the_title( $post ),
+			'px'    => $px,
+			'hits'  => $hits,
+			'each'  => $each,
+			'note'  => '',
+		);
+		$item['note'] = stick_note( $item );
+		$items[]      = $item;
+	}
+	usort(
+		$items,
+		static function ( $a, $b ) {
+			$cmp = (int) $b['each'] <=> (int) $a['each'];
+			if ( 0 !== $cmp ) {
+				return $cmp;
+			}
+			return (int) $b['px'] <=> (int) $a['px'];
+		}
+	);
+	return array_slice( $items, 0, $limit );
+}
+
+/**
+ * Stickiness list. Escapes every text node. Totals only.
+ *
+ * @param list<array{id: int, title: string, each: int, note: string}> $rows Board.
+ */
+function stick_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = stick_posts();
+	}
+	$html = '<ul class="sm-silent" id="scroll-meter-stick-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$each  = isset( $item['each'] ) ? (int) $item['each'] : 0;
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : stick_note( $item );
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-stick="%1$s" data-sm-stick-title="%2$s" data-sm-stick-note="%3$s"><span>%4$s</span><span>%5$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_html( $title ),
+			esc_html(
+				sprintf(
+					/* translators: %s: metres per ping */
+					__( '%s / ping', 'scroll-meter' ),
+					format_px( (float) $each )
+				)
+			)
+		);
+	}
+	$html .= '</ul>';
+	return $html;
+}
+
+/**
  * Depth checkpoints a post actually reached. Totals, never people.
  *
  * @param int $post_id Post.

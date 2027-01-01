@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 3.2.0
+Stable tag: 3.3.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,7 +18,7 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 
 What it stores:
 
-* A site-wide pixel total, a ping count, daily buckets, monthly buckets, hour-of-day ping counts, CSS-width viewport buckets (phone/tablet/desktop), post vs page totals, weekday buckets, skip counts, post-author totals, post-length buckets, and depth checkpoints (25/50/75/100). The dashboard category board, writing-age board, words-versus-metres scatter, silent-posts board, and completion funnel are derived on the fly and never stored.
+* A site-wide pixel total, a ping count, daily buckets, monthly buckets, hour-of-day ping counts, CSS-width viewport buckets (phone/tablet/desktop), post vs page totals, weekday buckets, skip counts, post-author totals, post-length buckets, and depth checkpoints (25/50/75/100). The dashboard category board, writing-age board, words-versus-metres scatter, silent-posts board, completion funnel, and metres-per-ping stickiness board are derived on the fly and never stored.
 * Per-post pixel totals, ping counts, and depth buckets for the leaderboard, list table, and editor
 * Settings flags for an optional front-end toast, a reading progress bar, an article-height note, and a post-mileage badge (all off by default)
 
@@ -67,6 +67,9 @@ Yes, optionally. It prints the stored pixel total for that post. Off by default.
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 3.3.0 =
+* Stickiness board: metres stored per ping on recent scrolled posts. Click a row to filter. Totals only, never stored.
 
 = 3.2.0 =
 * Completion funnel of recent scrolled posts: how many reached each depth checkpoint. Click a rung to filter. Totals only, never stored.

@@ -369,6 +369,7 @@ function render_page(): void {
 	$written   = written_board();
 	$plot      = plot_points();
 	$silent    = silent_posts();
+	$stick     = stick_posts();
 	$funnel    = funnel_tally();
 	$skips     = sanitize_skips( $row['skips'] );
 	$lengths   = sanitize_lengths( $row['lengths'] );
@@ -820,6 +821,15 @@ function render_page(): void {
 					<?php echo silent_markup( $silent ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- silent_markup() escapes every text node. ?>
 				<?php endif; ?>
 				<p class="sm-cal-note" id="scroll-meter-silent-note" role="status"></p>
+			</section>
+
+			<section id="scroll-meter-stick" class="sm-card" aria-labelledby="scroll-meter-stick-title">
+				<h2 id="scroll-meter-stick-title"><?php esc_html_e( 'How far each ping travelled', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-stick-story"><?php echo esc_html( stick_story( $stick ) ); ?></p>
+				<?php if ( $stick ) : ?>
+					<?php echo stick_markup( $stick ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- stick_markup() escapes every text node. ?>
+				<?php endif; ?>
+				<p class="sm-cal-note" id="scroll-meter-stick-note" role="status"></p>
 			</section>
 
 			<section id="scroll-meter-funnel" class="sm-card" aria-labelledby="scroll-meter-funnel-title">
