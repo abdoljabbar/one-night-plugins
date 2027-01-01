@@ -943,6 +943,171 @@ function team_overlap(): array {
 }
 
 /**
+ * Escape text for an iCalendar quoted value.
+ *
+ * @param string $value Raw text.
+ */
+function ical_text( string $value ): string {
+	$value = str_replace( '\\', '\\\\', $value );
+	$value = str_replace( array( ';', ',', "\r\n", "\n", "\r" ), array( '\\;', '\\,', '\\n', '\\n', '\\n' ), $value );
+	return $value;
+}
+
+/**
+ * Fold a content line at 75 octets.
+ *
+ * @param string $line One ICS line.
+ */
+function ical_fold( string $line ): string {
+	if ( strlen( $line ) <= 75 ) {
+		return $line;
+	}
+
+	$out  = substr( $line, 0, 75 );
+	$rest = substr( $line, 75 );
+	while ( '' !== $rest ) {
+		$chunk = substr( $rest, 0, 74 );
+		$out  .= "\r\n " . $chunk;
+		$rest  = substr( $rest, strlen( $chunk ) );
+	}
+
+	return $out;
+}
+
+/**
+ * UTC stamp YmdTHisZ.
+ *
+ * @param int $at Unix time.
+ */
+function ical_utc( int $at ): string {
+	$dt = ( new \DateTimeImmutable( '@' . $at ) )->setTimezone( new \DateTimeZone( 'UTC' ) );
+	return $dt->format( 'Ymd\THis\Z' );
+}
+
+/**
+ * One VEVENT as ICS lines. Sibling of team().
+ *
+ * @param string $uid         Unique id.
+ * @param string $stamp       DTSTAMP UTC.
+ * @param string $start       DTSTART value with params.
+ * @param string $end         DTEND value with params.
+ * @param string $summary     Title.
+ * @param string $description Body.
+ * @return array<int, string>
+ */
+function ical_event( string $uid, string $stamp, string $start, string $end, string $summary, string $description ): array {
+	$lines = array(
+		'BEGIN:VEVENT',
+		'UID:' . $uid,
+		'DTSTAMP:' . $stamp,
+		$start,
+		$end,
+		'SUMMARY:' . ical_text( $summary ),
+	);
+	if ( '' !== $description ) {
+		$lines[] = 'DESCRIPTION:' . ical_text( $description );
+	}
+	$lines[] = 'END:VEVENT';
+	return $lines;
+}
+
+/**
+ * Team out-of-office ranges and upcoming scheduled statuses as VEVENT lines.
+ *
+ * @return array<int, array<int, string>>
+ */
+function calendar_events(): array {
+	$stamp  = ical_utc( time() );
+	$events = array();
+	foreach ( team() as $person ) {
+		$id   = (int) $person['id'];
+		$name = (string) $person['name'];
+		$ooo  = current_ooo( $id );
+		if ( array() !== $ooo ) {
+			$from = \DateTimeImmutable::createFromFormat( 'Y-m-d', (string) $ooo['from'], wp_timezone() );
+			$to   = \DateTimeImmutable::createFromFormat( 'Y-m-d', (string) $ooo['to'], wp_timezone() );
+			if ( $from && $to ) {
+				$desc = isset( $ooo['note'] ) ? (string) $ooo['note'] : '';
+				if ( ! empty( $ooo['cover'] ) ) {
+					$cover = teammate_name( absint( $ooo['cover'] ) );
+					if ( '' !== $cover ) {
+						$desc = trim(
+							$desc . "\n" . sprintf(
+								/* translators: %s: teammate name */
+								__( 'Covered by %s', 'team-status' ),
+								$cover
+							)
+						);
+					}
+				}
+				$events[] = ical_event(
+					'ooo-' . $id . '-' . $from->format( 'Ymd' ) . '@team-status',
+					$stamp,
+					'DTSTART;VALUE=DATE:' . $from->format( 'Ymd' ),
+					'DTEND;VALUE=DATE:' . $to->modify( '+1 day' )->format( 'Ymd' ),
+					sprintf(
+						/* translators: %s: teammate name */
+						__( '%s: Out of office', 'team-status' ),
+						$name
+					),
+					$desc
+				);
+			}
+		}
+
+		foreach ( upcoming_plans( $id ) as $plan ) {
+			$at = isset( $plan['at'] ) ? (int) $plan['at'] : 0;
+			if ( $at <= time() ) {
+				continue;
+			}
+			$mins = isset( $plan['minutes'] ) ? (int) $plan['minutes'] : 0;
+			if ( $mins < 1 ) {
+				$mins = 30;
+			}
+			$start    = ical_utc( $at );
+			$end      = ical_utc( $at + ( $mins * 60 ) );
+			$label    = trim( ( isset( $plan['emoji'] ) ? (string) $plan['emoji'] : '' ) . ' ' . ( isset( $plan['label'] ) ? (string) $plan['label'] : '' ) );
+			$events[] = ical_event(
+				'plan-' . $id . '-' . $at . '@team-status',
+				$stamp,
+				'DTSTART:' . $start,
+				'DTEND:' . $end,
+				trim( $name . ': ' . $label ),
+				isset( $plan['note'] ) ? (string) $plan['note'] : ''
+			);
+		}
+	}
+
+	return $events;
+}
+
+/**
+ * iCalendar document of the team’s out-of-office and scheduled statuses.
+ */
+function calendar_ics(): string {
+	$lines = array(
+		'BEGIN:VCALENDAR',
+		'VERSION:2.0',
+		'PRODID:-//One Night//Team Status//EN',
+		'CALSCALE:GREGORIAN',
+		'METHOD:PUBLISH',
+		'X-WR-CALNAME:' . ical_text( __( 'Team Status', 'team-status' ) ),
+	);
+	foreach ( calendar_events() as $event ) {
+		foreach ( $event as $line ) {
+			$lines[] = $line;
+		}
+	}
+	$lines[] = 'END:VCALENDAR';
+	$out     = array();
+	foreach ( $lines as $line ) {
+		$out[] = ical_fold( $line );
+	}
+
+	return implode( "\r\n", $out ) . "\r\n";
+}
+
+/**
  * People asking to be interrupted. Sibling of team() so locked row shapes stay exact.
  *
  * @return array<int, array{id: int, name: string, emoji: string, label: string}>

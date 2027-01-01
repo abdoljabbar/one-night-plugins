@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, plan, queue, cheer, theme, ooo, place, pair, standup, help, scene, routine, hours-days and POST /status under team-status/v1.
+ * Register GET /team, GET /history, GET /calendar, plan, queue, cheer, theme, ooo, place, pair, standup, help, scene, routine, hours-days and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -26,6 +26,16 @@ function register_routes(): void {
 		array(
 			'methods'             => 'GET',
 			'callback'            => __NAMESPACE__ . '\\rest_get_team',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/calendar',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_get_calendar',
 			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
 		)
 	);
@@ -480,6 +490,20 @@ function rest_get_team() {
  */
 function rest_get_history() {
 	return status_history( get_current_user_id() );
+}
+
+/**
+ * iCalendar of team out-of-office and scheduled statuses. Kept off get_status().
+ *
+ * @return array{ics: string}
+ */
+function rest_get_calendar() {
+	apply_due_plans();
+	apply_due_ooos();
+	apply_due_standups();
+	return array(
+		'ics' => calendar_ics(),
+	);
 }
 
 /**

@@ -51,6 +51,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Back at** — when a teammate returns, from duration, out of office, or daytime hours, on cards and a Team pane strip, without extra tables
 - **Weekday hours** — a different window or a day off, drawn on the week board, without extra tables
 - **Shared hours** — today’s overlapping working window for the team, on the hub Team pane and Users → Team, without extra tables
+- **Team calendar** — download out of office and scheduled statuses as an `.ics` file, without extra tables
 - **More presets** (deep work, meeting, vacation, …) plus a custom emoji + label
 - **Durations** — 15 minutes, 1 hour, today, this week, or a custom number of minutes — with a live countdown; **schedule** a status for later, queue more behind it, and repeat daily or weekly, without changing the live one
 - **Do not disturb** on any status; **Away** after five minutes idle
@@ -141,6 +142,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.66.0** — Team calendar: download out of office and scheduled statuses as `.ics`
 - **1.65.0** — Shared hours: today’s overlapping working window for the team
 - **1.64.0** — Weekday hours: a different window or a day off, on the week board
 - **1.63.0** — Back at: when a teammate returns, from duration, out of office, or hours

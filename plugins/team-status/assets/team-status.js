@@ -4649,6 +4649,59 @@
 		bindChipWrap(document.getElementById('team-status-page-chips'), apply);
 	})();
 
+	function downloadCalendar() {
+		if (!settings.calendarUrl) {
+			return;
+		}
+		fetch(settings.calendarUrl, {
+			method: 'GET',
+			credentials: 'same-origin',
+			headers: {
+				'X-WP-Nonce': settings.nonce
+			}
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					return { ok: response.ok, data: data };
+				});
+			})
+			.then(function (result) {
+				var message = document.getElementById('team-status-message');
+				if (!result.ok || !result.data || !result.data.ics) {
+					if (message) {
+						message.textContent = settings.calendarFailed || 'Could not download the calendar.';
+					}
+					return;
+				}
+				var blob = new Blob([result.data.ics], { type: 'text/calendar;charset=utf-8' });
+				var url = URL.createObjectURL(blob);
+				var link = document.createElement('a');
+				link.href = url;
+				link.setAttribute('download', 'team-status.ics');
+				link.rel = 'noopener';
+				document.body.appendChild(link);
+				link.click();
+				document.body.removeChild(link);
+				URL.revokeObjectURL(url);
+				if (message) {
+					message.textContent = settings.calendarSaved || 'Calendar downloaded.';
+				}
+			})
+			.catch(function () {
+				var message = document.getElementById('team-status-message');
+				if (message) {
+					message.textContent = settings.calendarFailed || 'Could not download the calendar.';
+				}
+			});
+	}
+
+	['team-status-hub-ics', 'team-status-ics'].forEach(function (id) {
+		var btn = document.getElementById(id);
+		if (btn) {
+			btn.addEventListener('click', downloadCalendar);
+		}
+	});
+
 	(function bindBlockEditor() {
 		if (!window.wp || !wp.plugins || !wp.editPost || !wp.element || !wp.plugins.registerPlugin) {
 			return;

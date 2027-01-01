@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.65.0
+Stable tag: 1.66.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,6 +72,9 @@ Demo teammates: Maya in deep work with DND, working hours, a reaction, and a pos
 3. Status pills on the Users screen, including DND, last seen, and out of office.
 
 == Changelog ==
+
+= 1.66.0 =
+* Team calendar: download out of office and scheduled statuses as an iCalendar file, without extra meta.
 
 = 1.65.0 =
 * Shared hours: today’s overlapping working window for the team, on the hub Team pane and Users → Team, without extra meta.

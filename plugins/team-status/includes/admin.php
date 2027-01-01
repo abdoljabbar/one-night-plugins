@@ -841,6 +841,21 @@ function render_today_briefing( string $wrap_id ): void {
 }
 
 /**
+ * Download the team calendar. Hub Week pane and Team page use distinct ids.
+ *
+ * @param string $button_id Element id, unique per surface.
+ */
+function render_calendar_button( string $button_id ): void {
+	?>
+	<p class="ts-ics-wrap">
+		<button type="button" class="ts-ics" id="<?php echo esc_attr( $button_id ); ?>">
+			<?php esc_html_e( 'Download calendar', 'team-status' ); ?>
+		</button>
+	</p>
+	<?php
+}
+
+/**
  * Seven-day activity board. Hub and Team page share the markup; JS refills with textContent.
  *
  * @param string $board_id Element id, unique per surface.
@@ -1576,6 +1591,7 @@ function render_panel(): void {
 			<?php render_feed( 'team-status-hub-feed' ); ?>
 			<?php render_team_days( 'team-status-hub-days' ); ?>
 			<h3 id="team-status-week-label"><?php esc_html_e( 'This week', 'team-status' ); ?></h3>
+			<?php render_calendar_button( 'team-status-hub-ics' ); ?>
 			<?php render_week_board( 'team-status-hub-week' ); ?>
 			<?php render_month_board( 'team-status-hub-month' ); ?>
 		</section>
@@ -1795,7 +1811,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.65.0';
+	$version = '1.66.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1962,6 +1978,9 @@ function enqueue_assets( $hook = '' ): void {
 			'routineCleared'  => __( 'Routine cleared.', 'team-status' ),
 			'routineSaveHere' => __( 'Save here', 'team-status' ),
 			'routineClear'    => __( 'Clear routine', 'team-status' ),
+			'calendarUrl'     => rest_url( 'team-status/v1/calendar' ),
+			'calendarSaved'   => __( 'Calendar downloaded.', 'team-status' ),
+			'calendarFailed'  => __( 'Could not download the calendar.', 'team-status' ),
 		)
 	);
 }
@@ -2027,6 +2046,7 @@ function render_team_page(): void {
 			<?php render_feed( 'team-status-page-feed' ); ?>
 			<?php render_team_days( 'team-status-page-days' ); ?>
 			<h2 id="team-status-week-heading"><?php esc_html_e( 'This week', 'team-status' ); ?></h2>
+			<?php render_calendar_button( 'team-status-ics' ); ?>
 			<?php render_week_board( 'team-status-week' ); ?>
 			<?php render_month_board( 'team-status-page-month' ); ?>
 		</section>
