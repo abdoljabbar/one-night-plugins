@@ -202,6 +202,52 @@ function csv_url(): string {
 }
 
 /**
+ * Dashboard panes. Every existing card stays reachable.
+ *
+ * @return array<string, string>
+ */
+function report_tabs(): array {
+	return array(
+		'inbox'  => __( 'Overview', 'promise-keeper' ),
+		'time'   => __( 'Calendars', 'promise-keeper' ),
+		'people' => __( 'People', 'promise-keeper' ),
+		'share'  => __( 'Share', 'promise-keeper' ),
+	);
+}
+
+/**
+ * Sticky tab strip. Logical CSS so RTL stays in order.
+ */
+function render_tab_nav(): void {
+	echo '<div class="pk-tabs" id="pk-tabs" role="tablist" aria-label="' . esc_attr__( 'Report sections', 'promise-keeper' ) . '">';
+	$first = true;
+	foreach ( report_tabs() as $key => $label ) {
+		echo '<button type="button" class="pk-tab' . ( $first ? ' is-on' : '' ) . '" role="tab" id="pk-tab-' . esc_attr( $key ) . '" data-pk-tab="' . esc_attr( $key ) . '" aria-controls="pk-pane-' . esc_attr( $key ) . '" aria-selected="' . ( $first ? 'true' : 'false' ) . '" tabindex="' . ( $first ? '0' : '-1' ) . '">';
+		echo esc_html( $label );
+		echo '</button>';
+		$first = false;
+	}
+	echo '</div>';
+}
+
+/**
+ * Open a tab panel. Overview starts visible.
+ *
+ * @param string $key inbox, time, people, or share.
+ */
+function open_pane( string $key ): void {
+	$on = ( 'inbox' === $key );
+	echo '<div class="pk-pane" id="pk-pane-' . esc_attr( $key ) . '" data-pk-pane="' . esc_attr( $key ) . '" role="tabpanel" aria-labelledby="pk-tab-' . esc_attr( $key ) . '"' . ( $on ? '' : ' hidden' ) . '>';
+}
+
+/**
+ * Close the current tab panel.
+ */
+function close_pane(): void {
+	echo '</div>';
+}
+
+/**
  * Full report.
  */
 function render_page(): void {
@@ -238,12 +284,13 @@ function render_page(): void {
 				<p class="pk-flash" role="status"><?php esc_html_e( 'Phrase list saved.', 'promise-keeper' ); ?></p>
 			<?php endif; ?>
 			<?php
+			render_tab_nav();
 			$tally = debt_tally();
+			open_pane( 'inbox' );
 			render_debt_card( $tally );
-			render_share_card( $tally );
+			render_reminder_card();
+			render_week_card();
 			?>
-			<?php render_reminder_card(); ?>
-			<?php render_week_card(); ?>
 			<section id="pk-oldest" class="pk-card pk-oldest" aria-labelledby="pk-oldest-title">
 				<h2 id="pk-oldest-title"><?php esc_html_e( 'Hall of shame', 'promise-keeper' ); ?></h2>
 				<?php if ( ! $oldest ) : ?>
@@ -254,6 +301,55 @@ function render_page(): void {
 					<p class="pk-sentence"><?php echo highlight( (string) $oldest['sentence'], (string) $oldest['phrase'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- highlight() escapes then wraps <mark>. ?></p>
 				<?php endif; ?>
 			</section>
+			<?php
+			close_pane();
+			open_pane( 'time' );
+			render_wake_card();
+			render_kept_card();
+			?>
+			<section id="pk-waking" class="pk-card" aria-labelledby="pk-waking-title">
+				<h2 id="pk-waking-title"><?php esc_html_e( 'Waking this week', 'promise-keeper' ); ?></h2>
+				<p class="pk-sub"><?php esc_html_e( 'Snoozed promises whose alarm rings in the next seven days.', 'promise-keeper' ); ?></p>
+				<?php if ( ! $waking ) : ?>
+					<p class="pk-empty"><?php esc_html_e( 'Nothing is snoozed for the coming week. Either you are brave, or you never snooze.', 'promise-keeper' ); ?></p>
+				<?php else : ?>
+					<ul class="pk-score">
+						<?php foreach ( $waking as $item ) : ?>
+							<li data-pk-waking="<?php echo esc_attr( (string) (int) $item['post_id'] ); ?>">
+								<a href="<?php echo esc_url( (string) $item['edit'] ); ?>"><?php echo esc_html( (string) $item['title'] ); ?></a>
+								<span><?php echo esc_html( wp_date( get_option( 'date_format' ), (int) $item['snooze'] ) ); ?></span>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
+			</section>
+			<section id="pk-timeline" class="pk-card" aria-labelledby="pk-timeline-title">
+				<h2 id="pk-timeline-title"><?php esc_html_e( 'When you promised', 'promise-keeper' ); ?></h2>
+				<p class="pk-sub"><?php esc_html_e( 'Open promises by publication month. A bar is a month you still owe.', 'promise-keeper' ); ?></p>
+				<?php if ( ! $months ) : ?>
+					<p class="pk-empty"><?php esc_html_e( 'Nothing on the timeline yet. Scan, then come back to wince.', 'promise-keeper' ); ?></p>
+				<?php else : ?>
+					<?php $time_max = timeline_max( $months ); ?>
+					<div class="pk-timeline" role="group" aria-label="<?php esc_attr_e( 'Filter by month on the timeline', 'promise-keeper' ); ?>">
+						<?php foreach ( $months as $month => $n ) : ?>
+							<?php
+							$stamp = strtotime( (string) $month . '-01 12:00:00' );
+							$label = $stamp ? (string) wp_date( 'M Y', $stamp ) : (string) $month;
+							$pct   = timeline_height( (int) $n, $time_max );
+							?>
+							<button type="button" class="pk-time" data-pk-month-filter="<?php echo esc_attr( (string) $month ); ?>" data-pk-time="<?php echo esc_attr( (string) $month ); ?>">
+								<span class="pk-time-bar" style="height: <?php echo esc_attr( (string) $pct ); ?>%"></span>
+								<span class="pk-time-n"><?php echo esc_html( number_format_i18n( (int) $n ) ); ?></span>
+								<span class="pk-time-label"><?php echo esc_html( $label ); ?></span>
+							</button>
+						<?php endforeach; ?>
+					</div>
+				<?php endif; ?>
+			</section>
+			<?php
+			close_pane();
+			open_pane( 'people' );
+			?>
 			<div class="pk-split">
 				<section id="pk-authors" class="pk-card" aria-labelledby="pk-authors-title">
 					<h2 id="pk-authors-title"><?php esc_html_e( 'Who still owes', 'promise-keeper' ); ?></h2>
@@ -310,52 +406,36 @@ function render_page(): void {
 					<?php endif; ?>
 				</section>
 			</div>
-			<?php render_wake_card(); ?>
-			<?php render_kept_card(); ?>
-			<?php render_lag_card(); ?>
-			<?php render_speed_card(); ?>
-			<?php render_topics_card(); ?>
-			<?php render_waiting_card(); ?>
-			<?php render_plot_card(); ?>
-			<section id="pk-waking" class="pk-card" aria-labelledby="pk-waking-title">
-				<h2 id="pk-waking-title"><?php esc_html_e( 'Waking this week', 'promise-keeper' ); ?></h2>
-				<p class="pk-sub"><?php esc_html_e( 'Snoozed promises whose alarm rings in the next seven days.', 'promise-keeper' ); ?></p>
-				<?php if ( ! $waking ) : ?>
-					<p class="pk-empty"><?php esc_html_e( 'Nothing is snoozed for the coming week. Either you are brave, or you never snooze.', 'promise-keeper' ); ?></p>
-				<?php else : ?>
-					<ul class="pk-score">
-						<?php foreach ( $waking as $item ) : ?>
-							<li data-pk-waking="<?php echo esc_attr( (string) (int) $item['post_id'] ); ?>">
-								<a href="<?php echo esc_url( (string) $item['edit'] ); ?>"><?php echo esc_html( (string) $item['title'] ); ?></a>
-								<span><?php echo esc_html( wp_date( get_option( 'date_format' ), (int) $item['snooze'] ) ); ?></span>
-							</li>
-						<?php endforeach; ?>
-					</ul>
-				<?php endif; ?>
-			</section>
-			<section id="pk-timeline" class="pk-card" aria-labelledby="pk-timeline-title">
-				<h2 id="pk-timeline-title"><?php esc_html_e( 'When you promised', 'promise-keeper' ); ?></h2>
-				<p class="pk-sub"><?php esc_html_e( 'Open promises by publication month. A bar is a month you still owe.', 'promise-keeper' ); ?></p>
-				<?php if ( ! $months ) : ?>
-					<p class="pk-empty"><?php esc_html_e( 'Nothing on the timeline yet. Scan, then come back to wince.', 'promise-keeper' ); ?></p>
-				<?php else : ?>
-					<?php $time_max = timeline_max( $months ); ?>
-					<div class="pk-timeline" role="group" aria-label="<?php esc_attr_e( 'Filter by month on the timeline', 'promise-keeper' ); ?>">
-						<?php foreach ( $months as $month => $n ) : ?>
-							<?php
-							$stamp = strtotime( (string) $month . '-01 12:00:00' );
-							$label = $stamp ? (string) wp_date( 'M Y', $stamp ) : (string) $month;
-							$pct   = timeline_height( (int) $n, $time_max );
-							?>
-							<button type="button" class="pk-time" data-pk-month-filter="<?php echo esc_attr( (string) $month ); ?>" data-pk-time="<?php echo esc_attr( (string) $month ); ?>">
-								<span class="pk-time-bar" style="height: <?php echo esc_attr( (string) $pct ); ?>%"></span>
-								<span class="pk-time-n"><?php echo esc_html( number_format_i18n( (int) $n ) ); ?></span>
-								<span class="pk-time-label"><?php echo esc_html( $label ); ?></span>
-							</button>
-						<?php endforeach; ?>
-					</div>
-				<?php endif; ?>
-			</section>
+			<?php
+			render_lag_card();
+			render_speed_card();
+			render_topics_card();
+			render_waiting_card();
+			render_plot_card();
+			close_pane();
+			open_pane( 'share' );
+			render_share_card( $tally );
+			?>
+			<?php if ( can_manage() ) : ?>
+				<section class="pk-card" id="pk-settings" aria-labelledby="pk-settings-title">
+					<h2 id="pk-settings-title"><?php esc_html_e( 'Phrase list', 'promise-keeper' ); ?></h2>
+					<p class="pk-lede"><?php esc_html_e( 'One phrase per line. English and Persian both work. The scan is case-insensitive.', 'promise-keeper' ); ?></p>
+					<form method="post" action="">
+						<?php wp_nonce_field( 'promise_keeper_settings' ); ?>
+						<textarea id="pk-phrases" name="promise_keeper_phrases" rows="10"><?php echo esc_textarea( phrases_text() ); ?></textarea>
+						<label class="pk-switch" for="pk-kept-notice">
+							<input id="pk-kept-notice" name="promise_keeper_notice" type="checkbox" value="1" <?php checked( settings()['notice'] ); ?>>
+							<span><?php esc_html_e( 'Show a kept notice on published posts and pages. Off by default. It never quotes the promise.', 'promise-keeper' ); ?></span>
+						</label>
+						<label class="pk-switch" for="pk-owed-notice">
+							<input id="pk-owed-notice" name="promise_keeper_owed" type="checkbox" value="1" <?php checked( settings()['owed'] ); ?>>
+							<span><?php esc_html_e( 'Show an owed notice on published posts and pages that still have open promises. Off by default. It never quotes the promise.', 'promise-keeper' ); ?></span>
+						</label>
+						<button class="pk-btn pk-btn-accent" type="submit" name="promise_keeper_save" value="1"><?php esc_html_e( 'Save phrases', 'promise-keeper' ); ?></button>
+					</form>
+				</section>
+			<?php endif; ?>
+			<?php close_pane(); ?>
 			<div class="pk-toolbar">
 				<button type="button" class="pk-btn pk-btn-accent" id="pk-scan"><?php esc_html_e( 'Scan posts', 'promise-keeper' ); ?></button>
 				<a class="pk-btn" id="pk-csv" href="<?php echo esc_url( csv_url() ); ?>"><?php esc_html_e( 'Download CSV', 'promise-keeper' ); ?></a>
@@ -485,25 +565,6 @@ function render_page(): void {
 					<?php endforeach; ?>
 				</div>
 			</section>
-			<?php if ( can_manage() ) : ?>
-				<section class="pk-card" id="pk-settings" aria-labelledby="pk-settings-title">
-					<h2 id="pk-settings-title"><?php esc_html_e( 'Phrase list', 'promise-keeper' ); ?></h2>
-					<p class="pk-lede"><?php esc_html_e( 'One phrase per line. English and Persian both work. The scan is case-insensitive.', 'promise-keeper' ); ?></p>
-					<form method="post" action="">
-						<?php wp_nonce_field( 'promise_keeper_settings' ); ?>
-						<textarea id="pk-phrases" name="promise_keeper_phrases" rows="10"><?php echo esc_textarea( phrases_text() ); ?></textarea>
-						<label class="pk-switch" for="pk-kept-notice">
-							<input id="pk-kept-notice" name="promise_keeper_notice" type="checkbox" value="1" <?php checked( settings()['notice'] ); ?>>
-							<span><?php esc_html_e( 'Show a kept notice on published posts and pages. Off by default. It never quotes the promise.', 'promise-keeper' ); ?></span>
-						</label>
-						<label class="pk-switch" for="pk-owed-notice">
-							<input id="pk-owed-notice" name="promise_keeper_owed" type="checkbox" value="1" <?php checked( settings()['owed'] ); ?>>
-							<span><?php esc_html_e( 'Show an owed notice on published posts and pages that still have open promises. Off by default. It never quotes the promise.', 'promise-keeper' ); ?></span>
-						</label>
-						<button class="pk-btn pk-btn-accent" type="submit" name="promise_keeper_save" value="1"><?php esc_html_e( 'Save phrases', 'promise-keeper' ); ?></button>
-					</form>
-				</section>
-			<?php endif; ?>
 		</div>
 	</div>
 	<?php

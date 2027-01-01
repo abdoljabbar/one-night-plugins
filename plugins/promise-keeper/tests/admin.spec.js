@@ -2,10 +2,17 @@ const path = require('path');
 const { test, expect } = require('../../../tools/node_modules/@playwright/test');
 const { login } = require('./login');
 
+async function openPkTab(page, tab) {
+  await page.locator('#pk-tabs [data-pk-tab="' + tab + '"]').click();
+  await expect(page.locator('[data-pk-pane="' + tab + '"]')).toBeVisible();
+}
+
 test('the report lists overdue promises with actions', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
   await expect(page.locator('#promise-keeper-app')).toBeVisible();
+  await expect(page.locator('#pk-tabs')).toBeVisible();
+  await expect(page.locator('#pk-tabs [data-pk-tab="inbox"]')).toHaveClass(/is-on/);
   await expect(page.locator('.pk-row')).not.toHaveCount(0);
   await expect(page.locator('#promise-keeper-app')).toContainText(/year|month|day/i);
   await expect(page.locator('.pk-sentence mark')).not.toHaveCount(0);
@@ -14,36 +21,26 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-csv')).toHaveAttribute('href', /promise_keeper_csv/);
   await expect(page.locator('[data-pk-snooze-days]').first()).toBeVisible();
   await expect(page.locator('[data-pk-follow-up]').first()).toBeVisible();
-  await expect(page.locator('#pk-phrases')).toBeVisible();
   await expect(page.locator('#pk-oldest')).toContainText('The great sequel');
-  await expect(page.locator('#pk-kept-notice')).toBeVisible();
-  await expect(page.locator('#pk-kept-notice')).not.toBeChecked();
-  await expect(page.locator('#pk-owed-notice')).toBeVisible();
-  await expect(page.locator('#pk-owed-notice')).not.toBeChecked();
   await expect(page.locator('#pk-remind-card')).toBeVisible();
   await expect(page.locator('#pk-remind-card [data-pk-remind-id]').first()).toBeVisible();
   await expect(page.locator('#pk-debt')).toBeVisible();
   await expect(page.locator('#pk-debt')).toHaveAttribute('data-pk-debt-days', /\d+/);
   await expect(page.locator('#pk-debt [data-pk-debt-bar="ancient"]')).toBeVisible();
-  await expect(page.locator('#pk-share')).toBeVisible();
-  await expect(page.locator('#pk-share-svg')).toBeVisible();
-  await expect(page.locator('#pk-share-svg-dl')).toBeVisible();
-  await expect(page.locator('#pk-share-png')).toBeVisible();
-  await expect(page.locator('#pk-share-svg [data-pk-share-bar="ancient"]')).toBeVisible();
   await page.locator('#pk-debt [data-pk-debt-bar="ancient"]').click();
   await expect(page.locator('#pk-ages [data-pk-age-filter="ancient"]')).toHaveClass(/is-on/);
   await expect(page.locator('#pk-week')).toBeVisible();
   await expect(page.locator('#pk-week [data-pk-week-day]')).toHaveCount(7);
   await expect(page.locator('#pk-week [data-pk-week-id]').filter({ hasText: 'We shipped it' })).toBeVisible();
-  await expect(page.locator('#pk-authors')).toBeVisible();
-  await expect(page.locator('#pk-serial')).toContainText('The great sequel');
   await expect(page.locator('#pk-years')).toBeVisible();
   await expect(page.locator('[data-pk-year-filter="2019"]')).toBeVisible();
   await expect(page.locator('#pk-months')).toBeVisible();
   await expect(page.locator('#pk-months [data-pk-month-filter="2019-03"]')).toBeVisible();
+  await expect(page.locator('[data-pk-status-filter="snoozed"]')).toBeVisible();
+  await expect(page.locator('[data-pk-type-filter="page"]')).toBeVisible();
+  await openPkTab(page, 'time');
   await expect(page.locator('#pk-timeline')).toBeVisible();
   await expect(page.locator('[data-pk-time="2019-03"]')).toBeVisible();
-  await expect(page.locator('[data-pk-status-filter="snoozed"]')).toBeVisible();
   await expect(page.locator('#pk-waking')).toContainText('Snoozed next week');
   await expect(page.locator('#pk-wake')).toBeVisible();
   await expect(page.locator('#pk-wake [data-pk-wake-day]')).toHaveCount(30);
@@ -51,6 +48,9 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-kept')).toBeVisible();
   await expect(page.locator('#pk-kept [data-pk-kept-day]')).toHaveCount(30);
   await expect(page.locator('#pk-kept-note')).toBeVisible();
+  await openPkTab(page, 'people');
+  await expect(page.locator('#pk-authors')).toBeVisible();
+  await expect(page.locator('#pk-serial')).toContainText('The great sequel');
   await expect(page.locator('#pk-lag')).toBeVisible();
   await expect(page.locator('#pk-lag [data-pk-lag-bar="week"]')).toBeVisible();
   await expect(page.locator('#pk-speed')).toBeVisible();
@@ -62,7 +62,18 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-plot')).toBeVisible();
   await expect(page.locator('#pk-plot-svg')).toBeVisible();
   await expect(page.locator('#pk-plot [data-pk-plot-title="The great sequel"]')).toBeVisible();
-  await expect(page.locator('[data-pk-type-filter="page"]')).toBeVisible();
+  await openPkTab(page, 'share');
+  await expect(page.locator('#pk-share')).toBeVisible();
+  await expect(page.locator('#pk-share-svg')).toBeVisible();
+  await expect(page.locator('#pk-share-svg-dl')).toBeVisible();
+  await expect(page.locator('#pk-share-png')).toBeVisible();
+  await expect(page.locator('#pk-share-svg [data-pk-share-bar="ancient"]')).toBeVisible();
+  await expect(page.locator('#pk-phrases')).toBeVisible();
+  await expect(page.locator('#pk-kept-notice')).toBeVisible();
+  await expect(page.locator('#pk-kept-notice')).not.toBeChecked();
+  await expect(page.locator('#pk-owed-notice')).toBeVisible();
+  await expect(page.locator('#pk-owed-notice')).not.toBeChecked();
+  await openPkTab(page, 'inbox');
   await page.locator('#promise-keeper-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
   });
@@ -72,6 +83,7 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
 test('a wake-calendar day filters snoozed promises without injecting html', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await openPkTab(page, 'time');
   const busy = page.locator('#pk-wake [data-pk-wake-day]:not([data-pk-wake-n="0"])').first();
   await expect(busy).toBeVisible();
   await busy.click();
@@ -84,6 +96,7 @@ test('a wake-calendar day filters snoozed promises without injecting html', asyn
 test('a scatter dot filters open promises without injecting html', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await openPkTab(page, 'people');
   const dot = page.locator('#pk-plot [data-pk-plot-title="The great sequel"]');
   await expect(dot).toBeVisible();
   await dot.click();
@@ -98,6 +111,7 @@ test('a scatter dot filters open promises without injecting html', async ({ brow
 test('a waiting follow-up draft filters the original without injecting html', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await openPkTab(page, 'people');
   const row = page.locator('#pk-waiting [data-pk-waiting-id]').first();
   await expect(row).toBeVisible();
   await row.click();
@@ -112,6 +126,7 @@ test('a waiting follow-up draft filters the original without injecting html', as
 test('a category bar filters open promises without injecting html', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await openPkTab(page, 'people');
   const bar = page.locator('#pk-topics [data-pk-topic="promise-keeper-trail"]');
   await expect(bar).toBeVisible();
   await bar.click();
@@ -126,6 +141,7 @@ test('a category bar filters open promises without injecting html', async ({ bro
 test('a keep-speed bar filters kept promises without injecting html', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await openPkTab(page, 'people');
   const bar = page.locator('#pk-speed [data-pk-speed]').first();
   await expect(bar).toBeVisible();
   await bar.click();
@@ -140,6 +156,7 @@ test('a keep-speed bar filters kept promises without injecting html', async ({ b
 test('a lag bar filters kept promises without injecting html', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await openPkTab(page, 'people');
   const bar = page.locator('#pk-lag [data-pk-lag-bar="week"]');
   await expect(bar).toBeVisible();
   await bar.click();
@@ -154,6 +171,7 @@ test('a lag bar filters kept promises without injecting html', async ({ browser 
 test('a kept-calendar day filters kept promises without injecting html', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await openPkTab(page, 'time');
   const busy = page.locator('#pk-kept [data-pk-kept-day]:not([data-pk-kept-n="0"])').last();
   await expect(busy).toBeVisible();
   await busy.click();
@@ -220,6 +238,7 @@ test('the admin bar shows the ancient count', async ({ browser }) => {
 test('the author scoreboard filters the open list', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await openPkTab(page, 'people');
   await page.locator('#pk-authors [data-pk-author-board]', { hasText: 'Maya' }).click();
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' }).first()).toBeVisible();
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' })).toHaveCount(0);
@@ -240,6 +259,7 @@ test('a year chip keeps only that year’s promises', async ({ browser }) => {
 test('a timeline bar keeps only that month’s promises', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await openPkTab(page, 'time');
   await page.click('[data-pk-time="2019-03"]');
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' }).first()).toBeVisible();
   await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' })).toHaveCount(0);
@@ -397,6 +417,7 @@ test('turning owed notice on names the open count without quoting the sentence',
     await expect(row).toBeHidden();
   }
   await page.click('[data-pk-status-filter="open"]');
+  await openPkTab(page, 'share');
   await page.check('#pk-owed-notice');
   await page.locator('#pk-settings button[name="promise_keeper_save"]').click();
   await expect(page.locator('.pk-flash')).toBeVisible();
@@ -418,6 +439,7 @@ test('turning owed notice on names the open count without quoting the sentence',
 
   const reset = await login(browser, 'jabbar');
   await reset.page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await openPkTab(reset.page, 'share');
   await reset.page.uncheck('#pk-owed-notice');
   await reset.page.locator('#pk-settings button[name="promise_keeper_save"]').click();
   await expect(reset.page.locator('.pk-flash')).toBeVisible();

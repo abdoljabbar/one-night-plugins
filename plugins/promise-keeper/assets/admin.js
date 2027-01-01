@@ -76,6 +76,58 @@
     });
   }
 
+  var tabNames = ['inbox', 'time', 'people', 'share'];
+  var currentTab = 'inbox';
+
+  function showTab(name) {
+    currentTab = allowedValue(name, tabNames, 'inbox');
+    document.querySelectorAll('#pk-tabs [data-pk-tab]').forEach(function (btn) {
+      var on = btn.getAttribute('data-pk-tab') === currentTab;
+      btn.classList.toggle('is-on', on);
+      btn.setAttribute('aria-selected', on ? 'true' : 'false');
+      btn.tabIndex = on ? 0 : -1;
+    });
+    document.querySelectorAll('[data-pk-pane]').forEach(function (pane) {
+      pane.hidden = pane.getAttribute('data-pk-pane') !== currentTab;
+    });
+  }
+
+  document.querySelectorAll('#pk-tabs [data-pk-tab]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      showTab(btn.getAttribute('data-pk-tab') || 'inbox');
+      writeQuery();
+    });
+  });
+
+  var tabList = document.getElementById('pk-tabs');
+  if (tabList) {
+    tabList.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') {
+        return;
+      }
+      var rtl = 'rtl' === document.documentElement.getAttribute('dir');
+      var goNext = ('ArrowRight' === ev.key) !== rtl;
+      var at = tabNames.indexOf(currentTab);
+      if (at < 0) {
+        at = 0;
+      }
+      var next = goNext ? at + 1 : at - 1;
+      if (next < 0) {
+        next = tabNames.length - 1;
+      }
+      if (next >= tabNames.length) {
+        next = 0;
+      }
+      showTab(tabNames[next]);
+      writeQuery();
+      var focus = document.querySelector('#pk-tabs [data-pk-tab="' + currentTab + '"]');
+      if (focus) {
+        focus.focus();
+      }
+      ev.preventDefault();
+    });
+  }
+
   function rest(path, body) {
     return fetch((cfg.rest || '').replace(/\/$/, '') + path, {
       method: 'POST',
@@ -205,6 +257,7 @@
     setParam('pk_post', postFilter, 'all');
     setParam('pk_lag', lagFilter, 'all');
     setParam('pk_speed', ( 'kept' === statusFilter && 'all' !== authorFilter ) ? authorFilter : 'all', 'all');
+    setParam('pk_tab', currentTab, 'inbox');
     window.history.replaceState({}, '', url.toString());
   }
 
@@ -780,6 +833,18 @@
   if ('kept' === statusFilter && authorFilter !== 'all') {
     paintSpeedNote(document.querySelector('#pk-speed [data-pk-speed="' + authorFilter + '"]'));
   }
+
+  var tabQuery = allowedValue(queryParam('pk_tab'), tabNames, '');
+  if (!tabQuery) {
+    if (queryParam('pk_wake')) {
+      tabQuery = 'time';
+    } else if (queryParam('pk_lag') || queryParam('pk_speed') || queryParam('pk_topic') || queryParam('pk_follow') || queryParam('pk_post')) {
+      tabQuery = 'people';
+    } else {
+      tabQuery = 'inbox';
+    }
+  }
+  showTab(tabQuery);
 
   applyFilters();
 })();
