@@ -264,6 +264,73 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/stitch-posts',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_stitch_posts',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/stitch-preview',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_stitch_preview',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'hub'    => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'orphan' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/stitch',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_stitch',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'hub'    => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'orphan' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/stitch-undo',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_stitch_undo',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'hub' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/unused',
 		array(
 			'methods'             => 'GET',
@@ -1417,6 +1484,53 @@ function rest_outline( \WP_REST_Request $request ) {
  */
 function rest_outline_undo( \WP_REST_Request $request ) {
 	$result = outline_undo( (int) $request->get_param( 'post' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_stitch_posts() {
+	$result = stitch_board();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_stitch_preview( \WP_REST_Request $request ) {
+	$result = stitch_preview( (int) $request->get_param( 'hub' ), (int) $request->get_param( 'orphan' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_stitch( \WP_REST_Request $request ) {
+	$result = stitch_keep( (int) $request->get_param( 'hub' ), (int) $request->get_param( 'orphan' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_stitch_undo( \WP_REST_Request $request ) {
+	$result = stitch_undo( (int) $request->get_param( 'hub' ) );
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

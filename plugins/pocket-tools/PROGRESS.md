@@ -262,3 +262,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `94e3f8c`
+
+## میز اتصال داخلی
+
+کارت `#pt-stitch` در تب Text نوشته‌های اخیر را به دو ستون هاب و بی‌لینک می‌چیند؛ یک عنوانِ یتیم بعد از پیش‌نمایش با لینک محلی `index.php?p=` روی هاب ذکر می‌شود و Undo محتوا را برمی‌گرداند. هیچ URLی fetch نمی‌شود. مسیرهای `REST` برابر `/stitch-posts`، `/stitch-preview`، `/stitch` و `/stitch-undo`. نسخه `4.7.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `24600b8`

@@ -215,6 +215,10 @@ function enqueue_admin( string $hook ): void {
 				'outlineCount'  => __( '%1$s outlines in the last %2$s.', 'pocket-tools' ),
 				'outlineEdit'   => __( 'Edit', 'pocket-tools' ),
 				'outlineHead'   => __( 'Heading', 'pocket-tools' ),
+				'stitchNeed'    => __( 'Choose a hub and an unlinked post first.', 'pocket-tools' ),
+				'stitchNone'    => __( 'No posts to stitch in the last forty.', 'pocket-tools' ),
+				'stitchCount'   => __( '%1$s unlinked in the last %2$s.', 'pocket-tools' ),
+				'stitchOut'     => __( '%s outbound', 'pocket-tools' ),
 				'star'          => __( 'Favorite this tool', 'pocket-tools' ),
 				'paletteEmpty'  => __( 'No tool matches that.', 'pocket-tools' ),
 				'emptyFav'      => __( 'Star a tool, then this shelf fills.', 'pocket-tools' ),
@@ -321,6 +325,7 @@ function render_page(): void {
 				<?php render_chart_card(); ?>
 				<?php render_audit_card(); ?>
 				<?php render_outline_card(); ?>
+				<?php render_stitch_card(); ?>
 				<?php render_color_card(); ?>
 				<?php render_slug_card(); ?>
 				<?php render_regex_card(); ?>
@@ -1899,6 +1904,77 @@ function render_outline_card(): void {
 					</span>
 				</button>
 			<?php endforeach; ?>
+		</div>
+	</section>
+	<?php
+}
+
+/**
+ * Internal stitch desk. Local markup only.
+ */
+function render_stitch_card(): void {
+	$report = stitch_board();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'hubs'    => array(),
+			'orphans' => array(),
+			'scanned' => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide pt-stitch" data-pt-tool="stitch" data-pt-group="text"<?php card_hidden( 'text' ); ?> id="pt-stitch">
+		<p class="pt-kicker"><?php esc_html_e( 'Link desk', 'pocket-tools' ); ?></p>
+		<h2><?php esc_html_e( 'Internal stitch', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'See which recent posts are never mentioned by the others. Pick a hub and an unlinked title, preview the mention, stitch it in, then undo. Same-site links only — nothing is fetched.', 'pocket-tools' ); ?></p>
+		<p id="pt-stitch-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $report['orphans'] ) ) {
+				esc_html_e( 'No unlinked posts in the last forty.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: unlinked posts, 2: posts scanned */
+						__( '%1$s unlinked in the last %2$s.', 'pocket-tools' ),
+						number_format_i18n( count( $report['orphans'] ) ),
+						number_format_i18n( (int) $report['scanned'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-stitch-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-stitch-preview" disabled><?php esc_html_e( 'Preview stitch', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn pt-btn-go" id="pt-stitch-go" disabled><?php esc_html_e( 'Stitch mention', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-stitch-undo" disabled><?php esc_html_e( 'Undo', 'pocket-tools' ); ?></button>
+		</div>
+		<p id="pt-stitch-note" class="pt-out" role="status"></p>
+		<pre id="pt-stitch-copy" class="pt-pre" hidden></pre>
+		<div class="pt-stitch-lanes">
+			<section class="pt-stitch-lane">
+				<h3><?php esc_html_e( 'Hubs', 'pocket-tools' ); ?></h3>
+				<div id="pt-stitch-hubs" class="pt-stitch-stack">
+					<?php foreach ( $report['hubs'] as $item ) : ?>
+						<button type="button" class="pt-stitch-card" data-pt-stitch-role="hub" data-pt-stitch-id="<?php echo esc_attr( (string) $item['id'] ); ?>">
+							<em><?php echo esc_html( number_format_i18n( (int) $item['inbound'] ) ); ?></em>
+							<strong><?php echo esc_html( (string) $item['title'] ); ?></strong>
+							<span><?php echo esc_html( sprintf( /* translators: %s: outbound count */ _n( '%s outbound', '%s outbound', (int) $item['outbound'], 'pocket-tools' ), number_format_i18n( (int) $item['outbound'] ) ) ); ?></span>
+						</button>
+					<?php endforeach; ?>
+				</div>
+			</section>
+			<section class="pt-stitch-lane">
+				<h3><?php esc_html_e( 'Unlinked', 'pocket-tools' ); ?></h3>
+				<div id="pt-stitch-orphans" class="pt-stitch-stack">
+					<?php foreach ( $report['orphans'] as $item ) : ?>
+						<button type="button" class="pt-stitch-card" data-pt-stitch-role="orphan" data-pt-stitch-id="<?php echo esc_attr( (string) $item['id'] ); ?>">
+							<em><?php echo esc_html( number_format_i18n( (int) $item['inbound'] ) ); ?></em>
+							<strong><?php echo esc_html( (string) $item['title'] ); ?></strong>
+							<span><?php echo esc_html( sprintf( /* translators: %s: outbound count */ _n( '%s outbound', '%s outbound', (int) $item['outbound'], 'pocket-tools' ), number_format_i18n( (int) $item['outbound'] ) ) ); ?></span>
+						</button>
+					<?php endforeach; ?>
+				</div>
+			</section>
 		</div>
 	</section>
 	<?php

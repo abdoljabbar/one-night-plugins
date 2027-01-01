@@ -903,4 +903,44 @@ if ( $outline_post <= 0 ) {
 }
 delete_post_meta( (int) $outline_post, META_OUTLINE );
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . ' ' . (int) $pin_post . ' ' . (int) $place_post . ' ' . (int) $swap_shot . ' ' . (int) $swap_post . ' ' . (int) $twin_keep . ' ' . (int) $twin_extra . ' ' . (int) $audit_post . ' ' . (int) $outline_post . "\n";
+$stitch_hub_title    = 'Pocket Tools Stitch Hub';
+$stitch_orphan_title = 'Pocket Tools Stitch Orphan';
+$old_stitch          = get_posts(
+	array(
+		'post_type'      => 'post',
+		'post_status'    => 'any',
+		'posts_per_page' => 20,
+		's'              => 'Pocket Tools Stitch',
+	)
+);
+foreach ( $old_stitch as $old ) {
+	$title = get_the_title( $old );
+	if ( 0 === strpos( $title, $stitch_hub_title ) || 0 === strpos( $title, $stitch_orphan_title ) ) {
+		delete_post_meta( (int) $old->ID, META_STITCH );
+		wp_delete_post( (int) $old->ID, true );
+	}
+}
+$stitch_hub = wp_insert_post(
+	array(
+		'post_title'   => $stitch_hub_title,
+		'post_status'  => 'publish',
+		'post_name'    => 'pocket-tools-stitch-hub',
+		'post_content' => '<p>A quiet paragraph for the hub.</p>',
+	)
+);
+$stitch_orphan = wp_insert_post(
+	array(
+		'post_title'   => $stitch_orphan_title,
+		'post_status'  => 'publish',
+		'post_name'    => 'pocket-tools-stitch-orphan',
+		'post_content' => '<p>A quiet paragraph waiting for a mention.</p>',
+	)
+);
+if ( $stitch_hub <= 0 || $stitch_orphan <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+delete_post_meta( (int) $stitch_hub, META_STITCH );
+delete_post_meta( (int) $stitch_orphan, META_STITCH );
+
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . ' ' . (int) $pin_post . ' ' . (int) $place_post . ' ' . (int) $swap_shot . ' ' . (int) $swap_post . ' ' . (int) $twin_keep . ' ' . (int) $twin_extra . ' ' . (int) $audit_post . ' ' . (int) $outline_post . ' ' . (int) $stitch_hub . ' ' . (int) $stitch_orphan . "\n";

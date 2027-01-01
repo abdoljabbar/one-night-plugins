@@ -196,6 +196,11 @@ function tools_catalog(): array {
 			'group' => 'text',
 			'cap'   => 'upload',
 		),
+		'stitch'     => array(
+			'label' => __( 'Internal stitch', 'pocket-tools' ),
+			'group' => 'text',
+			'cap'   => 'upload',
+		),
 		'diff'       => array(
 			'label' => __( 'Line diff', 'pocket-tools' ),
 			'group' => 'text',
