@@ -248,3 +248,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `6401705`
+
+## huddle خصوصی تحریریه
+
+کارت `#pk-brief` در تب People عنوان وعده‌های باز را به ترتیب جلسه می‌چیند؛ بعد از پیش‌نمایش ذخیره می‌شود و صفحهٔ `#pk-brief-page` روی `index.php?pk_brief=1` فقط برای ویرایشگر است. جمله نقل نمی‌شود. مسیرهای `REST` برابر `/brief`، `/brief-preview` و `/brief-undo`. نسخه `4.6.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `5523561`
