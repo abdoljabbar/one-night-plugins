@@ -66,6 +66,7 @@ cap_ok( false !== strpos( $editor, 'id="pt-reshape"' ), 'editor sees crop and re
 cap_ok( false !== strpos( $editor, 'id="pt-rotate"' ), 'editor sees rotate and flip' );
 cap_ok( false !== strpos( $editor, 'id="pt-exif"' ), 'editor sees metadata strip' );
 cap_ok( false !== strpos( $editor, 'id="pt-paste"' ), 'editor sees paste image' );
+cap_ok( false !== strpos( $editor, 'id="pt-replace"' ), 'editor sees replace file' );
 cap_ok( false !== strpos( $editor, 'id="pt-palette"' ), 'editor sees command palette' );
 cap_ok( false !== strpos( $editor, 'id="pt-palette-open"' ), 'editor sees jump button' );
 cap_ok( false !== strpos( $editor, 'data-pt-filter="fav"' ), 'editor sees favorites chip' );

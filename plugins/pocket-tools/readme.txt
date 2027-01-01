@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 3.6.0
+Stable tag: 3.7.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,8 @@ Server tools:
 * Strip camera metadata: re-encode a copy so EXIF does not come along; originals stay
 * Alt text clinic for recent images missing alternative text
 * Sideload a public http(s) URL (size and MIME limits, private hosts refused)
+* Paste an image from a drop, file pick, or clipboard. Images only, 2 MB, no remote fetch
+* Replace file: swap the original bytes of an existing image. The attachment ID stays
 * QR codes from a bundled encoder (no external API)
 * Slug tester using `sanitize_title`
 * WP-Cron viewer for administrators
@@ -75,6 +77,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 3.7.0 =
+* Replace file: swap the original bytes of an existing library image. The attachment ID stays. Images only, 2 MB.
 
 = 3.6.0 =
 * Paste an image: drop, file pick, or clipboard into the Media Library. Images only, 2 MB. Nothing is fetched from the network.

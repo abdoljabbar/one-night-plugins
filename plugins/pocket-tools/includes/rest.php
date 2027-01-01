@@ -398,6 +398,31 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/replace-list',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_replace_list',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/replace',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_replace',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/paste',
 		array(
 			'methods'             => 'POST',
@@ -943,6 +968,32 @@ function rest_where( \WP_REST_Request $request ) {
  */
 function rest_unused_trash( \WP_REST_Request $request ) {
 	$result = trash_unused_attachment( (int) $request->get_param( 'id' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_replace_list() {
+	$result = size_preview();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_replace( \WP_REST_Request $request ) {
+	$files  = $request->get_file_params();
+	$file   = ( isset( $files['file'] ) && is_array( $files['file'] ) ) ? $files['file'] : array();
+	$result = replace_attachment( (int) $request->get_param( 'id' ), $file );
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

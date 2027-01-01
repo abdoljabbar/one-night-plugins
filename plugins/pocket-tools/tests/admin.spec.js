@@ -32,6 +32,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-exif')).toBeVisible();
   await expect(page.locator('[data-pt-tool="sideload"]')).toBeVisible();
   await expect(page.locator('#pt-paste')).toBeVisible();
+  await expect(page.locator('#pt-replace')).toBeVisible();
   await expect(page.locator('#pt-alt')).toBeVisible();
   await expect(page.locator('#pt-palette-open')).toBeVisible();
   await expect(page.locator('[data-pt-filter="fav"]')).toBeVisible();
@@ -432,6 +433,24 @@ test('an editor does not see cron; a subscriber cannot open the page', async ({ 
   await sub.page.goto('/wp-admin/tools.php?page=pocket-tools');
   await expect(sub.page.locator('#pocket-tools-app')).toHaveCount(0);
   await sub.context.close();
+});
+
+test('replace file keeps the attachment id without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  const row = page.locator('#pt-replace [data-pt-replace-id]', { hasText: 'Pocket Tools Replace Shot' });
+  await expect(row).toBeVisible();
+  await row.click();
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  await page.setInputFiles('#pt-replace-file', {
+    name: 'pocket-tools-swap.png',
+    mimeType: 'image/png',
+    buffer: png,
+  });
+  await expect(page.locator('#pt-replace-note')).toHaveText(/Replaced in place/i);
+  await expect(page.locator('#pt-replace-note')).toContainText(/Same library ID/i);
+  await expect(page.locator('#pt-replace-note script')).toHaveCount(0);
+  await context.close();
 });
 
 test('paste image saves a file without injecting html', async ({ browser }) => {

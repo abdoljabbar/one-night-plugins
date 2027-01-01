@@ -857,6 +857,178 @@ function paste_image( array $file ) {
 }
 
 /**
+ * True when a path sits under the uploads directory.
+ *
+ * @param string $path Absolute path.
+ */
+function path_in_uploads( string $path ): bool {
+	if ( '' === $path ) {
+		return false;
+	}
+	$uploads = wp_upload_dir();
+	$base    = wp_normalize_path( trailingslashit( (string) $uploads['basedir'] ) );
+	$norm    = wp_normalize_path( $path );
+	return ( '' !== $base && 0 === strpos( $norm, $base ) );
+}
+
+/**
+ * Original plus generated sizes currently on disk for one attachment.
+ *
+ * @param int $attachment_id Attachment.
+ * @return list<string>
+ */
+function attachment_disk_paths( int $attachment_id ): array {
+	$paths = array();
+	$file  = get_attached_file( $attachment_id );
+	if ( is_string( $file ) && '' !== $file ) {
+		$paths[] = wp_normalize_path( $file );
+	}
+	$meta = wp_get_attachment_metadata( $attachment_id );
+	if ( ! is_array( $meta ) || empty( $meta['sizes'] ) || ! is_array( $meta['sizes'] ) ) {
+		return array_values( array_unique( $paths ) );
+	}
+	$dir = ( is_string( $file ) && '' !== $file ) ? dirname( $file ) : '';
+	if ( '' === $dir ) {
+		return array_values( array_unique( $paths ) );
+	}
+	foreach ( $meta['sizes'] as $size ) {
+		if ( ! is_array( $size ) || empty( $size['file'] ) ) {
+			continue;
+		}
+		$paths[] = wp_normalize_path( trailingslashit( $dir ) . (string) $size['file'] );
+	}
+	return array_values( array_unique( $paths ) );
+}
+
+/**
+ * Delete leftover files under uploads, never a path we still need.
+ *
+ * @param list<string> $paths Candidate paths.
+ * @param list<string> $keep  Paths that must stay.
+ */
+function forget_disk_paths( array $paths, array $keep ): void {
+	$keep_map = array();
+	foreach ( $keep as $path ) {
+		if ( is_string( $path ) && '' !== $path ) {
+			$keep_map[ wp_normalize_path( $path ) ] = true;
+		}
+	}
+	foreach ( $paths as $path ) {
+		if ( ! is_string( $path ) || '' === $path ) {
+			continue;
+		}
+		$norm = wp_normalize_path( $path );
+		if ( isset( $keep_map[ $norm ] ) ) {
+			continue;
+		}
+		if ( ! path_in_uploads( $norm ) || ! file_exists( $norm ) ) {
+			continue;
+		}
+		wp_delete_file( $norm );
+	}
+}
+
+/**
+ * Status line after an in-place replace.
+ *
+ * @param array{width: int, height: int} $out Result.
+ */
+function replace_note( array $out ): string {
+	return sprintf(
+		/* translators: 1: width, 2: height */
+		__( 'Replaced in place. Now %1$s×%2$s. Same library ID.', 'pocket-tools' ),
+		number_format_i18n( (int) $out['width'] ),
+		number_format_i18n( (int) $out['height'] )
+	);
+}
+
+/**
+ * Swap the bytes of an existing image. The attachment ID stays.
+ *
+ * @param int                  $attachment_id Attachment.
+ * @param array<string, mixed> $file          PHP file array.
+ * @return array{id: int, url: string, width: int, height: int, note: string}|\WP_Error
+ */
+function replace_attachment( int $attachment_id, array $file ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that image.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	if ( ! wp_attachment_is_image( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_mime', __( 'Only images can be replaced.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	load_media_api();
+	$error = isset( $file['error'] ) ? (int) $file['error'] : \UPLOAD_ERR_NO_FILE;
+	if ( \UPLOAD_ERR_OK !== $error ) {
+		return new \WP_Error( 'pocket_tools_upload', __( 'Choose an image first.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$tmp = isset( $file['tmp_name'] ) ? (string) $file['tmp_name'] : '';
+	if ( '' === $tmp || ! is_readable( $tmp ) ) {
+		return new \WP_Error( 'pocket_tools_upload', __( 'Choose an image first.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$size = isset( $file['size'] ) ? (int) $file['size'] : (int) filesize( $tmp );
+	if ( $size < 1 ) {
+		return new \WP_Error( 'pocket_tools_upload', __( 'Choose an image first.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	if ( $size > SIDELOAD_MAX ) {
+		return new \WP_Error( 'pocket_tools_http', __( 'That file is larger than 2 MB.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$name  = isset( $file['name'] ) ? (string) $file['name'] : 'replace.png';
+	$check = wp_check_filetype_and_ext( $tmp, $name );
+	$type  = isset( $check['type'] ) ? (string) $check['type'] : '';
+	$ext   = isset( $check['ext'] ) ? (string) $check['ext'] : '';
+	if ( '' === $type || '' === $ext || ! in_array( $type, paste_mimes(), true ) ) {
+		return new \WP_Error( 'pocket_tools_mime', __( 'Only JPEG, PNG, GIF, and WebP can replace an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$safe = sanitize_file_name( (string) pathinfo( $name, PATHINFO_FILENAME ) );
+	if ( '' === $safe ) {
+		$safe = 'replace';
+	}
+	$filename = $safe . '.' . $ext;
+	$old      = get_attached_file( $attachment_id );
+	$dir      = ( is_string( $old ) && '' !== $old ) ? dirname( $old ) : '';
+	if ( '' === $dir || ! is_dir( $dir ) ) {
+		$uploads = wp_upload_dir();
+		$dir     = (string) $uploads['path'];
+	}
+	$unique = wp_unique_filename( $dir, $filename );
+	$dest   = trailingslashit( $dir ) . $unique;
+	if ( ! path_in_uploads( $dest ) ) {
+		return new \WP_Error( 'pocket_tools_tmp', __( 'Could not write the replacement file.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$copied = copy( $tmp, $dest );
+	if ( ! $copied ) {
+		return new \WP_Error( 'pocket_tools_tmp', __( 'Could not write the replacement file.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$old_paths = attachment_disk_paths( $attachment_id );
+	update_attached_file( $attachment_id, $dest );
+	wp_update_post(
+		array(
+			'ID'             => $attachment_id,
+			'post_mime_type' => $type,
+		)
+	);
+	$meta = wp_generate_attachment_metadata( $attachment_id, $dest );
+	if ( ! is_array( $meta ) ) {
+		return new \WP_Error( 'pocket_tools_replace', __( 'WordPress could not read the replacement.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	wp_update_attachment_metadata( $attachment_id, $meta );
+	$keep = attachment_disk_paths( $attachment_id );
+	forget_disk_paths( $old_paths, $keep );
+	if ( ! file_exists( $dest ) ) {
+		return new \WP_Error( 'pocket_tools_file', __( 'The replacement left the disk. That should not happen.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$out         = array(
+		'id'     => $attachment_id,
+		'url'    => (string) wp_get_attachment_url( $attachment_id ),
+		'width'  => isset( $meta['width'] ) ? (int) $meta['width'] : 0,
+		'height' => isset( $meta['height'] ) ? (int) $meta['height'] : 0,
+		'note'   => '',
+	);
+	$out['note'] = replace_note( $out );
+	return $out;
+}
+
+/**
  * Alternative text stored on an image attachment.
  *
  * @param int $attachment_id Attachment.

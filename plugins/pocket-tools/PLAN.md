@@ -10,7 +10,7 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 | Namespace / text domain | `OneNight\PocketTools` / `pocket-tools` |
 | Where | Tools → Pocket Tools. Tabbed toolbox (Media / Text / Make / Favorites / All, plus Site for administrators). Media opens first. |
 | Who sees the page | `upload_files`. Cron list also needs `manage_options`. Sideload and alt clinic need `upload_files`. Saving alt also needs `edit_post` on the attachment. Favorites are per user. |
-| Server tools | Image compress, WebP, batch compress/WebP, copy as JPEG, grayscale copy, crop and resize, rotate and flip, EXIF strip, duplicate image finder, unused image cleanup, missing original files, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, JPEG quality ladder, sideload, paste an image, QR matrix, slug, cron, alt clinic, site pulse, line diff, timestamp lab, URL lab, permalink lab, KSES lab, email lab |
+| Server tools | Image compress, WebP, batch compress/WebP, copy as JPEG, grayscale copy, crop and resize, rotate and flip, EXIF strip, duplicate image finder, unused image cleanup, missing original files, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, JPEG quality ladder, sideload, paste an image, replace a library file, QR matrix, slug, cron, alt clinic, site pulse, line diff, timestamp lab, URL lab, permalink lab, KSES lab, email lab |
 | Browser tools | Colour, regex, Base64, hash, JSON, CSV chart, command palette |
 | Sideload | `wp_safe_remote_get`, public http(s) only, 2 MB, image/PDF MIME, no credentials in the URL |
 | QR | Bundled byte-mode encoder, versions 1–6, EC level M, no external API |
@@ -51,3 +51,4 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 30. Grayscale copy: GD IMAGEFILTER_GRAYSCALE into a new attachment. Original stays.
 31. Tab the crowded toolbox: Media first, then Text, Make, Favorites, All, and Site. Every existing card stays. Palettes jump to the tool's own tab.
 32. Paste an image: drop, file pick, or clipboard into the Media Library. Images only, 2 MB, `upload_files`. No remote fetch.
+33. Replace file: swap the original bytes of an existing image. The attachment ID stays. Images only, 2 MB, `edit_post`.

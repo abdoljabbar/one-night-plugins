@@ -1681,9 +1681,14 @@
     });
   }
 
-  function restFile(path, file) {
+  function restFile(path, file, fields) {
     var body = new FormData();
     body.append('file', file, file.name || 'paste.png');
+    if (fields) {
+      Object.keys(fields).forEach(function (key) {
+        body.append(key, fields[key]);
+      });
+    }
     return fetch((cfg.rest || '').replace(/\/$/, '') + path, {
       method: 'POST',
       credentials: 'same-origin',
@@ -1751,6 +1756,131 @@
       }
       ev.preventDefault();
       sendPaste(clip[0]);
+    });
+  }
+
+  var replaceId = 0;
+
+  function markReplaceRow(id) {
+    var box = $('pt-replace-list');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-replace-id]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pt-replace-id') === String(id));
+    });
+  }
+
+  function renderReplaceList(data) {
+    var box = $('pt-replace-list');
+    var status = $('pt-replace-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = data.items || [];
+    if (!items.length) {
+      setText(status, strings.replaceNone || '');
+      return;
+    }
+    var tpl = strings.replaceCount || '%1$s recent images in the last %2$s.';
+    setText(status, tpl.replace('%1$s', String(items.length)).replace('%2$s', String(data.scanned || 0)));
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      if (item.thumb) {
+        var img = document.createElement('img');
+        img.setAttribute('src', item.thumb);
+        img.setAttribute('alt', '');
+        img.setAttribute('width', '48');
+        img.setAttribute('height', '48');
+        li.appendChild(img);
+      }
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-replace-id', String(item.id || ''));
+      btn.textContent = item.title || ('#' + String(item.id || ''));
+      li.appendChild(btn);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.setAttribute('href', item.edit);
+        link.textContent = strings.replaceOpen || 'Open in Media';
+        li.appendChild(link);
+      }
+      box.appendChild(li);
+    });
+  }
+
+  function runReplace() {
+    var input = $('pt-replace-file');
+    var file = input && input.files && input.files[0] ? input.files[0] : null;
+    if (!replaceId || !file) {
+      setText($('pt-replace-note'), strings.replaceNeed || '');
+      return;
+    }
+    setText($('pt-replace-note'), '…');
+    restFile('/replace', file, { id: String(replaceId) }).then(function (data) {
+      setText($('pt-replace-note'), data.note || '');
+      if (input) {
+        input.value = '';
+      }
+    }).catch(function (err) {
+      setText($('pt-replace-note'), err.message);
+    });
+  }
+
+  var replaceList = $('pt-replace-list');
+  if (replaceList) {
+    replaceList.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-replace-id]');
+      if (!btn || !replaceList.contains(btn)) {
+        return;
+      }
+      replaceId = parseInt(btn.getAttribute('data-pt-replace-id'), 10) || 0;
+      if ($('pt-replace-go')) {
+        $('pt-replace-go').disabled = replaceId <= 0;
+      }
+      markReplaceRow(replaceId);
+    });
+  }
+
+  var replacePick = $('pt-replace-pick');
+  if (replacePick) {
+    replacePick.addEventListener('click', function () {
+      pickImage(function (id) {
+        replaceId = id;
+        if ($('pt-replace-go')) {
+          $('pt-replace-go').disabled = false;
+        }
+        markReplaceRow(id);
+      });
+    });
+  }
+
+  var replaceScan = $('pt-replace-scan');
+  if (replaceScan) {
+    replaceScan.addEventListener('click', function () {
+      setText($('pt-replace-status'), '…');
+      rest('/replace-list').then(function (data) {
+        renderReplaceList(data);
+      }).catch(function (err) {
+        setText($('pt-replace-status'), err.message);
+      });
+    });
+  }
+
+  var replaceFile = $('pt-replace-file');
+  if (replaceFile) {
+    replaceFile.addEventListener('change', function () {
+      if (replaceId) {
+        runReplace();
+      }
+    });
+  }
+
+  var replaceGo = $('pt-replace-go');
+  if (replaceGo) {
+    replaceGo.addEventListener('click', function () {
+      runReplace();
     });
   }
 

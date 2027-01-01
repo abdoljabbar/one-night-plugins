@@ -831,6 +831,83 @@ $paste_req->set_file_params(
 $paste_rest = rest_do_request( $paste_req );
 media_ok( 200 === $paste_rest->get_status(), 'editor can paste over rest' );
 
+$swap_im = imagecreatetruecolor( 32, 16 );
+$swap_c  = imagecolorallocate( $swap_im, 10, 80, 160 );
+imagefill( $swap_im, 0, 0, $swap_c );
+ob_start();
+imagepng( $swap_im );
+$swap_png = ob_get_clean();
+imagedestroy( $swap_im );
+media_ok( is_string( $swap_png ) && '' !== $swap_png, 'painted a replace fixture' );
+$swap_bits = wp_upload_bits( 'pt-replace-old.png', null, $swap_png );
+media_ok( empty( $swap_bits['error'] ), 'uploaded the replace fixture' );
+$swap_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Pocket Tools Replace Shot',
+		'post_status'    => 'inherit',
+	),
+	$swap_bits['file']
+);
+media_ok( $swap_id > 0, 'replace attachment id' );
+wp_update_attachment_metadata( (int) $swap_id, wp_generate_attachment_metadata( (int) $swap_id, $swap_bits['file'] ) );
+$empty_replace = replace_attachment( (int) $swap_id, array() );
+media_ok( is_wp_error( $empty_replace ), 'empty replace is rejected' );
+$txt_rep = wp_tempnam( 'replace.txt' );
+file_put_contents( $txt_rep, 'hello' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- test fixture.
+$bad_replace = replace_attachment(
+	(int) $swap_id,
+	array(
+		'name'     => 'hello.txt',
+		'type'     => 'text/plain',
+		'tmp_name' => $txt_rep,
+		'error'    => 0,
+		'size'     => 5,
+	)
+);
+media_ok( is_wp_error( $bad_replace ), 'text replace is rejected' );
+$new_im = imagecreatetruecolor( 8, 8 );
+$new_c  = imagecolorallocate( $new_im, 200, 20, 20 );
+imagefill( $new_im, 0, 0, $new_c );
+ob_start();
+imagepng( $new_im );
+$new_png = ob_get_clean();
+imagedestroy( $new_im );
+$new_tmp = wp_tempnam( 'replace.png' );
+file_put_contents( $new_tmp, $new_png ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- test fixture.
+$replaced = replace_attachment(
+	(int) $swap_id,
+	array(
+		'name'     => 'pt-replace-new.png',
+		'type'     => 'image/png',
+		'tmp_name' => $new_tmp,
+		'error'    => 0,
+		'size'     => strlen( $new_png ),
+	)
+);
+media_ok( ! is_wp_error( $replaced ), 'replace image works' );
+media_ok( is_array( $replaced ) && (int) $replaced['id'] === (int) $swap_id, 'replace keeps the id' );
+media_ok( is_array( $replaced ) && 8 === (int) $replaced['width'] && 8 === (int) $replaced['height'], 'replace is 8×8' );
+media_ok( is_array( $replaced ) && false !== strpos( (string) $replaced['note'], 'Same library ID' ), 'replace note keeps the id' );
+media_ok( ! file_exists( $swap_bits['file'] ), 'old original is gone' );
+$replace_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/replace' );
+$replace_req->set_param( 'id', (int) $swap_id );
+$rest_tmp = wp_tempnam( 'replace-rest.png' );
+file_put_contents( $rest_tmp, $new_png ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents -- test fixture.
+$replace_req->set_file_params(
+	array(
+		'file' => array(
+			'name'     => 'replace-rest.png',
+			'type'     => 'image/png',
+			'tmp_name' => $rest_tmp,
+			'error'    => 0,
+			'size'     => strlen( $new_png ),
+		),
+	)
+);
+$replace_rest = rest_do_request( $replace_req );
+media_ok( 200 === $replace_rest->get_status(), 'editor can replace over rest' );
+
 $demo = seed_playground();
 media_ok( (int) $demo['post_id'] > 0, 'playground seed published an image' );
 wp_delete_post( (int) $demo['post_id'], true );
@@ -932,6 +1009,23 @@ $guest_paste = paste_image(
 media_ok( is_wp_error( $guest_paste ), 'guest cannot paste' );
 $guest_paste_rest = rest_do_request( $paste_req );
 media_ok( 401 === $guest_paste_rest->get_status() || 403 === $guest_paste_rest->get_status(), 'guest cannot hit paste route' );
+$guest_replace = replace_attachment(
+	(int) $swap_id,
+	array(
+		'name'     => 'guest.png',
+		'type'     => 'image/png',
+		'tmp_name' => $png_tmp,
+		'error'    => 0,
+		'size'     => strlen( $png ),
+	)
+);
+media_ok( is_wp_error( $guest_replace ), 'guest cannot replace' );
+$guest_replace_rest = rest_do_request( $replace_req );
+media_ok( 401 === $guest_replace_rest->get_status() || 403 === $guest_replace_rest->get_status(), 'guest cannot hit replace route' );
+$guest_replace_list = size_preview();
+media_ok( is_wp_error( $guest_replace_list ), 'guest cannot list replace images' );
+$guest_replace_list_rest = rest_do_request( new \WP_REST_Request( 'GET', '/pocket-tools/v1/replace-list' ) );
+media_ok( 401 === $guest_replace_list_rest->get_status() || 403 === $guest_replace_list_rest->get_status(), 'guest cannot hit replace-list route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

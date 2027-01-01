@@ -166,6 +166,10 @@ function enqueue_admin( string $hook ): void {
 				'exifNone'      => __( 'No camera metadata on the original. Copy still saved.', 'pocket-tools' ),
 				'pasteNeed'     => __( 'Choose an image first.', 'pocket-tools' ),
 				'pasteOk'       => __( 'Saved', 'pocket-tools' ),
+				'replaceNeed'   => __( 'Choose an image and a replacement file first.', 'pocket-tools' ),
+				'replaceNone'   => __( 'No images in the last forty.', 'pocket-tools' ),
+				'replaceCount'  => __( '%1$s recent images in the last %2$s.', 'pocket-tools' ),
+				'replaceOpen'   => __( 'Open in Media', 'pocket-tools' ),
 				'star'          => __( 'Favorite this tool', 'pocket-tools' ),
 				'paletteEmpty'  => __( 'No tool matches that.', 'pocket-tools' ),
 			),
@@ -258,6 +262,7 @@ function render_page(): void {
 				<?php render_exif_card(); ?>
 				<?php render_sideload_card(); ?>
 				<?php render_paste_card(); ?>
+				<?php render_replace_card(); ?>
 				<?php render_alt_card(); ?>
 				<?php render_qr_card(); ?>
 				<?php render_chart_card(); ?>
@@ -1106,6 +1111,66 @@ function render_paste_card(): void {
 			<input id="pt-paste-file" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
 		</label>
 		<p class="pt-out" id="pt-paste-out" role="status"></p>
+	</section>
+	<?php
+}
+
+/**
+ * Replace the bytes of an existing image. The attachment ID stays.
+ */
+function render_replace_card(): void {
+	$report = size_preview();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'items'   => array(),
+			'scanned' => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="replace" data-pt-group="media" id="pt-replace">
+		<h2><?php esc_html_e( 'Replace file', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Swap the original bytes of an existing library image. The ID stays, so every post that already uses it keeps the same attachment. JPEG, PNG, GIF, and WebP, up to 2 MB.', 'pocket-tools' ); ?></p>
+		<p id="pt-replace-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $report['items'] ) ) {
+				esc_html_e( 'No images in the last forty.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: listed images, 2: images scanned */
+						__( '%1$s recent images in the last %2$s.', 'pocket-tools' ),
+						number_format_i18n( count( $report['items'] ) ),
+						number_format_i18n( (int) $report['scanned'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-replace-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-replace-pick"><?php esc_html_e( 'Choose image', 'pocket-tools' ); ?></button>
+			<label class="pt-drop" for="pt-replace-file">
+				<span><?php esc_html_e( 'Replacement file', 'pocket-tools' ); ?></span>
+				<input id="pt-replace-file" type="file" accept="image/jpeg,image/png,image/gif,image/webp">
+			</label>
+			<button type="button" class="pt-btn pt-btn-accent" id="pt-replace-go" disabled><?php esc_html_e( 'Replace in place', 'pocket-tools' ); ?></button>
+		</div>
+		<ul id="pt-replace-list" class="pt-sizes-list">
+			<?php foreach ( $report['items'] as $item ) : ?>
+				<li>
+					<?php if ( $item['thumb'] ) : ?>
+						<img src="<?php echo esc_url( $item['thumb'] ); ?>" alt="" width="48" height="48">
+					<?php endif; ?>
+					<button type="button" data-pt-replace-id="<?php echo esc_attr( (string) $item['id'] ); ?>">
+						<?php echo esc_html( $item['title'] ); ?>
+					</button>
+					<?php if ( $item['edit'] ) : ?>
+						<a href="<?php echo esc_url( $item['edit'] ); ?>"><?php esc_html_e( 'Open in Media', 'pocket-tools' ); ?></a>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p id="pt-replace-note" class="pt-out" role="status"></p>
 	</section>
 	<?php
 }

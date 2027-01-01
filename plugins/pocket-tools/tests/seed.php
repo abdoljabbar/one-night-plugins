@@ -486,4 +486,59 @@ if ( $gray_id <= 0 ) {
 }
 wp_update_attachment_metadata( (int) $gray_id, wp_generate_attachment_metadata( (int) $gray_id, $gray_upload['file'] ) );
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . "\n";
+$replace_title = 'Pocket Tools Replace Shot';
+$old_replace   = get_posts(
+	array(
+		'post_type'      => 'attachment',
+		'post_status'    => 'inherit',
+		'posts_per_page' => 40,
+		's'              => $replace_title,
+	)
+);
+foreach ( $old_replace as $old ) {
+	if ( 0 === strpos( get_the_title( $old ), $replace_title ) ) {
+		wp_delete_attachment( (int) $old->ID, true );
+	}
+}
+$replace_png = '';
+if ( function_exists( 'imagecreatetruecolor' ) ) {
+	$im = imagecreatetruecolor( 48, 32 );
+	$c  = imagecolorallocate( $im, 20, 120, 80 );
+	imagefill( $im, 0, 0, $c );
+	ob_start();
+	imagepng( $im );
+	$replace_png = (string) ob_get_clean();
+	imagedestroy( $im );
+}
+if ( '' === $replace_png ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$replace_upload = wp_upload_bits( 'pt-replace.png', null, $replace_png );
+if ( ! empty( $replace_upload['error'] ) ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$replace_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => $replace_title,
+		'post_status'    => 'inherit',
+	),
+	$replace_upload['file']
+);
+if ( $replace_id <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+wp_update_attachment_metadata( (int) $replace_id, wp_generate_attachment_metadata( (int) $replace_id, $replace_upload['file'] ) );
+
+wp_update_post(
+	array(
+		'ID'            => (int) $id,
+		'post_date'     => current_time( 'mysql' ),
+		'post_date_gmt' => current_time( 'mysql', true ),
+	)
+);
+
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . "\n";
