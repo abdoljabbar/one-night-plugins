@@ -86,6 +86,20 @@
 
 	var places = asPlaceMap(settings.places);
 	var placeHoldUntil = 0;
+	function asSquadMap(map) {
+		var next = {};
+		if (!map || typeof map !== 'object') {
+			return next;
+		}
+		Object.keys(map).forEach(function (key) {
+			if (map[key] && map[key].key) {
+				next[key] = map[key];
+			}
+		});
+		return next;
+	}
+	var squads = asSquadMap(settings.squads);
+	var squadHoldUntil = 0;
 	function asWhereRows(list) {
 		var next = [];
 		(Array.isArray(list) ? list : []).forEach(function (row) {
@@ -2008,6 +2022,8 @@
 			row.classList.add('ts-help-card');
 		}
 		row.setAttribute('data-ts-duty', personOnDuty(person.id) ? '1' : '0');
+		var squadRow = squads[String(person.id)];
+		row.setAttribute('data-ts-squad', squadRow && squadRow.key ? squadRow.key : '');
 		if (settings.currentId && Number(person.id) === Number(settings.currentId)) {
 			row.classList.add('ts-you');
 		}
@@ -2059,6 +2075,8 @@
 		oooBadge.hidden = !away;
 		var placeBadge = appendText(meta, 'ts-place-badge', '');
 		placeBadge.hidden = true;
+		var squadBadge = appendText(meta, 'ts-squad-badge', '');
+		squadBadge.hidden = true;
 		var pairBadge = appendText(meta, 'ts-pair-badge', '');
 		pairBadge.hidden = true;
 		var roomBadge = appendText(meta, 'ts-room-badge', '');
@@ -2306,6 +2324,23 @@
 		return true;
 	}
 
+	function squadChipValue(list) {
+		var wrap = null;
+		if (list && list.id === 'team-status-grid') {
+			wrap = document.getElementById('team-status-page-squads');
+		} else if (list && list.closest && list.closest('#team-status-panel')) {
+			wrap = document.getElementById('team-status-hub-squads');
+		}
+		return wrap && wrap.getAttribute('data-ts-active') ? wrap.getAttribute('data-ts-active') : 'all';
+	}
+
+	function cardMatchesSquad(card, squad) {
+		if (!squad || squad === 'all') {
+			return true;
+		}
+		return (card.getAttribute('data-ts-squad') || '') === squad;
+	}
+
 	function listForChips(wrap) {
 		if (!wrap) {
 			return null;
@@ -2394,17 +2429,18 @@
 			return;
 		}
 		chip = chip || 'all';
+		var squad = squadChipValue(list);
 		var query = queryInput ? queryInput.value.toLowerCase() : '';
 		var shown = 0;
 		list.querySelectorAll('.ts-card').forEach(function (card) {
-			var hide = !cardMatchesChip(card, chip) || (Boolean(query) && cardHaystack(card).indexOf(query) === -1);
+			var hide = !cardMatchesChip(card, chip) || !cardMatchesSquad(card, squad) || (Boolean(query) && cardHaystack(card).indexOf(query) === -1);
 			card.hidden = hide;
 			if (!hide) {
 				shown += 1;
 			}
 		});
 		if (empty) {
-			empty.hidden = shown > 0 || (!query && chip === 'all');
+			empty.hidden = shown > 0 || (!query && chip === 'all' && squad === 'all');
 		}
 	}
 
@@ -2517,6 +2553,7 @@
 		applyUserPills(team);
 		applyPlaces(places);
 		paintWhere();
+		applySquads(squads);
 		applyPairs(pairs);
 		applyStandups(standups);
 		notifyEditor(team);
@@ -2620,6 +2657,9 @@
 					lastWhere = asWhereRows(response.team_status.where);
 				}
 				applyPlaces(response.team_status.places || {}, true);
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'squads')) {
+					applySquads(response.team_status.squads, true);
+				}
 				applyPairs(response.team_status.pairs || {}, true);
 				applyStandups(response.team_status.standups || {}, true);
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'free')) {
@@ -3514,6 +3554,87 @@
 		paintWhere();
 	}
 
+	function applySquads(map, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < squadHoldUntil) {
+			return;
+		}
+		squads = asSquadMap(map);
+		document.querySelectorAll('.ts-card[data-team-user], .ts-user-pill[data-team-user]').forEach(function (node) {
+			var id = node.getAttribute('data-team-user');
+			var row = squads[id];
+			var key = row && row.key ? row.key : '';
+			node.setAttribute('data-ts-squad', key);
+			var badge = node.querySelector('.ts-squad-badge');
+			if (!badge) {
+				return;
+			}
+			if (!row || !row.label) {
+				badge.textContent = '';
+				badge.hidden = true;
+				return;
+			}
+			badge.textContent = ((row.emoji || '') + ' ' + (row.label || '')).trim();
+			badge.hidden = false;
+		});
+		var wrap = document.getElementById('team-status-squad');
+		if (wrap) {
+			var mine = String(settings.currentId || '');
+			var mineRow = squads[mine];
+			var mineKey = mineRow && mineRow.key ? mineRow.key : '';
+			wrap.querySelectorAll('[data-ts-squad]').forEach(function (btn) {
+				btn.setAttribute('aria-pressed', btn.getAttribute('data-ts-squad') === mineKey ? 'true' : 'false');
+			});
+		}
+		paintSquadCounts();
+		applyHubFilter();
+		var pageSort = document.getElementById('team-status-sort');
+		if (pageSort) {
+			pageSort.dispatchEvent(new Event('change'));
+		}
+	}
+
+	function paintSquadCounts() {
+		document.querySelectorAll('.ts-squad-chips').forEach(function (wrap) {
+			var list = wrap.id === 'team-status-page-squads'
+				? document.getElementById('team-status-grid')
+				: document.querySelector('#team-status-panel .ts-panel-list');
+			wrap.querySelectorAll('[data-ts-squad-chip]').forEach(function (btn) {
+				var key = btn.getAttribute('data-ts-squad-chip') || 'all';
+				var n = 0;
+				if (list) {
+					list.querySelectorAll('.ts-card').forEach(function (card) {
+						if (key === 'all' || (card.getAttribute('data-ts-squad') || '') === key) {
+							n += 1;
+						}
+					});
+				}
+				var count = btn.querySelector('.ts-chip-count');
+				if (count) {
+					count.textContent = String(n);
+				}
+			});
+		});
+	}
+
+	function bindSquadWrap(wrap, onChange) {
+		if (!wrap) {
+			return;
+		}
+		wrap.addEventListener('click', function (event) {
+			var btn = event.target.closest('[data-ts-squad-chip]');
+			if (!btn || !wrap.contains(btn)) {
+				return;
+			}
+			wrap.setAttribute('data-ts-active', btn.getAttribute('data-ts-squad-chip') || 'all');
+			wrap.querySelectorAll('[data-ts-squad-chip]').forEach(function (el) {
+				el.setAttribute('aria-pressed', el === btn ? 'true' : 'false');
+			});
+			if (onChange) {
+				onChange();
+			}
+		});
+	}
+
 	function rebuildWhereFromPlaces() {
 		var order = [];
 		var labels = {};
@@ -4075,6 +4196,68 @@
 			key = '';
 		}
 		postPlace(key);
+	});
+
+	function postSquad(key) {
+		if (!settings.squadUrl) {
+			return;
+		}
+		var mine = String(settings.currentId || '');
+		var wrap = document.getElementById('team-status-squad');
+		if (key && wrap) {
+			var btn = wrap.querySelector('[data-ts-squad="' + key + '"]');
+			var emojiNode = btn ? btn.querySelector('.ts-choice-emoji') : null;
+			var labelNode = btn ? btn.querySelector('.ts-choice-label') : null;
+			squads[mine] = {
+				key: key,
+				emoji: emojiNode ? String(emojiNode.textContent || '').trim() : '',
+				label: labelNode ? String(labelNode.textContent || '').trim() : key
+			};
+		} else if (mine) {
+			delete squads[mine];
+		}
+		squadHoldUntil = Date.now() + 8000;
+		applySquads(squads);
+		fetch(settings.squadUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ squad: key || '' })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					if (response.ok) {
+						squadHoldUntil = Date.now() + 8000;
+						applySquads(data && data.squads ? data.squads : squads);
+						if (message) {
+							message.textContent = key ? settings.squadSaved || '' : settings.squadCleared || '';
+						}
+					} else if (message) {
+						message.textContent = settings.failed;
+					}
+				});
+			})
+			.catch(function () {
+				if (message) {
+					message.textContent = settings.failed;
+				}
+			});
+	}
+
+	panel.addEventListener('click', function (event) {
+		var btn = event.target.closest('#team-status-squad [data-ts-squad]');
+		if (!btn || !panel.contains(btn)) {
+			return;
+		}
+		event.preventDefault();
+		var key = btn.getAttribute('data-ts-squad') || '';
+		if (btn.getAttribute('aria-pressed') === 'true') {
+			key = '';
+		}
+		postSquad(key);
 	});
 
 	function postPair(userId) {
@@ -4862,6 +5045,8 @@
 		hubSort.addEventListener('change', applyHubFilter);
 	}
 	bindChipWrap(document.getElementById('team-status-hub-chips'), applyHubFilter);
+	bindSquadWrap(document.getElementById('team-status-hub-squads'), applyHubFilter);
+	paintSquadCounts();
 	var widgetFilter = document.getElementById('team-status-widget-filter');
 	if (widgetFilter) {
 		widgetFilter.addEventListener('input', applyWidgetFilter);
@@ -5350,10 +5535,12 @@
 			var mode = sort ? sort.value : 'online';
 			var chips = document.getElementById('team-status-page-chips');
 			var chip = chipValue(chips);
+			var squadWrap = document.getElementById('team-status-page-squads');
+			var squad = squadWrap && squadWrap.getAttribute('data-ts-active') ? squadWrap.getAttribute('data-ts-active') : 'all';
 			var cards = Array.prototype.slice.call(grid.querySelectorAll('.ts-card'));
 			var shown = 0;
 			cards.forEach(function (card) {
-				var hide = !cardMatchesChip(card, chip) || (Boolean(query) && cardHaystack(card).indexOf(query) === -1);
+				var hide = !cardMatchesChip(card, chip) || !cardMatchesSquad(card, squad) || (Boolean(query) && cardHaystack(card).indexOf(query) === -1);
 				card.hidden = hide;
 				if (!hide) {
 					shown += 1;
@@ -5361,7 +5548,7 @@
 			});
 			var empty = document.getElementById('team-status-empty');
 			if (empty) {
-				empty.hidden = shown > 0 || (!query && chip === 'all');
+				empty.hidden = shown > 0 || (!query && chip === 'all' && squad === 'all');
 			}
 			sortTeamCards(grid, mode);
 		}
@@ -5373,6 +5560,7 @@
 			sort.addEventListener('change', apply);
 		}
 		bindChipWrap(document.getElementById('team-status-page-chips'), apply);
+		bindSquadWrap(document.getElementById('team-status-page-squads'), apply);
 	})();
 
 	function downloadCalendar() {
@@ -5820,6 +6008,16 @@
 						'span',
 						{ key: 'place', className: 'ts-place-badge' },
 						((here.emoji || '') + ' ' + (here.label || '')).trim()
+					)
+				);
+			}
+			var squadRow = squads[String(person.id)];
+			if (squadRow && squadRow.label) {
+				metaKids.push(
+					el(
+						'span',
+						{ key: 'squad', className: 'ts-squad-badge' },
+						((squadRow.emoji || '') + ' ' + (squadRow.label || '')).trim()
 					)
 				);
 			}

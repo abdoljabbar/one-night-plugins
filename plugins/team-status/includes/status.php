@@ -797,6 +797,13 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 			$record['place'] = $place;
 		}
 	}
+	if ( ! empty( $previous['squad'] ) && is_string( $previous['squad'] ) ) {
+		$squad  = sanitize_key( $previous['squad'] );
+		$listed = squads();
+		if ( isset( $listed[ $squad ] ) ) {
+			$record['squad'] = $squad;
+		}
+	}
 	if ( ! empty( $previous['pair'] ) ) {
 		$pair = absint( $previous['pair'] );
 		if ( $pair > 0 && $user_id !== $pair ) {
@@ -2320,6 +2327,120 @@ function team_places(): array {
 			'key'   => $key,
 			'emoji' => $places[ $key ]['emoji'],
 			'label' => $places[ $key ]['label'],
+		);
+	}
+	return $rows;
+}
+
+/**
+ * Squad catalogue. Kept off statuses() so locked buttons stay six.
+ *
+ * @return array<string, array{emoji: string, label: string}>
+ */
+function squads(): array {
+	return array(
+		'eng'     => array(
+			'emoji' => '🛠️',
+			'label' => __( 'Engineering', 'team-status' ),
+		),
+		'design'  => array(
+			'emoji' => '🎨',
+			'label' => __( 'Design', 'team-status' ),
+		),
+		'product' => array(
+			'emoji' => '📦',
+			'label' => __( 'Product', 'team-status' ),
+		),
+		'support' => array(
+			'emoji' => '💬',
+			'label' => __( 'Support', 'team-status' ),
+		),
+		'ops'     => array(
+			'emoji' => '⚙️',
+			'label' => __( 'Ops', 'team-status' ),
+		),
+	);
+}
+
+/**
+ * @param int $user_id User ID.
+ */
+function current_squad( int $user_id ): string {
+	$stored = read_choice( $user_id );
+	$key    = isset( $stored['squad'] ) ? sanitize_key( (string) $stored['squad'] ) : '';
+	$listed = squads();
+	return isset( $listed[ $key ] ) ? $key : '';
+}
+
+/**
+ * Badge text for cards and the Users column. Empty when unset.
+ *
+ * @param int $user_id User ID.
+ */
+function squad_text( int $user_id ): string {
+	$key    = current_squad( $user_id );
+	$listed = squads();
+	if ( '' === $key || ! isset( $listed[ $key ] ) ) {
+		return '';
+	}
+
+	return trim( $listed[ $key ]['emoji'] . ' ' . $listed[ $key ]['label'] );
+}
+
+/**
+ * Persist squad inside META_CHOICE. Empty clears it.
+ *
+ * @param int    $user_id User ID.
+ * @param string $key     Catalogue key, or empty.
+ * @return true|\WP_Error
+ */
+function set_squad( int $user_id, string $key ) {
+	$key    = sanitize_key( $key );
+	$listed = squads();
+	if ( '' !== $key && ! isset( $listed[ $key ] ) ) {
+		return new \WP_Error(
+			'team_status_bad_squad',
+			__( 'Unknown squad.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	if ( '' === $key ) {
+		unset( $stored['squad'] );
+	} else {
+		$stored['squad'] = $key;
+	}
+	update_user_meta( $user_id, META_CHOICE, $stored );
+	return true;
+}
+
+/**
+ * Squad map. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<string, array{key: string, emoji: string, label: string}>
+ */
+function team_squads(): array {
+	$rows   = array();
+	$listed = squads();
+	foreach ( team() as $person ) {
+		$id  = (int) $person['id'];
+		$key = current_squad( $id );
+		if ( '' === $key || ! isset( $listed[ $key ] ) ) {
+			continue;
+		}
+		$rows[ (string) $id ] = array(
+			'key'   => $key,
+			'emoji' => $listed[ $key ]['emoji'],
+			'label' => $listed[ $key ]['label'],
 		);
 	}
 	return $rows;

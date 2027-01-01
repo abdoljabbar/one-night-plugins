@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, GET /calendar, plan, queue, cheer, theme, ooo, place, pair, standup, help, scene, routine, hours-days, holidays, duty, room and POST /status under team-status/v1.
+ * Register GET /team, GET /history, GET /calendar, plan, queue, cheer, theme, ooo, place, squad, pair, standup, help, scene, routine, hours-days, holidays, duty, room and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -231,6 +231,23 @@ function register_routes(): void {
 			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
 			'args'                => array(
 				'place' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => 'sanitize_key',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/squad',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_squad',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'squad' => array(
 					'type'              => 'string',
 					'default'           => '',
 					'sanitize_callback' => 'sanitize_key',
@@ -939,6 +956,23 @@ function rest_post_place( \WP_REST_Request $request ) {
 	return array(
 		'places' => (object) team_places(),
 		'where'  => team_where(),
+	);
+}
+
+/**
+ * Save squad. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_squad( \WP_REST_Request $request ) {
+	$saved = set_squad( get_current_user_id(), (string) $request->get_param( 'squad' ) );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'squads' => (object) team_squads(),
 	);
 }
 

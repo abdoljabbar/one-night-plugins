@@ -81,6 +81,7 @@ Shipped on `team-status-pro`:
 - On call: a shared rotation of who is covering, on cards, the week board, and the team calendar, without extra meta
 - Who's in this week: each teammate across the seven days, from hours, weekday hours, out of office, holidays, and on-call, without extra meta
 - Focus rooms: named rooms teammates can join together, on cards and a Team pane board, as a site option
+- Squads: engineering, design, product, support, or ops, as a roster filter, inside the existing choice meta
 
 Next, if they stay substantial and keep `./check 6` green:
 
