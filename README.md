@@ -106,6 +106,7 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 - Duplicate image finder: same original bytes among recent library files, preview only
 - Unused image cleanup: preview orphans, optional trash, never force-delete
 - Crop and resize: write a copy at a new size or crop box; originals stay
+- Rotate and flip: write a turned or mirrored copy; originals stay
 - Strip camera metadata: re-encode a copy so EXIF does not come along; originals stay
 - Alt text clinic for recent images missing alternative text
 - QR codes from a bundled encoder — no external API

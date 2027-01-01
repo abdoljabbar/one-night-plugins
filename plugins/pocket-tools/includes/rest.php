@@ -129,6 +129,32 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/rotate',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_rotate',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'id'    => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'angle' => array(
+					'type'              => 'integer',
+					'default'           => 90,
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_angle',
+				),
+				'flip'  => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_flip',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/reshape',
 		array(
 			'methods'             => 'POST',
@@ -440,6 +466,22 @@ function rest_webp( \WP_REST_Request $request ) {
  */
 function rest_exif( \WP_REST_Request $request ) {
 	$result = strip_attachment_meta( (int) $request->get_param( 'id' ) );
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_rotate( \WP_REST_Request $request ) {
+	$result = rotate_attachment(
+		(int) $request->get_param( 'id' ),
+		(int) $request->get_param( 'angle' ),
+		(string) $request->get_param( 'flip' )
+	);
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

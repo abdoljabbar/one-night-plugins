@@ -293,6 +293,45 @@ $reshape_req->set_param( 'height', 4 );
 $reshape_rest = rest_do_request( $reshape_req );
 media_ok( 200 === $reshape_rest->get_status(), 'editor can reshape over rest' );
 
+media_ok( 0 === sanitize_angle( 45 ), 'odd angles are ignored' );
+media_ok( 90 === sanitize_angle( 90 ), 'quarter turns pass' );
+media_ok( 'hv' === sanitize_flip( 'vh' ), 'flip vh becomes hv' );
+media_ok( '' === sanitize_flip( 'nope' ), 'unknown flip is empty' );
+media_ok( is_wp_error( rotate_attachment( (int) $grid, 0, '' ) ), 'empty rotate is rejected' );
+$wide = imagecreatetruecolor( 8, 4 );
+$teal = imagecolorallocate( $wide, 0, 140, 140 );
+imagefill( $wide, 0, 0, $teal );
+ob_start();
+imagepng( $wide );
+$png_wide = ob_get_clean();
+imagedestroy( $wide );
+media_ok( is_string( $png_wide ) && '' !== $png_wide, 'painted an 8×4 png' );
+$spin_bits = wp_upload_bits( 'pt-rotate-wide.png', null, $png_wide );
+media_ok( empty( $spin_bits['error'] ), 'uploaded the wide png' );
+$spin = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'rotate wide',
+		'post_status'    => 'inherit',
+	),
+	$spin_bits['file']
+);
+media_ok( $spin > 0, 'wide attachment id' );
+wp_update_attachment_metadata( (int) $spin, wp_generate_attachment_metadata( (int) $spin, $spin_bits['file'] ) );
+$turned = rotate_attachment( (int) $spin, 90, '' );
+media_ok( ! is_wp_error( $turned ), 'rotate 90 works' );
+media_ok( is_array( $turned ) && 4 === (int) $turned['width'] && 8 === (int) $turned['height'], 'rotate 90 swaps edges' );
+$orig_size = getimagesize( $spin_bits['file'] );
+media_ok( is_array( $orig_size ) && 8 === (int) $orig_size[0] && 4 === (int) $orig_size[1], 'original wide png stays 8×4' );
+$flipped = rotate_attachment( (int) $spin, 0, 'h' );
+media_ok( ! is_wp_error( $flipped ), 'flip horizontal works' );
+media_ok( is_array( $flipped ) && 8 === (int) $flipped['width'] && 4 === (int) $flipped['height'], 'flip keeps 8×4' );
+$rotate_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/rotate' );
+$rotate_req->set_param( 'id', (int) $spin );
+$rotate_req->set_param( 'angle', 180 );
+$rotate_rest = rest_do_request( $rotate_req );
+media_ok( 200 === $rotate_rest->get_status(), 'editor can rotate over rest' );
+
 media_ok( function_exists( 'imagejpeg' ), 'gd can paint a jpeg fixture' );
 $jpeg_im = imagecreatetruecolor( 8, 8 );
 $blue    = imagecolorallocate( $jpeg_im, 0, 80, 160 );
@@ -355,6 +394,10 @@ $guest_exif = strip_attachment_meta( (int) $exif_id );
 media_ok( is_wp_error( $guest_exif ), 'guest cannot strip metadata' );
 $guest_exif_rest = rest_do_request( $exif_req );
 media_ok( 401 === $guest_exif_rest->get_status() || 403 === $guest_exif_rest->get_status(), 'guest cannot hit exif route' );
+$guest_rotate = rotate_attachment( (int) $spin, 90, '' );
+media_ok( is_wp_error( $guest_rotate ), 'guest cannot rotate' );
+$guest_rotate_rest = rest_do_request( $rotate_req );
+media_ok( 401 === $guest_rotate_rest->get_status() || 403 === $guest_rotate_rest->get_status(), 'guest cannot hit rotate route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

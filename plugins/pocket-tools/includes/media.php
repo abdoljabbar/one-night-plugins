@@ -250,6 +250,113 @@ function reshape_attachment( int $attachment_id, int $width, int $height, int $x
 }
 
 /**
+ * Quarter turns only. Anything else is a no-op so a bad REST value cannot invent an angle.
+ *
+ * @param mixed $value Incoming angle.
+ */
+function sanitize_angle( $value ): int {
+	$n = absint( $value );
+	if ( in_array( $n, array( 90, 180, 270 ), true ) ) {
+		return $n;
+	}
+	return 0;
+}
+
+/**
+ * Mirror flags the editor understands: horizontal, vertical, or both.
+ *
+ * @param mixed $value Incoming flip.
+ */
+function sanitize_flip( $value ): string {
+	$key = sanitize_key( (string) $value );
+	if ( 'vh' === $key ) {
+		$key = 'hv';
+	}
+	if ( in_array( $key, array( 'h', 'v', 'hv' ), true ) ) {
+		return $key;
+	}
+	return '';
+}
+
+/**
+ * Rotate and/or flip. The original attachment stays in the library.
+ *
+ * @param int    $attachment_id Source image.
+ * @param int    $angle         90, 180, or 270. 0 skips the turn.
+ * @param string $flip          h, v, hv, or empty.
+ * @return array{id: int, url: string, bytes: int, width: int, height: int, angle: int, flip: string}|\WP_Error
+ */
+function rotate_attachment( int $attachment_id, int $angle, string $flip = '' ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$angle = sanitize_angle( $angle );
+	$flip  = sanitize_flip( $flip );
+	if ( 0 === $angle && '' === $flip ) {
+		return new \WP_Error( 'pocket_tools_rotate', __( 'Choose a turn or a flip.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	if ( $angle > 0 && ! wp_image_editor_supports( array( 'methods' => array( 'rotate' ) ) ) ) {
+		return new \WP_Error( 'pocket_tools_rotate', __( 'This server cannot rotate images.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	if ( '' !== $flip && ! wp_image_editor_supports( array( 'methods' => array( 'flip' ) ) ) ) {
+		return new \WP_Error( 'pocket_tools_rotate', __( 'This server cannot flip images.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	load_media_api();
+	$file = get_attached_file( $attachment_id );
+	if ( ! is_string( $file ) || ! file_exists( $file ) || ! wp_attachment_is_image( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$editor = wp_get_image_editor( $file );
+	if ( is_wp_error( $editor ) ) {
+		return $editor;
+	}
+	if ( $angle > 0 ) {
+		$turned = $editor->rotate( $angle );
+		if ( is_wp_error( $turned ) ) {
+			return $turned;
+		}
+	}
+	if ( '' !== $flip ) {
+		$flipped = $editor->flip( false !== strpos( $flip, 'h' ), false !== strpos( $flip, 'v' ) );
+		if ( is_wp_error( $flipped ) ) {
+			return $flipped;
+		}
+	}
+	$out   = $editor->get_size();
+	$ow    = isset( $out['width'] ) ? (int) $out['width'] : 0;
+	$oh    = isset( $out['height'] ) ? (int) $out['height'] : 0;
+	$dir   = dirname( $file );
+	$tag   = ( $angle > 0 ? '-r' . $angle : '' ) . ( '' !== $flip ? '-' . $flip : '' );
+	$base  = pathinfo( $file, PATHINFO_FILENAME ) . $tag . '.' . pathinfo( $file, PATHINFO_EXTENSION );
+	$dest  = trailingslashit( $dir ) . wp_unique_filename( $dir, $base );
+	$saved = $editor->save( $dest );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+	$bits = array();
+	if ( $angle > 0 ) {
+		$bits[] = sprintf(
+			/* translators: %s: degrees */
+			__( '%s°', 'pocket-tools' ),
+			(string) $angle
+		);
+	}
+	if ( '' !== $flip ) {
+		$bits[] = __( 'flipped', 'pocket-tools' );
+	}
+	$title    = get_the_title( $attachment_id ) . ' (' . implode( ' · ', $bits ) . ')';
+	$inserted = insert_saved_image( $saved, $attachment_id, $title );
+	if ( is_wp_error( $inserted ) ) {
+		return $inserted;
+	}
+	$inserted['width']  = $ow;
+	$inserted['height'] = $oh;
+	$inserted['angle']  = $angle;
+	$inserted['flip']   = $flip;
+	return $inserted;
+}
+
+/**
  * GD re-encode drops APP1. Imagick save can copy it.
  */
 function gd_drop_exif( string $path ): bool {

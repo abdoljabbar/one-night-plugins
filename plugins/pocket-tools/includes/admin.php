@@ -115,6 +115,8 @@ function enqueue_admin( string $hook ): void {
 				'unusedGone'   => __( 'In the trash', 'pocket-tools' ),
 				'unusedOpen'   => __( 'Open in Media', 'pocket-tools' ),
 				'reshapeNeed'  => __( 'Set a width, a height, or a crop box.', 'pocket-tools' ),
+				'rotateNeed'   => __( 'Choose an image first.', 'pocket-tools' ),
+				'rotateTurn'   => __( 'Choose a turn or a flip.', 'pocket-tools' ),
 				'exifNeed'     => __( 'Choose an image first.', 'pocket-tools' ),
 				'exifHad'      => __( 'Camera metadata was present. Copy is clean.', 'pocket-tools' ),
 				'exifNone'     => __( 'No camera metadata on the original. Copy still saved.', 'pocket-tools' ),
@@ -161,6 +163,7 @@ function render_page(): void {
 				<?php render_dup_card(); ?>
 				<?php render_unused_card(); ?>
 				<?php render_reshape_card(); ?>
+				<?php render_rotate_card(); ?>
 				<?php render_exif_card(); ?>
 				<?php render_sideload_card(); ?>
 				<?php render_alt_card(); ?>
@@ -421,6 +424,36 @@ function render_reshape_card(): void {
 		<button type="button" class="pt-btn" id="pt-reshape-pick"><?php esc_html_e( 'Choose image', 'pocket-tools' ); ?></button>
 		<button type="button" class="pt-btn pt-btn-accent" id="pt-reshape-go" disabled><?php esc_html_e( 'Save copy', 'pocket-tools' ); ?></button>
 		<p class="pt-out" id="pt-reshape-out" role="status"></p>
+	</section>
+	<?php
+}
+
+/**
+ * Rotate or flip. Originals stay in the library.
+ */
+function render_rotate_card(): void {
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="rotate" data-pt-group="media" id="pt-rotate">
+		<h2><?php esc_html_e( 'Rotate & flip', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Write a turned or mirrored copy through the WordPress image editor. The original stays.', 'pocket-tools' ); ?></p>
+		<div class="pt-rotate-angles" role="group" aria-label="<?php esc_attr_e( 'Turn', 'pocket-tools' ); ?>">
+			<button type="button" class="is-on" data-pt-angle="90"><?php esc_html_e( '90°', 'pocket-tools' ); ?></button>
+			<button type="button" data-pt-angle="180"><?php esc_html_e( '180°', 'pocket-tools' ); ?></button>
+			<button type="button" data-pt-angle="270"><?php esc_html_e( '270°', 'pocket-tools' ); ?></button>
+		</div>
+		<div class="pt-rotate-flips">
+			<label>
+				<input id="pt-rotate-h" type="checkbox" value="h">
+				<?php esc_html_e( 'Flip horizontal', 'pocket-tools' ); ?>
+			</label>
+			<label>
+				<input id="pt-rotate-v" type="checkbox" value="v">
+				<?php esc_html_e( 'Flip vertical', 'pocket-tools' ); ?>
+			</label>
+		</div>
+		<button type="button" class="pt-btn" id="pt-rotate-pick"><?php esc_html_e( 'Choose image', 'pocket-tools' ); ?></button>
+		<button type="button" class="pt-btn pt-btn-accent" id="pt-rotate-go" disabled><?php esc_html_e( 'Save copy', 'pocket-tools' ); ?></button>
+		<p class="pt-out" id="pt-rotate-out" role="status"></p>
 	</section>
 	<?php
 }

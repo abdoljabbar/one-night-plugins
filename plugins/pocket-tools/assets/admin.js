@@ -58,6 +58,8 @@
   var compressId = 0;
   var webpId = 0;
   var reshapeId = 0;
+  var rotateId = 0;
+  var rotateAngle = 90;
   var exifId = 0;
   var compressPick = $('pt-compress-pick');
   if (compressPick) {
@@ -129,6 +131,61 @@
         setText($('pt-reshape-out'), (strings.done || 'Saved') + ' · ' + size + ' · ' + (data.url || ''));
       }).catch(function (err) {
         setText($('pt-reshape-out'), err.message);
+      });
+    });
+  }
+
+  var rotateChips = document.querySelectorAll('#pt-rotate [data-pt-angle]');
+  rotateChips.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = parseInt(btn.getAttribute('data-pt-angle') || '0', 10) || 0;
+      rotateAngle = (rotateAngle === next) ? 0 : next;
+      rotateChips.forEach(function (other) {
+        var on = rotateAngle > 0 && other.getAttribute('data-pt-angle') === String(rotateAngle);
+        if (on) {
+          other.classList.add('is-on');
+        } else {
+          other.classList.remove('is-on');
+        }
+      });
+    });
+  });
+  var rotatePick = $('pt-rotate-pick');
+  if (rotatePick) {
+    rotatePick.addEventListener('click', function () {
+      pickImage(function (id) {
+        rotateId = id;
+        if ($('pt-rotate-go')) {
+          $('pt-rotate-go').disabled = false;
+        }
+        setText($('pt-rotate-out'), '#' + id);
+      });
+    });
+  }
+  var rotateGo = $('pt-rotate-go');
+  if (rotateGo) {
+    rotateGo.addEventListener('click', function () {
+      if (!rotateId) {
+        setText($('pt-rotate-out'), strings.rotateNeed || '');
+        return;
+      }
+      var flip = '';
+      if ($('pt-rotate-h') && $('pt-rotate-h').checked) {
+        flip += 'h';
+      }
+      if ($('pt-rotate-v') && $('pt-rotate-v').checked) {
+        flip += 'v';
+      }
+      if (!rotateAngle && !flip) {
+        setText($('pt-rotate-out'), strings.rotateTurn || '');
+        return;
+      }
+      setText($('pt-rotate-out'), '…');
+      rest('/rotate', { id: rotateId, angle: rotateAngle, flip: flip }).then(function (data) {
+        var size = String(data.width || '') + '×' + String(data.height || '');
+        setText($('pt-rotate-out'), (strings.done || 'Saved') + ' · ' + size + ' · ' + (data.url || ''));
+      }).catch(function (err) {
+        setText($('pt-rotate-out'), err.message);
       });
     });
   }

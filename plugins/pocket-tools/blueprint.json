@@ -2,7 +2,7 @@
   "$schema": "https://playground.wordpress.net/blueprint-schema.json",
   "meta": {
     "title": "Pocket Tools",
-    "description": "A dark toolbox in wp-admin: compress, WebP, crop, strip metadata, QR, charts, and a command palette.",
+    "description": "A dark toolbox in wp-admin: compress, WebP, crop, rotate, strip metadata, QR, charts, and a command palette.",
     "author": "abdoljabbar",
     "categories": [
       "admin",

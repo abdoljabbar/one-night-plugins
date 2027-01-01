@@ -12,6 +12,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-dup')).toBeVisible();
   await expect(page.locator('#pt-unused')).toBeVisible();
   await expect(page.locator('#pt-reshape')).toBeVisible();
+  await expect(page.locator('#pt-rotate')).toBeVisible();
   await expect(page.locator('#pt-exif')).toBeVisible();
   await expect(page.locator('[data-pt-tool="sideload"]')).toBeVisible();
   await expect(page.locator('#pt-alt')).toBeVisible();
@@ -60,6 +61,23 @@ test('metadata strip stays disabled until an image is picked', async ({ browser 
   });
   await page.click('#pt-exif-go');
   await expect(page.locator('#pt-exif-out')).toContainText(/choose an image/i);
+  await context.close();
+});
+
+test('rotate and flip stays disabled until an image is picked', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await expect(page.locator('#pt-rotate')).toBeVisible();
+  await expect(page.locator('#pt-rotate [data-pt-angle="90"]')).toHaveClass(/is-on/);
+  await page.click('#pt-rotate [data-pt-angle="180"]');
+  await expect(page.locator('#pt-rotate [data-pt-angle="180"]')).toHaveClass(/is-on/);
+  await expect(page.locator('#pt-rotate [data-pt-angle="90"]')).not.toHaveClass(/is-on/);
+  await expect(page.locator('#pt-rotate-go')).toBeDisabled();
+  await page.locator('#pt-rotate-go').evaluate((btn) => {
+    btn.disabled = false;
+  });
+  await page.click('#pt-rotate-go');
+  await expect(page.locator('#pt-rotate-out')).toContainText(/choose an image/i);
   await context.close();
 });
 

@@ -286,6 +286,45 @@
 	}
 }
 
+.pt-rotate-angles {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin: 0.65rem 0 0.75rem;
+}
+
+.pt-rotate-angles button {
+	appearance: none;
+	border: 1px solid var(--pt-line);
+	background: rgba(255, 255, 255, 0.04);
+	color: var(--pt-muted);
+	border-radius: 999px;
+	padding: 0.35rem 0.8rem;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.pt-rotate-angles button.is-on {
+	background: rgba(245, 166, 35, 0.16);
+	color: #fff;
+	border-color: rgba(245, 166, 35, 0.4);
+}
+
+.pt-rotate-flips {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.55rem 1.1rem;
+	margin: 0 0 0.85rem;
+	color: var(--pt-muted);
+	font-weight: 600;
+}
+
+.pt-rotate-flips label {
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
 .pt-batch-out {
 	margin: 0.5rem 0 0;
 	padding: 0 0 0 1.1rem;

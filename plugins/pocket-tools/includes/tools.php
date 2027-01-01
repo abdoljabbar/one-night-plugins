@@ -46,6 +46,11 @@ function tools_catalog(): array {
 			'group' => 'media',
 			'cap'   => 'upload',
 		),
+		'rotate'     => array(
+			'label' => __( 'Rotate & flip', 'pocket-tools' ),
+			'group' => 'media',
+			'cap'   => 'upload',
+		),
 		'exif'       => array(
 			'label' => __( 'Strip metadata', 'pocket-tools' ),
 			'group' => 'media',
