@@ -309,6 +309,7 @@ function render_page(): void {
 					<?php endif; ?>
 				</section>
 			</div>
+			<?php render_wake_card(); ?>
 			<section id="pk-waking" class="pk-card" aria-labelledby="pk-waking-title">
 				<h2 id="pk-waking-title"><?php esc_html_e( 'Waking this week', 'promise-keeper' ); ?></h2>
 				<p class="pk-sub"><?php esc_html_e( 'Snoozed promises whose alarm rings in the next seven days.', 'promise-keeper' ); ?></p>
@@ -538,7 +539,7 @@ function render_row( array $row, string $mode = 'open' ): void {
 		$status = 'open';
 	}
 	?>
-	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>" data-pk-month="<?php echo esc_attr( $month ); ?>" data-pk-acted="<?php echo esc_attr( row_acted_day( $row ) ); ?>" data-pk-follow="<?php echo esc_attr( (string) $follow ); ?>">
+	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>" data-pk-month="<?php echo esc_attr( $month ); ?>" data-pk-acted="<?php echo esc_attr( row_acted_day( $row ) ); ?>" data-pk-wake-on="<?php echo esc_attr( row_wake_day( $row ) ); ?>" data-pk-follow="<?php echo esc_attr( (string) $follow ); ?>">
 		<?php if ( 'open' === $mode ) : ?>
 			<label class="pk-pick">
 				<input type="checkbox" data-pk-pick value="1">
@@ -717,6 +718,20 @@ function render_share_card( array $tally = array() ): void {
 	echo '<button type="button" class="pk-btn" id="pk-share-svg-dl">' . esc_html__( 'Download SVG', 'promise-keeper' ) . '</button> ';
 	echo '<button type="button" class="pk-btn" id="pk-share-png">' . esc_html__( 'Download PNG', 'promise-keeper' ) . '</button>';
 	echo '</div></section>';
+}
+
+/**
+ * Next thirty days of snooze alarms. Click a square to filter the snoozed archive.
+ */
+function render_wake_card(): void {
+	$days  = wake_days();
+	$story = wake_story( $days );
+	echo '<section id="pk-wake" class="pk-card" aria-labelledby="pk-wake-title">';
+	echo '<h2 id="pk-wake-title">' . esc_html__( 'When the alarms ring', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub" id="pk-wake-story">' . esc_html( $story ) . '</p>';
+	echo wake_markup( $days ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wake_markup() escapes every text node.
+	echo '<p class="pk-cal-note" id="pk-wake-note" role="status"></p>';
+	echo '</section>';
 }
 
 /**

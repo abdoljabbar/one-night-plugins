@@ -43,10 +43,25 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('[data-pk-time="2019-03"]')).toBeVisible();
   await expect(page.locator('[data-pk-status-filter="snoozed"]')).toBeVisible();
   await expect(page.locator('#pk-waking')).toContainText('Snoozed next week');
+  await expect(page.locator('#pk-wake')).toBeVisible();
+  await expect(page.locator('#pk-wake [data-pk-wake-day]')).toHaveCount(30);
+  await expect(page.locator('#pk-wake-note')).toBeVisible();
   await expect(page.locator('[data-pk-type-filter="page"]')).toBeVisible();
   await page.locator('#promise-keeper-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
   });
+  await context.close();
+});
+
+test('a wake-calendar day filters snoozed promises without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const busy = page.locator('#pk-wake [data-pk-wake-day]:not([data-pk-wake-n="0"])').first();
+  await expect(busy).toBeVisible();
+  await busy.click();
+  await expect(page.locator('#pk-wake-note')).not.toHaveText('');
+  await expect(page.locator('#pk-archive')).toBeVisible();
+  await expect(page.locator('#pk-archive .pk-row:not([hidden])')).toContainText('Snoozed next week');
   await context.close();
 });
 

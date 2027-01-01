@@ -215,6 +215,57 @@
 	color: #fff;
 }
 
+.pk-cal-weekdays {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 0.35rem;
+	margin: 0.85rem 0 0.4rem;
+	color: var(--pk-muted);
+	font-size: 0.68rem;
+	font-weight: 700;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	text-align: center;
+}
+
+.pk-cal {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 0.35rem;
+}
+
+.pk-cal-pad {
+	display: block;
+	min-height: 2.4rem;
+}
+
+.pk-cal-day {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 2.4rem;
+	padding: 0;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	border-radius: 10px;
+	color: #fff;
+	font-size: 0.78rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	cursor: pointer;
+}
+
+.pk-cal-day.is-on {
+	outline: 2px solid var(--pk-accent-2);
+	outline-offset: 1px;
+}
+
+.pk-cal-note {
+	margin: 0.75rem 0 0;
+	color: #fff;
+	font-weight: 650;
+	min-height: 1.3em;
+}
+
 .pk-search {
 	display: grid;
 	gap: 0.25rem;

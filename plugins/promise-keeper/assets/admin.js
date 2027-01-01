@@ -149,6 +149,7 @@
   var yearFilter = 'all';
   var monthFilter = 'all';
   var actedFilter = 'all';
+  var wakeFilter = 'all';
   var searchNeedle = '';
 
   function queryParam(name) {
@@ -194,6 +195,7 @@
     setParam('pk_year', yearFilter, 'all');
     setParam('pk_month', monthFilter, 'all');
     setParam('pk_acted', actedFilter, 'all');
+    setParam('pk_wake', wakeFilter, 'all');
     window.history.replaceState({}, '', url.toString());
   }
 
@@ -223,8 +225,9 @@
       var yearOk = 'all' === yearFilter || row.getAttribute('data-pk-year') === yearFilter;
       var monthOk = 'all' === monthFilter || row.getAttribute('data-pk-month') === monthFilter;
       var actedOk = 'all' === actedFilter || row.getAttribute('data-pk-acted') === actedFilter;
+      var wakeOk = 'all' === wakeFilter || row.getAttribute('data-pk-wake-on') === wakeFilter;
       var searchOk = !needle || rowHaystack(row).toLowerCase().indexOf(needle) !== -1;
-      var show = statusOk && ageOk && authorOk && phraseOk && typeOk && yearOk && monthOk && actedOk && searchOk;
+      var show = statusOk && ageOk && authorOk && phraseOk && typeOk && yearOk && monthOk && actedOk && wakeOk && searchOk;
       row.hidden = !show;
       if (show) {
         visible += 1;
@@ -275,10 +278,14 @@
     btn.addEventListener('click', function () {
       statusFilter = btn.getAttribute('data-pk-status-filter') || 'open';
       actedFilter = 'all';
+      wakeFilter = 'all';
       document.querySelectorAll('[data-pk-status-filter]').forEach(function (other) {
         other.classList.toggle('is-on', other === btn);
       });
       document.querySelectorAll('[data-pk-week-day]').forEach(function (other) {
+        other.classList.remove('is-on');
+      });
+      document.querySelectorAll('[data-pk-wake-day]').forEach(function (other) {
         other.classList.remove('is-on');
       });
       applyFilters();
@@ -293,6 +300,26 @@
         other.classList.toggle('is-on', other.getAttribute('data-pk-week-day') === actedFilter);
       });
       pickChip('data-pk-status-filter', statusFilter);
+      applyFilters();
+    });
+  });
+
+  function paintWakeNote(btn) {
+    var note = document.getElementById('pk-wake-note');
+    if (note) {
+      note.textContent = btn ? (btn.getAttribute('data-pk-wake-note') || '') : '';
+    }
+  }
+
+  document.querySelectorAll('[data-pk-wake-day]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      wakeFilter = btn.getAttribute('data-pk-wake-day') || 'all';
+      statusFilter = 'snoozed';
+      document.querySelectorAll('[data-pk-wake-day]').forEach(function (other) {
+        other.classList.toggle('is-on', other.getAttribute('data-pk-wake-day') === wakeFilter);
+      });
+      pickChip('data-pk-status-filter', statusFilter);
+      paintWakeNote(btn);
       applyFilters();
     });
   });
@@ -486,6 +513,13 @@
   if (actedFilter !== 'all') {
     statusFilter = 'kept';
   }
+  wakeFilter = queryParam('pk_wake') || 'all';
+  if (wakeFilter !== 'all' && !/^\d{4}-\d{2}-\d{2}$/.test(wakeFilter)) {
+    wakeFilter = 'all';
+  }
+  if (wakeFilter !== 'all') {
+    statusFilter = 'snoozed';
+  }
   pickChip('data-pk-age-filter', ageFilter);
   pickChip('data-pk-debt-bar', ageFilter);
   pickChip('data-pk-type-filter', typeFilter);
@@ -493,6 +527,11 @@
   pickChip('data-pk-year-filter', yearFilter);
   pickChip('data-pk-month-filter', monthFilter);
   pickChip('data-pk-week-day', actedFilter);
+  pickChip('data-pk-wake-day', wakeFilter);
+  if (wakeFilter !== 'all') {
+    var wakeOn = document.querySelector('[data-pk-wake-day="' + wakeFilter + '"]');
+    paintWakeNote(wakeOn);
+  }
   if (phraseFilter !== 'all') {
     pickChip('data-pk-phrase-filter', phraseFilter);
   }

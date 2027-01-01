@@ -461,6 +461,252 @@ function waking_snoozes( int $limit = 8 ): array {
 }
 
 /**
+ * Next thirty site-timezone days, today first.
+ *
+ * @param int $window How many days, including today.
+ * @param int $now    Unix now. 0 means time().
+ * @return list<string> Y-m-d keys.
+ */
+function wake_day_keys( int $window = 30, int $now = 0 ): array {
+	if ( $window < 1 ) {
+		$window = 1;
+	}
+	if ( $window > WAKE_DAYS ) {
+		$window = WAKE_DAYS;
+	}
+	$now  = $now > 0 ? $now : time();
+	$tz   = wp_timezone();
+	$noon = ( new \DateTimeImmutable( '@' . $now ) )->setTimezone( $tz )->setTime( 12, 0, 0 );
+	$out  = array();
+	for ( $i = 0; $i < $window; $i++ ) {
+		$out[] = $noon->modify( '+' . $i . ' days' )->format( 'Y-m-d' );
+	}
+	return $out;
+}
+
+/**
+ * Site-timezone day a snooze is set to wake. Empty when it is not snoozed.
+ *
+ * @param array<string, mixed> $row Index row.
+ */
+function row_wake_day( array $row ): string {
+	$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : '';
+	if ( 'snoozed' !== $status ) {
+		return '';
+	}
+	$snooze = isset( $row['snooze'] ) ? (int) $row['snooze'] : 0;
+	if ( $snooze <= 0 ) {
+		return '';
+	}
+	return (string) wp_date( 'Y-m-d', $snooze );
+}
+
+/**
+ * Short weekday for the calendar header. 0 is Sunday.
+ *
+ * @param int $day 0–6.
+ */
+function wake_weekday( int $day ): string {
+	switch ( $day ) {
+		case 0:
+			return __( 'Sun', 'promise-keeper' );
+		case 1:
+			return __( 'Mon', 'promise-keeper' );
+		case 2:
+			return __( 'Tue', 'promise-keeper' );
+		case 3:
+			return __( 'Wed', 'promise-keeper' );
+		case 4:
+			return __( 'Thu', 'promise-keeper' );
+		case 5:
+			return __( 'Fri', 'promise-keeper' );
+		case 6:
+			return __( 'Sat', 'promise-keeper' );
+		default:
+			return '';
+	}
+}
+
+/**
+ * Heat 0–4 relative to the busiest wake day in the window.
+ *
+ * @param int $n   Count.
+ * @param int $max Peak count.
+ */
+function wake_level( int $n, int $max ): int {
+	if ( $n <= 0 || $max <= 0 ) {
+		return 0;
+	}
+	$t = $n / $max;
+	if ( $t >= 0.75 ) {
+		return 4;
+	}
+	if ( $t >= 0.5 ) {
+		return 3;
+	}
+	if ( $t >= 0.25 ) {
+		return 2;
+	}
+	return 1;
+}
+
+/**
+ * Dashboard fill for a wake heat level.
+ *
+ * @param int $level 0–4.
+ */
+function wake_color( int $level ): string {
+	switch ( $level ) {
+		case 4:
+			return '#fb7185';
+		case 3:
+			return '#e11d48';
+		case 2:
+			return '#9f1239';
+		case 1:
+			return '#4c0519';
+		default:
+			return '#1c1014';
+	}
+}
+
+/**
+ * @param array{day: string, n: int} $cell One day.
+ */
+function wake_note( array $cell ): string {
+	$day = (string) $cell['day'];
+	$n   = (int) $cell['n'];
+	if ( $n <= 0 ) {
+		return sprintf(
+			/* translators: %s: Y-m-d */
+			__( '%s is clear. Nothing wakes.', 'promise-keeper' ),
+			$day
+		);
+	}
+	return sprintf(
+		/* translators: 1: Y-m-d, 2: snooze count */
+		_n( '%1$s · %2$s snooze wakes.', '%1$s · %2$s snoozes wake.', $n, 'promise-keeper' ),
+		$day,
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * @param list<array{n: int}> $days Calendar cells.
+ */
+function wake_story( array $days ): string {
+	$busy = 0;
+	$n    = 0;
+	foreach ( $days as $cell ) {
+		$count = (int) $cell['n'];
+		$n    += $count;
+		if ( $count > 0 ) {
+			++$busy;
+		}
+	}
+	if ( $n < 1 ) {
+		return __( 'Nothing is snoozed for the next thirty days. Either you are brave, or you never snooze.', 'promise-keeper' );
+	}
+	return sprintf(
+		/* translators: 1: days with a wake, 2: snooze count */
+		_n( '%1$s busy day in the next thirty. Click a square.', '%1$s busy days in the next thirty. Click a square.', $busy, 'promise-keeper' ),
+		number_format_i18n( $busy )
+	);
+}
+
+/**
+ * Snoozes still sleeping, bucketed into the next thirty days. Capability-checked.
+ *
+ * @param int $now Unix now. 0 means time().
+ * @return list<array{day: string, n: int, dow: int, label: string}>
+ */
+function wake_days( int $now = 0 ): array {
+	$now    = $now > 0 ? $now : time();
+	$keys   = wake_day_keys( WAKE_DAYS, $now );
+	$counts = array_fill_keys( $keys, 0 );
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : '';
+		$snooze = isset( $row['snooze'] ) ? (int) $row['snooze'] : 0;
+		if ( 'snoozed' !== $status || $snooze <= $now ) {
+			continue;
+		}
+		$id = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+		if ( $id <= 0 || ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$day = row_wake_day( $row );
+		if ( isset( $counts[ $day ] ) ) {
+			++$counts[ $day ];
+		}
+	}
+	$out = array();
+	$tz  = wp_timezone();
+	foreach ( $keys as $key ) {
+		$stamp = ( new \DateTimeImmutable( $key . ' 12:00:00', $tz ) )->getTimestamp();
+		$out[] = array(
+			'day'   => $key,
+			'n'     => (int) $counts[ $key ],
+			'dow'   => (int) wp_date( 'w', $stamp ),
+			'label' => (string) wp_date( 'j', $stamp ),
+		);
+	}
+	return $out;
+}
+
+/**
+ * Grid of the next thirty days. Escapes every text node. Never quotes a sentence.
+ *
+ * @param list<array{day: string, n: int, dow: int, label: string}> $days Cells. Empty means compute.
+ */
+function wake_markup( array $days = array() ): string {
+	if ( array() === $days ) {
+		$days = wake_days();
+	}
+	$max = 0;
+	foreach ( $days as $cell ) {
+		$n = (int) $cell['n'];
+		if ( $n > $max ) {
+			$max = $n;
+		}
+	}
+	$start = (int) get_option( 'start_of_week', 0 );
+	if ( $start < 0 || $start > 6 ) {
+		$start = 0;
+	}
+	$today = (string) wp_date( 'Y-m-d' );
+	$html  = '<div class="pk-cal-weekdays" aria-hidden="true">';
+	for ( $i = 0; $i < 7; $i++ ) {
+		$html .= '<span>' . esc_html( wake_weekday( ( $start + $i ) % 7 ) ) . '</span>';
+	}
+	$html .= '</div><div class="pk-cal" id="pk-wake-cal" role="grid">';
+	$first = isset( $days[0]['dow'] ) ? (int) $days[0]['dow'] : $start;
+	$pad   = ( $first - $start + 7 ) % 7;
+	for ( $p = 0; $p < $pad; $p++ ) {
+		$html .= '<span class="pk-cal-pad" aria-hidden="true"></span>';
+	}
+	foreach ( $days as $cell ) {
+		$level = wake_level( (int) $cell['n'], $max );
+		$note  = wake_note( $cell );
+		$on    = ( $cell['day'] === $today ) ? ' is-on' : '';
+		$html .= sprintf(
+			'<button type="button" class="pk-cal-day%s" data-pk-wake-day="%s" data-pk-wake-n="%s" data-pk-wake-level="%s" data-pk-wake-note="%s" style="background:%s"><span>%s</span></button>',
+			$on,
+			esc_attr( (string) $cell['day'] ),
+			esc_attr( (string) (int) $cell['n'] ),
+			esc_attr( (string) $level ),
+			esc_attr( $note ),
+			esc_attr( wake_color( $level ) ),
+			esc_html( (string) $cell['label'] )
+		);
+	}
+	$html .= '</div>';
+	return $html;
+}
+
+/**
  * How often each phrase appears on the open list.
  *
  * @param list<array<string, mixed>> $rows Open rows.

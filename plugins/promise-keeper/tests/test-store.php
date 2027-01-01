@@ -258,6 +258,21 @@ store_ok( count( $mine_later ) >= 1, 'timing post indexed' );
 $hash_later = $mine_later[0]['hash'];
 $one        = apply_action( (int) $later, $hash_later, 'snooze', 1 );
 store_ok( ! is_wp_error( $one ) && abs( (int) $one['snooze'] - ( time() + DAY_IN_SECONDS ) ) < 5, 'snooze one day' );
+$wake_cells = wake_days();
+store_ok( 30 === count( $wake_cells ), 'wake calendar is thirty days' );
+store_ok( (string) wp_date( 'Y-m-d' ) === $wake_cells[0]['day'], 'calendar starts today' );
+$alarm_day = row_wake_day( $one );
+$alarm_n   = 0;
+foreach ( $wake_cells as $cell ) {
+	if ( $cell['day'] === $alarm_day ) {
+		$alarm_n = (int) $cell['n'];
+	}
+}
+store_ok( '' !== $alarm_day && $alarm_n >= 1, 'one-day snooze lands on the calendar' );
+$wake_html = wake_markup( $wake_cells );
+store_ok( false !== strpos( $wake_html, 'id="pk-wake-cal"' ), 'wake grid has a stable id' );
+store_ok( false !== strpos( $wake_html, 'data-pk-wake-day="' . $alarm_day . '"' ), 'wake grid marks the alarm day' );
+store_ok( false === strpos( strtolower( $wake_html ), 'stay tuned' ), 'wake grid does not quote a promise' );
 $wake_ids = array();
 foreach ( waking_snoozes() as $item ) {
 	$wake_ids[] = (int) $item['post_id'];
@@ -304,6 +319,12 @@ wp_set_current_user( 0 );
 $guest = apply_action( $post, $hash, 'dismiss' );
 store_ok( is_wp_error( $guest ), 'guest cannot act' );
 store_ok( array() === week_actions(), 'guest week is empty' );
+$guest_wake = wake_days();
+$guest_n    = 0;
+foreach ( $guest_wake as $cell ) {
+	$guest_n += (int) $cell['n'];
+}
+store_ok( 0 === $guest_n, 'guest wake calendar is empty' );
 $guest_follow = create_follow_up( $post, $hash );
 store_ok( is_wp_error( $guest_follow ), 'guest cannot write a follow-up' );
 $guest_rest = rest_do_request( $request );
