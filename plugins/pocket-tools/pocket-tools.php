@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Pocket Tools
- * Description:       A small toolbox in wp-admin: compress, batch compress, WebP, copy as JPEG, crop and resize, rotate and flip, metadata strip, duplicate finder, unused media cleanup, missing-file finder, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, JPEG quality ladder, alt text, QR, charts, sideload, site pulse, line diff, timestamps, URLs, permalinks, KSES, email, a command palette, and a few text utilities.
- * Version:           3.3.0
+ * Description:       A small toolbox in wp-admin: compress, batch compress, WebP, copy as JPEG, grayscale copy, crop and resize, rotate and flip, metadata strip, duplicate finder, unused media cleanup, missing-file finder, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, JPEG quality ladder, alt text, QR, charts, sideload, site pulse, line diff, timestamps, URLs, permalinks, KSES, email, a command palette, and a few text utilities.
+ * Version:           3.4.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\PocketTools;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE  = __FILE__;
-const VERSION      = '3.3.0';
+const VERSION      = '3.4.0';
 const REST_NS      = 'pocket-tools/v1';
 const SIDELOAD_MAX = 2097152;
 const BATCH_MAX    = 8;
@@ -34,12 +34,12 @@ const WEIGHT_SCAN  = 40;
 const WEIGHT_MAX   = 8;
 const WEIGHT_WIDE  = 1920;
 const SWATCH_SCAN  = 40;
-const SWATCH_LIST  = 8;
+const SWATCH_LIST  = 12;
 const SWATCH_CHIPS = 5;
 const SWATCH_GRID  = 24;
 const SWATCH_STEP  = 32;
 const SIZE_SCAN    = 40;
-const SIZE_LIST    = 8;
+const SIZE_LIST    = 12;
 const SIZE_ROWS    = 12;
 const CROP_MAX     = 4096;
 const META_FAVS    = 'pocket_tools_favs';

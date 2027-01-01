@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 3.3.0
+Stable tag: 3.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -29,6 +29,7 @@ Server tools:
 * Rebuild sizes: regenerate WordPress intermediates from the original; originals stay
 * JPEG quality ladder: dry-run sizes at four qualities; originals stay, nothing is saved to the library
 * Copy as JPEG: write a JPEG copy through the WordPress image editor; originals stay
+* Grayscale copy: write a grayscale copy through GD; originals stay
 * Crop and resize: write a copy at a new size or crop box; originals stay
 * Rotate and flip: write a turned or mirrored copy; originals stay
 * Strip camera metadata: re-encode a copy so EXIF does not come along; originals stay
@@ -72,6 +73,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 3.4.0 =
+* Grayscale copy: write a grayscale copy through GD. Original stays.
 
 = 3.3.0 =
 * Copy as JPEG: write a JPEG copy through the WordPress image editor. Original stays.

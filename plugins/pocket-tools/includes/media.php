@@ -237,6 +237,91 @@ function jpeg_attachment( int $attachment_id, int $quality = 82 ) {
 }
 
 /**
+ * @param array{title?: string, bytes?: int} $item Payload.
+ */
+function gray_note( array $item ): string {
+	$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$bytes = isset( $item['bytes'] ) ? (int) $item['bytes'] : 0;
+	return sprintf(
+		/* translators: 1: attachment title, 2: formatted bytes */
+		__( '%1$s · grayscale · %2$s. Original stayed.', 'pocket-tools' ),
+		$title,
+		format_bytes( $bytes )
+	);
+}
+
+/**
+ * Write a grayscale copy. The original attachment stays in the library.
+ *
+ * @param int $attachment_id Source image.
+ * @return array{id: int, url: string, bytes: int, mime: string, note: string}|\WP_Error
+ */
+function gray_attachment( int $attachment_id ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	load_media_api();
+	$file = get_attached_file( $attachment_id );
+	if ( ! is_string( $file ) || ! file_exists( $file ) || ! wp_attachment_is_image( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$original = (int) filesize( $file );
+	$im       = gd_open_image( $file );
+	if ( is_wp_error( $im ) ) {
+		return $im;
+	}
+	if ( ! gd_to_gray( $im ) ) {
+		imagedestroy( $im );
+		return new \WP_Error( 'pocket_tools_gray', __( 'That image could not be turned gray.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$info = getimagesize( $file );
+	$mime = ( is_array( $info ) && ! empty( $info['mime'] ) ) ? (string) $info['mime'] : 'image/jpeg';
+	$dir  = dirname( $file );
+	if ( 'image/png' === $mime ) {
+		$base     = pathinfo( $file, PATHINFO_FILENAME ) . '-gray.png';
+		$dest     = trailingslashit( $dir ) . wp_unique_filename( $dir, $base );
+		$ok       = imagepng( $im, $dest );
+		$out_mime = 'image/png';
+	} else {
+		$base     = pathinfo( $file, PATHINFO_FILENAME ) . '-gray.jpg';
+		$dest     = trailingslashit( $dir ) . wp_unique_filename( $dir, $base );
+		$ok       = imagejpeg( $im, $dest, 82 );
+		$out_mime = 'image/jpeg';
+	}
+	imagedestroy( $im );
+	if ( ! $ok || ! file_exists( $dest ) ) {
+		return new \WP_Error( 'pocket_tools_gray', __( 'That image could not be turned gray.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$saved    = array(
+		'path'      => $dest,
+		'file'      => wp_basename( $dest ),
+		'mime-type' => $out_mime,
+	);
+	$title    = get_the_title( $attachment_id ) . ' ' . __( '(grayscale)', 'pocket-tools' );
+	$inserted = insert_saved_image( $saved, $attachment_id, $title );
+	if ( is_wp_error( $inserted ) ) {
+		return $inserted;
+	}
+	if ( ! file_exists( $file ) || (int) filesize( $file ) !== $original ) {
+		return new \WP_Error( 'pocket_tools_file', __( 'The original left the disk. That should not happen.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$out         = array(
+		'id'    => (int) $inserted['id'],
+		'url'   => (string) $inserted['url'],
+		'bytes' => (int) $inserted['bytes'],
+		'mime'  => $out_mime,
+		'note'  => '',
+	);
+	$out['note'] = gray_note(
+		array(
+			'title' => get_the_title( $attachment_id ),
+			'bytes' => (int) $inserted['bytes'],
+		)
+	);
+	return $out;
+}
+
+/**
  * Pixel edges stay in a range the image editor can chew.
  *
  * @param int $n Incoming length.
@@ -1366,6 +1451,50 @@ function swatch_is_hex( string $hex ): bool {
  *
  * @param string $path Local upload.
  * @return resource|\GdImage|\WP_Error
+ */
+/**
+ * Recolor a GD image to luminance. Avoids imagefilter(), which some PHP builds overload.
+ *
+ * @param \GdImage|resource $im Open image.
+ */
+function gd_to_gray( $im ): bool {
+	if ( function_exists( 'imagepalettetotruecolor' ) ) {
+		imagepalettetotruecolor( $im );
+	}
+	$width  = imagesx( $im );
+	$height = imagesy( $im );
+	if ( $width < 1 || $height < 1 ) {
+		return false;
+	}
+	if ( function_exists( 'imagesavealpha' ) ) {
+		imagesavealpha( $im, true );
+	}
+	for ( $y = 0; $y < $height; $y++ ) {
+		for ( $x = 0; $x < $width; $x++ ) {
+			$rgb  = imagecolorat( $im, $x, $y );
+			$cols = imagecolorsforindex( $im, $rgb );
+			$r    = isset( $cols['red'] ) ? (int) $cols['red'] : 0;
+			$g    = isset( $cols['green'] ) ? (int) $cols['green'] : 0;
+			$b    = isset( $cols['blue'] ) ? (int) $cols['blue'] : 0;
+			$a    = isset( $cols['alpha'] ) ? (int) $cols['alpha'] : 0;
+			$gray = (int) floor( ( 299 * $r + 587 * $g + 114 * $b ) / 1000 );
+			if ( function_exists( 'imagecolorallocatealpha' ) ) {
+				$paint = imagecolorallocatealpha( $im, $gray, $gray, $gray, $a );
+			} else {
+				$paint = imagecolorallocate( $im, $gray, $gray, $gray );
+			}
+			if ( false === $paint ) {
+				return false;
+			}
+			imagesetpixel( $im, $x, $y, $paint );
+		}
+	}
+	return true;
+}
+
+/**
+ * @param string $path Absolute path.
+ * @return \GdImage|resource|\WP_Error
  */
 function gd_open_image( string $path ) {
 	if ( ! function_exists( 'imagecreatetruecolor' ) ) {

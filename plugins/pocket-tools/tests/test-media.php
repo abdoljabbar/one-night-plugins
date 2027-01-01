@@ -601,6 +601,53 @@ media_ok( 200 === $jp_rest->get_status(), 'editor can copy jpeg over rest' );
 $jp_list_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/jpeg-list' );
 $jp_list_rest = rest_do_request( $jp_list_req );
 media_ok( 200 === $jp_list_rest->get_status(), 'editor can list jpeg images' );
+media_ok( function_exists( 'imagecreatetruecolor' ), 'gd can gray a fixture' );
+$gr_im = imagecreatetruecolor( 48, 32 );
+$gr_c  = imagecolorallocate( $gr_im, 200, 40, 40 );
+imagefill( $gr_im, 0, 0, $gr_c );
+ob_start();
+imagepng( $gr_im );
+$gr_png = ob_get_clean();
+imagedestroy( $gr_im );
+media_ok( is_string( $gr_png ) && '' !== $gr_png, 'painted a 48×32 gray fixture' );
+$gr_bits = wp_upload_bits( 'pt-gray.png', null, $gr_png );
+media_ok( empty( $gr_bits['error'] ), 'uploaded the gray fixture' );
+$gr_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Pocket Tools Gray Shot',
+		'post_status'    => 'inherit',
+	),
+	$gr_bits['file']
+);
+media_ok( $gr_id > 0, 'gray attachment id' );
+wp_update_attachment_metadata( (int) $gr_id, wp_generate_attachment_metadata( (int) $gr_id, $gr_bits['file'] ) );
+$gr_bytes = (int) filesize( $gr_bits['file'] );
+media_ok( is_wp_error( gray_attachment( 0 ) ), 'empty grayscale copy is rejected' );
+$grayed = gray_attachment( (int) $gr_id );
+media_ok( ! is_wp_error( $grayed ), 'grayscale copy run' );
+media_ok( is_array( $grayed ) && (int) $grayed['id'] > 0 && (int) $grayed['id'] !== (int) $gr_id, 'grayscale copy is a new attachment' );
+media_ok( is_array( $grayed ) && 'image/png' === (string) $grayed['mime'], 'png grayscale stays png' );
+media_ok( file_exists( $gr_bits['file'] ) && $gr_bytes === (int) filesize( $gr_bits['file'] ), 'original gray source stays the same size' );
+media_ok( is_array( $grayed ) && false !== strpos( (string) $grayed['note'], 'Pocket Tools Gray Shot' ), 'gray note names the file' );
+media_ok( is_array( $grayed ) && false !== strpos( (string) $grayed['note'], 'Original stayed' ), 'gray note keeps the original' );
+$gr_listed = 0;
+$preview_gr = size_preview();
+if ( is_array( $preview_gr ) ) {
+	foreach ( $preview_gr['items'] as $row ) {
+		if ( (int) $row['id'] === (int) $gr_id ) {
+			$gr_listed = 1;
+		}
+	}
+}
+media_ok( 1 === $gr_listed, 'gray shot is on the board' );
+$gr_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/gray' );
+$gr_req->set_param( 'id', (int) $gr_id );
+$gr_rest = rest_do_request( $gr_req );
+media_ok( 200 === $gr_rest->get_status(), 'editor can copy grayscale over rest' );
+$gr_list_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/gray-list' );
+$gr_list_rest = rest_do_request( $gr_list_req );
+media_ok( 200 === $gr_list_rest->get_status(), 'editor can list grayscale images' );
 media_ok( is_wp_error( sample_attachment( 0 ) ), 'empty sample is rejected' );
 $swatch_listed = 0;
 $preview_swatch = swatch_preview();
@@ -821,6 +868,12 @@ $guest_jpeg_rest = rest_do_request( $jp_req );
 media_ok( 401 === $guest_jpeg_rest->get_status() || 403 === $guest_jpeg_rest->get_status(), 'guest cannot hit jpeg route' );
 $guest_jpeg_list_rest = rest_do_request( $jp_list_req );
 media_ok( 401 === $guest_jpeg_list_rest->get_status() || 403 === $guest_jpeg_list_rest->get_status(), 'guest cannot hit jpeg-list route' );
+$guest_gray = gray_attachment( (int) $gr_id );
+media_ok( is_wp_error( $guest_gray ), 'guest cannot copy grayscale' );
+$guest_gray_rest = rest_do_request( $gr_req );
+media_ok( 401 === $guest_gray_rest->get_status() || 403 === $guest_gray_rest->get_status(), 'guest cannot hit gray route' );
+$guest_gray_list_rest = rest_do_request( $gr_list_req );
+media_ok( 401 === $guest_gray_list_rest->get_status() || 403 === $guest_gray_list_rest->get_status(), 'guest cannot hit gray-list route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

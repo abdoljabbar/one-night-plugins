@@ -396,14 +396,15 @@ $jpeg_title = 'Pocket Tools Jpeg Shot';
 $old_jpeg   = get_posts(
 	array(
 		'post_type'      => 'attachment',
-		'title'          => $jpeg_title,
 		'post_status'    => 'inherit',
-		'posts_per_page' => 20,
-		'fields'         => 'ids',
+		'posts_per_page' => 40,
+		's'              => $jpeg_title,
 	)
 );
-foreach ( $old_jpeg as $old_id ) {
-	wp_delete_attachment( (int) $old_id, true );
+foreach ( $old_jpeg as $old ) {
+	if ( 0 === strpos( get_the_title( $old ), $jpeg_title ) ) {
+		wp_delete_attachment( (int) $old->ID, true );
+	}
 }
 $jpeg_png = '';
 if ( function_exists( 'imagecreatetruecolor' ) ) {
@@ -438,4 +439,51 @@ if ( $jpeg_id <= 0 ) {
 }
 wp_update_attachment_metadata( (int) $jpeg_id, wp_generate_attachment_metadata( (int) $jpeg_id, $jpeg_upload['file'] ) );
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . "\n";
+$gray_title = 'Pocket Tools Gray Shot';
+$old_gray   = get_posts(
+	array(
+		'post_type'      => 'attachment',
+		'post_status'    => 'inherit',
+		'posts_per_page' => 40,
+		's'              => $gray_title,
+	)
+);
+foreach ( $old_gray as $old ) {
+	if ( 0 === strpos( get_the_title( $old ), $gray_title ) ) {
+		wp_delete_attachment( (int) $old->ID, true );
+	}
+}
+$gray_png = '';
+if ( function_exists( 'imagecreatetruecolor' ) ) {
+	$im = imagecreatetruecolor( 48, 32 );
+	$c  = imagecolorallocate( $im, 200, 40, 40 );
+	imagefill( $im, 0, 0, $c );
+	ob_start();
+	imagepng( $im );
+	$gray_png = (string) ob_get_clean();
+	imagedestroy( $im );
+}
+if ( '' === $gray_png ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$gray_upload = wp_upload_bits( 'pt-gray.png', null, $gray_png );
+if ( ! empty( $gray_upload['error'] ) ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$gray_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => $gray_title,
+		'post_status'    => 'inherit',
+	),
+	$gray_upload['file']
+);
+if ( $gray_id <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+wp_update_attachment_metadata( (int) $gray_id, wp_generate_attachment_metadata( (int) $gray_id, $gray_upload['file'] ) );
+
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . "\n";
