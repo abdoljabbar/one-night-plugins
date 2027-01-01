@@ -101,6 +101,8 @@ function enqueue_admin( string $hook ): void {
 				'fulfilUndo' => __( 'Undo public keep', 'promise-keeper' ),
 				'pointNeed'  => __( 'Choose a promise and the post that kept it.', 'promise-keeper' ),
 				'pointUndo'  => __( 'Undo pointer', 'promise-keeper' ),
+				'retireNeed' => __( 'Choose a promise and write the kept wording first.', 'promise-keeper' ),
+				'retireUndo' => __( 'Undo retirement', 'promise-keeper' ),
 			),
 		)
 	);
@@ -311,6 +313,7 @@ function render_page(): void {
 			<?php
 			render_fulfil_card();
 			render_point_card();
+			render_retire_card();
 			close_pane();
 			open_pane( 'time' );
 			render_plan_card();
@@ -922,6 +925,48 @@ function render_point_card(): void {
 			sprintf(
 				/* translators: %s: post title */
 				__( 'Undo pointer on %s', 'promise-keeper' ),
+				(string) $row['title']
+			)
+		);
+		echo '</button></li>';
+	}
+	echo '</ul></section>';
+}
+
+/**
+ * Replace the promise sentence, preview as text, keep, undo.
+ */
+function render_retire_card(): void {
+	$open = open_promises( RETIRE_LIST );
+	$done = retire_undo_rows();
+	echo '<section id="pk-retire" class="pk-card" aria-labelledby="pk-retire-title">';
+	echo '<h2 id="pk-retire-title">' . esc_html__( 'Retire the sentence', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub">' . esc_html__( 'Write the wording that should live in the post. Preview it as text, replace the promise, undo to restore. Never quotes the original sentence.', 'promise-keeper' ) . '</p>';
+	if ( $open ) {
+		echo '<ul id="pk-retire-list" class="pk-score">';
+		foreach ( $open as $row ) {
+			echo '<li><button type="button" class="pk-score-btn" data-pk-retire-post="' . esc_attr( (string) (int) $row['post_id'] ) . '" data-pk-retire-hash="' . esc_attr( (string) $row['hash'] ) . '">' . esc_html( (string) $row['title'] ) . '</button></li>';
+		}
+		echo '</ul>';
+	} else {
+		echo '<p class="pk-empty">' . esc_html__( 'Nothing open to retire.', 'promise-keeper' ) . '</p>';
+	}
+	echo '<label class="pk-search" for="pk-retire-text"><span>' . esc_html__( 'Kept wording', 'promise-keeper' ) . '</span>';
+	echo '<textarea id="pk-retire-text" rows="3" maxlength="' . esc_attr( (string) FULFIL_MAX ) . '" placeholder="' . esc_attr__( 'The handbook shipped on Friday.', 'promise-keeper' ) . '"></textarea></label>';
+	echo '<div class="pk-toolbar">';
+	echo '<button type="button" class="pk-btn" id="pk-retire-preview" disabled>' . esc_html__( 'Preview wording', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn pk-btn-accent" id="pk-retire-go" disabled>' . esc_html__( 'Retire sentence', 'promise-keeper' ) . '</button>';
+	echo '</div>';
+	echo '<p id="pk-retire-kicker" class="pk-kicker" hidden></p>';
+	echo '<p id="pk-retire-copy" class="pk-out" hidden></p>';
+	echo '<p id="pk-retire-note" class="pk-status" role="status"></p>';
+	echo '<ul id="pk-retire-done" class="pk-score">';
+	foreach ( $done as $row ) {
+		echo '<li><button type="button" class="pk-score-btn" data-pk-retire-undo data-pk-retire-post="' . esc_attr( (string) (int) $row['post_id'] ) . '" data-pk-retire-hash="' . esc_attr( (string) $row['hash'] ) . '">';
+		echo esc_html(
+			sprintf(
+				/* translators: %s: post title */
+				__( 'Undo retirement of %s', 'promise-keeper' ),
 				(string) $row['title']
 			)
 		);

@@ -220,3 +220,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `6813bc4`
+
+## بازنشستن جملهٔ وعده
+
+کارت `#pk-retire` متن نگه‌داشته را می‌گیرد، به‌صورت متن پیش‌نمایش می‌کند، جمله را در نوشته عوض می‌کند و وعده را `kept` می‌کند. Undo محتوای قبلی را برمی‌گرداند. جملهٔ اصلی نقل نمی‌شود. مسیرهای `REST` برابر `/retire-preview`، `/retire` و `/retire-undo`. نسخه `4.2.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `796922b`

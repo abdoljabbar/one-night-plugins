@@ -59,6 +59,8 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-point')).toBeVisible();
   await expect(page.locator('#pk-point-open [data-pk-point-hash]', { hasText: 'Promise Keeper Point Source' })).toBeVisible();
   await expect(page.locator('#pk-point-posts [data-pk-point-answer]', { hasText: 'Promise Keeper Point Answer' })).toBeVisible();
+  await expect(page.locator('#pk-retire')).toBeVisible();
+  await expect(page.locator('#pk-retire-list [data-pk-retire-hash]', { hasText: 'Promise Keeper Retire Note' })).toBeVisible();
   await expect(page.locator('#pk-remind-card')).toBeVisible();
   await expect(page.locator('#pk-remind-card [data-pk-remind-id]').first()).toBeVisible();
   await expect(page.locator('#pk-debt')).toBeVisible();
@@ -663,6 +665,46 @@ test('point to the answer previews, keeps, and undoes without quoting', async ({
   await expect(page.locator('#pk-point-note')).toHaveText(/Moved the pointer/i);
   await page.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.pk-point-note')).toHaveCount(0);
+  await context.close();
+});
+
+test('retire the sentence previews, patches the post, and undoes without quoting', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const row = page.locator('#pk-retire-list [data-pk-retire-hash]', { hasText: 'Promise Keeper Retire Note' });
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(page.locator('#pk-retire-preview')).toBeEnabled();
+  await page.fill('#pk-retire-text', 'The handbook shipped on Friday.');
+  await page.click('#pk-retire-preview');
+  await expect(page.locator('#pk-retire-note')).toHaveText(/Would replace the promise/i);
+  await expect(page.locator('#pk-retire-note')).toContainText('Promise Keeper Retire Note');
+  await expect(page.locator('#pk-retire-copy')).toHaveText('The handbook shipped on Friday.');
+  await expect(page.locator('#pk-retire-note')).not.toHaveText(/Stay tuned/i);
+  await expect(page.locator('#pk-retire-copy')).not.toHaveText(/Stay tuned/i);
+  await expect(page.locator('#pk-retire-go')).toBeEnabled();
+  await page.click('#pk-retire-go');
+  await expect(page.locator('#pk-retire-note')).toHaveText(/Retired the promise/i);
+  await expect(page.locator('#pk-list .pk-row:not([hidden])', { hasText: 'Promise Keeper Retire Note' })).toHaveCount(0);
+  await expect(page.locator('#pk-retire-note script')).toHaveCount(0);
+  const lookup = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=promise-keeper-retire-note');
+  const posts = await lookup.json();
+  if (!Array.isArray(posts) || !posts[0] || !posts[0].link) {
+    throw new Error('retire seed post missing');
+  }
+  const front = await context.newPage();
+  await front.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  const article = front.locator('.entry-content, .wp-block-post-content').first();
+  await expect(article).toContainText('The handbook shipped on Friday.');
+  await expect(article).not.toContainText(/Stay tuned/i);
+  const undo = page.locator('#pk-retire-done [data-pk-retire-undo]', { hasText: 'Promise Keeper Retire Note' });
+  await expect(undo).toBeVisible();
+  await undo.click();
+  await expect(page.locator('#pk-retire-note')).toHaveText(/Moved the retirement/i);
+  await front.reload({ waitUntil: 'domcontentloaded' });
+  await expect(article).toContainText(/Stay tuned/i);
+  await expect(article).not.toContainText('The handbook shipped on Friday.');
+  await front.close();
   await context.close();
 });
 
