@@ -207,3 +207,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `3d409d6`
+
+## آزمایش خواندن دو نسخه
+
+متاباکس دو lead می‌گیرد و کارت `#scroll-meter-lab` مترهای A/B را مقایسه می‌کند. هر بازدید با `wp_rand` یکی را می‌بیند؛ بدون کوکی و بدون هویت. مسیر بیکن همان `/beacon` است با `arm`. نسخه `3.9.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `3e57c40`
