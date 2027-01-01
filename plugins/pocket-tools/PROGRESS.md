@@ -241,3 +241,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `eeb2a4e`
+
+## استودیوی مقایسهٔ تکراری‌ها
+
+کارت `#pt-twins` گروه‌های تکراری را بزرگ نشان می‌دهد؛ extras استفاده‌نشده با پیش‌نمایش به سطل می‌روند و Undo برمی‌گرداند. همیشه یک کپی می‌ماند. مسیرهای `REST` برابر `/twins`، `/twins-preview` و `/twins-undo`. نسخه `4.4.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `0f9c655`
