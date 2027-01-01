@@ -617,3 +617,9 @@
 نوار لینک چهار پلاگین بالای بنر است؛ نصب از زیپ `Actions` است نه Playground؛ `Pocket Tools 4.0.0` از `new-plugins` آمد.
 آخرین خط تست: `COLLECTION VERIFY PASSED`
 کامیت: `9ec658a`
+
+## نام فیلدهای هاب
+
+`#team-status-custom-label` و ساعت هر روز هفته `aria-label` گرفتند؛ Playwright فیلد بی‌نام را رد می‌کند. شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `COLLECTION VERIFY PASSED`
+کامیت: `6db54f5`
