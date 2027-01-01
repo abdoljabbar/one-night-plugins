@@ -1457,3 +1457,89 @@ function swatch_preview() {
 		'scanned' => count( $ids ),
 	);
 }
+
+/**
+ * True when the original file is gone from disk.
+ *
+ * @param int $attachment_id Attachment.
+ */
+function attachment_is_missing( int $attachment_id ): bool {
+	$file = get_attached_file( $attachment_id );
+	if ( ! is_string( $file ) || '' === $file ) {
+		return true;
+	}
+	return ! file_exists( $file );
+}
+
+/**
+ * @param array{id?: int, title?: string, name?: string} $item Row.
+ */
+function missing_note( array $item ): string {
+	$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$name  = isset( $item['name'] ) ? (string) $item['name'] : '';
+	if ( '' === $name ) {
+		$name = __( 'file', 'pocket-tools' );
+	}
+	return sprintf(
+		/* translators: 1: attachment title, 2: basename */
+		__( '%1$s · original %2$s is gone from disk.', 'pocket-tools' ),
+		$title,
+		$name
+	);
+}
+
+/**
+ * @param int $attachment_id Attachment.
+ * @return array{id: int, title: string, thumb: string, edit: string, bytes: int, name: string, note: string}
+ */
+function missing_item( int $attachment_id ): array {
+	$row          = duplicate_item( $attachment_id );
+	$file         = get_attached_file( $attachment_id );
+	$row['name']  = ( is_string( $file ) && '' !== $file ) ? wp_basename( $file ) : __( 'file', 'pocket-tools' );
+	$row['thumb'] = '';
+	$row['note']  = missing_note( $row );
+	return $row;
+}
+
+/**
+ * Recent images whose original file is gone. Preview only. Nothing is deleted.
+ *
+ * @return array{items: list<array{id: int, title: string, thumb: string, edit: string, bytes: int, name: string, note: string}>, scanned: int}|\WP_Error
+ */
+function missing_images() {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => 'attachment',
+			'post_status'            => 'inherit',
+			'post_mime_type'         => 'image',
+			'posts_per_page'         => MISSING_SCAN,
+			'orderby'                => 'ID',
+			'order'                  => 'DESC',
+			'fields'                 => 'ids',
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$ids   = is_array( $query->posts ) ? $query->posts : array();
+	$items = array();
+	foreach ( $ids as $attachment_id ) {
+		$attachment_id = (int) $attachment_id;
+		if ( ! can_edit_attachment( $attachment_id ) ) {
+			continue;
+		}
+		if ( ! attachment_is_missing( $attachment_id ) ) {
+			continue;
+		}
+		$items[] = missing_item( $attachment_id );
+		if ( count( $items ) >= MISSING_MAX ) {
+			break;
+		}
+	}
+	return array(
+		'items'   => $items,
+		'scanned' => count( $ids ),
+	);
+}

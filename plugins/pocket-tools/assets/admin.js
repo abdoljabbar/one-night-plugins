@@ -480,6 +480,77 @@
     });
   }
 
+  function paintMissingNote(btn) {
+    var note = $('pt-missing-note');
+    if (!note || !btn) {
+      return;
+    }
+    document.querySelectorAll('#pt-missing [data-pt-missing-id]').forEach(function (other) {
+      other.classList.toggle('is-on', other === btn);
+    });
+    setText(note, btn.getAttribute('data-pt-missing-note') || '');
+  }
+
+  function renderMissing(data) {
+    var box = $('pt-missing-out');
+    var status = $('pt-missing-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = data.items || [];
+    if (!items.length) {
+      setText(status, strings.missingNone || '');
+      setText($('pt-missing-note'), '');
+      return;
+    }
+    var tpl = strings.missingCount || '%1$s missing originals in the last %2$s.';
+    setText(status, tpl.replace('%1$s', String(items.length)).replace('%2$s', String(data.scanned || 0)));
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-missing-id', String(item.id || ''));
+      btn.setAttribute('data-pt-missing-note', item.note || '');
+      var name = document.createElement('strong');
+      name.textContent = item.title || ('#' + String(item.id || ''));
+      btn.appendChild(name);
+      var file = document.createElement('span');
+      file.textContent = item.name || '';
+      btn.appendChild(file);
+      btn.addEventListener('click', function () {
+        paintMissingNote(btn);
+      });
+      li.appendChild(btn);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.setAttribute('href', item.edit);
+        link.textContent = strings.missingOpen || 'Open in Media';
+        li.appendChild(link);
+      }
+      box.appendChild(li);
+    });
+    setText($('pt-missing-note'), '');
+  }
+
+  document.querySelectorAll('#pt-missing [data-pt-missing-id]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      paintMissingNote(btn);
+    });
+  });
+
+  var missingScan = $('pt-missing-scan');
+  if (missingScan) {
+    missingScan.addEventListener('click', function () {
+      setText($('pt-missing-status'), '…');
+      rest('/missing').then(function (data) {
+        renderMissing(data);
+      }).catch(function (err) {
+        setText($('pt-missing-status'), err.message);
+      });
+    });
+  }
+
   function paintWeightNote(btn) {
     var note = $('pt-weight-note');
     if (!note || !btn) {

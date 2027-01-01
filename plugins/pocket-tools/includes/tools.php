@@ -41,6 +41,11 @@ function tools_catalog(): array {
 			'group' => 'media',
 			'cap'   => 'upload',
 		),
+		'missing'    => array(
+			'label' => __( 'Missing files', 'pocket-tools' ),
+			'group' => 'media',
+			'cap'   => 'upload',
+		),
 		'where'      => array(
 			'label' => __( 'Where is this image used?', 'pocket-tools' ),
 			'group' => 'media',

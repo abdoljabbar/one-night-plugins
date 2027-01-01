@@ -105,6 +105,7 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 - Compress, WebP, or batch-compress/WebP up to eight images through `WP_Image_Editor` (originals stay)
 - Duplicate image finder: same original bytes among recent library files, preview only
 - Unused image cleanup: preview orphans, optional trash, never force-delete
+- Missing files: recent images whose original is gone from disk, preview only
 - Where used: parent post, featured slot, and content mention among recent images; titles only
 - Heaviest files: original bytes among recent images, preview only
 - Colour sampler: downsample a recent image and show the common hex buckets; originals stay

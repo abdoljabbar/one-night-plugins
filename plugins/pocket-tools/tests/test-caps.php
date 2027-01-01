@@ -50,6 +50,7 @@ cap_ok( false !== strpos( $editor, 'id="pt-email"' ), 'editor sees email lab' );
 cap_ok( false !== strpos( $editor, 'id="pt-batch"' ), 'editor sees batch images' );
 cap_ok( false !== strpos( $editor, 'id="pt-dup"' ), 'editor sees duplicate finder' );
 cap_ok( false !== strpos( $editor, 'id="pt-unused"' ), 'editor sees unused images' );
+cap_ok( false !== strpos( $editor, 'id="pt-missing"' ), 'editor sees missing files' );
 cap_ok( false !== strpos( $editor, 'id="pt-where"' ), 'editor sees where used' );
 cap_ok( false !== strpos( $editor, 'id="pt-weight"' ), 'editor sees heaviest files' );
 cap_ok( false !== strpos( $editor, 'id="pt-swatch"' ), 'editor sees colour sampler' );

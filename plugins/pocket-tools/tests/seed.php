@@ -204,4 +204,54 @@ if ( $swatch_id <= 0 ) {
 }
 wp_update_attachment_metadata( (int) $swatch_id, wp_generate_attachment_metadata( (int) $swatch_id, $swatch_upload['file'] ) );
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . "\n";
+$miss_title = 'Pocket Tools Missing File';
+$old_miss   = get_posts(
+	array(
+		'post_type'      => 'attachment',
+		'title'          => $miss_title,
+		'post_status'    => 'inherit',
+		'posts_per_page' => 20,
+		'fields'         => 'ids',
+	)
+);
+foreach ( $old_miss as $old_id ) {
+	wp_delete_attachment( (int) $old_id, true );
+}
+$miss_png = '';
+if ( function_exists( 'imagecreatetruecolor' ) ) {
+	$im = imagecreatetruecolor( 8, 8 );
+	$c  = imagecolorallocate( $im, 0, 0, 0 );
+	imagefill( $im, 0, 0, $c );
+	ob_start();
+	imagepng( $im );
+	$miss_png = (string) ob_get_clean();
+	imagedestroy( $im );
+}
+if ( '' === $miss_png ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$miss_upload = wp_upload_bits( 'pt-missing.png', null, $miss_png );
+if ( ! empty( $miss_upload['error'] ) ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$miss_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => $miss_title,
+		'post_status'    => 'inherit',
+	),
+	$miss_upload['file']
+);
+if ( $miss_id <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+wp_update_attachment_metadata( (int) $miss_id, wp_generate_attachment_metadata( (int) $miss_id, $miss_upload['file'] ) );
+if ( ! is_string( $miss_upload['file'] ) || ! unlink( $miss_upload['file'] ) ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . "\n";

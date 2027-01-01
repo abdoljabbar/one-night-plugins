@@ -365,6 +365,48 @@ media_ok( ! is_wp_error( $sampled ), 'sample runs' );
 media_ok( is_array( $sampled ) && ! empty( $sampled['swatches'][0]['hex'] ) && '#e00000' === $sampled['swatches'][0]['hex'], 'solid red buckets to #e00000' );
 media_ok( is_array( $sampled ) && 100 === (int) $sampled['swatches'][0]['share'], 'solid red fills the board' );
 media_ok( is_array( $sampled ) && false !== strpos( (string) $sampled['note'], 'Pocket Tools Red Swatch' ), 'swatch note names the file' );
+
+media_ok( function_exists( 'imagecreatetruecolor' ), 'gd can paint a missing fixture' );
+$miss_im = imagecreatetruecolor( 8, 8 );
+$miss_c  = imagecolorallocate( $miss_im, 0, 0, 0 );
+imagefill( $miss_im, 0, 0, $miss_c );
+ob_start();
+imagepng( $miss_im );
+$miss_png = ob_get_clean();
+imagedestroy( $miss_im );
+media_ok( is_string( $miss_png ) && '' !== $miss_png, 'painted a missing png' );
+$miss_bits = wp_upload_bits( 'pt-missing.png', null, $miss_png );
+media_ok( empty( $miss_bits['error'] ), 'uploaded the missing fixture' );
+$miss_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Pocket Tools Missing File',
+		'post_status'    => 'inherit',
+	),
+	$miss_bits['file']
+);
+media_ok( $miss_id > 0, 'missing attachment id' );
+wp_update_attachment_metadata( (int) $miss_id, wp_generate_attachment_metadata( (int) $miss_id, $miss_bits['file'] ) );
+media_ok( ! attachment_is_missing( (int) $miss_id ), 'fixture is on disk before unlink' );
+media_ok( is_string( $miss_bits['file'] ) && unlink( $miss_bits['file'] ), 'unlinked the original' );
+clearstatcache();
+media_ok( attachment_is_missing( (int) $miss_id ), 'original is gone' );
+$miss_listed = 0;
+$miss_note   = '';
+$preview_miss = missing_images();
+if ( is_array( $preview_miss ) ) {
+	foreach ( $preview_miss['items'] as $row ) {
+		if ( (int) $row['id'] === (int) $miss_id ) {
+			$miss_listed = 1;
+			$miss_note   = (string) $row['note'];
+		}
+	}
+}
+media_ok( 1 === $miss_listed, 'missing image is on the board' );
+media_ok( false !== strpos( $miss_note, 'Pocket Tools Missing File' ), 'missing note names the file' );
+$missing_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/missing' );
+$missing_rest = rest_do_request( $missing_req );
+media_ok( 200 === $missing_rest->get_status(), 'editor can list missing files' );
 media_ok( is_wp_error( sample_attachment( 0 ) ), 'empty sample is rejected' );
 $swatch_listed = 0;
 $preview_swatch = swatch_preview();
@@ -555,6 +597,10 @@ $guest_swatch_list = swatch_preview();
 media_ok( is_wp_error( $guest_swatch_list ), 'guest cannot list sampler images' );
 $guest_swatch_list_rest = rest_do_request( $swatch_list_req );
 media_ok( 401 === $guest_swatch_list_rest->get_status() || 403 === $guest_swatch_list_rest->get_status(), 'guest cannot hit swatch-list route' );
+$guest_missing = missing_images();
+media_ok( is_wp_error( $guest_missing ), 'guest cannot list missing files' );
+$guest_missing_rest = rest_do_request( $missing_req );
+media_ok( 401 === $guest_missing_rest->get_status() || 403 === $guest_missing_rest->get_status(), 'guest cannot hit missing route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

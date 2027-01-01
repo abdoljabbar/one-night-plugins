@@ -114,6 +114,9 @@ function enqueue_admin( string $hook ): void {
 				'unusedTrash'   => __( 'Move to trash', 'pocket-tools' ),
 				'unusedGone'    => __( 'In the trash', 'pocket-tools' ),
 				'unusedOpen'    => __( 'Open in Media', 'pocket-tools' ),
+				'missingNone'   => __( 'No missing originals in the last forty.', 'pocket-tools' ),
+				'missingCount'  => __( '%1$s missing originals in the last %2$s.', 'pocket-tools' ),
+				'missingOpen'   => __( 'Open in Media', 'pocket-tools' ),
 				'whereNeed'     => __( 'Choose an image first.', 'pocket-tools' ),
 				'whereNone'     => __( 'This image is not on a post.', 'pocket-tools' ),
 				'whereCount'    => __( '%1$s places on the site.', 'pocket-tools' ),
@@ -181,6 +184,7 @@ function render_page(): void {
 				<?php render_batch_card(); ?>
 				<?php render_dup_card(); ?>
 				<?php render_unused_card(); ?>
+				<?php render_missing_card(); ?>
 				<?php render_where_card(); ?>
 				<?php render_weight_card(); ?>
 				<?php render_swatch_card(); ?>
@@ -405,6 +409,58 @@ function render_unused_card(): void {
 				</li>
 			<?php endforeach; ?>
 		</ul>
+	</section>
+	<?php
+}
+
+/**
+ * Images whose original file is gone from disk. Preview only.
+ */
+function render_missing_card(): void {
+	$report = missing_images();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'items'   => array(),
+			'scanned' => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="missing" data-pt-group="media" id="pt-missing">
+		<h2><?php esc_html_e( 'Missing files', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Recent images whose original file is gone from disk. Preview only. Nothing is deleted from here.', 'pocket-tools' ); ?></p>
+		<p id="pt-missing-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $report['items'] ) ) {
+				esc_html_e( 'No missing originals in the last forty.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: missing images, 2: images scanned */
+						__( '%1$s missing originals in the last %2$s.', 'pocket-tools' ),
+						number_format_i18n( count( $report['items'] ) ),
+						number_format_i18n( (int) $report['scanned'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-missing-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+		</div>
+		<ul id="pt-missing-out" class="pt-missing-out">
+			<?php foreach ( $report['items'] as $item ) : ?>
+				<li>
+					<button type="button" data-pt-missing-id="<?php echo esc_attr( (string) $item['id'] ); ?>" data-pt-missing-note="<?php echo esc_attr( (string) $item['note'] ); ?>">
+						<strong><?php echo esc_html( $item['title'] ); ?></strong>
+						<span><?php echo esc_html( $item['name'] ); ?></span>
+					</button>
+					<?php if ( $item['edit'] ) : ?>
+						<a href="<?php echo esc_url( $item['edit'] ); ?>"><?php esc_html_e( 'Open in Media', 'pocket-tools' ); ?></a>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p id="pt-missing-note" class="pt-out" role="status"></p>
 	</section>
 	<?php
 }

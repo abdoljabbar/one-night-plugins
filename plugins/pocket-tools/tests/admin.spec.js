@@ -11,6 +11,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-batch')).toBeVisible();
   await expect(page.locator('#pt-dup')).toBeVisible();
   await expect(page.locator('#pt-unused')).toBeVisible();
+  await expect(page.locator('#pt-missing')).toBeVisible();
   await expect(page.locator('#pt-where')).toBeVisible();
   await expect(page.locator('#pt-weight')).toBeVisible();
   await expect(page.locator('#pt-swatch')).toBeVisible();
@@ -125,6 +126,18 @@ test('heaviest files lists a large png without injecting html', async ({ browser
   await expect(row).toBeVisible();
   await row.click();
   await expect(page.locator('#pt-weight-note')).toContainText('Pocket Tools Heavy Image');
+  await context.close();
+});
+
+test('missing originals board filters by click without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await expect(page.locator('#pt-missing')).toBeVisible();
+  const row = page.locator('#pt-missing [data-pt-missing-id]', { hasText: 'Pocket Tools Missing File' });
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(page.locator('#pt-missing-note')).toContainText('Pocket Tools Missing File');
+  await expect(row).toHaveClass(/is-on/);
   await context.close();
 });
 

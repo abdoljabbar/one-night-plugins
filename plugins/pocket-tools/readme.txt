@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.8.0
+Stable tag: 2.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,6 +21,7 @@ Server tools:
 * Batch compress or convert up to eight images; originals stay
 * Duplicate image finder: same original bytes, preview only, nothing deleted
 * Unused image cleanup: preview recent orphans, optional trash (never force-delete)
+* Missing files: recent images whose original is gone from disk, preview only
 * Where used: parent post, featured slot, and content mention (titles only)
 * Heaviest files: original bytes among recent images, preview only
 * Colour sampler: downsample a recent image and show the common hex buckets; originals stay
@@ -67,6 +68,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 2.9.0 =
+* Missing files: last forty images whose original is gone from disk. Click a row. Nothing is deleted.
 
 = 2.8.0 =
 * Colour sampler: downsample a recent image through GD and show up to five hex chips. Click a chip. Nothing is edited.
