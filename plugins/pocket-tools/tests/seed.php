@@ -112,4 +112,50 @@ if ( $where_id <= 0 ) {
 wp_update_attachment_metadata( (int) $where_id, wp_generate_attachment_metadata( (int) $where_id, $where_upload['file'] ) );
 set_post_thumbnail( (int) $where_post, (int) $where_id );
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . "\n";
+$heavy_title = 'Pocket Tools Heavy Image';
+$old_heavy   = get_posts(
+	array(
+		'post_type'      => 'attachment',
+		'title'          => $heavy_title,
+		'post_status'    => 'inherit',
+		'posts_per_page' => 20,
+		'fields'         => 'ids',
+	)
+);
+foreach ( $old_heavy as $old_id ) {
+	wp_delete_attachment( (int) $old_id, true );
+}
+$heavy_png = '';
+if ( function_exists( 'imagecreatetruecolor' ) ) {
+	$im = imagecreatetruecolor( 256, 256 );
+	$c  = imagecolorallocate( $im, 8, 24, 72 );
+	imagefill( $im, 0, 0, $c );
+	ob_start();
+	imagepng( $im );
+	$heavy_png = (string) ob_get_clean();
+	imagedestroy( $im );
+}
+if ( '' === $heavy_png ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$heavy_upload = wp_upload_bits( 'pt-heavy.png', null, $heavy_png );
+if ( ! empty( $heavy_upload['error'] ) ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$heavy_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => $heavy_title,
+		'post_status'    => 'inherit',
+	),
+	$heavy_upload['file']
+);
+if ( $heavy_id <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+wp_update_attachment_metadata( (int) $heavy_id, wp_generate_attachment_metadata( (int) $heavy_id, $heavy_upload['file'] ) );
+
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . "\n";

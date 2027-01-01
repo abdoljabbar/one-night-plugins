@@ -51,6 +51,7 @@ cap_ok( false !== strpos( $editor, 'id="pt-batch"' ), 'editor sees batch images'
 cap_ok( false !== strpos( $editor, 'id="pt-dup"' ), 'editor sees duplicate finder' );
 cap_ok( false !== strpos( $editor, 'id="pt-unused"' ), 'editor sees unused images' );
 cap_ok( false !== strpos( $editor, 'id="pt-where"' ), 'editor sees where used' );
+cap_ok( false !== strpos( $editor, 'id="pt-weight"' ), 'editor sees heaviest files' );
 cap_ok( false !== strpos( $editor, 'id="pt-reshape"' ), 'editor sees crop and resize' );
 cap_ok( false !== strpos( $editor, 'id="pt-rotate"' ), 'editor sees rotate and flip' );
 cap_ok( false !== strpos( $editor, 'id="pt-exif"' ), 'editor sees metadata strip' );

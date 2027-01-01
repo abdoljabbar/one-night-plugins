@@ -46,6 +46,11 @@ function tools_catalog(): array {
 			'group' => 'media',
 			'cap'   => 'upload',
 		),
+		'weight'     => array(
+			'label' => __( 'Heaviest files', 'pocket-tools' ),
+			'group' => 'media',
+			'cap'   => 'upload',
+		),
 		'reshape'    => array(
 			'label' => __( 'Crop & resize', 'pocket-tools' ),
 			'group' => 'media',

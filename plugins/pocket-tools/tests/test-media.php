@@ -295,6 +295,50 @@ media_ok( 200 === $where_rest->get_status(), 'editor can look up where-used' );
 $list_rest = rest_do_request( new \WP_REST_Request( 'GET', '/pocket-tools/v1/where-list' ) );
 media_ok( 200 === $list_rest->get_status(), 'editor can list used images' );
 
+media_ok( '0 B' === format_bytes( 0 ), 'empty size is zero' );
+media_ok( false === weight_is_wide( 800, 600 ), 'content width is not wide' );
+media_ok( true === weight_is_wide( 1920, 10 ), '1920 is wide' );
+$heavy_im = imagecreatetruecolor( 256, 256 );
+$navy     = imagecolorallocate( $heavy_im, 8, 24, 72 );
+imagefill( $heavy_im, 0, 0, $navy );
+ob_start();
+imagepng( $heavy_im );
+$png_heavy = ob_get_clean();
+imagedestroy( $heavy_im );
+media_ok( is_string( $png_heavy ) && '' !== $png_heavy, 'painted a 256×256 png' );
+$heavy_bits = wp_upload_bits( 'pt-heavy.png', null, $png_heavy );
+media_ok( empty( $heavy_bits['error'] ), 'uploaded the heavy png' );
+$heavy_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Pocket Tools Heavy Image',
+		'post_status'    => 'inherit',
+	),
+	$heavy_bits['file']
+);
+media_ok( $heavy_id > 0, 'heavy attachment id' );
+wp_update_attachment_metadata( (int) $heavy_id, wp_generate_attachment_metadata( (int) $heavy_id, $heavy_bits['file'] ) );
+$weight = heaviest_images();
+media_ok( ! is_wp_error( $weight ), 'weight scan runs' );
+$listed = 0;
+$share  = 0;
+$note   = '';
+if ( is_array( $weight ) ) {
+	foreach ( $weight['items'] as $row ) {
+		if ( (int) $row['id'] === (int) $heavy_id ) {
+			$listed = 1;
+			$share  = (int) $row['share'];
+			$note   = (string) $row['note'];
+		}
+	}
+}
+media_ok( 1 === $listed, 'heavy image is on the board' );
+media_ok( $share > 0, 'heavy bar has width' );
+media_ok( false !== strpos( $note, 'Pocket Tools Heavy Image' ), 'weight note names the file' );
+$weight_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/weight' );
+$weight_rest = rest_do_request( $weight_req );
+media_ok( 200 === $weight_rest->get_status(), 'editor can list heaviest files' );
+
 $trashed = trash_unused_attachment( (int) $lonely );
 media_ok( ! is_wp_error( $trashed ) && ! empty( $trashed['trashed'] ), 'unused image can be trashed' );
 media_ok( 'trash' === get_post_status( (int) $lonely ), 'lonely image is in the trash' );
@@ -454,6 +498,10 @@ $guest_where_list = where_preview();
 media_ok( is_wp_error( $guest_where_list ), 'guest cannot list used images' );
 $guest_list_rest = rest_do_request( new \WP_REST_Request( 'GET', '/pocket-tools/v1/where-list' ) );
 media_ok( 401 === $guest_list_rest->get_status() || 403 === $guest_list_rest->get_status(), 'guest cannot hit where-list route' );
+$guest_weight = heaviest_images();
+media_ok( is_wp_error( $guest_weight ), 'guest cannot list heaviest files' );
+$guest_weight_rest = rest_do_request( $weight_req );
+media_ok( 401 === $guest_weight_rest->get_status() || 403 === $guest_weight_rest->get_status(), 'guest cannot hit weight route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

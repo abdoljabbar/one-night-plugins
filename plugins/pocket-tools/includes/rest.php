@@ -97,6 +97,15 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/weight',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_weight',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/where-list',
 		array(
 			'methods'             => 'GET',
@@ -567,6 +576,17 @@ function rest_duplicates( \WP_REST_Request $request ) {
  */
 function rest_unused() {
 	$result = unused_images();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_weight() {
+	$result = heaviest_images();
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

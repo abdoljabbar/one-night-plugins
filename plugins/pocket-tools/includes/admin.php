@@ -124,6 +124,10 @@ function enqueue_admin( string $hook ): void {
 				'whereContent'  => __( 'Content', 'pocket-tools' ),
 				'whereEdit'     => __( 'Edit', 'pocket-tools' ),
 				'whereOpen'     => __( 'Open in Media', 'pocket-tools' ),
+				'weightNone'    => __( 'No images in the last forty.', 'pocket-tools' ),
+				'weightCount'   => __( '%1$s heaviest files in the last %2$s.', 'pocket-tools' ),
+				'weightOpen'    => __( 'Open in Media', 'pocket-tools' ),
+				'weightWide'    => __( 'Wide', 'pocket-tools' ),
 				'reshapeNeed'   => __( 'Set a width, a height, or a crop box.', 'pocket-tools' ),
 				'rotateNeed'    => __( 'Choose an image first.', 'pocket-tools' ),
 				'rotateTurn'    => __( 'Choose a turn or a flip.', 'pocket-tools' ),
@@ -173,6 +177,7 @@ function render_page(): void {
 				<?php render_dup_card(); ?>
 				<?php render_unused_card(); ?>
 				<?php render_where_card(); ?>
+				<?php render_weight_card(); ?>
 				<?php render_reshape_card(); ?>
 				<?php render_rotate_card(); ?>
 				<?php render_exif_card(); ?>
@@ -451,6 +456,62 @@ function render_where_card(): void {
 		</ul>
 		<p id="pt-where-note" class="pt-out" role="status"></p>
 		<ul id="pt-where-hits" class="pt-where-hits"></ul>
+	</section>
+	<?php
+}
+
+/**
+ * Heaviest original files. Preview only.
+ */
+function render_weight_card(): void {
+	$report = heaviest_images();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'items'   => array(),
+			'scanned' => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="weight" data-pt-group="media" id="pt-weight">
+		<h2><?php esc_html_e( 'Heaviest files', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Original bytes among the last forty images you can edit. Click a row for the size. Nothing is changed.', 'pocket-tools' ); ?></p>
+		<p id="pt-weight-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $report['items'] ) ) {
+				esc_html_e( 'No images in the last forty.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: listed images, 2: images scanned */
+						__( '%1$s heaviest files in the last %2$s.', 'pocket-tools' ),
+						number_format_i18n( count( $report['items'] ) ),
+						number_format_i18n( (int) $report['scanned'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-weight-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+		</div>
+		<ul id="pt-weight-out" class="pt-weight-out">
+			<?php foreach ( $report['items'] as $item ) : ?>
+				<li>
+					<?php if ( $item['thumb'] ) : ?>
+						<img src="<?php echo esc_url( $item['thumb'] ); ?>" alt="" width="48" height="48">
+					<?php endif; ?>
+					<button type="button" data-pt-weight-id="<?php echo esc_attr( (string) $item['id'] ); ?>" data-pt-weight-note="<?php echo esc_attr( (string) $item['note'] ); ?>" data-pt-weight-wide="<?php echo esc_attr( $item['wide'] ? '1' : '0' ); ?>">
+						<strong><?php echo esc_html( $item['title'] ); ?></strong>
+						<span><?php echo esc_html( $item['size'] ); ?></span>
+						<span class="pt-weight-bar" style="width: <?php echo esc_attr( (string) (int) $item['share'] ); ?>%"></span>
+					</button>
+					<?php if ( $item['edit'] ) : ?>
+						<a href="<?php echo esc_url( $item['edit'] ); ?>"><?php esc_html_e( 'Open in Media', 'pocket-tools' ); ?></a>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p id="pt-weight-note" class="pt-out" role="status"></p>
 	</section>
 	<?php
 }

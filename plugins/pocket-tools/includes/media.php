@@ -1102,3 +1102,140 @@ function where_preview() {
 		'scanned' => count( $ids ),
 	);
 }
+
+/**
+ * Pixel edges of an image attachment.
+ *
+ * @param int $attachment_id Attachment.
+ * @return array{width: int, height: int}
+ */
+function attachment_edges( int $attachment_id ): array {
+	$meta = wp_get_attachment_metadata( $attachment_id );
+	$w    = ( is_array( $meta ) && isset( $meta['width'] ) ) ? (int) $meta['width'] : 0;
+	$h    = ( is_array( $meta ) && isset( $meta['height'] ) ) ? (int) $meta['height'] : 0;
+	if ( $w > 0 && $h > 0 ) {
+		return array(
+			'width'  => $w,
+			'height' => $h,
+		);
+	}
+	$file = get_attached_file( $attachment_id );
+	if ( is_string( $file ) && file_exists( $file ) ) {
+		$size = getimagesize( $file );
+		if ( is_array( $size ) ) {
+			$w = (int) $size[0];
+			$h = (int) $size[1];
+		}
+	}
+	return array(
+		'width'  => max( 0, $w ),
+		'height' => max( 0, $h ),
+	);
+}
+
+/**
+ * Wider than a typical content column.
+ *
+ * @param int $width  Edge.
+ * @param int $height Edge.
+ */
+function weight_is_wide( int $width, int $height ): bool {
+	return $width >= WEIGHT_WIDE || $height >= WEIGHT_WIDE;
+}
+
+/**
+ * @param array{title?: string, size?: string, width?: int, height?: int, mime?: string} $item Row.
+ */
+function weight_note( array $item ): string {
+	$title  = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$size   = isset( $item['size'] ) ? (string) $item['size'] : format_bytes( 0 );
+	$width  = isset( $item['width'] ) ? (int) $item['width'] : 0;
+	$height = isset( $item['height'] ) ? (int) $item['height'] : 0;
+	$mime   = isset( $item['mime'] ) ? (string) $item['mime'] : '';
+	return sprintf(
+		/* translators: 1: title, 2: file size, 3: width, 4: height, 5: mime */
+		__( '%1$s · %2$s · %3$s×%4$s · %5$s', 'pocket-tools' ),
+		$title,
+		$size,
+		number_format_i18n( $width ),
+		number_format_i18n( $height ),
+		$mime
+	);
+}
+
+/**
+ * @param int $attachment_id Attachment.
+ * @return array{id: int, title: string, thumb: string, edit: string, bytes: int, size: string, width: int, height: int, mime: string, wide: bool, note: string, share: int}
+ */
+function weight_item( int $attachment_id ): array {
+	$row           = duplicate_item( $attachment_id );
+	$edges         = attachment_edges( $attachment_id );
+	$row['width']  = (int) $edges['width'];
+	$row['height'] = (int) $edges['height'];
+	$mime          = get_post_mime_type( $attachment_id );
+	$row['mime']   = is_string( $mime ) ? $mime : '';
+	$row['wide']   = weight_is_wide( (int) $row['width'], (int) $row['height'] );
+	$row['size']   = format_bytes( (int) $row['bytes'] );
+	$row['note']   = weight_note( $row );
+	$row['share']  = 0;
+	return $row;
+}
+
+/**
+ * Heaviest original files among recent images. Preview only.
+ *
+ * @return array{items: list<array{id: int, title: string, thumb: string, edit: string, bytes: int, size: string, width: int, height: int, mime: string, wide: bool, note: string, share: int}>, scanned: int}|\WP_Error
+ */
+function heaviest_images() {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => 'attachment',
+			'post_status'            => 'inherit',
+			'post_mime_type'         => 'image',
+			'posts_per_page'         => WEIGHT_SCAN,
+			'orderby'                => 'ID',
+			'order'                  => 'DESC',
+			'fields'                 => 'ids',
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$ids   = is_array( $query->posts ) ? $query->posts : array();
+	$rows  = array();
+	foreach ( $ids as $attachment_id ) {
+		$attachment_id = (int) $attachment_id;
+		if ( ! can_edit_attachment( $attachment_id ) ) {
+			continue;
+		}
+		$item = weight_item( $attachment_id );
+		if ( (int) $item['bytes'] < 1 ) {
+			continue;
+		}
+		$rows[] = $item;
+	}
+	usort(
+		$rows,
+		static function ( $a, $b ) {
+			$cmp = (int) $b['bytes'] <=> (int) $a['bytes'];
+			if ( 0 !== $cmp ) {
+				return $cmp;
+			}
+			return (int) $b['id'] <=> (int) $a['id'];
+		}
+	);
+	$items = array_slice( $rows, 0, WEIGHT_MAX );
+	$max   = 0;
+	foreach ( $items as $item ) {
+		$max = max( $max, (int) $item['bytes'] );
+	}
+	foreach ( $items as $i => $item ) {
+		$items[ $i ]['share'] = ( $max > 0 ) ? (int) round( 100 * (int) $item['bytes'] / $max ) : 0;
+	}
+	return array(
+		'items'   => $items,
+		'scanned' => count( $ids ),
+	);
+}
