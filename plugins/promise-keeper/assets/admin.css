@@ -170,6 +170,10 @@
 	background: linear-gradient(180deg, #fbbf24, #fb7185);
 }
 
+#pk-lag .pk-time-bar {
+	background: linear-gradient(180deg, #2ee6c8, #fbbf24);
+}
+
 #pk-topics .pk-time-label {
 	max-width: 4.6rem;
 	overflow: hidden;

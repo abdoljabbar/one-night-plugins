@@ -245,6 +245,42 @@ store_ok( true === settings()['notice'], 'kept notice can turn on' );
 save_settings( array( 'notice' => false ) );
 store_ok( false === settings()['notice'], 'kept notice can turn off' );
 store_ok( ! empty( $kept['acted'] ) && abs( (int) $kept['acted'] - time() ) < 5, 'kept stamps acted' );
+store_ok( 'week' === lag_from_days( 0 ), 'same-day keep is this week' );
+store_ok( 'month' === lag_from_days( 20 ), 'twenty days is this month' );
+store_ok( 'year' === lag_from_days( 40 ), 'forty days is this year' );
+store_ok( 'ancient' === lag_from_days( 400 ), '400 days is ancient' );
+$kept_lag = pk_mine( promises_by_status( 'kept' ), (int) $post );
+store_ok( isset( $kept_lag[0] ) && 'ancient' === row_lag_bucket( $kept_lag[0] ), '2019 keep is ancient lag' );
+$lags      = lag_board();
+$lag_hit   = 0;
+$lag_week  = 0;
+foreach ( $lags as $item ) {
+	if ( 'ancient' === $item['key'] ) {
+		$lag_hit = (int) $item['n'];
+	}
+	if ( 'week' === $item['key'] ) {
+		$lag_week = (int) $item['n'];
+	}
+}
+store_ok( $lag_hit >= 1, 'lag board counts the ancient keep' );
+store_ok( $lag_week >= 1, 'lag board counts a same-day keep' );
+$lag_html = lag_markup( $lags );
+store_ok( false !== strpos( $lag_html, 'id="pk-lag-bars"' ), 'lag bars have a stable id' );
+store_ok( false !== strpos( $lag_html, 'data-pk-lag-bar="ancient"' ), 'lag bars mark ancient' );
+store_ok( false === strpos( strtolower( $lag_html ), 'coming soon' ), 'lag board does not quote a promise' );
+store_ok(
+	false !== strpos(
+		lag_note(
+			array(
+				'key'  => 'week',
+				'n'    => 1,
+				'days' => 0,
+			)
+		),
+		'week'
+	),
+	'lag note names the week'
+);
 $kept_today = (string) wp_date( 'Y-m-d' );
 store_ok( $kept_today === row_kept_day( $kept ), 'kept row names today' );
 $kept_keys = kept_day_keys( 12 );
@@ -421,6 +457,7 @@ store_ok( 0 === $guest_n, 'guest wake calendar is empty' );
 store_ok( array() === topic_board(), 'guest topic board is empty' );
 store_ok( array() === waiting_drafts(), 'guest waiting board is empty' );
 store_ok( array() === plot_points(), 'guest scatter is empty' );
+store_ok( array() === lag_board(), 'guest lag board is empty' );
 $guest_follow = create_follow_up( $post, $hash );
 store_ok( is_wp_error( $guest_follow ), 'guest cannot write a follow-up' );
 $guest_rest = rest_do_request( $request );

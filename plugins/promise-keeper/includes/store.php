@@ -1062,6 +1062,189 @@ function topic_markup( array $rows = array() ): string {
 }
 
 /**
+ * How long a keep took after the writing was published.
+ *
+ * @return list<string>
+ */
+function lag_keys(): array {
+	return array( 'week', 'month', 'year', 'ancient' );
+}
+
+/**
+ * @param int $days Days from publish to keep.
+ */
+function lag_from_days( int $days ): string {
+	if ( $days < 7 ) {
+		return 'week';
+	}
+	if ( $days < 30 ) {
+		return 'month';
+	}
+	if ( $days < 365 ) {
+		return 'year';
+	}
+	return 'ancient';
+}
+
+/**
+ * Days between publish and keep. -1 when this row was not kept.
+ *
+ * @param array<string, mixed> $row Index row.
+ */
+function row_lag_days( array $row ): int {
+	$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : '';
+	if ( 'kept' !== $status ) {
+		return -1;
+	}
+	$when  = isset( $row['when'] ) ? (int) $row['when'] : 0;
+	$acted = isset( $row['acted'] ) ? (int) $row['acted'] : 0;
+	if ( $when < 1 || $acted < 1 ) {
+		return -1;
+	}
+	return max( 0, (int) floor( ( $acted - $when ) / DAY_IN_SECONDS ) );
+}
+
+/**
+ * @param array<string, mixed> $row Index row.
+ */
+function row_lag_bucket( array $row ): string {
+	$days = row_lag_days( $row );
+	if ( $days < 0 ) {
+		return '';
+	}
+	return lag_from_days( $days );
+}
+
+/**
+ * @param string $key week, month, year, ancient.
+ */
+function lag_label( string $key ): string {
+	switch ( $key ) {
+		case 'month':
+			return __( 'A month', 'promise-keeper' );
+		case 'year':
+			return __( 'A year', 'promise-keeper' );
+		case 'ancient':
+			return __( 'Years', 'promise-keeper' );
+		default:
+			return __( 'A week', 'promise-keeper' );
+	}
+}
+
+/**
+ * @param array{key?: string, n?: int, days?: int} $item Bucket.
+ */
+function lag_note( array $item ): string {
+	$key  = isset( $item['key'] ) ? sanitize_key( (string) $item['key'] ) : 'week';
+	$n    = isset( $item['n'] ) ? (int) $item['n'] : 0;
+	$days = isset( $item['days'] ) ? (int) $item['days'] : 0;
+	return sprintf(
+		/* translators: 1: lag label, 2: kept count, 3: total days waited */
+		_n( '%1$s · %2$s keep · %3$s days from writing to kept.', '%1$s · %2$s keeps · %3$s days from writing to kept.', $n, 'promise-keeper' ),
+		lag_label( $key ),
+		number_format_i18n( $n ),
+		number_format_i18n( $days )
+	);
+}
+
+/**
+ * @param list<array{n?: int}> $rows Board.
+ */
+function lag_story( array $rows ): string {
+	$n = 0;
+	foreach ( $rows as $item ) {
+		$n += isset( $item['n'] ) ? (int) $item['n'] : 0;
+	}
+	if ( $n < 1 ) {
+		return __( 'No kept promises yet. Keep one, then see how long it took.', 'promise-keeper' );
+	}
+	return sprintf(
+		/* translators: %s: how many kept promises */
+		_n( '%s keep on the lag board. Click a bar to filter.', '%s keeps on the lag board. Click a bar to filter.', $n, 'promise-keeper' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Kept promises grouped by how long they sat open. Derived, never stored, never the sentence.
+ *
+ * @return list<array{key: string, n: int, days: int, note: string}>
+ */
+function lag_board(): array {
+	$by = array();
+	foreach ( lag_keys() as $key ) {
+		$by[ $key ] = array(
+			'key'  => $key,
+			'n'    => 0,
+			'days' => 0,
+			'note' => '',
+		);
+	}
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$id = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+		if ( $id <= 0 || ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$key = row_lag_bucket( $row );
+		if ( '' === $key || ! isset( $by[ $key ] ) ) {
+			continue;
+		}
+		++$by[ $key ]['n'];
+		$by[ $key ]['days'] += row_lag_days( $row );
+	}
+	$out = array();
+	foreach ( lag_keys() as $key ) {
+		if ( $by[ $key ]['n'] < 1 ) {
+			continue;
+		}
+		$by[ $key ]['note'] = lag_note( $by[ $key ] );
+		$out[]              = $by[ $key ];
+	}
+	return $out;
+}
+
+/**
+ * Lag bars. Escapes every text node. Never quotes a sentence.
+ *
+ * @param list<array{key: string, n: int, days: int, note: string}> $rows Board.
+ */
+function lag_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = lag_board();
+	}
+	$max = 1;
+	foreach ( $rows as $item ) {
+		$n = isset( $item['n'] ) ? (int) $item['n'] : 0;
+		if ( $n > $max ) {
+			$max = $n;
+		}
+	}
+	$html = '<div class="pk-week pk-lag-bars" id="pk-lag-bars" role="group" aria-label="' . esc_attr__( 'Kept promises by how long they waited', 'promise-keeper' ) . '">';
+	foreach ( $rows as $item ) {
+		$key = isset( $item['key'] ) ? sanitize_key( (string) $item['key'] ) : '';
+		if ( ! in_array( $key, lag_keys(), true ) ) {
+			continue;
+		}
+		$n     = isset( $item['n'] ) ? (int) $item['n'] : 0;
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : lag_note( $item );
+		$pct   = timeline_height( $n, $max );
+		$html .= sprintf(
+			'<button type="button" class="pk-time" data-pk-lag-bar="%1$s" data-pk-lag-note="%2$s"><span class="pk-time-bar" style="height: %3$s%%"></span><span class="pk-time-n">%4$s</span><span class="pk-time-label">%5$s</span></button>',
+			esc_attr( $key ),
+			esc_attr( $note ),
+			esc_attr( (string) $pct ),
+			esc_html( number_format_i18n( $n ) ),
+			esc_html( lag_label( $key ) )
+		);
+	}
+	$html .= '</div>';
+	return $html;
+}
+
+/**
  * @param array{title?: string, origin_title?: string} $item Draft row.
  */
 function waiting_note( array $item ): string {

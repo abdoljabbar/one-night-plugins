@@ -73,6 +73,8 @@ admin_ok( false !== strpos( $html, 'id="pk-kept"' ), 'kept calendar' );
 admin_ok( false !== strpos( $html, 'id="pk-kept-cal"' ), 'kept grid' );
 admin_ok( false !== strpos( $html, 'data-pk-kept-day="' . (string) wp_date( 'Y-m-d' ) . '"' ), 'kept calendar has today' );
 admin_ok( false !== strpos( $html, 'id="pk-kept-note"' ), 'kept note' );
+admin_ok( false !== strpos( $html, 'id="pk-lag"' ), 'lag board' );
+admin_ok( false !== strpos( $html, 'id="pk-lag-note"' ), 'lag note' );
 admin_ok( false !== strpos( $html, 'id="pk-topics"' ), 'topic board' );
 admin_ok( false !== strpos( $html, 'id="pk-topics-note"' ), 'topic note' );
 admin_ok( false !== strpos( $html, 'id="pk-waiting"' ), 'waiting drafts' );
