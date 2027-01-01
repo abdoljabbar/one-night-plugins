@@ -419,3 +419,9 @@
 `#team-status-scenes` با `data-ts-scene` وضعیت و مدت و DND را یک‌جا اعمال می‌کند؛ کاتالوگ جدا از `statuses()` است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `2456417`
+
+## تقویم ماه
+
+`#team-status-hub-month` و `#team-status-page-month` مرخصی و برنامه‌های همین ماه را روی گرید نشان می‌دهند؛ از همان OOO و صف است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `1e43e3a`
