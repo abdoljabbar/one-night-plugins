@@ -190,6 +190,12 @@ function enqueue_admin( string $hook ): void {
 				'placePosts'    => __( '%1$s recent posts you can edit.', 'pocket-tools' ),
 				'placeOpen'     => __( 'Open in Media', 'pocket-tools' ),
 				'placeEdit'     => __( 'Edit', 'pocket-tools' ),
+				'swapNeed'      => __( 'Choose an image and a post with a picture first.', 'pocket-tools' ),
+				'swapNone'      => __( 'No images or pictured posts in the last twenty.', 'pocket-tools' ),
+				'swapImages'    => __( '%1$s recent images in the last %2$s.', 'pocket-tools' ),
+				'swapPosts'     => __( '%1$s pictured posts you can edit.', 'pocket-tools' ),
+				'swapOpen'      => __( 'Open in Media', 'pocket-tools' ),
+				'swapEdit'      => __( 'Edit', 'pocket-tools' ),
 				'star'          => __( 'Favorite this tool', 'pocket-tools' ),
 				'paletteEmpty'  => __( 'No tool matches that.', 'pocket-tools' ),
 				'emptyFav'      => __( 'Star a tool, then this shelf fills.', 'pocket-tools' ),
@@ -289,6 +295,7 @@ function render_page(): void {
 				<?php render_recipe_card(); ?>
 				<?php render_pin_card(); ?>
 				<?php render_place_card(); ?>
+				<?php render_swap_card(); ?>
 				<?php render_alt_card(); ?>
 				<?php render_qr_card(); ?>
 				<?php render_chart_card(); ?>
@@ -1456,6 +1463,81 @@ function render_place_card(): void {
 		</ul>
 		<p id="pt-place-copy" class="pt-out" hidden></p>
 		<p id="pt-place-note" class="pt-out" role="status"></p>
+	</section>
+	<?php
+}
+
+/**
+ * Swap the first picture in a post you can edit.
+ */
+function render_swap_card(): void {
+	$images = size_preview();
+	if ( is_wp_error( $images ) ) {
+		$images = array(
+			'items'   => array(),
+			'scanned' => 0,
+		);
+	}
+	$posts = swap_posts();
+	if ( is_wp_error( $posts ) ) {
+		$posts = array(
+			'items'   => array(),
+			'scanned' => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="swap" data-pt-group="media" id="pt-swap">
+		<h2><?php esc_html_e( 'Swap the picture', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Pick a library image and a post that already has a picture. Preview shows the new figure as text. Swap replaces the first one. Undo restores the previous content.', 'pocket-tools' ); ?></p>
+		<p id="pt-swap-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $images['items'] ) || empty( $posts['items'] ) ) {
+				esc_html_e( 'No images or pictured posts in the last twenty.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: listed images, 2: images scanned */
+						__( '%1$s recent images in the last %2$s.', 'pocket-tools' ),
+						number_format_i18n( count( $images['items'] ) ),
+						number_format_i18n( (int) $images['scanned'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-swap-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-swap-pick"><?php esc_html_e( 'Choose image', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-swap-preview" disabled><?php esc_html_e( 'Preview', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn pt-btn-accent" id="pt-swap-go" disabled><?php esc_html_e( 'Swap', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-swap-undo" disabled><?php esc_html_e( 'Undo swap', 'pocket-tools' ); ?></button>
+		</div>
+		<ul id="pt-swap-images" class="pt-sizes-list">
+			<?php foreach ( $images['items'] as $item ) : ?>
+				<li>
+					<?php if ( $item['thumb'] ) : ?>
+						<img src="<?php echo esc_url( $item['thumb'] ); ?>" alt="" width="48" height="48">
+					<?php endif; ?>
+					<button type="button" data-pt-swap-image="<?php echo esc_attr( (string) $item['id'] ); ?>">
+						<?php echo esc_html( $item['title'] ); ?>
+					</button>
+					<?php if ( $item['edit'] ) : ?>
+						<a href="<?php echo esc_url( $item['edit'] ); ?>"><?php esc_html_e( 'Open in Media', 'pocket-tools' ); ?></a>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<ul id="pt-swap-posts" class="pt-sizes-list">
+			<?php foreach ( $posts['items'] as $item ) : ?>
+				<li>
+					<button type="button" data-pt-swap-post="<?php echo esc_attr( (string) $item['id'] ); ?>">
+						<?php echo esc_html( $item['title'] ); ?>
+					</button>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p id="pt-swap-copy" class="pt-out" hidden></p>
+		<p id="pt-swap-note" class="pt-out" role="status"></p>
 	</section>
 	<?php
 }

@@ -234,3 +234,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `2c606c7`
+
+## عوض کردن اولین تصویر نوشته
+
+کارت `#pt-swap` تصویر کتابخانه را با پیش‌نمایش متنی به‌جای اولین `<figure>`/`<img>` نوشته می‌گذارد؛ Undo متن قبلی را برمی‌گرداند. مسیرهای `REST` برابر `/swap-images`، `/swap-posts`، `/swap-preview`، `/swap` و `/swap-undo`. نسخه `4.3.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `eeb2a4e`

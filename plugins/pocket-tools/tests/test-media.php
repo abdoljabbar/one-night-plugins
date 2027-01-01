@@ -1103,6 +1103,93 @@ media_ok( 200 === $place_posts_rest->get_status(), 'editor can list place posts 
 $place_undo_rest = rest_do_request( $place_undo_req );
 media_ok( 200 === $place_undo_rest->get_status(), 'editor can undo the rest place' );
 
+$swap_shot_png = '';
+if ( function_exists( 'imagecreatetruecolor' ) ) {
+	$im = imagecreatetruecolor( 6, 6 );
+	$c  = imagecolorallocate( $im, 200, 40, 80 );
+	imagefill( $im, 0, 0, $c );
+	ob_start();
+	imagepng( $im );
+	$swap_shot_png = (string) ob_get_clean();
+	imagedestroy( $im );
+}
+$swap_shot_upload = wp_upload_bits( 'pt-swap-php.png', null, $swap_shot_png );
+media_ok( empty( $swap_shot_upload['error'] ), 'uploaded a swap shot' );
+$swap_shot = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Pocket Tools Swap Shot PHP',
+		'post_status'    => 'inherit',
+	),
+	$swap_shot_upload['file']
+);
+media_ok( $swap_shot > 0, 'inserted a swap shot' );
+wp_update_attachment_metadata( (int) $swap_shot, wp_generate_attachment_metadata( (int) $swap_shot, $swap_shot_upload['file'] ) );
+$swap_start = place_figure( (int) $recipe_id );
+media_ok( '' !== $swap_start, 'swap target starts with a figure' );
+$swap_target = wp_insert_post(
+	array(
+		'post_title'   => 'Pocket Tools Swap Target',
+		'post_status'  => 'publish',
+		'post_content' => "Swap target.\n\n" . $swap_start,
+		'post_name'    => 'pocket-tools-swap-target-php',
+	)
+);
+media_ok( $swap_target > 0, 'published a swap target' );
+$swap_dry = swap_preview( (int) $swap_shot, (int) $swap_target );
+media_ok( ! is_wp_error( $swap_dry ), 'swap preview works' );
+media_ok( is_array( $swap_dry ) && 0 === (int) $swap_dry['same'], 'preview is not already that picture' );
+media_ok( is_array( $swap_dry ) && false !== strpos( (string) $swap_dry['note'], 'Preview' ), 'preview note names the dry-run' );
+media_ok( is_array( $swap_dry ) && false !== strpos( (string) $swap_dry['copy'], 'wp-image-' . (int) $swap_shot ), 'preview copy names the new figure' );
+media_ok( false !== strpos( (string) get_post_field( 'post_content', (int) $swap_target ), 'wp-image-' . (int) $recipe_id ), 'preview leaves the original picture' );
+$swapped = swap_in_post( (int) $swap_shot, (int) $swap_target );
+media_ok( ! is_wp_error( $swapped ), 'swap save works' );
+media_ok( is_array( $swapped ) && 1 === (int) $swapped['saved'], 'swap save is marked saved' );
+$swapped_body = (string) get_post_field( 'post_content', (int) $swap_target );
+$swapped_now  = swap_match( $swapped_body );
+media_ok( array() !== $swapped_now && (int) $swapped_now['id'] === (int) $swap_shot, 'swap puts the new picture first' );
+media_ok( false === strpos( $swapped_body, 'wp-image-' . (int) $recipe_id ), 'swap removes the original picture' );
+$swap_meta = get_post_meta( (int) $swap_target, META_SWAP, true );
+media_ok( is_array( $swap_meta ) && (int) $swap_meta['image'] === (int) $swap_shot, 'swap stores undo meta' );
+media_ok( is_array( $swapped ) && false !== strpos( (string) $swapped['note'], 'Swapped' ), 'save note names the swap' );
+$swap_again = swap_in_post( (int) $swap_shot, (int) $swap_target );
+media_ok( is_wp_error( $swap_again ), 'already swapped is rejected' );
+$swap_posts = swap_posts();
+media_ok( ! is_wp_error( $swap_posts ), 'swap posts list works' );
+$swap_hit = 0;
+if ( is_array( $swap_posts ) ) {
+	foreach ( $swap_posts['items'] as $item ) {
+		if ( (int) $item['id'] === (int) $swap_target ) {
+			$swap_hit = 1;
+		}
+	}
+}
+media_ok( 1 === $swap_hit, 'swap posts list includes the target' );
+$swap_preview_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/swap-preview' );
+$swap_preview_req->set_param( 'image', (int) $swap_shot );
+$swap_preview_req->set_param( 'post', (int) $swap_target );
+$swap_undo_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/swap-undo' );
+$swap_undo_req->set_param( 'post', (int) $swap_target );
+$swap_undo_rest = rest_do_request( $swap_undo_req );
+media_ok( 200 === $swap_undo_rest->get_status(), 'editor can undo a swap over rest' );
+media_ok( false !== strpos( (string) get_post_field( 'post_content', (int) $swap_target ), 'wp-image-' . (int) $recipe_id ), 'undo restores the original picture' );
+media_ok( '' === get_post_meta( (int) $swap_target, META_SWAP, true ), 'undo deletes swap meta' );
+$swap_preview_rest = rest_do_request( $swap_preview_req );
+media_ok( 200 === $swap_preview_rest->get_status(), 'editor can preview a swap over rest' );
+$swap_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/swap' );
+$swap_req->set_param( 'image', (int) $swap_shot );
+$swap_req->set_param( 'post', (int) $swap_target );
+$swap_rest = rest_do_request( $swap_req );
+media_ok( 200 === $swap_rest->get_status(), 'editor can swap over rest' );
+$swap_list_req = new \WP_REST_Request( 'GET', '/pocket-tools/v1/swap-images' );
+$swap_list_rest = rest_do_request( $swap_list_req );
+media_ok( 200 === $swap_list_rest->get_status(), 'editor can list swap images over rest' );
+$swap_posts_req = new \WP_REST_Request( 'GET', '/pocket-tools/v1/swap-posts' );
+$swap_posts_rest = rest_do_request( $swap_posts_req );
+media_ok( 200 === $swap_posts_rest->get_status(), 'editor can list swap posts over rest' );
+$swap_undo_rest = rest_do_request( $swap_undo_req );
+media_ok( 200 === $swap_undo_rest->get_status(), 'editor can undo the rest swap' );
+
 wp_set_current_user( 0 );
 $guest = sideload_url( 'https://example.com/pt.png' );
 media_ok( is_wp_error( $guest ), 'guest cannot sideload' );
@@ -1265,6 +1352,24 @@ $guest_place_list_rest = rest_do_request( $place_list_req );
 media_ok( 401 === $guest_place_list_rest->get_status() || 403 === $guest_place_list_rest->get_status(), 'guest cannot hit place-images route' );
 $guest_place_posts_rest = rest_do_request( $place_posts_req );
 media_ok( 401 === $guest_place_posts_rest->get_status() || 403 === $guest_place_posts_rest->get_status(), 'guest cannot hit place-posts route' );
+$guest_swap = swap_preview( (int) $swap_shot, (int) $swap_target );
+media_ok( is_wp_error( $guest_swap ), 'guest cannot preview a swap' );
+$guest_swap_save = swap_in_post( (int) $swap_shot, (int) $swap_target );
+media_ok( is_wp_error( $guest_swap_save ), 'guest cannot swap' );
+$guest_swap_undo = swap_undo( (int) $swap_target );
+media_ok( is_wp_error( $guest_swap_undo ), 'guest cannot undo a swap' );
+$guest_swap_posts = swap_posts();
+media_ok( is_wp_error( $guest_swap_posts ), 'guest cannot list swap posts' );
+$guest_swap_preview_rest = rest_do_request( $swap_preview_req );
+media_ok( 401 === $guest_swap_preview_rest->get_status() || 403 === $guest_swap_preview_rest->get_status(), 'guest cannot hit swap-preview route' );
+$guest_swap_rest = rest_do_request( $swap_req );
+media_ok( 401 === $guest_swap_rest->get_status() || 403 === $guest_swap_rest->get_status(), 'guest cannot hit swap route' );
+$guest_swap_undo_rest = rest_do_request( $swap_undo_req );
+media_ok( 401 === $guest_swap_undo_rest->get_status() || 403 === $guest_swap_undo_rest->get_status(), 'guest cannot hit swap-undo route' );
+$guest_swap_list_rest = rest_do_request( $swap_list_req );
+media_ok( 401 === $guest_swap_list_rest->get_status() || 403 === $guest_swap_list_rest->get_status(), 'guest cannot hit swap-images route' );
+$guest_swap_posts_rest = rest_do_request( $swap_posts_req );
+media_ok( 401 === $guest_swap_posts_rest->get_status() || 403 === $guest_swap_posts_rest->get_status(), 'guest cannot hit swap-posts route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

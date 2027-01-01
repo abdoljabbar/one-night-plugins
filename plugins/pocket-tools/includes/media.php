@@ -3298,3 +3298,297 @@ function place_undo( int $post_id ) {
 		),
 	);
 }
+
+/**
+ * First image markup in post HTML. Empty when none.
+ *
+ * @param string $html Post content.
+ * @return array{markup: string, start: int, id: int}
+ */
+function swap_match( string $html ): array {
+	if ( '' === $html ) {
+		return array();
+	}
+	if ( preg_match( '/<figure\b[^>]*>.*?wp-image-(\d+).*?<\/figure>/is', $html, $found, PREG_OFFSET_CAPTURE ) ) {
+		return array(
+			'markup' => (string) $found[0][0],
+			'start'  => (int) $found[0][1],
+			'id'     => (int) $found[1][0],
+		);
+	}
+	if ( preg_match( '/<img\b[^>]*wp-image-(\d+)[^>]*>/is', $html, $found, PREG_OFFSET_CAPTURE ) ) {
+		return array(
+			'markup' => (string) $found[0][0],
+			'start'  => (int) $found[0][1],
+			'id'     => (int) $found[1][0],
+		);
+	}
+	return array();
+}
+
+/**
+ * A figure WordPress will keep in post content. Empty when the file is gone.
+ *
+ * @param int $image_id Attachment.
+ */
+function swap_figure( int $image_id ): string {
+	$img = wp_get_attachment_image(
+		$image_id,
+		'large',
+		false,
+		array(
+			'class' => 'pt-swap-img wp-image-' . $image_id,
+		)
+	);
+	if ( '' === $img ) {
+		$img = wp_get_attachment_image(
+			$image_id,
+			'full',
+			false,
+			array(
+				'class' => 'pt-swap-img wp-image-' . $image_id,
+			)
+		);
+	}
+	if ( '' === $img ) {
+		return '';
+	}
+	return '<figure class="pt-swap">' . $img . '</figure>';
+}
+
+/**
+ * Recent posts that already have an image in the content. Titles only.
+ *
+ * @return array{items: list<array{id: int, title: string}>, scanned: int}|\WP_Error
+ */
+function swap_posts() {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'posts_per_page'         => PIN_SCAN,
+			'orderby'                => 'date',
+			'order'                  => 'DESC',
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$posts = is_array( $query->posts ) ? $query->posts : array();
+	$items = array();
+	foreach ( $posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$post_id = (int) $post->ID;
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			continue;
+		}
+		if ( array() === swap_match( (string) $post->post_content ) ) {
+			continue;
+		}
+		$items[] = array(
+			'id'    => $post_id,
+			'title' => get_the_title( $post ),
+		);
+		if ( count( $items ) >= PIN_LIST ) {
+			break;
+		}
+	}
+	return array(
+		'items'   => $items,
+		'scanned' => count( $posts ),
+	);
+}
+
+/**
+ * Confirm the replacement and the post before writing anything.
+ *
+ * @param int $image_id Attachment.
+ * @param int $post_id  Post or page.
+ * @return array{image: int, post: int, prev_id: int, imageTitle: string, postTitle: string, prevTitle: string, prev: string, figure: string, markup: string, start: int}|\WP_Error
+ */
+function swap_prepare( int $image_id, int $post_id ) {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	if ( $post_id <= 0 || ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that post.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post || ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
+		return new \WP_Error( 'pocket_tools_swap', __( 'Pick a post or page.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	if ( $image_id <= 0 || ! can_edit_attachment( $image_id ) || ! wp_attachment_is_image( $image_id ) ) {
+		return new \WP_Error( 'pocket_tools_swap', __( 'Pick an image from the library.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$html  = (string) $post->post_content;
+	$match = swap_match( $html );
+	if ( array() === $match ) {
+		return new \WP_Error( 'pocket_tools_swap', __( 'That post has no picture in the content to swap.', 'pocket-tools' ), array( 'status' => 409 ) );
+	}
+	$figure = swap_figure( $image_id );
+	if ( '' === $figure ) {
+		return new \WP_Error( 'pocket_tools_swap', __( 'That image has no file WordPress can swap in.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	return array(
+		'image'      => $image_id,
+		'post'       => $post_id,
+		'prev_id'    => (int) $match['id'],
+		'imageTitle' => get_the_title( $image_id ),
+		'postTitle'  => get_the_title( $post ),
+		'prevTitle'  => get_the_title( (int) $match['id'] ),
+		'prev'       => $html,
+		'figure'     => $figure,
+		'markup'     => (string) $match['markup'],
+		'start'      => (int) $match['start'],
+	);
+}
+
+/**
+ * Dry-run of the new figure as text. Nothing is written.
+ *
+ * @param int $image_id Attachment.
+ * @param int $post_id  Post or page.
+ * @return array{image: int, post: int, same: int, copy: string, note: string}|\WP_Error
+ */
+function swap_preview( int $image_id, int $post_id ) {
+	$row = swap_prepare( $image_id, $post_id );
+	if ( is_wp_error( $row ) ) {
+		return $row;
+	}
+	$same = ( (int) $row['prev_id'] === (int) $row['image'] ) ? 1 : 0;
+	if ( $same ) {
+		$note = sprintf(
+			/* translators: 1: image title, 2: post title */
+			__( 'Preview: %1$s is already the first picture in %2$s.', 'pocket-tools' ),
+			(string) $row['imageTitle'],
+			(string) $row['postTitle']
+		);
+	} else {
+		$note = sprintf(
+			/* translators: 1: new image title, 2: current image title, 3: post title */
+			__( 'Preview: %1$s would replace %2$s in %3$s. The figure is shown as text.', 'pocket-tools' ),
+			(string) $row['imageTitle'],
+			(string) $row['prevTitle'],
+			(string) $row['postTitle']
+		);
+	}
+	return array(
+		'image' => (int) $row['image'],
+		'post'  => (int) $row['post'],
+		'same'  => $same,
+		'copy'  => (string) $row['figure'],
+		'note'  => $note,
+	);
+}
+
+/**
+ * Replace the first picture and remember the previous content for undo.
+ *
+ * @param int $image_id Attachment.
+ * @param int $post_id  Post or page.
+ * @return array{image: int, post: int, saved: int, copy: string, note: string}|\WP_Error
+ */
+function swap_in_post( int $image_id, int $post_id ) {
+	$row = swap_prepare( $image_id, $post_id );
+	if ( is_wp_error( $row ) ) {
+		return $row;
+	}
+	if ( (int) $row['prev_id'] === (int) $row['image'] ) {
+		return new \WP_Error( 'pocket_tools_swap', __( 'That image is already the first picture.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$prev  = (string) $row['prev'];
+	$start = (int) $row['start'];
+	$old   = (string) $row['markup'];
+	$next  = substr( $prev, 0, $start ) . (string) $row['figure'] . substr( $prev, $start + strlen( $old ) );
+	$saved = wp_update_post(
+		wp_slash(
+			array(
+				'ID'           => (int) $row['post'],
+				'post_content' => $next,
+			)
+		),
+		true
+	);
+	if ( is_wp_error( $saved ) || (int) $saved < 1 ) {
+		return new \WP_Error( 'pocket_tools_swap', __( 'WordPress would not swap that picture.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$fresh = get_post( (int) $row['post'] );
+	$body  = $fresh instanceof \WP_Post ? (string) $fresh->post_content : '';
+	$now   = swap_match( $body );
+	if ( array() === $now || (int) $now['id'] !== (int) $row['image'] ) {
+		return new \WP_Error( 'pocket_tools_swap', __( 'WordPress would not keep that figure.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	update_post_meta(
+		(int) $row['post'],
+		META_SWAP,
+		array(
+			'image' => (int) $row['image'],
+			'prev'  => $prev,
+			'hash'  => md5( $body ),
+		)
+	);
+	return array(
+		'image' => (int) $row['image'],
+		'post'  => (int) $row['post'],
+		'saved' => 1,
+		'copy'  => (string) $row['figure'],
+		'note'  => sprintf(
+			/* translators: 1: image title, 2: post title */
+			__( 'Swapped %1$s into %2$s.', 'pocket-tools' ),
+			(string) $row['imageTitle'],
+			(string) $row['postTitle']
+		),
+	);
+}
+
+/**
+ * Restore the previous post content.
+ *
+ * @param int $post_id Post or page.
+ * @return array{post: int, note: string}|\WP_Error
+ */
+function swap_undo( int $post_id ) {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	if ( $post_id <= 0 || ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that post.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$saved = get_post_meta( $post_id, META_SWAP, true );
+	if ( ! is_array( $saved ) || empty( $saved['image'] ) || ! array_key_exists( 'prev', $saved ) ) {
+		return new \WP_Error( 'pocket_tools_swap', __( 'That post has no picture swap to undo.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return new \WP_Error( 'pocket_tools_swap', __( 'Pick a post or page.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$hash = isset( $saved['hash'] ) ? (string) $saved['hash'] : '';
+	if ( '' === $hash || md5( (string) $post->post_content ) !== $hash ) {
+		return new \WP_Error( 'pocket_tools_swap', __( 'The post changed since this swap.', 'pocket-tools' ), array( 'status' => 409 ) );
+	}
+	$ok = wp_update_post(
+		wp_slash(
+			array(
+				'ID'           => $post_id,
+				'post_content' => (string) $saved['prev'],
+			)
+		),
+		true
+	);
+	if ( is_wp_error( $ok ) || (int) $ok < 1 ) {
+		return new \WP_Error( 'pocket_tools_swap', __( 'WordPress would not move that swap.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	delete_post_meta( $post_id, META_SWAP );
+	return array(
+		'post' => $post_id,
+		'note' => sprintf(
+			/* translators: %s: post title */
+			__( 'Moved the swap off %s.', 'pocket-tools' ),
+			get_the_title( $post_id )
+		),
+	);
+}

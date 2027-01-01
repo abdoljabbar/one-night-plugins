@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/WordPress-6.4%2B-21759b" alt="WordPress 6.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4" alt="PHP 7.4+">
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
-  <img src="https://img.shields.io/badge/version-4.2.0-f5a623" alt="4.2.0">
+  <img src="https://img.shields.io/badge/version-4.3.0-f5a623" alt="4.3.0">
 </p>
 
 A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with a capability check and a nonce. Media you save stays in the library. Favorite tools live in your user meta.
@@ -39,7 +39,7 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 - Compress, WebP, or batch-compress/WebP up to eight images through `WP_Image_Editor` (originals stay)
 - Duplicate finder, unused cleanup, missing originals, where-used, heaviest files, colour sampler, generated sizes, rebuild, JPEG ladder
 - Copy as JPEG, grayscale, crop and resize, rotate and flip, strip camera metadata
-- Paste an image, replace a library file, a multi-step image recipe with preview and undo, pin a library image as the featured image, and place a library image into post content (preview and undo)
+- Paste an image, replace a library file, a multi-step image recipe with preview and undo, pin a library image as the featured image, place a library image into post content, and swap the first picture in a post (preview and undo)
 - QR from a bundled encoder, CSV → SVG chart, sideload a public URL (`wp_safe_remote_get`)
 - Colour, slug, regex, Base64, SHA-256, JSON, line diff, revision compare, timestamp / URL / permalink / KSES / email labs, cron, and Site pulse
 

@@ -7,6 +7,13 @@ async function openPtTab(page, tab) {
   await expect(page.locator('#pt-tabs [data-pt-filter="' + tab + '"]')).toHaveClass(/is-on/);
 }
 
+async function clickCenter(locator) {
+  await locator.evaluate(function (node) {
+    node.scrollIntoView({ block: 'center', inline: 'nearest' });
+  });
+  await locator.click();
+}
+
 async function shotApp(page, file, target) {
   if (target) {
     await page.locator(target).scrollIntoViewIfNeeded();
@@ -68,6 +75,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-recipe')).toBeVisible();
   await expect(page.locator('#pt-pin')).toBeVisible();
   await expect(page.locator('#pt-place')).toBeVisible();
+  await expect(page.locator('#pt-swap')).toBeVisible();
   await expect(page.locator('#pt-alt')).toBeVisible();
   await expect(page.locator('#pt-palette-open')).toBeVisible();
   await expect(page.locator('[data-pt-filter="fav"]')).toBeVisible();
@@ -535,7 +543,7 @@ test('image recipe previews, saves a copy, and undoes it without injecting html'
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
   const row = page.locator('#pt-recipe [data-pt-recipe-id]', { hasText: 'Pocket Tools Recipe Shot' });
   await expect(row).toBeVisible();
-  await row.click();
+  await clickCenter(row);
   await page.click('#pt-recipe-steps [data-pt-recipe-step="rotate90"]');
   await page.click('#pt-recipe-steps [data-pt-recipe-step="gray"]');
   await page.click('#pt-recipe-preview');
@@ -557,10 +565,10 @@ test('pin to a post previews, sets featured, and undoes it without injecting htm
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
   const image = page.locator('#pt-pin-images [data-pt-pin-image]', { hasText: 'Pocket Tools Recipe Shot' });
   await expect(image).toBeVisible();
-  await image.click();
+  await clickCenter(image);
   const target = page.locator('#pt-pin-posts [data-pt-pin-post]', { hasText: 'Pocket Tools Pin Target' });
   await expect(target).toBeVisible();
-  await target.click();
+  await clickCenter(target);
   await page.click('#pt-pin-preview');
   await expect(page.locator('#pt-pin-note')).toHaveText(/Preview:/i);
   await expect(page.locator('#pt-pin-note')).toContainText('Pocket Tools Recipe Shot');
@@ -580,10 +588,10 @@ test('place in a post previews, appends a figure, and undoes it without injectin
   await page.goto('/wp-admin/tools.php?page=pocket-tools');
   const image = page.locator('#pt-place-images [data-pt-place-image]', { hasText: 'Pocket Tools Recipe Shot' });
   await expect(image).toBeVisible();
-  await image.click();
+  await clickCenter(image);
   const target = page.locator('#pt-place-posts [data-pt-place-post]', { hasText: 'Pocket Tools Place Target' });
   await expect(target).toBeVisible();
-  await target.click();
+  await clickCenter(target);
   await page.click('#pt-place-preview');
   await expect(page.locator('#pt-place-note')).toHaveText(/Preview:/i);
   await expect(page.locator('#pt-place-note')).toContainText('Pocket Tools Recipe Shot');
@@ -609,6 +617,44 @@ test('place in a post previews, appends a figure, and undoes it without injectin
   const gone = await context.newPage();
   await gone.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
   await expect(gone.locator('figure.pt-place')).toHaveCount(0);
+  await gone.close();
+  await context.close();
+});
+
+test('swap the picture previews, replaces the first figure, and undoes it without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  const image = page.locator('#pt-swap-images [data-pt-swap-image]', { hasText: 'Pocket Tools Swap Shot' });
+  await expect(image).toBeVisible();
+  await clickCenter(image);
+  const target = page.locator('#pt-swap-posts [data-pt-swap-post]', { hasText: 'Pocket Tools Swap Target' });
+  await expect(target).toBeVisible();
+  await clickCenter(target);
+  await page.click('#pt-swap-preview');
+  await expect(page.locator('#pt-swap-note')).toHaveText(/Preview:/i);
+  await expect(page.locator('#pt-swap-note')).toContainText('Pocket Tools Swap Shot');
+  await expect(page.locator('#pt-swap-note')).toContainText('Pocket Tools Swap Target');
+  await expect(page.locator('#pt-swap-copy')).toContainText('pt-swap');
+  await expect(page.locator('#pt-swap-go')).toBeEnabled();
+  await page.click('#pt-swap-go');
+  await expect(page.locator('#pt-swap-note')).toHaveText(/Swapped/i);
+  await expect(page.locator('#pt-swap-note script')).toHaveCount(0);
+  await expect(page.locator('#pt-swap-copy script')).toHaveCount(0);
+  const lookup = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=pocket-tools-swap-target');
+  const posts = await lookup.json();
+  if (!Array.isArray(posts) || !posts[0] || !posts[0].link) {
+    throw new Error('swap seed post missing');
+  }
+  const view = await context.newPage();
+  await view.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  await expect(view.locator('figure.pt-swap')).toBeVisible();
+  await view.close();
+  await expect(page.locator('#pt-swap-undo')).toBeEnabled();
+  await page.click('#pt-swap-undo');
+  await expect(page.locator('#pt-swap-note')).toHaveText(/Moved the swap/i);
+  const gone = await context.newPage();
+  await gone.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  await expect(gone.locator('figure.pt-swap')).toHaveCount(0);
   await gone.close();
   await context.close();
 });
