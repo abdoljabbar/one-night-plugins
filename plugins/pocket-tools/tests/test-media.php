@@ -1190,6 +1190,89 @@ media_ok( 200 === $swap_posts_rest->get_status(), 'editor can list swap posts ov
 $swap_undo_rest = rest_do_request( $swap_undo_req );
 media_ok( 200 === $swap_undo_rest->get_status(), 'editor can undo the rest swap' );
 
+$studio_png = '';
+if ( function_exists( 'imagecreatetruecolor' ) ) {
+	$im = imagecreatetruecolor( 8, 8 );
+	$c  = imagecolorallocate( $im, 20, 180, 160 );
+	imagefill( $im, 0, 0, $c );
+	ob_start();
+	imagepng( $im );
+	$studio_png = (string) ob_get_clean();
+	imagedestroy( $im );
+}
+media_ok( '' !== $studio_png, 'studio png' );
+$studio_keep_upload = wp_upload_bits( 'pt-twin-keep-php.png', null, $studio_png );
+media_ok( empty( $studio_keep_upload['error'] ), 'uploaded a twin keep' );
+$studio_keep = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Pocket Tools Twin Keep PHP',
+		'post_status'    => 'inherit',
+	),
+	$studio_keep_upload['file']
+);
+media_ok( $studio_keep > 0, 'inserted a twin keep' );
+wp_update_attachment_metadata( (int) $studio_keep, wp_generate_attachment_metadata( (int) $studio_keep, $studio_keep_upload['file'] ) );
+$studio_extra_upload = wp_upload_bits( 'pt-twin-extra-php.png', null, $studio_png );
+media_ok( empty( $studio_extra_upload['error'] ), 'uploaded a twin extra' );
+$studio_extra = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Pocket Tools Twin Extra PHP',
+		'post_status'    => 'inherit',
+	),
+	$studio_extra_upload['file']
+);
+media_ok( $studio_extra > 0, 'inserted a twin extra' );
+wp_update_attachment_metadata( (int) $studio_extra, wp_generate_attachment_metadata( (int) $studio_extra, $studio_extra_upload['file'] ) );
+$studio = twin_groups();
+media_ok( ! is_wp_error( $studio ), 'twin scan runs' );
+$studio_hit = 0;
+if ( is_array( $studio ) ) {
+	foreach ( $studio['groups'] as $group ) {
+		$gids = array();
+		foreach ( $group['items'] as $item ) {
+			$gids[] = (int) $item['id'];
+		}
+		if ( in_array( (int) $studio_keep, $gids, true ) && in_array( (int) $studio_extra, $gids, true ) ) {
+			$studio_hit = 1;
+		}
+	}
+}
+media_ok( 1 === $studio_hit, 'identical unused twins share a studio set' );
+$both = twin_preview( array( (int) $studio_keep, (int) $studio_extra ) );
+media_ok( is_wp_error( $both ), 'studio keeps at least one copy' );
+$dry = twin_preview( array( (int) $studio_extra ) );
+media_ok( ! is_wp_error( $dry ), 'studio preview works' );
+media_ok( is_array( $dry ) && false !== strpos( (string) $dry['note'], 'Preview' ), 'preview note names the dry-run' );
+media_ok( is_array( $dry ) && false !== strpos( (string) $dry['copy'], 'Twin Extra' ), 'preview copy names the extra' );
+$extra_post = get_post( (int) $studio_extra );
+media_ok( $extra_post instanceof \WP_Post && 'inherit' === $extra_post->post_status, 'preview leaves the extra' );
+$kept = twin_keep( array( (int) $studio_extra ) );
+media_ok( ! is_wp_error( $kept ), 'studio keep works' );
+$extra_trashed = get_post( (int) $studio_extra );
+media_ok( $extra_trashed instanceof \WP_Post && 'trash' === $extra_trashed->post_status, 'extra goes to trash' );
+$keep_post = get_post( (int) $studio_keep );
+media_ok( $keep_post instanceof \WP_Post && 'inherit' === $keep_post->post_status, 'keep stays in the library' );
+$undone = twin_undo();
+media_ok( ! is_wp_error( $undone ), 'studio undo works' );
+$extra_back = get_post( (int) $studio_extra );
+media_ok( $extra_back instanceof \WP_Post && 'inherit' === $extra_back->post_status, 'undo restores the extra' );
+$twins_req = new \WP_REST_Request( 'GET', '/pocket-tools/v1/twins' );
+$twins_rest = rest_do_request( $twins_req );
+media_ok( 200 === $twins_rest->get_status(), 'editor can list twins over rest' );
+$twins_preview_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/twins-preview' );
+$twins_preview_req->set_param( 'ids', array( (int) $studio_extra ) );
+$twins_preview_rest = rest_do_request( $twins_preview_req );
+media_ok( 200 === $twins_preview_rest->get_status(), 'editor can preview twins over rest' );
+$twins_keep_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/twins' );
+$twins_keep_req->set_param( 'ids', array( (int) $studio_extra ) );
+$twins_keep_rest = rest_do_request( $twins_keep_req );
+media_ok( 200 === $twins_keep_rest->get_status(), 'editor can trash extras over rest' );
+$twins_undo_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/twins-undo' );
+$twins_undo_rest = rest_do_request( $twins_undo_req );
+media_ok( 200 === $twins_undo_rest->get_status(), 'editor can undo twins over rest' );
+
 wp_set_current_user( 0 );
 $guest = sideload_url( 'https://example.com/pt.png' );
 media_ok( is_wp_error( $guest ), 'guest cannot sideload' );
@@ -1370,6 +1453,22 @@ $guest_swap_list_rest = rest_do_request( $swap_list_req );
 media_ok( 401 === $guest_swap_list_rest->get_status() || 403 === $guest_swap_list_rest->get_status(), 'guest cannot hit swap-images route' );
 $guest_swap_posts_rest = rest_do_request( $swap_posts_req );
 media_ok( 401 === $guest_swap_posts_rest->get_status() || 403 === $guest_swap_posts_rest->get_status(), 'guest cannot hit swap-posts route' );
+$guest_twins = twin_groups();
+media_ok( is_wp_error( $guest_twins ), 'guest cannot scan twins' );
+$guest_twins_preview = twin_preview( array( (int) $studio_extra ) );
+media_ok( is_wp_error( $guest_twins_preview ), 'guest cannot preview twins' );
+$guest_twins_keep = twin_keep( array( (int) $studio_extra ) );
+media_ok( is_wp_error( $guest_twins_keep ), 'guest cannot trash extras' );
+$guest_twins_undo = twin_undo();
+media_ok( is_wp_error( $guest_twins_undo ), 'guest cannot undo twins' );
+$guest_twins_rest = rest_do_request( $twins_req );
+media_ok( 401 === $guest_twins_rest->get_status() || 403 === $guest_twins_rest->get_status(), 'guest cannot hit twins route' );
+$guest_twins_preview_rest = rest_do_request( $twins_preview_req );
+media_ok( 401 === $guest_twins_preview_rest->get_status() || 403 === $guest_twins_preview_rest->get_status(), 'guest cannot hit twins-preview route' );
+$guest_twins_keep_rest = rest_do_request( $twins_keep_req );
+media_ok( 401 === $guest_twins_keep_rest->get_status() || 403 === $guest_twins_keep_rest->get_status(), 'guest cannot hit twins keep route' );
+$guest_twins_undo_rest = rest_do_request( $twins_undo_req );
+media_ok( 401 === $guest_twins_undo_rest->get_status() || 403 === $guest_twins_undo_rest->get_status(), 'guest cannot hit twins-undo route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

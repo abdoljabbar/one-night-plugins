@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 4.3.0
+Stable tag: 4.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -22,6 +22,7 @@ Server tools:
 * Convert an image to WebP
 * Batch compress or convert up to eight images; originals stay
 * Duplicate image finder: same original bytes, preview only, nothing deleted
+* Twin studio: visual compare of duplicate originals, preview unused extras, move them to trash, undo restores them. One copy always stays. Never force-delete.
 * Unused image cleanup: preview recent orphans, optional trash (never force-delete)
 * Missing files: recent images whose original is gone from disk, preview only
 * Where used: parent post, featured slot, and content mention (titles only)
@@ -82,6 +83,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 4.4.0 =
+* Twin studio: compare duplicate originals side by side, preview unused extras, move them to trash, undo restores them. One copy always stays.
 
 = 4.3.0 =
 * Swap the picture: pick a post that already has an image and a library image, preview the new figure as text, replace the first picture, undo restores the previous content.

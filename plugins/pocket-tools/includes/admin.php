@@ -109,6 +109,16 @@ function enqueue_admin( string $hook ): void {
 				'dupCount'      => __( '%1$s duplicate groups in the last %2$s images.', 'pocket-tools' ),
 				'dupBytes'      => __( '%s each', 'pocket-tools' ),
 				'dupOpen'       => __( 'Open in Media', 'pocket-tools' ),
+				'twinsNeed'     => __( 'Choose extras to move.', 'pocket-tools' ),
+				'twinsNone'     => __( 'No duplicate files in the last forty images.', 'pocket-tools' ),
+				'twinsCount'    => __( '%1$s twin sets in the last %2$s images.', 'pocket-tools' ),
+				'twinsBytes'    => __( '%s each', 'pocket-tools' ),
+				'twinsKeep'     => __( 'Keep', 'pocket-tools' ),
+				'twinsExtra'    => __( 'Extra', 'pocket-tools' ),
+				'twinsUsed'     => __( 'On the site', 'pocket-tools' ),
+				'twinsOpen'     => __( 'Open in Media', 'pocket-tools' ),
+				'twinsMeta'     => __( '%1$s copies · %2$s each', 'pocket-tools' ),
+				'twinsSize'     => __( '%1$s × %2$s · %3$s', 'pocket-tools' ),
 				'unusedNone'    => __( 'No unused images in the last forty.', 'pocket-tools' ),
 				'unusedCount'   => __( '%1$s unused images in the last %2$s.', 'pocket-tools' ),
 				'unusedTrash'   => __( 'Move to trash', 'pocket-tools' ),
@@ -276,6 +286,7 @@ function render_page(): void {
 				<?php render_webp_card(); ?>
 				<?php render_batch_card(); ?>
 				<?php render_dup_card(); ?>
+				<?php render_twins_card(); ?>
 				<?php render_unused_card(); ?>
 				<?php render_missing_card(); ?>
 				<?php render_where_card(); ?>
@@ -501,6 +512,105 @@ function render_dup_card(): void {
 							</li>
 						<?php endforeach; ?>
 					</ul>
+				</section>
+			<?php endforeach; ?>
+		</div>
+	</section>
+	<?php
+}
+
+/**
+ * Visual compare of duplicate originals. Trash is opt-in and never empties a set.
+ */
+function render_twins_card(): void {
+	$report = twin_groups();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'groups'  => array(),
+			'scanned' => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide pt-twins" data-pt-tool="twins" data-pt-group="media" id="pt-twins">
+		<p class="pt-kicker"><?php esc_html_e( 'Twin studio', 'pocket-tools' ); ?></p>
+		<h2><?php esc_html_e( 'Compare twins', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Same original bytes, shown large so you can compare. Mark unused extras, preview the titles that would go to trash, then move them. One copy always stays. Undo restores those extras.', 'pocket-tools' ); ?></p>
+		<p id="pt-twins-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $report['groups'] ) ) {
+				esc_html_e( 'No duplicate files in the last forty images.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: twin sets, 2: images scanned */
+						__( '%1$s twin sets in the last %2$s images.', 'pocket-tools' ),
+						number_format_i18n( count( $report['groups'] ) ),
+						number_format_i18n( (int) $report['scanned'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-twins-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-twins-preview" disabled><?php esc_html_e( 'Preview extras', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn pt-btn-go" id="pt-twins-go" disabled><?php esc_html_e( 'Move extras to trash', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-twins-undo" disabled><?php esc_html_e( 'Undo', 'pocket-tools' ); ?></button>
+		</div>
+		<p id="pt-twins-note" class="pt-out" role="status"></p>
+		<pre id="pt-twins-copy" class="pt-pre" hidden></pre>
+		<div id="pt-twins-out" class="pt-twins-board">
+			<?php foreach ( $report['groups'] as $group ) : ?>
+				<section class="pt-twins-set" data-pt-twins="<?php echo esc_attr( (string) $group['hash'] ); ?>">
+					<p class="pt-twins-meta">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: copies in the set, 2: file size */
+								__( '%1$s copies · %2$s each', 'pocket-tools' ),
+								number_format_i18n( (int) $group['n'] ),
+								size_format( (int) $group['bytes'] )
+							)
+						);
+						?>
+					</p>
+					<div class="pt-twins-stage">
+						<?php foreach ( $group['items'] as $item ) : ?>
+							<?php
+							$can   = ! empty( $item['canTrash'] );
+							$class = 'pt-twins-shot';
+							if ( ! empty( $item['used'] ) ) {
+								$class .= ' is-used';
+							}
+							$mark = __( 'Keep', 'pocket-tools' );
+							if ( ! empty( $item['used'] ) ) {
+								$mark = __( 'On the site', 'pocket-tools' );
+							} elseif ( $can ) {
+								$mark = __( 'Extra', 'pocket-tools' );
+							}
+							?>
+							<button type="button" class="<?php echo esc_attr( $class ); ?>"<?php echo $can ? ' data-pt-twin-id="' . esc_attr( (string) $item['id'] ) . '"' : ' disabled="disabled"'; ?>>
+								<?php if ( $item['stage'] ) : ?>
+									<img src="<?php echo esc_url( $item['stage'] ); ?>" alt="" width="160" height="160">
+								<?php endif; ?>
+								<strong><?php echo esc_html( $item['title'] ); ?></strong>
+								<span class="pt-twins-mark"><?php echo esc_html( $mark ); ?></span>
+								<span class="pt-twins-size">
+									<?php
+									echo esc_html(
+										sprintf(
+											/* translators: 1: width, 2: height, 3: file size */
+											__( '%1$s × %2$s · %3$s', 'pocket-tools' ),
+											number_format_i18n( (int) $item['width'] ),
+											number_format_i18n( (int) $item['height'] ),
+											size_format( (int) $item['bytes'] )
+										)
+									);
+									?>
+								</span>
+							</button>
+						<?php endforeach; ?>
+					</div>
 				</section>
 			<?php endforeach; ?>
 		</div>
