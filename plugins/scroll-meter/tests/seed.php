@@ -17,7 +17,7 @@ if ( is_array( $old ) ) {
 } elseif ( (int) $old > 0 ) {
 	wp_delete_post( (int) $old, true );
 }
-foreach ( array( 'Scroll Meter Tall Tale', 'Scroll Meter About', 'Scroll Meter Teaser', 'Scroll Meter Finisher', 'Scroll Meter Silent Piece', 'Scroll Meter Private Note' ) as $title ) {
+foreach ( array( 'Scroll Meter Tall Tale', 'Scroll Meter About', 'Scroll Meter Teaser', 'Scroll Meter Finisher', 'Scroll Meter Silent Piece', 'Scroll Meter Private Note', 'Scroll Meter Lab Note' ) as $title ) {
 	$found = get_posts(
 		array(
 			'post_type'   => array( 'post', 'page' ),
@@ -121,6 +121,17 @@ if ( $pause_id > 0 ) {
 	set_post_paused( (int) $pause_id, true );
 }
 
+$lab_id = wp_insert_post(
+	array(
+		'post_title'   => 'Scroll Meter Lab Note',
+		'post_status'  => 'publish',
+		'post_content' => '<p>' . esc_html( str_repeat( 'Two leads share this page. ', 20 ) ) . '</p>',
+		'post_name'    => 'scroll-meter-lab-note',
+		'post_type'    => 'post',
+		'post_author'  => $jid,
+	)
+);
+
 $old_trail = get_term_by( 'slug', 'scroll-meter-trail', 'category' );
 if ( $old_trail instanceof \WP_Term ) {
 	wp_delete_term( (int) $old_trail->term_id, 'category' );
@@ -145,7 +156,7 @@ wp_update_post(
 );
 
 wipe();
-update_option( 'scroll_meter_seed_id', array( (int) $post_id, (int) $page_id, (int) $tease_id, (int) $fin_id, (int) $silent_id, (int) $pause_id ), false );
+update_option( 'scroll_meter_seed_id', array( (int) $post_id, (int) $page_id, (int) $tease_id, (int) $fin_id, (int) $silent_id, (int) $pause_id, (int) $lab_id ), false );
 
 record( 1500000, (int) $post_id, 0.92 );
 record( 80000, (int) $post_id, 0.2 );
@@ -165,6 +176,12 @@ if ( $fin_id > 0 ) {
 	record( 120000, (int) $fin_id, 1.0 );
 	record( 90000, (int) $fin_id, 0.99 );
 	record( 80000, (int) $fin_id, 0.98 );
+}
+if ( $lab_id > 0 ) {
+	save_lab( (int) $lab_id, true, 'Alpha lead stays on the ridge.', 'Beta lead walks the longer valley.' );
+	record( 70000, (int) $lab_id, 0.45 );
+	record_lab( (int) $lab_id, 'a', 50000, 0.4 );
+	record_lab( (int) $lab_id, 'b', 20000, 0.7 );
 }
 
 $row = state();

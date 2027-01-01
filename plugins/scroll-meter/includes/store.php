@@ -69,6 +69,297 @@ function set_post_paused( int $post_id, bool $paused ): void {
 }
 
 /**
+ * Plain lead copy for a reading experiment. No HTML, no visitor data.
+ *
+ * @param string $raw Raw textarea.
+ */
+function lab_text( string $raw ): string {
+	$text = sanitize_textarea_field( $raw );
+	if ( function_exists( 'mb_substr' ) ) {
+		return (string) mb_substr( $text, 0, LAB_TEXT );
+	}
+	return substr( $text, 0, LAB_TEXT );
+}
+
+/**
+ * Only a or b. Anything else is ignored so a beacon cannot invent an identity.
+ *
+ * @param mixed $raw Raw arm.
+ */
+function sanitize_lab_arm( $raw ): string {
+	$key = sanitize_key( (string) $raw );
+	return in_array( $key, array( 'a', 'b' ), true ) ? $key : '';
+}
+
+/**
+ * Stored experiment for one post. Totals only.
+ *
+ * @param int $post_id Post.
+ * @return array{on: bool, a: string, b: string, a_px: int, a_hits: int, b_px: int, b_hits: int, a_depth: array<int, int>, b_depth: array<int, int>}
+ */
+function lab_get( int $post_id ): array {
+	$empty = array(
+		'on'      => false,
+		'a'       => '',
+		'b'       => '',
+		'a_px'    => 0,
+		'a_hits'  => 0,
+		'b_px'    => 0,
+		'b_hits'  => 0,
+		'a_depth' => empty_depth(),
+		'b_depth' => empty_depth(),
+	);
+	if ( $post_id <= 0 ) {
+		return $empty;
+	}
+	$saved = get_post_meta( $post_id, META_LAB, true );
+	if ( ! is_array( $saved ) ) {
+		return $empty;
+	}
+	$empty['on']      = ! empty( $saved['on'] );
+	$empty['a']       = lab_text( isset( $saved['a'] ) ? (string) $saved['a'] : '' );
+	$empty['b']       = lab_text( isset( $saved['b'] ) ? (string) $saved['b'] : '' );
+	$empty['a_px']    = isset( $saved['a_px'] ) ? absint( $saved['a_px'] ) : 0;
+	$empty['a_hits']  = isset( $saved['a_hits'] ) ? absint( $saved['a_hits'] ) : 0;
+	$empty['b_px']    = isset( $saved['b_px'] ) ? absint( $saved['b_px'] ) : 0;
+	$empty['b_hits']  = isset( $saved['b_hits'] ) ? absint( $saved['b_hits'] ) : 0;
+	$empty['a_depth'] = sanitize_depth_buckets( isset( $saved['a_depth'] ) ? $saved['a_depth'] : array() );
+	$empty['b_depth'] = sanitize_depth_buckets( isset( $saved['b_depth'] ) ? $saved['b_depth'] : array() );
+	return $empty;
+}
+
+/**
+ * Two distinct leads and the switch on. Still no people.
+ *
+ * @param array<string, mixed> $lab Stored row.
+ */
+function lab_is_live( array $lab ): bool {
+	$a = isset( $lab['a'] ) ? (string) $lab['a'] : '';
+	$b = isset( $lab['b'] ) ? (string) $lab['b'] : '';
+	return ! empty( $lab['on'] ) && '' !== $a && '' !== $b && $a !== $b;
+}
+
+/**
+ * @param int $post_id Post.
+ */
+function post_has_lab( int $post_id ): bool {
+	return lab_is_live( lab_get( $post_id ) );
+}
+
+/**
+ * Coin-flip for this request. Not a cookie, not an IP, not a person.
+ *
+ * @param int $post_id Post.
+ */
+function lab_view_arm( int $post_id ): string {
+	static $arms = array();
+	if ( $post_id <= 0 ) {
+		return '';
+	}
+	if ( isset( $arms[ $post_id ] ) ) {
+		return $arms[ $post_id ];
+	}
+	if ( ! post_has_lab( $post_id ) ) {
+		$arms[ $post_id ] = '';
+		return '';
+	}
+	$arms[ $post_id ] = ( 1 === wp_rand( 0, 1 ) ) ? 'b' : 'a';
+	return $arms[ $post_id ];
+}
+
+/**
+ * Write the leads. Stats already stored stay put.
+ *
+ * @param int    $post_id Post.
+ * @param bool   $on      Switch.
+ * @param string $a       Version A.
+ * @param string $b       Version B.
+ */
+function save_lab( int $post_id, bool $on, string $a, string $b ): void {
+	if ( $post_id <= 0 ) {
+		return;
+	}
+	$a   = lab_text( $a );
+	$b   = lab_text( $b );
+	$lab = lab_get( $post_id );
+
+	$live      = $on && '' !== $a && '' !== $b && $a !== $b;
+	$lab['on'] = $live;
+	$lab['a']  = $a;
+	$lab['b']  = $b;
+	if ( ! $live && '' === $a && '' === $b && $lab['a_hits'] < 1 && $lab['b_hits'] < 1 ) {
+		delete_post_meta( $post_id, META_LAB );
+		return;
+	}
+	update_post_meta( $post_id, META_LAB, $lab );
+}
+
+/**
+ * Add miles to one arm. Never stores who scrolled.
+ *
+ * @param int    $post_id Post.
+ * @param string $arm     a or b.
+ * @param int    $px      CSS pixels.
+ * @param float  $depth   0–1.
+ */
+function record_lab( int $post_id, string $arm, int $px, float $depth ): void {
+	$arm = sanitize_lab_arm( $arm );
+	if ( '' === $arm || $post_id <= 0 || $px <= 0 ) {
+		return;
+	}
+	if ( ! post_is_public( $post_id ) ) {
+		return;
+	}
+	$lab = lab_get( $post_id );
+	if ( ! lab_is_live( $lab ) ) {
+		return;
+	}
+	$key_px   = $arm . '_px';
+	$key_hits = $arm . '_hits';
+	$key_dep  = $arm . '_depth';
+
+	$lab[ $key_px ]   = (int) $lab[ $key_px ] + $px;
+	$lab[ $key_hits ] = (int) $lab[ $key_hits ] + 1;
+	$lab[ $key_dep ]  = bump_depth( $lab[ $key_dep ], $depth );
+	update_post_meta( $post_id, META_LAB, $lab );
+}
+
+/**
+ * @param array<string, mixed> $lab Stored row.
+ */
+function lab_note( array $lab ): string {
+	$title = isset( $lab['title'] ) ? (string) $lab['title'] : '';
+	$a     = format_px( (float) ( isset( $lab['a_px'] ) ? (int) $lab['a_px'] : 0 ) );
+	$b     = format_px( (float) ( isset( $lab['b_px'] ) ? (int) $lab['b_px'] : 0 ) );
+	return sprintf(
+		/* translators: 1: post title, 2: version A distance, 3: version B distance */
+		__( '%1$s · A %2$s · B %3$s. Totals only.', 'scroll-meter' ),
+		$title,
+		$a,
+		$b
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Experiments.
+ */
+function lab_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No reading experiments yet. Write two leads on a post to compare them.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: %s: how many experiments */
+		_n( '%s post is running a two-lead experiment. Click a row.', '%s posts are running a two-lead experiment. Click a row.', $n, 'scroll-meter' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Live experiments the current user can edit. Titles and totals, never the lead, never a visitor.
+ *
+ * @return list<array{id: int, title: string, a_px: int, b_px: int, a_hits: int, b_hits: int, a_pct: int, b_pct: int, note: string}>
+ */
+function lab_board( int $limit = 8 ): array {
+	$limit = max( 1, min( LAB_BOARD, $limit ) );
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'orderby'                => 'modified',
+			'order'                  => 'DESC',
+			'posts_per_page'         => LAB_SCAN,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$items = array();
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id = (int) $post->ID;
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$lab = lab_get( $id );
+		if ( ! lab_is_live( $lab ) ) {
+			continue;
+		}
+
+		$total        = (int) $lab['a_px'] + (int) $lab['b_px'];
+		$a_pct        = ( $total > 0 ) ? (int) round( ( (int) $lab['a_px'] / $total ) * 100 ) : 50;
+		$item         = array(
+			'id'     => $id,
+			'title'  => get_the_title( $post ),
+			'a_px'   => (int) $lab['a_px'],
+			'b_px'   => (int) $lab['b_px'],
+			'a_hits' => (int) $lab['a_hits'],
+			'b_hits' => (int) $lab['b_hits'],
+			'a_pct'  => $a_pct,
+			'b_pct'  => 100 - $a_pct,
+			'note'   => '',
+		);
+		$item['note'] = lab_note( $item );
+		$items[]      = $item;
+		if ( count( $items ) >= $limit ) {
+			break;
+		}
+	}
+	return $items;
+}
+
+/**
+ * Experiment list. Escapes every text node. Never quotes the lead.
+ *
+ * @param list<array{id: int, title: string, a_pct: int, b_pct: int, note: string}> $rows Board.
+ */
+function lab_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = lab_board();
+	}
+	$html = '<ul class="sm-silent sm-lab-list" id="scroll-meter-lab-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : lab_note( $item );
+		$a_pct = isset( $item['a_pct'] ) ? (int) $item['a_pct'] : 50;
+		$b_pct = isset( $item['b_pct'] ) ? (int) $item['b_pct'] : 50;
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-lab="%1$s" data-sm-lab-note="%2$s"><span>%3$s</span><span class="sm-lab-split" aria-hidden="true"><span class="sm-lab-a" style="width:%4$s%%">A</span><span class="sm-lab-b" style="width:%5$s%%">B</span></span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $note ),
+			esc_html( $title ),
+			esc_attr( (string) max( 0, min( 100, $a_pct ) ) ),
+			esc_attr( (string) max( 0, min( 100, $b_pct ) ) )
+		);
+	}
+	$html .= '</ul>';
+	return $html;
+}
+
+/**
+ * Public aside for the assigned lead. One version only.
+ *
+ * @param int $post_id Post.
+ */
+function lab_html( int $post_id ): string {
+	$lab = lab_get( $post_id );
+	if ( ! lab_is_live( $lab ) ) {
+		return '';
+	}
+	$arm  = lab_view_arm( $post_id );
+	$copy = ( 'b' === $arm ) ? (string) $lab['b'] : (string) $lab['a'];
+	if ( '' === $copy ) {
+		return '';
+	}
+	return '<aside id="scroll-meter-lab" class="scroll-meter-lab" data-sm-lab-arm="' . esc_attr( $arm ) . '" role="note"><p class="scroll-meter-lab-kicker">' . esc_html__( 'Reading experiment', 'scroll-meter' ) . '</p><p class="scroll-meter-lab-copy">' . esc_html( $copy ) . '</p></aside>';
+}
+
+/**
  * Depth checkpoints. The last one is 98% of the document so a sticky footer does not steal “the ending”.
  *
  * @return list<int>
@@ -2918,5 +3209,6 @@ function wipe(): void {
 	delete_metadata( 'post', 0, META_PX, '', true );
 	delete_metadata( 'post', 0, META_HITS, '', true );
 	delete_metadata( 'post', 0, META_DEPTH, '', true );
+	delete_metadata( 'post', 0, META_LAB, '', true );
 	clear_rate();
 }

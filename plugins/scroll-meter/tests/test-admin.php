@@ -47,6 +47,8 @@ $quiet_id = wp_insert_post(
 $jabbar = get_user_by( 'login', 'jabbar' );
 $maya   = get_user_by( 'login', 'maya' );
 wp_set_current_user( (int) $jabbar->ID );
+save_lab( (int) $post_id, true, 'Alpha admin lead.', 'Beta admin lead.' );
+record_lab( (int) $post_id, 'a', 2400, 0.4 );
 ob_start();
 render_page();
 $html = ob_get_clean();
@@ -89,6 +91,10 @@ admin_ok( false !== strpos( $html, 'id="scroll-meter-plot"' ), 'scatter card' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-plot-svg"' ), 'scatter svg' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-plot-note"' ), 'scatter note' );
 admin_ok( false !== strpos( $html, 'data-sm-plot' ), 'scatter dots' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-lab"' ), 'reading experiments' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-lab-note"' ), 'lab note' );
+admin_ok( false !== strpos( $html, 'data-sm-lab="' . (string) (int) $post_id . '"' ), 'lab row' );
+admin_ok( false === strpos( $html, 'Alpha admin lead.' ), 'lab board does not quote the lead' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-silent"' ), 'silent board' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-silent-note"' ), 'silent note' );
 admin_ok( false !== strpos( $html, 'data-sm-silent="' . (string) (int) $quiet_id . '"' ), 'silent row' );
@@ -154,6 +160,9 @@ $box = ob_get_clean();
 admin_ok( false !== strpos( $box, 'id="scroll-meter-metabox-body"' ), 'metabox body' );
 admin_ok( false !== strpos( $box, 'The ending' ), 'metabox ending label' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-pause"' ), 'metabox pause' );
+admin_ok( false !== strpos( $box, 'id="scroll-meter-lab-on"' ), 'metabox lab switch' );
+admin_ok( false !== strpos( $box, 'id="scroll-meter-lab-a"' ), 'metabox version A' );
+admin_ok( false !== strpos( $box, 'id="scroll-meter-lab-b"' ), 'metabox version B' );
 admin_ok( false !== strpos( $html, 'data-sm-skip="pause"' ), 'pause skip row' );
 
 wp_set_current_user( (int) $maya->ID );
@@ -173,6 +182,7 @@ admin_ok( false !== strpos( $uninstall_src, 'scroll_meter_state' ), 'uninstall d
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_px' ), 'uninstall deletes post meta' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_depth' ), 'uninstall deletes depth meta' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_off' ), 'uninstall deletes pause meta' );
+admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_lab' ), 'uninstall deletes lab meta' );
 
 $blueprint = dirname( __DIR__ ) . '/blueprint.json';
 admin_ok( is_readable( $blueprint ), 'playground blueprint exists' );

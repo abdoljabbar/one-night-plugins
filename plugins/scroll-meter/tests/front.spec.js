@@ -15,6 +15,15 @@ async function tallPostUrl(page) {
   return posts[0].link;
 }
 
+async function labPostUrl(page) {
+  const res = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=scroll-meter-lab-note');
+  const posts = await res.json();
+  if (!Array.isArray(posts) || !posts[0] || !posts[0].link) {
+    throw new Error('lab seed post missing');
+  }
+  return posts[0].link;
+}
+
 async function privatePostUrl(page) {
   const res = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=scroll-meter-private-note');
   const posts = await res.json();
@@ -43,6 +52,17 @@ test('administrators are not tracked on the front end', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.goto(await tallPostUrl(page), { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#scroll-meter-js')).toHaveCount(0);
+  await context.close();
+});
+
+test('a reading experiment shows one lead without injecting html', async ({ browser }) => {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(await labPostUrl(page), { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#scroll-meter-lab')).toBeVisible();
+  await expect(page.locator('#scroll-meter-lab .scroll-meter-lab-copy')).toHaveCount(1);
+  await expect(page.locator('#scroll-meter-lab .scroll-meter-lab-copy')).toHaveText(/Alpha lead stays on the ridge\.|Beta lead walks the longer valley\./);
+  await expect(page.locator('#scroll-meter-lab script')).toHaveCount(0);
   await context.close();
 });
 

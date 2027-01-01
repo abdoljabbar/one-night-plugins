@@ -789,6 +789,52 @@
 	font-variant-numeric: tabular-nums;
 }
 
+#scroll-meter-lab .sm-topic {
+	align-items: center;
+}
+
+.sm-lab-split {
+	display: flex;
+	min-inline-size: 7rem;
+	max-inline-size: 9rem;
+	overflow: hidden;
+	border-radius: 999px;
+	background: rgba(12, 18, 32, 0.55);
+	font-size: 0.7rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.sm-lab-a,
+.sm-lab-b {
+	display: block;
+	min-width: 1.2rem;
+	padding: 0.15rem 0.35rem;
+	text-align: center;
+}
+
+.sm-lab-a {
+	background: #2ee6c8;
+	color: #102018;
+}
+
+.sm-lab-b {
+	background: #fbb020;
+	color: #201808;
+}
+
+.sm-box-lab {
+	display: flex;
+	flex-direction: column;
+	gap: 0.3rem;
+	margin-block: 0.55rem 0;
+	font-size: 0.82rem;
+}
+
+.sm-box-lab textarea {
+	width: 100%;
+	min-height: 4.5rem;
+}
+
 .sm-funnel {
 	margin: 0;
 	padding: 0;

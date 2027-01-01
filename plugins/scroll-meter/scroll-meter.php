@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Scroll Meter
- * Description:       Measures how far visitors scroll, in real meters, and jokes about how interested they must be.
- * Version:           3.8.0
+ * Description:       Measures how far visitors scroll, in real meters, jokes about how interested they must be, and can compare two leads on one post without storing who read which.
+ * Version:           3.9.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,13 +17,14 @@ namespace OneNight\ScrollMeter;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE     = __FILE__;
-const VERSION         = '3.8.0';
+const VERSION         = '3.9.0';
 const OPTION_STATE    = 'scroll_meter_state';
 const OPTION_SETTINGS = 'scroll_meter_settings';
 const META_PX         = '_scroll_meter_px';
 const META_HITS       = '_scroll_meter_hits';
 const META_DEPTH      = '_scroll_meter_depth';
 const META_OFF        = '_scroll_meter_off';
+const META_LAB        = '_scroll_meter_lab';
 const REST_NAMESPACE  = 'scroll-meter/v1';
 const NONCE_ACTION    = 'scroll_meter_beacon';
 const PX_PER_REQUEST  = 50000;
@@ -45,6 +46,9 @@ const STICK_MAX       = 8;
 const DENSE_SCAN      = 40;
 const DENSE_MAX       = 8;
 const HEAD_MAX        = 8;
+const LAB_TEXT        = 400;
+const LAB_SCAN        = 20;
+const LAB_BOARD       = 8;
 
 require_once __DIR__ . '/includes/units.php';
 require_once __DIR__ . '/includes/store.php';
@@ -63,6 +67,7 @@ function load_textdomain(): void {
 add_action( 'init', __NAMESPACE__ . '\\load_textdomain' );
 add_action( 'rest_api_init', __NAMESPACE__ . '\\register_routes' );
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_front' );
+add_filter( 'the_content', __NAMESPACE__ . '\\filter_lab_note', 8 );
 add_filter( 'the_content', __NAMESPACE__ . '\\filter_mileage_note' );
 add_action( 'admin_menu', __NAMESPACE__ . '\\register_menu' );
 add_action( 'admin_init', __NAMESPACE__ . '\\handle_settings' );

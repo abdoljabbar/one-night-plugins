@@ -41,11 +41,13 @@ function enqueue_front(): void {
 	}
 
 	$settings = settings();
+	$post_id  = is_singular() ? (int) get_queried_object_id() : 0;
 	$track    = current_view_is_trackable();
 	$progress = ! empty( $settings['progress'] ) && is_singular();
 	$tall     = ! empty( $settings['tall'] ) && is_singular();
 	$badge    = ! empty( $settings['badge'] ) && is_singular();
-	if ( ! $track && ! $progress && ! $tall && ! $badge ) {
+	$lab      = $post_id > 0 && post_has_lab( $post_id );
+	if ( ! $track && ! $progress && ! $tall && ! $badge && ! $lab ) {
 		return;
 	}
 
@@ -72,7 +74,8 @@ function enqueue_front(): void {
 		array(
 			'endpoint' => esc_url_raw( rest_url( REST_NAMESPACE . '/beacon' ) ),
 			'nonce'    => wp_create_nonce( NONCE_ACTION ),
-			'postId'   => is_singular() ? (int) get_queried_object_id() : 0,
+			'postId'   => $post_id,
+			'labArm'   => ( $track && $lab ) ? lab_view_arm( $post_id ) : '',
 			'track'    => $track,
 			'toast'    => $track && ! empty( $settings['toast'] ),
 			'progress' => $progress,
@@ -145,4 +148,28 @@ function filter_mileage_note( $content ) {
 	$px   = (int) get_post_meta( (int) $post->ID, META_PX, true );
 	$hits = (int) get_post_meta( (int) $post->ID, META_HITS, true );
 	return $content . mileage_html( $px, $hits );
+}
+
+/**
+ * Prepend the assigned lead. One version per view. No visitor identity.
+ *
+ * @param mixed $content Post content.
+ * @return mixed
+ */
+function filter_lab_note( $content ) {
+	if ( ! is_string( $content ) ) {
+		return $content;
+	}
+	if ( ! is_singular( array( 'post', 'page' ) ) || ! in_the_loop() || ! is_main_query() ) {
+		return $content;
+	}
+	$post = get_post();
+	if ( ! $post instanceof \WP_Post ) {
+		return $content;
+	}
+	$html = lab_html( (int) $post->ID );
+	if ( '' === $html ) {
+		return $content;
+	}
+	return $html . $content;
 }

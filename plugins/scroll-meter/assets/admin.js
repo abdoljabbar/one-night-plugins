@@ -257,6 +257,7 @@
   var stickNote = document.getElementById('scroll-meter-stick-note');
   var denseNote = document.getElementById('scroll-meter-dense-note');
   var funnelNote = document.getElementById('scroll-meter-funnel-note');
+  var labNote = document.getElementById('scroll-meter-lab-note');
 
   function applyBoardFilters() {
     if (!board) {
@@ -331,6 +332,10 @@
       var on = 'all' !== plotFilter && other.getAttribute('data-sm-dense') === plotFilter;
       other.classList.toggle('is-on', on);
     });
+    document.querySelectorAll('#scroll-meter-lab [data-sm-lab]').forEach(function (other) {
+      var on = 'all' !== plotFilter && other.getAttribute('data-sm-lab') === plotFilter;
+      other.classList.toggle('is-on', on);
+    });
   }
 
   document.querySelectorAll('#scroll-meter-plot [data-sm-plot]').forEach(function (dot) {
@@ -349,6 +354,9 @@
       }
       if (denseNote) {
         denseNote.textContent = '';
+      }
+      if (labNote) {
+        labNote.textContent = '';
       }
       applyBoardFilters();
     });
@@ -371,6 +379,9 @@
       if (denseNote) {
         denseNote.textContent = '';
       }
+      if (labNote) {
+        labNote.textContent = '';
+      }
       applyBoardFilters();
     });
   });
@@ -392,6 +403,9 @@
       if (denseNote) {
         denseNote.textContent = '';
       }
+      if (labNote) {
+        labNote.textContent = '';
+      }
       applyBoardFilters();
     });
   });
@@ -412,6 +426,33 @@
       }
       if (stickNote) {
         stickNote.textContent = '';
+      }
+      if (labNote) {
+        labNote.textContent = '';
+      }
+      applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('#scroll-meter-lab [data-sm-lab]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('data-sm-lab') || 'all';
+      plotFilter = (plotFilter === next) ? 'all' : next;
+      paintPlotChips();
+      if (labNote) {
+        labNote.textContent = ( 'all' === plotFilter ) ? '' : (btn.getAttribute('data-sm-lab-note') || '');
+      }
+      if (plotNote) {
+        plotNote.textContent = '';
+      }
+      if (silentNote) {
+        silentNote.textContent = '';
+      }
+      if (stickNote) {
+        stickNote.textContent = '';
+      }
+      if (denseNote) {
+        denseNote.textContent = '';
       }
       applyBoardFilters();
     });

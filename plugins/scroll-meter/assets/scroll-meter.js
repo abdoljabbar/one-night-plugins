@@ -371,6 +371,7 @@
       post_id: cfg.postId || 0,
       depth: depth(),
       vw: window.innerWidth || 0,
+      arm: cfg.labArm || '',
       nonce: cfg.nonce
     });
     var done = function () {

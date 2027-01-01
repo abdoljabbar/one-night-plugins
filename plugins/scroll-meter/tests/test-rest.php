@@ -89,6 +89,42 @@ rest_ok( 200 === $phone[0], 'viewport ping' );
 rest_ok( 300 === state()['viewports']['phone']['px'], 'phone pixels from inner width' );
 rest_ok( 0 === state()['viewports']['desktop']['px'], 'desktop untouched by a phone ping' );
 
+$lab_id = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Lab Rest',
+		'post_status'  => 'publish',
+		'post_content' => 'A lead is coming.',
+	)
+);
+rest_ok( $lab_id > 0, 'published a lab post' );
+save_lab( (int) $lab_id, true, 'Alpha rest lead.', 'Beta rest lead.' );
+clear_rate();
+$armed = sm_beacon(
+	array(
+		'px'      => 500,
+		'post_id' => (int) $lab_id,
+		'depth'   => 0.5,
+		'arm'     => 'a',
+		'nonce'   => $nonce,
+	)
+);
+rest_ok( 200 === $armed[0], 'lab ping is accepted' );
+rest_ok( 500 === lab_get( (int) $lab_id )['a_px'], 'REST records arm A' );
+rest_ok( 0 === lab_get( (int) $lab_id )['b_px'], 'arm B stays empty' );
+clear_rate();
+$other = sm_beacon(
+	array(
+		'px'      => 200,
+		'post_id' => (int) $lab_id,
+		'depth'   => 1,
+		'arm'     => 'nope',
+		'nonce'   => $nonce,
+	)
+);
+rest_ok( 200 === $other[0], 'junk arm ping is accepted' );
+rest_ok( 500 === lab_get( (int) $lab_id )['a_px'] && 0 === lab_get( (int) $lab_id )['b_px'], 'junk arm stores no lab miles' );
+wp_delete_post( (int) $lab_id, true );
+
 wipe();
 
 $failed = (int) $GLOBALS['scroll_meter_test_failures'];

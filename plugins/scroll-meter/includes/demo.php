@@ -141,6 +141,9 @@ function seed_playground(): array {
 				100 => 5,
 			)
 		);
+		save_lab( $post_id, true, 'Keep going — the ridge is close.', 'Take the longer valley. The view is better.' );
+		record_lab( $post_id, 'a', (int) round( $total * 0.22 ), 0.4 );
+		record_lab( $post_id, 'b', (int) round( $total * 0.12 ), 0.7 );
 	}
 
 	$row['total_px'] = $total;

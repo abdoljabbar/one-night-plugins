@@ -430,6 +430,42 @@ store_ok( false !== strpos( $dense_html, '/ 1k words' ), 'density list names met
 wp_set_current_user( 0 );
 store_ok( array() === density_posts(), 'guest density board is empty' );
 
+wp_set_current_user( (int) $jabbar->ID );
+save_lab( (int) $post_id, true, 'Alpha lead stays short.', 'Beta lead takes a longer walk.' );
+store_ok( post_has_lab( (int) $post_id ), 'two distinct leads go live' );
+save_lab( (int) $post_id, true, 'Same copy', 'Same copy' );
+store_ok( ! post_has_lab( (int) $post_id ), 'identical leads are not an experiment' );
+save_lab( (int) $post_id, true, 'Alpha lead stays short.', 'Beta lead takes a longer walk.' );
+record_lab( (int) $post_id, 'a', 4000, 0.4 );
+record_lab( (int) $post_id, 'b', 1000, 1.0 );
+$lab = lab_get( (int) $post_id );
+store_ok( 4000 === (int) $lab['a_px'] && 1 === (int) $lab['a_hits'], 'arm A stored pixels' );
+store_ok( 1000 === (int) $lab['b_px'] && 1 === (int) $lab['b_hits'], 'arm B stored pixels' );
+store_ok( 1 === (int) $lab['a_depth'][25] && 1 === (int) $lab['b_depth'][100], 'arm depth is totals only' );
+record_lab( (int) $post_id, 'z', 9000, 1.0 );
+store_ok( 4000 === lab_get( (int) $post_id )['a_px'], 'junk arm is ignored' );
+$packed = wp_json_encode( lab_get( (int) $post_id ) );
+store_ok( false === strpos( (string) $packed, 'REMOTE_ADDR' ) && false === strpos( (string) $packed, '127.0.0.1' ), 'lab meta has no visitor identity' );
+$html = lab_html( (int) $post_id );
+store_ok( false !== strpos( $html, 'id="scroll-meter-lab"' ), 'lab aside exists' );
+$has_a = false !== strpos( $html, 'Alpha lead stays short.' );
+$has_b = false !== strpos( $html, 'Beta lead takes a longer walk.' );
+store_ok( $has_a xor $has_b, 'one version is on the page' );
+store_ok( false === strpos( $html, '<script' ), 'lab aside does not inject a script' );
+$board_hit = 0;
+foreach ( lab_board() as $item ) {
+	if ( (int) $item['id'] === (int) $post_id ) {
+		$board_hit = 1;
+		store_ok( false === strpos( (string) $item['note'], 'Alpha lead' ), 'lab board does not quote the lead' );
+	}
+}
+store_ok( 1 === $board_hit, 'lab board lists the post' );
+$lab_html = lab_markup( lab_board() );
+store_ok( false !== strpos( $lab_html, 'data-sm-lab="' . (string) (int) $post_id . '"' ), 'lab markup marks the post' );
+store_ok( false === strpos( $lab_html, 'Alpha lead' ), 'lab markup does not quote the lead' );
+wp_set_current_user( 0 );
+store_ok( array() === lab_board(), 'guest lab board is empty' );
+
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a post' );
 store_ok( 30 === count( cal_days( $demo['state']['daily'] ) ), 'playground seed fills thirty days' );

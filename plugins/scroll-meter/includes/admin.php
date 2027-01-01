@@ -410,6 +410,7 @@ function render_page(): void {
 	$written   = written_board();
 	$plot      = plot_points();
 	$silent    = silent_posts();
+	$lab_rows  = lab_board();
 	$stick     = stick_posts();
 	$dense     = density_posts();
 	$funnel    = funnel_tally();
@@ -857,6 +858,15 @@ function render_page(): void {
 				<p class="sm-cal-note" id="scroll-meter-plot-note" role="status"></p>
 			</section>
 
+			<section id="scroll-meter-lab" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-lab-title">
+				<h2 id="scroll-meter-lab-title"><?php esc_html_e( 'Reading experiments', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-lab-story"><?php echo esc_html( lab_story( $lab_rows ) ); ?></p>
+				<?php if ( $lab_rows ) : ?>
+					<?php echo lab_markup( $lab_rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- lab_markup() escapes every text node. ?>
+				<?php endif; ?>
+				<p class="sm-cal-note" id="scroll-meter-lab-note" role="status"></p>
+			</section>
+
 			<section id="scroll-meter-silent" class="sm-card"<?php pane_attr( 'posts' ); ?> aria-labelledby="scroll-meter-silent-title">
 				<h2 id="scroll-meter-silent-title"><?php esc_html_e( 'Published, never travelled', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub" id="scroll-meter-silent-story"><?php echo esc_html( silent_story( $silent ) ); ?></p>
@@ -1023,7 +1033,7 @@ function render_page(): void {
 							<?php
 							$heat = heat_rates( $item['depth'], (int) $item['hits'] );
 							?>
-							<li class="sm-row" data-sm-post="<?php echo esc_attr( (string) $item['id'] ); ?>" data-sm-topics="<?php echo esc_attr( post_topic_attr( (int) $item['id'] ) ); ?>" data-sm-written="<?php echo esc_attr( post_written_bucket( (int) $item['id'] ) ); ?>" data-sm-depths="<?php echo esc_attr( funnel_attr( (int) $item['id'] ) ); ?>" data-sm-heat="1" data-sm-heat-25="<?php echo esc_attr( (string) $heat[25] ); ?>" data-sm-heat-50="<?php echo esc_attr( (string) $heat[50] ); ?>" data-sm-heat-75="<?php echo esc_attr( (string) $heat[75] ); ?>" data-sm-heat-100="<?php echo esc_attr( (string) $heat[100] ); ?>" data-sm-heat-title="<?php echo esc_attr( (string) $item['title'] ); ?>" data-sm-heat-story="<?php echo esc_attr( heat_story( $heat ) ); ?>">
+							<li class="sm-row" data-sm-post="<?php echo esc_attr( (string) $item['id'] ); ?>" data-sm-lab="<?php echo post_has_lab( (int) $item['id'] ) ? '1' : '0'; ?>" data-sm-topics="<?php echo esc_attr( post_topic_attr( (int) $item['id'] ) ); ?>" data-sm-written="<?php echo esc_attr( post_written_bucket( (int) $item['id'] ) ); ?>" data-sm-depths="<?php echo esc_attr( funnel_attr( (int) $item['id'] ) ); ?>" data-sm-heat="1" data-sm-heat-25="<?php echo esc_attr( (string) $heat[25] ); ?>" data-sm-heat-50="<?php echo esc_attr( (string) $heat[50] ); ?>" data-sm-heat-75="<?php echo esc_attr( (string) $heat[75] ); ?>" data-sm-heat-100="<?php echo esc_attr( (string) $heat[100] ); ?>" data-sm-heat-title="<?php echo esc_attr( (string) $item['title'] ); ?>" data-sm-heat-story="<?php echo esc_attr( heat_story( $heat ) ); ?>">
 								<a href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['title'] ); ?></a>
 								<span class="sm-row-meta">
 									<?php
@@ -1377,6 +1387,24 @@ function render_metabox( \WP_Post $post ): void {
 				<input id="scroll-meter-pause" name="scroll_meter_pause" type="checkbox" value="1" <?php checked( post_is_paused( (int) $post->ID ) ); ?>>
 				<span><?php esc_html_e( 'Do not measure this post. Visitors still see the local bar if it is on.', 'scroll-meter' ); ?></span>
 			</label>
+			<?php $lab = lab_get( (int) $post->ID ); ?>
+			<label class="sm-box-pause" for="scroll-meter-lab-on">
+				<input id="scroll-meter-lab-on" name="scroll_meter_lab_on" type="checkbox" value="1" <?php checked( ! empty( $lab['on'] ) ); ?>>
+				<span><?php esc_html_e( 'Run a reading experiment. Visitors see one of two leads. Totals only — never who saw which.', 'scroll-meter' ); ?></span>
+			</label>
+			<label class="sm-box-lab" for="scroll-meter-lab-a">
+				<span><?php esc_html_e( 'Version A', 'scroll-meter' ); ?></span>
+				<textarea id="scroll-meter-lab-a" name="scroll_meter_lab_a" rows="3"><?php echo esc_textarea( (string) $lab['a'] ); ?></textarea>
+			</label>
+			<label class="sm-box-lab" for="scroll-meter-lab-b">
+				<span><?php esc_html_e( 'Version B', 'scroll-meter' ); ?></span>
+				<textarea id="scroll-meter-lab-b" name="scroll_meter_lab_b" rows="3"><?php echo esc_textarea( (string) $lab['b'] ); ?></textarea>
+			</label>
+			<?php if ( (int) $lab['a_hits'] + (int) $lab['b_hits'] > 0 ) : ?>
+				<p class="sm-box-hits" data-sm-lab-score>
+					<?php echo esc_html( lab_note( array_merge( $lab, array( 'title' => get_the_title( $post ) ) ) ) ); ?>
+				</p>
+			<?php endif; ?>
 		<?php endif; ?>
 		<p class="sm-box-total"><?php echo esc_html( format_meters( px_to_meters( (float) $px ) ) ); ?></p>
 		<p class="sm-box-hits">
@@ -1437,4 +1465,8 @@ function save_post_pause( $post_id, $post, $update ): void {
 	$raw    = isset( $_POST['scroll_meter_pause'] ) ? sanitize_text_field( wp_unslash( $_POST['scroll_meter_pause'] ) ) : '';
 	$paused = ( '1' === $raw );
 	set_post_paused( $post_id, $paused );
+	$lab_on = isset( $_POST['scroll_meter_lab_on'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['scroll_meter_lab_on'] ) );
+	$lab_a  = isset( $_POST['scroll_meter_lab_a'] ) ? sanitize_textarea_field( wp_unslash( $_POST['scroll_meter_lab_a'] ) ) : '';
+	$lab_b  = isset( $_POST['scroll_meter_lab_b'] ) ? sanitize_textarea_field( wp_unslash( $_POST['scroll_meter_lab_b'] ) ) : '';
+	save_lab( $post_id, $lab_on, $lab_a, $lab_b );
 }

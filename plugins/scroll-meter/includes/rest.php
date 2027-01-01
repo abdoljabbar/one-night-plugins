@@ -45,6 +45,11 @@ function register_routes(): void {
 					'default'           => 0,
 					'sanitize_callback' => 'absint',
 				),
+				'arm'     => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_lab_arm',
+				),
 			),
 		)
 	);
@@ -142,6 +147,7 @@ function rest_beacon( \WP_REST_Request $request ) {
 	}
 
 	record( $px, $post_id, $depth, viewport_from_width( (int) $request->get_param( 'vw' ) ) );
+	record_lab( $post_id, sanitize_lab_arm( $request->get_param( 'arm' ) ), $px, $depth );
 
 	return rest_ensure_response(
 		array(
