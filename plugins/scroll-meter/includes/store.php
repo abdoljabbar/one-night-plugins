@@ -840,6 +840,166 @@ function quiet_run( array $daily ): int {
 }
 
 /**
+ * Last N site-timezone days, oldest first. Totals only.
+ *
+ * @param array<string, int> $daily  Day => pixels.
+ * @param int                $window Days to look back, including today.
+ * @return list<array{day: string, px: int, dow: int, label: string}>
+ */
+function cal_days( array $daily, int $window = 30 ): array {
+	if ( $window < 1 ) {
+		$window = 1;
+	}
+	if ( $window > 30 ) {
+		$window = 30;
+	}
+	$out = array();
+	for ( $i = $window - 1; $i >= 0; $i-- ) {
+		$stamp = time() - ( $i * DAY_IN_SECONDS );
+		$key   = wp_date( 'Y-m-d', $stamp );
+		$out[] = array(
+			'day'   => $key,
+			'px'    => isset( $daily[ $key ] ) ? max( 0, (int) $daily[ $key ] ) : 0,
+			'dow'   => (int) wp_date( 'w', $stamp ),
+			'label' => (string) wp_date( 'j', $stamp ),
+		);
+	}
+	return $out;
+}
+
+/**
+ * @param list<array{px: int}> $days Calendar cells.
+ */
+function cal_max( array $days ): int {
+	$max = 0;
+	foreach ( $days as $cell ) {
+		$px = (int) $cell['px'];
+		if ( $px > $max ) {
+			$max = $px;
+		}
+	}
+	return $max;
+}
+
+/**
+ * Heat 0–4 relative to the busiest day in the window.
+ */
+function cal_level( int $px, int $max ): int {
+	if ( $px <= 0 || $max <= 0 ) {
+		return 0;
+	}
+	$t = $px / $max;
+	if ( $t >= 0.75 ) {
+		return 4;
+	}
+	if ( $t >= 0.5 ) {
+		return 3;
+	}
+	if ( $t >= 0.25 ) {
+		return 2;
+	}
+	return 1;
+}
+
+/**
+ * Dashboard fill for a heat level. Not a people map.
+ */
+function cal_color( int $level ): string {
+	switch ( $level ) {
+		case 4:
+			return '#2ee6c8';
+		case 3:
+			return '#1bb89e';
+		case 2:
+			return '#1a6b78';
+		case 1:
+			return '#163447';
+		default:
+			return '#10182a';
+	}
+}
+
+/**
+ * @param array{day: string, px: int} $cell One day.
+ */
+function cal_note( array $cell ): string {
+	$day = (string) $cell['day'];
+	$px  = (int) $cell['px'];
+	if ( $px <= 0 ) {
+		return sprintf(
+			/* translators: %s: Y-m-d */
+			__( '%s was quiet. No pixels.', 'scroll-meter' ),
+			$day
+		);
+	}
+	return sprintf(
+		/* translators: 1: Y-m-d, 2: formatted meters */
+		__( '%1$s · %2$s', 'scroll-meter' ),
+		$day,
+		format_meters( px_to_meters( (float) $px ) )
+	);
+}
+
+/**
+ * @param list<array{px: int}> $days Calendar cells.
+ */
+function cal_story( array $days ): string {
+	$busy = 0;
+	foreach ( $days as $cell ) {
+		if ( (int) $cell['px'] > 0 ) {
+			++$busy;
+		}
+	}
+	return sprintf(
+		/* translators: %s: number of days with pixels */
+		_n( '%s busy day in the last thirty. Click a square.', '%s busy days in the last thirty. Click a square.', $busy, 'scroll-meter' ),
+		number_format_i18n( $busy )
+	);
+}
+
+/**
+ * Grid of the last thirty days. Escapes every text node.
+ *
+ * @param array<string, int> $daily Day => pixels.
+ */
+function cal_markup( array $daily ): string {
+	$days  = cal_days( $daily );
+	$max   = cal_max( $days );
+	$start = (int) get_option( 'start_of_week', 0 );
+	if ( $start < 0 || $start > 6 ) {
+		$start = 0;
+	}
+	$today = wp_date( 'Y-m-d' );
+	$html  = '<div class="sm-cal-weekdays" aria-hidden="true">';
+	for ( $i = 0; $i < 7; $i++ ) {
+		$dow   = ( $start + $i ) % 7;
+		$html .= '<span>' . esc_html( weekday_label( $dow ) ) . '</span>';
+	}
+	$html .= '</div><div class="sm-cal" role="grid">';
+	$first = isset( $days[0]['dow'] ) ? (int) $days[0]['dow'] : $start;
+	$pad   = ( $first - $start + 7 ) % 7;
+	for ( $p = 0; $p < $pad; $p++ ) {
+		$html .= '<span class="sm-cal-pad" aria-hidden="true"></span>';
+	}
+	foreach ( $days as $cell ) {
+		$level = cal_level( (int) $cell['px'], $max );
+		$note  = cal_note( $cell );
+		$on    = $cell['day'] === $today ? ' is-on' : '';
+		$html .= sprintf(
+			'<button type="button" class="sm-cal-day%s" data-sm-cal-day="%s" data-sm-cal-level="%s" data-sm-cal-note="%s" style="background:%s"><span>%s</span></button>',
+			$on,
+			esc_attr( $cell['day'] ),
+			esc_attr( (string) $level ),
+			esc_attr( $note ),
+			esc_attr( cal_color( $level ) ),
+			esc_html( $cell['label'] )
+		);
+	}
+	$html .= '</div>';
+	return $html;
+}
+
+/**
  * Bounce = pings that never reached a glance. Ending uses the 98% checkpoint.
  *
  * @param array<int, int> $depth Checkpoints.

@@ -234,6 +234,18 @@ $rates = array(
 $drop  = heat_drop( $rates );
 store_ok( 50 === $drop['from'] && 75 === $drop['to'] && 50 === $drop['lost'], 'steepest drop is halfway to nearly there' );
 store_ok( false !== strpos( heat_story( $rates ), '50' ), 'heat story names the lost percent' );
+
+$cal_today = wp_date( 'Y-m-d' );
+$cal_days  = cal_days( array( $cal_today => 10000 ) );
+store_ok( 30 === count( $cal_days ), 'calendar is thirty days' );
+store_ok( $cal_today === $cal_days[29]['day'], 'last calendar cell is today' );
+store_ok( 0 === cal_level( 0, 10000 ), 'quiet calendar day is empty' );
+store_ok( 4 === cal_level( 10000, 10000 ), 'peak calendar day is hottest' );
+store_ok( '#2ee6c8' === cal_color( 4 ), 'hot calendar colour' );
+store_ok( false !== strpos( cal_story( $cal_days ), '1' ), 'calendar story counts the busy day' );
+store_ok( false !== strpos( cal_markup( array( $cal_today => 10000 ) ), 'data-sm-cal-day="' . $cal_today . '"' ), 'today is on the calendar markup' );
+store_ok( false !== strpos( cal_note( $cal_days[29] ), $cal_today ), 'calendar note names today' );
+
 $svg = heat_strip_svg( heat_rates( empty_depth(), 0 ) );
 store_ok( false !== strpos( $svg, 'data-sm-heat-band="25"' ), 'heat svg marks the glance band' );
 store_ok( false !== strpos( $svg, 'data-sm-heat-band="100"' ), 'heat svg marks the ending band' );
@@ -246,6 +258,12 @@ save_settings( array( 'progress' => true ) );
 store_ok( true === settings()['progress'], 'progress can turn on' );
 save_settings( array( 'progress' => false ) );
 store_ok( false === settings()['progress'], 'progress can turn off' );
+
+$demo = seed_playground();
+store_ok( (int) $demo['post_id'] > 0, 'playground seed published a post' );
+store_ok( 30 === count( cal_days( $demo['state']['daily'] ) ), 'playground seed fills thirty days' );
+store_ok( (int) $demo['state']['total_px'] > 0, 'playground seed has distance' );
+wp_delete_post( (int) $demo['post_id'], true );
 
 wp_delete_post( (int) $post_id, true );
 wp_delete_post( (int) $page_id, true );

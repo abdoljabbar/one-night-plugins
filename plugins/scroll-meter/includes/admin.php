@@ -603,6 +603,17 @@ function render_page(): void {
 				</p>
 			</section>
 
+			<?php
+			$cal_days = cal_days( $row['daily'] );
+			$cal_now  = end( $cal_days );
+			?>
+			<section id="scroll-meter-cal" class="sm-card" aria-labelledby="scroll-meter-cal-title">
+				<h2 id="scroll-meter-cal-title"><?php esc_html_e( 'Last thirty days', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-cal-story"><?php echo esc_html( cal_story( $cal_days ) ); ?></p>
+				<?php echo cal_markup( $row['daily'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- cal_markup() escapes every text node. ?>
+				<p class="sm-cal-note" id="scroll-meter-cal-note"><?php echo esc_html( is_array( $cal_now ) ? cal_note( $cal_now ) : '' ); ?></p>
+			</section>
+
 			<section id="scroll-meter-pace" class="sm-card" data-sm-streak="<?php echo esc_attr( (string) $streak ); ?>" aria-labelledby="scroll-meter-pace-title">
 				<h2 id="scroll-meter-pace-title"><?php esc_html_e( 'How they actually read', 'scroll-meter' ); ?></h2>
 				<ul class="sm-depth-list">

@@ -62,6 +62,12 @@ Offline people show as Offline, with when they were last seen. Their chosen stat
 ## Scroll Meter
 
 <p align="center">
+  <img src="plugins/scroll-meter/docs/banner.svg" alt="Scroll Meter" width="720">
+</p>
+<p align="center">
+  <a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/new-plugins/plugins/scroll-meter/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Scroll Meter in your browser"></a>
+</p>
+<p align="center">
   <img src="plugins/scroll-meter/docs/dashboard.png" alt="Scroll Meter dashboard with distance, landmarks, daily chart, and badges" width="720">
 </p>
 
@@ -73,7 +79,7 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 - Administrators, Do Not Track, and Global Privacy Control are skipped
 - Per-post leaderboard, daily chart, badges, optional “you scrolled 4.2 m” toast and a reading progress bar (both off by default)
 - Depth histogram (glance → ending), a Scroll column on Posts and Pages, and an editor metabox
-- This week versus last week, hour-of-day chart, daypart mix, CSS-width viewport buckets, weekday heatmap, next-landmark remainder, posts vs pages, a streak, quiet days, abandoned reads, finishers, post-author board, quiet-refusal counts, word-count buckets, a days-to-landmark forecast, the next badge, a shareable SVG/PNG postcard, a per-post reading heat map, an animated landmark journey, CSV export, and an admin-bar total
+- This week versus last week, hour-of-day chart, daypart mix, CSS-width viewport buckets, weekday heatmap, next-landmark remainder, posts vs pages, a streak, quiet days, a thirty-day calendar, abandoned reads, finishers, post-author board, quiet-refusal counts, word-count buckets, a days-to-landmark forecast, the next badge, a shareable SVG/PNG postcard, a per-post reading heat map, an animated landmark journey, CSV export, and an admin-bar total
 
 ```
 ./sandbox wp plugin activate scroll-meter

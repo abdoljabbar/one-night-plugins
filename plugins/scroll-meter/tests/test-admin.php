@@ -68,6 +68,9 @@ admin_ok( false !== strpos( $html, 'id="scroll-meter-authors"' ), 'author board'
 admin_ok( false !== strpos( $html, 'id="scroll-meter-skips"' ), 'skip counts' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-forecast"' ), 'pace forecast' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-quiet"' ), 'quiet days' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-cal"' ), 'thirty-day calendar' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-cal-note"' ), 'calendar note' );
+admin_ok( false !== strpos( $html, 'data-sm-cal-day' ), 'calendar cells' );
 admin_ok( false !== strpos( $html, 'data-sm-quiet-days' ), 'quiet days count' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-next-badge"' ), 'next badge' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-lengths"' ), 'length buckets' );
@@ -123,6 +126,12 @@ $uninstall_src = (string) file_get_contents( $uninstall ); // phpcs:ignore WordP
 admin_ok( false !== strpos( $uninstall_src, 'scroll_meter_state' ), 'uninstall deletes state' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_px' ), 'uninstall deletes post meta' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_depth' ), 'uninstall deletes depth meta' );
+
+$blueprint = dirname( __DIR__ ) . '/blueprint.json';
+admin_ok( is_readable( $blueprint ), 'playground blueprint exists' );
+$blueprint_json = json_decode( (string) file_get_contents( $blueprint ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local plugin file.
+admin_ok( is_array( $blueprint_json ) && isset( $blueprint_json['steps'] ), 'blueprint is json' );
+admin_ok( false !== strpos( (string) wp_json_encode( $blueprint_json ), 'seed_playground' ), 'blueprint seeds demo data' );
 
 wp_delete_post( (int) $post_id, true );
 wipe();

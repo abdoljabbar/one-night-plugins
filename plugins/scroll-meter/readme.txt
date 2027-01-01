@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.3.0
+Stable tag: 2.4.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -59,6 +59,10 @@ Yes, optionally, on single posts and pages. It is local UI, off by default, and 
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 2.4.0 =
+* Thirty-day pixel calendar on the dashboard. Click a day. Totals only.
+* WordPress Playground blueprint with demo-only sample data.
 
 = 2.3.0 =
 * Animated landmark journey on the dashboard. Click a pin. Totals only — no visitors on the path.
