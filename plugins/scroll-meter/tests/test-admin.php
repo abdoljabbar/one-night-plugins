@@ -64,6 +64,9 @@ admin_ok( false !== strpos( $html, 'id="scroll-meter-finishers"' ), 'finisher li
 admin_ok( false !== strpos( $html, 'id="scroll-meter-authors"' ), 'author board' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-skips"' ), 'skip counts' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-forecast"' ), 'pace forecast' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-quiet"' ), 'quiet days' );
+admin_ok( false !== strpos( $html, 'data-sm-quiet-days' ), 'quiet days count' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-next-badge"' ), 'next badge' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-lengths"' ), 'length buckets' );
 admin_ok( false !== strpos( $html, 'data-sm-length="short"' ), 'short length row' );
 admin_ok( false !== strpos( $html, 'data-sm-skip="dnt"' ), 'dnt skip row' );

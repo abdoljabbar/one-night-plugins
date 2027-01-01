@@ -368,6 +368,9 @@ function render_page(): void {
 	$dayparts  = dayparts_from_hours( $row['hours'] );
 	$done      = finishers_posts();
 	$streak    = scroll_streak( $row['daily'] );
+	$quiet     = quiet_days( $row['daily'] );
+	$quiet_run = quiet_run( $row['daily'] );
+	$badge     = next_badge( $meters );
 	$busy      = busiest_day( $row['daily'] );
 	$mix       = engagement_mix( $row['depth'], (int) $row['hits'] );
 	$settings  = settings();
@@ -550,6 +553,33 @@ function render_page(): void {
 						?>
 					</p>
 				<?php endif; ?>
+			</section>
+
+			<section id="scroll-meter-quiet" class="sm-card" data-sm-quiet-days="<?php echo esc_attr( (string) $quiet ); ?>" aria-labelledby="scroll-meter-quiet-title">
+				<h2 id="scroll-meter-quiet-title"><?php esc_html_e( 'Quiet days', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub"><?php esc_html_e( 'Site-timezone days in the last thirty with no pixels at all. Still no people.', 'scroll-meter' ); ?></p>
+				<p class="sm-next-line" data-sm-quiet-count>
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: %s: number of quiet days */
+							_n( '%s quiet day in the last 30', '%s quiet days in the last 30', $quiet, 'scroll-meter' ),
+							number_format_i18n( $quiet )
+						)
+					);
+					?>
+				</p>
+				<p class="sm-sub" data-sm-quiet-run="<?php echo esc_attr( (string) $quiet_run ); ?>">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: %s: consecutive quiet days ending today */
+							_n( '%s-day quiet run ending today', '%s-day quiet run ending today', $quiet_run, 'scroll-meter' ),
+							number_format_i18n( $quiet_run )
+						)
+					);
+					?>
+				</p>
 			</section>
 
 			<section id="scroll-meter-pace" class="sm-card" data-sm-streak="<?php echo esc_attr( (string) $streak ); ?>" aria-labelledby="scroll-meter-pace-title">
@@ -759,6 +789,27 @@ function render_page(): void {
 				<section id="scroll-meter-chart" class="sm-card" aria-labelledby="scroll-meter-chart-title">
 					<h2 id="scroll-meter-chart-title"><?php esc_html_e( 'Last two weeks', 'scroll-meter' ); ?></h2>
 					<?php echo daily_chart_svg( $row['daily'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG from integers. ?>
+				</section>
+
+				<section id="scroll-meter-next-badge" class="sm-card" data-sm-next-badge="<?php echo esc_attr( $badge['key'] ); ?>" aria-labelledby="scroll-meter-next-badge-title">
+					<h2 id="scroll-meter-next-badge-title"><?php esc_html_e( 'Next badge', 'scroll-meter' ); ?></h2>
+					<?php if ( '' === $badge['key'] ) : ?>
+						<p class="sm-sub"><?php esc_html_e( 'Every badge is already lit. Invent a taller mountain.', 'scroll-meter' ); ?></p>
+					<?php else : ?>
+						<p class="sm-next-line" data-sm-next-badge-remain>
+							<?php
+							echo esc_html(
+								sprintf(
+									/* translators: 1: remaining distance, 2: badge name */
+									__( 'Still %1$s short of %2$s.', 'scroll-meter' ),
+									format_meters( (float) $badge['remain'] ),
+									$badge['label']
+								)
+							);
+							?>
+						</p>
+						<?php echo landmark_track( $meters, (float) $badge['need'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only. ?>
+					<?php endif; ?>
 				</section>
 
 				<section id="scroll-meter-badges" class="sm-card" aria-labelledby="scroll-meter-badges-title">

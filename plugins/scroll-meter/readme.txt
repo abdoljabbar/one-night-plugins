@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.8.0
+Stable tag: 1.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,10 @@ Only if an administrator turns it on. It is off by default.
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 1.9.0 =
+* Quiet days: how many of the last 30 site-timezone days recorded no pixels.
+* Next-badge runway: remaining metres to the first unearned milestone.
 
 = 1.8.0 =
 * Night / morning / afternoon / evening mix from the existing hour buckets.

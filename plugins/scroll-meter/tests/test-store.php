@@ -141,6 +141,14 @@ $peak_day = busiest_day(
 	)
 );
 store_ok( '2020-01-02' === $peak_day['day'] && 9 === $peak_day['px'], 'busiest day is the max' );
+$silent = array();
+store_ok( 30 === quiet_days( $silent ), 'empty history is thirty quiet days' );
+store_ok( 30 === quiet_run( $silent ), 'empty history is a thirty-day quiet run' );
+$noisy_today = array(
+	wp_date( 'Y-m-d' ) => 8,
+);
+store_ok( 29 === quiet_days( $noisy_today ), 'a ping today leaves twenty-nine quiet days' );
+store_ok( 0 === quiet_run( $noisy_today ), 'a ping today resets the quiet run' );
 
 $tease = wp_insert_post(
 	array(

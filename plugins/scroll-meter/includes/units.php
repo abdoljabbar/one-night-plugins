@@ -260,3 +260,30 @@ function badges(): array {
 		),
 	);
 }
+
+/**
+ * First unearned badge. Counts meters, not people.
+ *
+ * @param float $meters Site-wide metres.
+ * @return array{key: string, label: string, remain: float, need: float}
+ */
+function next_badge( float $meters ): array {
+	$meters = max( 0.0, $meters );
+	foreach ( badges() as $key => $item ) {
+		$need = (float) $item['meters'];
+		if ( $meters < $need ) {
+			return array(
+				'key'    => (string) $key,
+				'label'  => (string) $item['label'],
+				'remain' => $need - $meters,
+				'need'   => $need,
+			);
+		}
+	}
+	return array(
+		'key'    => '',
+		'label'  => '',
+		'remain' => 0.0,
+		'need'   => 0.0,
+	);
+}

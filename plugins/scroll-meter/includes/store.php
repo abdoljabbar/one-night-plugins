@@ -679,6 +679,48 @@ function busiest_day( array $daily ): array {
 }
 
 /**
+ * How many of the last N site-timezone days recorded no pixels.
+ *
+ * @param array<string, int> $daily  Day => pixels.
+ * @param int                $window Days to look back, including today.
+ */
+function quiet_days( array $daily, int $window = 30 ): int {
+	if ( $window < 1 ) {
+		$window = 1;
+	}
+	if ( $window > 30 ) {
+		$window = 30;
+	}
+	$n = 0;
+	for ( $i = 0; $i < $window; $i++ ) {
+		$key = wp_date( 'Y-m-d', time() - ( $i * DAY_IN_SECONDS ) );
+		$px  = isset( $daily[ $key ] ) ? (int) $daily[ $key ] : 0;
+		if ( $px <= 0 ) {
+			++$n;
+		}
+	}
+	return $n;
+}
+
+/**
+ * Consecutive quiet days ending today. A ping today resets the run to zero.
+ *
+ * @param array<string, int> $daily Day => pixels.
+ */
+function quiet_run( array $daily ): int {
+	$n = 0;
+	for ( $i = 0; $i < 30; $i++ ) {
+		$key = wp_date( 'Y-m-d', time() - ( $i * DAY_IN_SECONDS ) );
+		$px  = isset( $daily[ $key ] ) ? (int) $daily[ $key ] : 0;
+		if ( $px > 0 ) {
+			break;
+		}
+		++$n;
+	}
+	return $n;
+}
+
+/**
  * Bounce = pings that never reached a glance. Ending uses the 98% checkpoint.
  *
  * @param array<int, int> $depth Checkpoints.

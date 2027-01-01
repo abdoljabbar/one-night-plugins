@@ -53,5 +53,6 @@ plugins/scroll-meter/
 12. Post-author board (bylines, not visitors) and quiet-refusal counts for DNT/GPC/admin.
 13. Post-length buckets (word count of the writing) and days-to-landmark at this week's pace.
 14. Daypart mix from the hour buckets, and posts that actually finish.
+15. Quiet days in the last thirty, and the next unearned badge.
 
 Done when `plugins/scroll-meter/tests/run` passes and `./check 6` still reports Team Status green aside from the locked contract allowlist.
