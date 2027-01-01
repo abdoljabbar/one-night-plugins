@@ -461,3 +461,9 @@
 نوار `#team-status-hub-back` زمان برگشت از مدت، `OOO` یا ساعات روزانه را نشان می‌دهد؛ خط `.ts-card-back` روی کارت‌هاست و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `9bc93cb`
+
+## ساعات هر روز هفته
+
+`#team-status-hours-days` پنجره یا روز تعطیل را در همان `_team_status_choice` نگه می‌دارد؛ بورد هفته با `data-ts-w` رسم می‌شود و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `586c63d`
