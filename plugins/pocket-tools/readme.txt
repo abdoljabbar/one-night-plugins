@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 4.0.0
+Stable tag: 4.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -40,6 +40,7 @@ Server tools:
 * Paste an image from a drop, file pick, or clipboard. Images only, 2 MB, no remote fetch
 * Replace file: swap the original bytes of an existing image. The attachment ID stays
 * Image recipe: stack rotate, flip, grayscale, and JPEG, preview, save one copy, undo that copy. Originals stay
+* Pin to a post: preview, set a library image as the featured image, undo restores the previous one
 * QR codes from a bundled encoder (no external API)
 * Slug tester using `sanitize_title`
 * WP-Cron viewer for administrators
@@ -79,6 +80,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 4.1.0 =
+* Pin to a post: pick a library image and a post you can edit, preview the swap, set the featured image, undo restores the previous one.
 
 = 4.0.0 =
 * Bench dashboard: a stronger hero with tool counts, sticky tabs that stay above the cards, and an empty Favorites shelf.

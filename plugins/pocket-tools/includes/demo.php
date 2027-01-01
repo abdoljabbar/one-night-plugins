@@ -64,6 +64,9 @@ function seed_playground(): array {
 				'post_content' => "Alpha line.\nBeta stays.",
 			)
 		);
+		if ( $id > 0 ) {
+			update_post_meta( $rev, '_thumbnail_id', $id );
+		}
 	}
 
 	return array(

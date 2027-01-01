@@ -10,11 +10,11 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 | Namespace / text domain | `OneNight\PocketTools` / `pocket-tools` |
 | Where | Tools → Pocket Tools. Tabbed toolbox (Media / Text / Make / Favorites / All, plus Site for administrators). Media opens first. |
 | Who sees the page | `upload_files`. Cron list also needs `manage_options`. Sideload and alt clinic need `upload_files`. Saving alt also needs `edit_post` on the attachment. Favorites are per user. |
-| Server tools | Image compress, WebP, batch compress/WebP, copy as JPEG, grayscale copy, crop and resize, rotate and flip, EXIF strip, duplicate image finder, unused image cleanup, missing original files, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, JPEG quality ladder, sideload, paste an image, replace a library file, multi-step image recipe with preview and undo, QR matrix, slug, cron, alt clinic, site pulse, line diff, revision compare, timestamp lab, URL lab, permalink lab, KSES lab, email lab |
+| Server tools | Image compress, WebP, batch compress/WebP, copy as JPEG, grayscale copy, crop and resize, rotate and flip, EXIF strip, duplicate image finder, unused image cleanup, missing original files, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, JPEG quality ladder, sideload, paste an image, replace a library file, multi-step image recipe with preview and undo, pin an image as a post featured image with preview and undo, QR matrix, slug, cron, alt clinic, site pulse, line diff, revision compare, timestamp lab, URL lab, permalink lab, KSES lab, email lab |
 | Browser tools | Colour, regex, Base64, hash, JSON, CSV chart, command palette |
 | Sideload | `wp_safe_remote_get`, public http(s) only, 2 MB, image/PDF MIME, no credentials in the URL |
 | QR | Bundled byte-mode encoder, versions 1–6, EC level M, no external API |
-| Storage | User meta `pocket_tools_favs` for the command-palette stars. Uninstall deletes that key. Media the user saves stays in the library. |
+| Storage | User meta `pocket_tools_favs` for the command-palette stars. Post meta `_pocket_tools_pin` remembers the previous featured image for undo. Uninstall deletes those keys. Media the user saves stays in the library. |
 | Dependencies | None |
 
 ## Phases
@@ -55,3 +55,4 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 34. Revision compare: two stored copies of a post the user can `edit_post`. Same LCS engine as the paste diff. Nothing extra is stored.
 35. Image recipe: pick one library image, toggle rotate / flip / grayscale / JPEG in order, dry-run preview (temp files only), save one copy, undo by trashing that copy. Original stays.
 36. Bench dashboard: a stronger hero with catalog counts, sticky tabs that do not cover cards, an empty Favorites shelf, reduced-motion, and a plugin GitHub page at `README.md`.
+37. Pin to a post: pick a library image and a post you can edit, dry-run preview, set it as the featured image, undo restores the previous one. Nothing extra is stored except the undo pointer.

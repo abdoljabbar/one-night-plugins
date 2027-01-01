@@ -178,6 +178,12 @@ function enqueue_admin( string $hook ): void {
 				'recipeNone'    => __( 'No images in the last forty.', 'pocket-tools' ),
 				'recipeCount'   => __( '%1$s recent images in the last %2$s.', 'pocket-tools' ),
 				'recipeOpen'    => __( 'Open in Media', 'pocket-tools' ),
+				'pinNeed'       => __( 'Choose an image and a post first.', 'pocket-tools' ),
+				'pinNone'       => __( 'No images or posts in the last twenty.', 'pocket-tools' ),
+				'pinImages'     => __( '%1$s recent images in the last %2$s.', 'pocket-tools' ),
+				'pinPosts'      => __( '%1$s recent posts you can edit.', 'pocket-tools' ),
+				'pinOpen'       => __( 'Open in Media', 'pocket-tools' ),
+				'pinEdit'       => __( 'Edit', 'pocket-tools' ),
 				'star'          => __( 'Favorite this tool', 'pocket-tools' ),
 				'paletteEmpty'  => __( 'No tool matches that.', 'pocket-tools' ),
 				'emptyFav'      => __( 'Star a tool, then this shelf fills.', 'pocket-tools' ),
@@ -275,6 +281,7 @@ function render_page(): void {
 				<?php render_paste_card(); ?>
 				<?php render_replace_card(); ?>
 				<?php render_recipe_card(); ?>
+				<?php render_pin_card(); ?>
 				<?php render_alt_card(); ?>
 				<?php render_qr_card(); ?>
 				<?php render_chart_card(); ?>
@@ -1293,6 +1300,80 @@ function render_recipe_card(): void {
 			<img id="pt-recipe-thumb" alt="" width="64" height="64" hidden>
 			<p id="pt-recipe-note" class="pt-out" role="status"></p>
 		</div>
+	</section>
+	<?php
+}
+
+/**
+ * Pin a library image as the featured image of a post you can edit.
+ */
+function render_pin_card(): void {
+	$images = size_preview();
+	if ( is_wp_error( $images ) ) {
+		$images = array(
+			'items'   => array(),
+			'scanned' => 0,
+		);
+	}
+	$posts = pin_posts();
+	if ( is_wp_error( $posts ) ) {
+		$posts = array(
+			'items'   => array(),
+			'scanned' => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide" data-pt-tool="pin" data-pt-group="media" id="pt-pin">
+		<h2><?php esc_html_e( 'Pin to a post', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Pick a library image and a post you can edit. Preview names the swap. Pin sets the featured image. Undo restores the previous one.', 'pocket-tools' ); ?></p>
+		<p id="pt-pin-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $images['items'] ) || empty( $posts['items'] ) ) {
+				esc_html_e( 'No images or posts in the last twenty.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: listed images, 2: images scanned */
+						__( '%1$s recent images in the last %2$s.', 'pocket-tools' ),
+						number_format_i18n( count( $images['items'] ) ),
+						number_format_i18n( (int) $images['scanned'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-pin-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-pin-pick"><?php esc_html_e( 'Choose image', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-pin-preview" disabled><?php esc_html_e( 'Preview', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn pt-btn-accent" id="pt-pin-go" disabled><?php esc_html_e( 'Pin', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-pin-undo" disabled><?php esc_html_e( 'Undo pin', 'pocket-tools' ); ?></button>
+		</div>
+		<ul id="pt-pin-images" class="pt-sizes-list">
+			<?php foreach ( $images['items'] as $item ) : ?>
+				<li>
+					<?php if ( $item['thumb'] ) : ?>
+						<img src="<?php echo esc_url( $item['thumb'] ); ?>" alt="" width="48" height="48">
+					<?php endif; ?>
+					<button type="button" data-pt-pin-image="<?php echo esc_attr( (string) $item['id'] ); ?>">
+						<?php echo esc_html( $item['title'] ); ?>
+					</button>
+					<?php if ( $item['edit'] ) : ?>
+						<a href="<?php echo esc_url( $item['edit'] ); ?>"><?php esc_html_e( 'Open in Media', 'pocket-tools' ); ?></a>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<ul id="pt-pin-posts" class="pt-sizes-list">
+			<?php foreach ( $posts['items'] as $item ) : ?>
+				<li>
+					<button type="button" data-pt-pin-post="<?php echo esc_attr( (string) $item['id'] ); ?>">
+						<?php echo esc_html( $item['title'] ); ?>
+					</button>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p id="pt-pin-note" class="pt-out" role="status"></p>
 	</section>
 	<?php
 }

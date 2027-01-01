@@ -983,6 +983,65 @@ $demo = seed_playground();
 media_ok( (int) $demo['post_id'] > 0, 'playground seed published an image' );
 wp_delete_post( (int) $demo['post_id'], true );
 
+$pin_post = wp_insert_post(
+	array(
+		'post_title'   => 'Pocket Tools Pin Target',
+		'post_status'  => 'publish',
+		'post_content' => 'Pin target.',
+		'post_name'    => 'pocket-tools-pin-target-php',
+	)
+);
+media_ok( $pin_post > 0, 'published a pin target' );
+$pin_preview = pin_preview( (int) $recipe_id, (int) $pin_post );
+media_ok( ! is_wp_error( $pin_preview ), 'pin preview works' );
+media_ok( is_array( $pin_preview ) && 0 === (int) $pin_preview['same'], 'preview is not already pinned' );
+media_ok( is_array( $pin_preview ) && false !== strpos( (string) $pin_preview['note'], 'Preview' ), 'preview note names the dry-run' );
+media_ok( 0 === (int) get_post_thumbnail_id( (int) $pin_post ), 'preview leaves the post empty' );
+$pinned = pin_to_post( (int) $recipe_id, (int) $pin_post );
+media_ok( ! is_wp_error( $pinned ), 'pin save works' );
+media_ok( is_array( $pinned ) && 1 === (int) $pinned['saved'], 'pin save is marked saved' );
+media_ok( (int) get_post_thumbnail_id( (int) $pin_post ) === (int) $recipe_id, 'pin sets the featured image' );
+$pin_meta = get_post_meta( (int) $pin_post, META_PIN, true );
+media_ok( is_array( $pin_meta ) && (int) $pin_meta['image'] === (int) $recipe_id, 'pin stores undo meta' );
+media_ok( is_array( $pinned ) && false !== strpos( (string) $pinned['note'], 'Pinned' ), 'save note names the pin' );
+$again = pin_to_post( (int) $recipe_id, (int) $pin_post );
+media_ok( is_wp_error( $again ), 'already pinned is rejected' );
+$pin_posts = pin_posts();
+media_ok( ! is_wp_error( $pin_posts ), 'pin posts list works' );
+$pin_hit = 0;
+if ( is_array( $pin_posts ) ) {
+	foreach ( $pin_posts['items'] as $item ) {
+		if ( (int) $item['id'] === (int) $pin_post ) {
+			$pin_hit = 1;
+		}
+	}
+}
+media_ok( 1 === $pin_hit, 'pin posts list includes the target' );
+$pin_preview_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/pin-preview' );
+$pin_preview_req->set_param( 'image', (int) $recipe_id );
+$pin_preview_req->set_param( 'post', (int) $pin_post );
+$pin_preview_rest = rest_do_request( $pin_preview_req );
+media_ok( 200 === $pin_preview_rest->get_status(), 'editor can preview a pin over rest' );
+$pin_undo_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/pin-undo' );
+$pin_undo_req->set_param( 'post', (int) $pin_post );
+$pin_undo_rest = rest_do_request( $pin_undo_req );
+media_ok( 200 === $pin_undo_rest->get_status(), 'editor can undo a pin over rest' );
+media_ok( 0 === (int) get_post_thumbnail_id( (int) $pin_post ), 'undo clears the featured image' );
+media_ok( '' === get_post_meta( (int) $pin_post, META_PIN, true ), 'undo deletes pin meta' );
+$pin_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/pin' );
+$pin_req->set_param( 'image', (int) $recipe_id );
+$pin_req->set_param( 'post', (int) $pin_post );
+$pin_rest = rest_do_request( $pin_req );
+media_ok( 200 === $pin_rest->get_status(), 'editor can pin over rest' );
+$pin_list_req = new \WP_REST_Request( 'GET', '/pocket-tools/v1/pin-images' );
+$pin_list_rest = rest_do_request( $pin_list_req );
+media_ok( 200 === $pin_list_rest->get_status(), 'editor can list pin images over rest' );
+$pin_posts_req = new \WP_REST_Request( 'GET', '/pocket-tools/v1/pin-posts' );
+$pin_posts_rest = rest_do_request( $pin_posts_req );
+media_ok( 200 === $pin_posts_rest->get_status(), 'editor can list pin posts over rest' );
+$pin_undo_rest = rest_do_request( $pin_undo_req );
+media_ok( 200 === $pin_undo_rest->get_status(), 'editor can undo the rest pin' );
+
 wp_set_current_user( 0 );
 $guest = sideload_url( 'https://example.com/pt.png' );
 media_ok( is_wp_error( $guest ), 'guest cannot sideload' );
@@ -1111,6 +1170,24 @@ $guest_recipe_undo_rest = rest_do_request( $recipe_undo_req );
 media_ok( 401 === $guest_recipe_undo_rest->get_status() || 403 === $guest_recipe_undo_rest->get_status(), 'guest cannot hit recipe-undo route' );
 $guest_recipe_list_rest = rest_do_request( $recipe_list_req );
 media_ok( 401 === $guest_recipe_list_rest->get_status() || 403 === $guest_recipe_list_rest->get_status(), 'guest cannot hit recipe-list route' );
+$guest_pin = pin_preview( (int) $recipe_id, (int) $pin_post );
+media_ok( is_wp_error( $guest_pin ), 'guest cannot preview a pin' );
+$guest_pin_save = pin_to_post( (int) $recipe_id, (int) $pin_post );
+media_ok( is_wp_error( $guest_pin_save ), 'guest cannot pin' );
+$guest_pin_undo = pin_undo( (int) $pin_post );
+media_ok( is_wp_error( $guest_pin_undo ), 'guest cannot undo a pin' );
+$guest_pin_posts = pin_posts();
+media_ok( is_wp_error( $guest_pin_posts ), 'guest cannot list pin posts' );
+$guest_pin_preview_rest = rest_do_request( $pin_preview_req );
+media_ok( 401 === $guest_pin_preview_rest->get_status() || 403 === $guest_pin_preview_rest->get_status(), 'guest cannot hit pin-preview route' );
+$guest_pin_rest = rest_do_request( $pin_req );
+media_ok( 401 === $guest_pin_rest->get_status() || 403 === $guest_pin_rest->get_status(), 'guest cannot hit pin route' );
+$guest_pin_undo_rest = rest_do_request( $pin_undo_req );
+media_ok( 401 === $guest_pin_undo_rest->get_status() || 403 === $guest_pin_undo_rest->get_status(), 'guest cannot hit pin-undo route' );
+$guest_pin_list_rest = rest_do_request( $pin_list_req );
+media_ok( 401 === $guest_pin_list_rest->get_status() || 403 === $guest_pin_list_rest->get_status(), 'guest cannot hit pin-images route' );
+$guest_pin_posts_rest = rest_do_request( $pin_posts_req );
+media_ok( 401 === $guest_pin_posts_rest->get_status() || 403 === $guest_pin_posts_rest->get_status(), 'guest cannot hit pin-posts route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

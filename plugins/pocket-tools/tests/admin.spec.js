@@ -66,6 +66,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-paste')).toBeVisible();
   await expect(page.locator('#pt-replace')).toBeVisible();
   await expect(page.locator('#pt-recipe')).toBeVisible();
+  await expect(page.locator('#pt-pin')).toBeVisible();
   await expect(page.locator('#pt-alt')).toBeVisible();
   await expect(page.locator('#pt-palette-open')).toBeVisible();
   await expect(page.locator('[data-pt-filter="fav"]')).toBeVisible();
@@ -547,6 +548,29 @@ test('image recipe previews, saves a copy, and undoes it without injecting html'
   await page.click('#pt-recipe-undo');
   await expect(page.locator('#pt-recipe-note')).toHaveText(/Moved the recipe copy/i);
   await expect(page.locator('#pt-recipe-note script')).toHaveCount(0);
+  await context.close();
+});
+
+test('pin to a post previews, sets featured, and undoes it without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  const image = page.locator('#pt-pin-images [data-pt-pin-image]', { hasText: 'Pocket Tools Recipe Shot' });
+  await expect(image).toBeVisible();
+  await image.click();
+  const target = page.locator('#pt-pin-posts [data-pt-pin-post]', { hasText: 'Pocket Tools Pin Target' });
+  await expect(target).toBeVisible();
+  await target.click();
+  await page.click('#pt-pin-preview');
+  await expect(page.locator('#pt-pin-note')).toHaveText(/Preview:/i);
+  await expect(page.locator('#pt-pin-note')).toContainText('Pocket Tools Recipe Shot');
+  await expect(page.locator('#pt-pin-note')).toContainText('Pocket Tools Pin Target');
+  await expect(page.locator('#pt-pin-go')).toBeEnabled();
+  await page.click('#pt-pin-go');
+  await expect(page.locator('#pt-pin-note')).toHaveText(/Pinned/i);
+  await expect(page.locator('#pt-pin-undo')).toBeEnabled();
+  await page.click('#pt-pin-undo');
+  await expect(page.locator('#pt-pin-note')).toHaveText(/Moved the pin/i);
+  await expect(page.locator('#pt-pin-note script')).toHaveCount(0);
   await context.close();
 });
 
