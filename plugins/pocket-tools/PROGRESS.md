@@ -199,3 +199,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `e80d4b6`
+
+## مقایسهٔ بازبینی نوشته
+
+کارت `#pt-revisions` دو نسخهٔ ذخیره‌شدهٔ یک پست قابل‌ویرایش را با همان موتور LCS مقایسه می‌کند؛ جدا از `#pt-diff`. مسیرهای `REST` برابر `/revision-list`، `/revisions` و `/revision-diff`. نسخه `3.8.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `0b5d794`
