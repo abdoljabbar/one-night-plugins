@@ -413,3 +413,9 @@
 `#team-status-hub-feed` و `#team-status-page-feed` تازه‌ترین تغییر وضعیت‌های همین هفته را نشان می‌دهند؛ از همان تاریخچه است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `aa6ccab`
+
+## صحنه‌ها
+
+`#team-status-scenes` با `data-ts-scene` وضعیت و مدت و DND را یک‌جا اعمال می‌کند؛ کاتالوگ جدا از `statuses()` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `2456417`
