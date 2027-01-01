@@ -79,6 +79,7 @@ Shipped on `team-status-pro`:
 - Shared this week: each day’s overlapping working window, from hours, weekday hours, out of office, and holidays, without extra meta
 - Where we work: office, home, remote, or traveling as a four-column board, from the same working-from choice, without extra meta
 - On call: a shared rotation of who is covering, on cards, the week board, and the team calendar, without extra meta
+- Who's in this week: each teammate across the seven days, from hours, weekday hours, out of office, holidays, and on-call, without extra meta
 
 Next, if they stay substantial and keep `./check 6` green:
 

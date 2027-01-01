@@ -257,6 +257,36 @@
 	}
 	var lastDuty = asDutyRows(settings.duty);
 	var dutyHoldUntil = 0;
+	function asAvailRows(list) {
+		var kinds = { holiday: true, ooo: true, off: true, work: true, open: true };
+		var next = [];
+		(Array.isArray(list) ? list : []).forEach(function (row) {
+			var days = [];
+			if (!row || !row.id) {
+				return;
+			}
+			(Array.isArray(row.days) ? row.days : []).forEach(function (cell) {
+				var kind;
+				if (!cell || !cell.day) {
+					return;
+				}
+				kind = kinds[cell.kind] ? String(cell.kind) : 'open';
+				days.push({
+					day: String(cell.day),
+					kind: kind,
+					label: String(cell.label || ''),
+					duty: Boolean(cell.duty)
+				});
+			});
+			next.push({
+				id: Number(row.id),
+				name: String(row.name || ''),
+				days: days
+			});
+		});
+		return next;
+	}
+	var lastAvail = asAvailRows(settings.avail);
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -1186,6 +1216,76 @@
 		}
 		lastDuty = asDutyRows(list);
 		paintDuty();
+	}
+
+	function paintAvail() {
+		var wraps = document.querySelectorAll('.ts-avail');
+		if (!wraps.length) {
+			return;
+		}
+		var today = settings.siteToday || '';
+		wraps.forEach(function (wrap) {
+			var body = wrap.querySelector('.ts-avail-body');
+			var head = wrap.querySelector('.ts-avail-head');
+			if (head) {
+				head.querySelectorAll('.ts-avail-dow[data-ts-day]').forEach(function (node) {
+					if ((node.getAttribute('data-ts-day') || '') === today) {
+						node.classList.add('is-today');
+					} else {
+						node.classList.remove('is-today');
+					}
+				});
+			}
+			if (!body) {
+				return;
+			}
+			while (body.firstChild) {
+				body.removeChild(body.firstChild);
+			}
+			lastAvail.forEach(function (row) {
+				var line = document.createElement('div');
+				var who = document.createElement('span');
+				var chrome = personChrome(row);
+				var avatar = document.createElement('span');
+				var presence = document.createElement('span');
+				line.className = 'ts-avail-row';
+				line.setAttribute('data-team-user', String(row.id || ''));
+				who.className = 'ts-avail-who';
+				avatar.className = 'ts-avatar';
+				avatar.setAttribute('aria-hidden', 'true');
+				avatar.style.setProperty('--ts-hue', String(chrome.hue));
+				avatar.appendChild(document.createTextNode(chrome.initials));
+				presence.className = 'ts-presence';
+				avatar.appendChild(presence);
+				who.appendChild(avatar);
+				appendText(who, 'ts-avail-name', row.name || '');
+				line.appendChild(who);
+				(row.days || []).forEach(function (cell) {
+					var node = document.createElement('span');
+					var kind = cell.kind || 'open';
+					node.className = 'ts-avail-cell is-' + kind;
+					if (cell.duty) {
+						node.classList.add('is-duty');
+					}
+					if (cell.day === today) {
+						node.classList.add('is-today');
+					}
+					node.setAttribute('data-ts-day', cell.day || '');
+					node.setAttribute('data-team-user', String(row.id || ''));
+					appendText(node, 'ts-avail-kind', cell.label || '');
+					if (cell.duty) {
+						appendText(node, 'ts-avail-duty', settings.dutyLabel || 'On call');
+					}
+					line.appendChild(node);
+				});
+				body.appendChild(line);
+			});
+		});
+	}
+
+	function applyAvail(list) {
+		lastAvail = asAvailRows(list);
+		paintAvail();
 	}
 
 	function paintWeek(events) {
@@ -2281,6 +2381,7 @@
 		paintFree();
 		paintOverlap();
 		paintMeet();
+		paintAvail();
 		paintHolidays();
 		paintDuty();
 		paintHelp();
@@ -2400,6 +2501,9 @@
 				}
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'duty')) {
 					applyDuty(response.team_status.duty, true);
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'avail')) {
+					applyAvail(response.team_status.avail);
 				}
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
@@ -5059,6 +5163,9 @@
 						lastMeet = asMeetRows(daysResult.data.meet);
 						paintMeet();
 					}
+					if (daysResult && daysResult.ok && daysResult.data && daysResult.data.avail) {
+						applyAvail(daysResult.data.avail);
+					}
 					if (daysResult && daysResult.ok && daysResult.data && daysResult.data.times) {
 						applyTimes(daysResult.data.times);
 					} else if (settings.currentId) {
@@ -5209,6 +5316,9 @@
 					lastMeet = asMeetRows(result.data.meet);
 					paintMeet();
 				}
+				if (Object.prototype.hasOwnProperty.call(result.data, 'avail')) {
+					applyAvail(result.data.avail);
+				}
 				if (message) {
 					message.textContent = settings.holidaySaved || 'Team holiday saved.';
 				}
@@ -5254,6 +5364,9 @@
 				if (Object.prototype.hasOwnProperty.call(result.data, 'meet')) {
 					lastMeet = asMeetRows(result.data.meet);
 					paintMeet();
+				}
+				if (Object.prototype.hasOwnProperty.call(result.data, 'avail')) {
+					applyAvail(result.data.avail);
 				}
 				if (message) {
 					message.textContent = settings.holidayCleared || 'Team holiday removed.';
@@ -5314,6 +5427,9 @@
 					return;
 				}
 				applyDuty(result.data.duty);
+				if (Object.prototype.hasOwnProperty.call(result.data, 'avail')) {
+					applyAvail(result.data.avail);
+				}
 				if (message) {
 					message.textContent = settings.dutySaved || 'On-call saved.';
 				}
@@ -5350,6 +5466,9 @@
 					return;
 				}
 				applyDuty(result.data.duty);
+				if (Object.prototype.hasOwnProperty.call(result.data, 'avail')) {
+					applyAvail(result.data.avail);
+				}
 				if (message) {
 					message.textContent = settings.dutyCleared || 'On-call removed.';
 				}
@@ -5382,6 +5501,7 @@
 		}
 	});
 	paintDuty();
+	paintAvail();
 
 	(function bindBlockEditor() {
 		if (!window.wp || !wp.plugins || !wp.editPost || !wp.element || !wp.plugins.registerPlugin) {

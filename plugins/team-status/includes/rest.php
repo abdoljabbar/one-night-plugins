@@ -599,6 +599,7 @@ function rest_post_holiday( \WP_REST_Request $request ) {
 		'holidays' => holidays(),
 		'overlap'  => (object) team_overlap(),
 		'meet'     => team_week_overlap(),
+		'avail'    => team_avail(),
 	);
 }
 
@@ -618,6 +619,7 @@ function rest_delete_holiday( \WP_REST_Request $request ) {
 		'holidays' => holidays(),
 		'overlap'  => (object) team_overlap(),
 		'meet'     => team_week_overlap(),
+		'avail'    => team_avail(),
 	);
 }
 
@@ -638,7 +640,8 @@ function rest_post_duty( \WP_REST_Request $request ) {
 	}
 
 	return array(
-		'duty' => duty_shifts(),
+		'duty'  => duty_shifts(),
+		'avail' => team_avail(),
 	);
 }
 
@@ -658,7 +661,8 @@ function rest_delete_duty( \WP_REST_Request $request ) {
 	}
 
 	return array(
-		'duty' => duty_shifts(),
+		'duty'  => duty_shifts(),
+		'avail' => team_avail(),
 	);
 }
 
@@ -947,6 +951,7 @@ function rest_post_hours_days( \WP_REST_Request $request ) {
 		'times'   => team_times(),
 		'overlap' => (object) team_overlap(),
 		'meet'    => team_week_overlap(),
+		'avail'   => team_avail(),
 	);
 }
 

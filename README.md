@@ -56,6 +56,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Shared this week** — each day’s overlapping working window, from hours, weekday hours, out of office, and holidays, without extra tables
 - **Where we work** — office, home, remote, or traveling as a four-column board, from the same working-from choice, without extra tables
 - **On call** — a shared rotation of who is covering, on cards, the week board, and the team calendar, without extra tables
+- **Who’s in this week** — each teammate across the seven days, from hours, weekday hours, out of office, holidays, and on-call, without extra tables
 - **More presets** (deep work, meeting, vacation, …) plus a custom emoji + label
 - **Durations** — 15 minutes, 1 hour, today, this week, or a custom number of minutes — with a live countdown; **schedule** a status for later, queue more behind it, and repeat daily or weekly, without changing the live one
 - **Do not disturb** on any status; **Away** after five minutes idle
@@ -146,6 +147,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.71.0** — Who’s in this week: each teammate across the seven days, from hours, out of office, holidays, and on-call
 - **1.70.0** — On call: a shared rotation of who is covering, on cards, the week board, and the team calendar
 - **1.69.0** — Where we work: office, home, remote, or traveling as a four-column board
 - **1.68.0** — Shared this week: each day’s overlapping working window on the Week pane

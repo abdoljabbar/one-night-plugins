@@ -976,6 +976,85 @@ function team_week_overlap(): array {
 }
 
 /**
+ * One availability cell for a teammate on a calendar day.
+ *
+ * @param int                              $user_id  User ID.
+ * @param string                           $day      Y-m-d.
+ * @param array<int, string>               $holidays Holiday dates.
+ * @param array<int, array<string, mixed>> $shifts   duty_shifts() rows.
+ * @return array{day: string, kind: string, label: string, duty: bool}
+ */
+function person_avail_cell( int $user_id, string $day, array $holidays, array $shifts ): array {
+	$tz   = wp_timezone();
+	$when = \DateTimeImmutable::createFromFormat( 'Y-m-d H:i:s', $day . ' 12:00:00', $tz );
+	$w    = $when ? (int) $when->format( 'w' ) : 0;
+	$duty = false;
+	foreach ( $shifts as $shift ) {
+		if ( $user_id === (int) $shift['user'] && duty_covers_day( $shift, $day ) ) {
+			$duty = true;
+			break;
+		}
+	}
+
+	$cell = array(
+		'day'   => $day,
+		'kind'  => 'open',
+		'label' => '',
+		'duty'  => $duty,
+	);
+	if ( in_array( $day, $holidays, true ) ) {
+		$cell['kind']  = 'holiday';
+		$cell['label'] = __( 'Holiday', 'team-status' );
+		return $cell;
+	}
+	if ( ooo_covers_day( current_ooo( $user_id ), $day ) ) {
+		$cell['kind']  = 'ooo';
+		$cell['label'] = __( 'OOO', 'team-status' );
+		return $cell;
+	}
+
+	$win = person_hours_window( $user_id, $w );
+	if ( $win['off_all_day'] ) {
+		$cell['kind']  = 'off';
+		$cell['label'] = __( 'Off', 'team-status' );
+		return $cell;
+	}
+	if ( $win['has'] ) {
+		$cell['kind']  = 'work';
+		$cell['label'] = $win['from'] === $win['to'] ? __( 'All day', 'team-status' ) : $win['from'] . '–' . $win['to'];
+		return $cell;
+	}
+
+	return $cell;
+}
+
+/**
+ * Who is in each day this calendar week. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<int, array{id: int, name: string, days: array<int, array{day: string, kind: string, label: string, duty: bool}>}>
+ */
+function team_avail(): array {
+	$days     = week_day_keys();
+	$holidays = holidays();
+	$shifts   = duty_shifts();
+	$out      = array();
+	foreach ( team() as $person ) {
+		$id    = (int) $person['id'];
+		$cells = array();
+		foreach ( $days as $day ) {
+			$cells[] = person_avail_cell( $id, $day, $holidays, $shifts );
+		}
+		$out[] = array(
+			'id'   => $id,
+			'name' => (string) $person['name'],
+			'days' => $cells,
+		);
+	}
+
+	return $out;
+}
+
+/**
  * Escape text for an iCalendar quoted value.
  *
  * @param string $value Raw text.
@@ -1395,6 +1474,7 @@ function heartbeat_received( $response, $data ) {
 		'holidays'   => holidays(),
 		'meet'       => team_week_overlap(),
 		'duty'       => duty_shifts(),
+		'avail'      => team_avail(),
 	);
 	return $response;
 }

@@ -641,6 +641,77 @@ function render_meet( string $wrap_id ): void {
 }
 
 /**
+ * Who is in each day this calendar week. Hub Week pane and Team page share the markup.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_avail( string $wrap_id ): void {
+	$rows       = team_avail();
+	$days       = week_day_keys();
+	$tz         = wp_timezone();
+	$today      = site_day();
+	$heading_id = $wrap_id . '-label';
+	?>
+	<aside class="ts-avail" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-avail-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Who’s in this week', 'team-status' ); ?></h3>
+		<div class="ts-avail-board" dir="ltr">
+			<div class="ts-avail-head">
+				<span class="ts-avail-spacer"></span>
+				<?php foreach ( $days as $day ) : ?>
+					<?php
+					$stamp      = ( new \DateTimeImmutable( $day . ' 12:00:00', $tz ) )->getTimestamp();
+					$head_class = 'ts-avail-dow';
+					if ( $today === $day ) {
+						$head_class .= ' is-today';
+					}
+					?>
+					<span class="<?php echo esc_attr( $head_class ); ?>" data-ts-day="<?php echo esc_attr( $day ); ?>">
+						<span class="ts-avail-dow-name"><?php echo esc_html( wp_date( 'D', $stamp ) ); ?></span>
+						<span class="ts-avail-dow-num"><?php echo esc_html( wp_date( 'j', $stamp ) ); ?></span>
+					</span>
+				<?php endforeach; ?>
+			</div>
+			<div class="ts-avail-body">
+				<?php foreach ( $rows as $row ) : ?>
+					<div class="ts-avail-row" data-team-user="<?php echo esc_attr( (string) $row['id'] ); ?>">
+						<span class="ts-avail-who">
+							<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $row['id'] ) ); ?>" aria-hidden="true">
+								<?php echo esc_html( initials( $row['name'] ) ); ?>
+								<span class="ts-presence"></span>
+							</span>
+							<span class="ts-avail-name"><?php echo esc_html( $row['name'] ); ?></span>
+						</span>
+						<?php foreach ( $row['days'] as $cell ) : ?>
+							<?php
+							$kind    = isset( $cell['kind'] ) ? (string) $cell['kind'] : 'open';
+							$classes = 'ts-avail-cell is-' . sanitize_html_class( $kind );
+							if ( ! empty( $cell['duty'] ) ) {
+								$classes .= ' is-duty';
+							}
+							if ( $today === (string) $cell['day'] ) {
+								$classes .= ' is-today';
+							}
+							?>
+							<span
+								class="<?php echo esc_attr( $classes ); ?>"
+								data-ts-day="<?php echo esc_attr( (string) $cell['day'] ); ?>"
+								data-team-user="<?php echo esc_attr( (string) $row['id'] ); ?>"
+							>
+								<span class="ts-avail-kind"><?php echo esc_html( (string) $cell['label'] ); ?></span>
+								<?php if ( ! empty( $cell['duty'] ) ) : ?>
+									<span class="ts-avail-duty"><?php esc_html_e( 'On call', 'team-status' ); ?></span>
+								<?php endif; ?>
+							</span>
+						<?php endforeach; ?>
+					</div>
+				<?php endforeach; ?>
+			</div>
+		</div>
+	</aside>
+	<?php
+}
+
+/**
  * Who is asking to be interrupted. Hub Team pane and Team page share the markup.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -1826,6 +1897,7 @@ function render_panel(): void {
 			<?php render_calendar_button( 'team-status-hub-ics' ); ?>
 			<?php render_holidays( 'team-status-hub-holidays', 'team-status-hub-holiday-day', 'team-status-hub-holiday-add' ); ?>
 			<?php render_meet( 'team-status-hub-meet' ); ?>
+			<?php render_avail( 'team-status-hub-avail' ); ?>
 			<?php render_week_board( 'team-status-hub-week' ); ?>
 			<?php render_month_board( 'team-status-hub-month' ); ?>
 		</section>
@@ -2049,7 +2121,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.70.0';
+	$version = '1.71.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2238,6 +2310,11 @@ function enqueue_assets( $hook = '' ): void {
 			'dutyRemove'      => __( 'Remove', 'team-status' ),
 			'dutyEmpty'       => __( 'Nobody is on call.', 'team-status' ),
 			'dutyLabel'       => __( 'On call', 'team-status' ),
+			'avail'           => team_avail(),
+			'availHoliday'    => __( 'Holiday', 'team-status' ),
+			'availOoo'        => __( 'OOO', 'team-status' ),
+			'availOff'        => __( 'Off', 'team-status' ),
+			'availAllDay'     => __( 'All day', 'team-status' ),
 		)
 	);
 }
@@ -2308,6 +2385,7 @@ function render_team_page(): void {
 			<?php render_calendar_button( 'team-status-ics' ); ?>
 			<?php render_holidays( 'team-status-page-holidays', 'team-status-page-holiday-day', 'team-status-page-holiday-add' ); ?>
 			<?php render_meet( 'team-status-page-meet' ); ?>
+			<?php render_avail( 'team-status-page-avail' ); ?>
 			<?php render_week_board( 'team-status-week' ); ?>
 			<?php render_month_board( 'team-status-page-month' ); ?>
 		</section>
