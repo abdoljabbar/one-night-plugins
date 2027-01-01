@@ -401,3 +401,9 @@
 `#team-status-hub-world` و `#team-status-page-world` یک ساعت زنده برای هر منطقهٔ زمانی تیم نشان می‌دهند؛ از همان `times` است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `35fb26c`
+
+## الان آزاد
+
+`#team-status-hub-free` و `#team-status-page-free` کسانی را نشان می‌دهد که آنلاین‌اند و DND / OOO / خارج از ساعت / وضعیت تمرکز نیستند؛ از همان حضور است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `55dbf4c`
