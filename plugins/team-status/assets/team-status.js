@@ -257,6 +257,31 @@
 	}
 	var lastDuty = asDutyRows(settings.duty);
 	var dutyHoldUntil = 0;
+	function asRoomRows(list) {
+		var next = [];
+		(Array.isArray(list) ? list : []).forEach(function (row) {
+			var people = [];
+			if (!row || !row.name) {
+				return;
+			}
+			(Array.isArray(row.people) ? row.people : []).forEach(function (person) {
+				if (!person || !person.id) {
+					return;
+				}
+				people.push({
+					id: Number(person.id),
+					name: String(person.name || '')
+				});
+			});
+			next.push({
+				name: String(row.name),
+				people: people
+			});
+		});
+		return next;
+	}
+	var lastRooms = asRoomRows(settings.rooms);
+	var roomHoldUntil = 0;
 	function asAvailRows(list) {
 		var kinds = { holiday: true, ooo: true, off: true, work: true, open: true };
 		var next = [];
@@ -1218,6 +1243,123 @@
 		paintDuty();
 	}
 
+	function roomLabel(name) {
+		var template = settings.roomIn || 'In %s';
+		return template.replace('%s', name);
+	}
+
+	function personRoom(id) {
+		var found = '';
+		var want = Number(id);
+		lastRooms.forEach(function (row) {
+			(row.people || []).forEach(function (person) {
+				if (Number(person.id) === want) {
+					found = row.name;
+				}
+			});
+		});
+		return found;
+	}
+
+	function fillRoomBadges() {
+		document.querySelectorAll('.ts-card[data-team-user], .ts-user-pill[data-team-user]').forEach(function (node) {
+			var name = personRoom(node.getAttribute('data-team-user'));
+			node.classList.toggle('ts-room-card', Boolean(name));
+			var badge = node.querySelector('.ts-room-badge');
+			if (badge) {
+				badge.hidden = !name;
+				if (name) {
+					badge.textContent = roomLabel(name);
+				}
+			}
+		});
+	}
+
+	function fillRoomField() {
+		var input = document.getElementById('team-status-room');
+		if (!input || document.activeElement === input) {
+			return;
+		}
+		input.value = personRoom(settings.currentId || 0);
+	}
+
+	function paintRooms() {
+		fillRoomBadges();
+		fillRoomField();
+		var wraps = document.querySelectorAll('.ts-rooms');
+		if (!wraps.length) {
+			return;
+		}
+		wraps.forEach(function (wrap) {
+			var list = wrap.querySelector('.ts-rooms-list');
+			var empty = wrap.querySelector('.ts-rooms-empty');
+			var mine = Number(settings.currentId || 0);
+			if (!list) {
+				return;
+			}
+			while (list.firstChild) {
+				list.removeChild(list.firstChild);
+			}
+			lastRooms.forEach(function (row) {
+				var li = document.createElement('li');
+				var title = document.createElement('span');
+				var people = document.createElement('ul');
+				var inRoom = false;
+				li.className = 'ts-room-group';
+				li.setAttribute('data-ts-room', row.name);
+				title.className = 'ts-room-title';
+				title.textContent = row.name;
+				li.appendChild(title);
+				people.className = 'ts-room-people';
+				(row.people || []).forEach(function (person) {
+					var chip = document.createElement('li');
+					var chrome = personChrome(person);
+					var avatar = document.createElement('span');
+					var presence = document.createElement('span');
+					chip.className = 'ts-room-chip';
+					chip.setAttribute('data-team-user', String(person.id || ''));
+					avatar.className = 'ts-avatar';
+					avatar.setAttribute('aria-hidden', 'true');
+					avatar.style.setProperty('--ts-hue', String(chrome.hue));
+					avatar.appendChild(document.createTextNode(chrome.initials));
+					presence.className = 'ts-presence';
+					avatar.appendChild(presence);
+					chip.appendChild(avatar);
+					appendText(chip, 'ts-room-who', person.name || '');
+					people.appendChild(chip);
+					if (Number(person.id) === mine) {
+						inRoom = true;
+					}
+				});
+				li.appendChild(people);
+				if (inRoom) {
+					var btn = document.createElement('button');
+					btn.type = 'button';
+					btn.className = 'ts-room-leave';
+					btn.setAttribute('data-ts-room', row.name);
+					btn.textContent = settings.roomLeave || 'Leave';
+					li.appendChild(btn);
+				}
+				list.appendChild(li);
+			});
+			list.hidden = lastRooms.length < 1;
+			if (empty) {
+				empty.hidden = lastRooms.length > 0;
+				if (lastRooms.length < 1) {
+					empty.textContent = settings.roomEmpty || '';
+				}
+			}
+		});
+	}
+
+	function applyRooms(list, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < roomHoldUntil) {
+			return;
+		}
+		lastRooms = asRoomRows(list);
+		paintRooms();
+	}
+
 	function paintAvail() {
 		var wraps = document.querySelectorAll('.ts-avail');
 		if (!wraps.length) {
@@ -1919,6 +2061,8 @@
 		placeBadge.hidden = true;
 		var pairBadge = appendText(meta, 'ts-pair-badge', '');
 		pairBadge.hidden = true;
+		var roomBadge = appendText(meta, 'ts-room-badge', '');
+		roomBadge.hidden = true;
 		body.appendChild(meta);
 
 		var note = appendText(body, 'team-status-note ts-card-note', person.note || '');
@@ -2387,6 +2531,7 @@
 		paintHelp();
 		paintBacks();
 		paintPairs();
+		paintRooms();
 		paintStandups();
 	}
 
@@ -2504,6 +2649,9 @@
 				}
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'avail')) {
 					applyAvail(response.team_status.avail);
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'rooms')) {
+					applyRooms(response.team_status.rooms, true);
 				}
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
@@ -5503,6 +5651,99 @@
 	paintDuty();
 	paintAvail();
 
+	function postRoom(name) {
+		if (!settings.roomUrl) {
+			return;
+		}
+		roomHoldUntil = Date.now() + 8000;
+		fetch(settings.roomUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ name: String(name || '') })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					return { ok: response.ok, data: data };
+				});
+			})
+			.then(function (result) {
+				var message = document.getElementById('team-status-message');
+				if (!result.ok || !result.data || !result.data.rooms) {
+					if (message) {
+						message.textContent = settings.roomFailed || 'Could not join the room.';
+					}
+					return;
+				}
+				applyRooms(result.data.rooms);
+				if (message) {
+					message.textContent = String(name || '').trim()
+						? settings.roomSaved || 'Joined the room.'
+						: settings.roomCleared || 'Left the room.';
+				}
+			})
+			.catch(function () {
+				var message = document.getElementById('team-status-message');
+				if (message) {
+					message.textContent = settings.roomFailed || 'Could not join the room.';
+				}
+			});
+	}
+
+	document.querySelectorAll('.ts-rooms').forEach(function (wrap) {
+		wrap.addEventListener('click', function (event) {
+			var leave = event.target.closest ? event.target.closest('.ts-room-leave') : null;
+			if (leave && wrap.contains(leave)) {
+				event.preventDefault();
+				postRoom('');
+				return;
+			}
+		});
+		var add = wrap.querySelector('.ts-room-join');
+		var input = wrap.querySelector('.ts-room-name');
+		if (add) {
+			add.addEventListener('click', function () {
+				postRoom(input ? input.value : '');
+			});
+		}
+		if (input) {
+			input.addEventListener('keydown', function (event) {
+				if (event.key !== 'Enter' || event.isComposing) {
+					return;
+				}
+				event.preventDefault();
+				postRoom(input.value);
+			});
+		}
+	});
+
+	var roomInput = document.getElementById('team-status-room');
+	var roomJoin = document.getElementById('team-status-room-join');
+	var roomLeave = document.getElementById('team-status-room-leave');
+	if (roomJoin) {
+		roomJoin.addEventListener('click', function () {
+			postRoom(roomInput ? roomInput.value : '');
+		});
+	}
+	if (roomLeave) {
+		roomLeave.addEventListener('click', function () {
+			postRoom('');
+		});
+	}
+	if (roomInput) {
+		roomInput.addEventListener('keydown', function (event) {
+			if (event.key !== 'Enter' || event.isComposing) {
+				return;
+			}
+			event.preventDefault();
+			postRoom(roomInput.value);
+		});
+	}
+	paintRooms();
+
 	(function bindBlockEditor() {
 		if (!window.wp || !wp.plugins || !wp.editPost || !wp.element || !wp.plugins.registerPlugin) {
 			return;
@@ -5589,6 +5830,17 @@
 						'span',
 						{ key: 'pair', className: 'ts-pair-badge' },
 						pairLabel(paired.name)
+					)
+				);
+			}
+			var roomName = personRoom(person.id);
+			if (roomName) {
+				className += ' ts-room-card';
+				metaKids.push(
+					el(
+						'span',
+						{ key: 'room', className: 'ts-room-badge' },
+						roomLabel(roomName)
 					)
 				);
 			}

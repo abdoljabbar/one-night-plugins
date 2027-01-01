@@ -1679,7 +1679,9 @@
 }
 
 .ts-pairs-list[hidden],
-.ts-pairs-empty[hidden] {
+.ts-pairs-empty[hidden],
+.ts-rooms-list[hidden],
+.ts-rooms-empty[hidden] {
 	display: none;
 }
 
@@ -1730,6 +1732,156 @@
 	margin: 0;
 	color: var(--ts-panel-muted);
 	font-size: 12px;
+}
+
+.ts-rooms {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	margin: 0.65rem 0 0.85rem;
+	padding: 0.75rem 0.85rem;
+	border-radius: 14px;
+	background: rgba(8, 10, 18, 0.38);
+	border: 1px solid rgba(45, 212, 191, 0.18);
+}
+
+.ts-rooms-heading {
+	margin: 0;
+	color: #5eead4;
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ts-rooms-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ts-room-group {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.45rem;
+	margin: 0;
+	padding: 0.45rem 0.55rem;
+	border-radius: 12px;
+	background: rgba(45, 212, 191, 0.1);
+	border: 1px solid rgba(45, 212, 191, 0.28);
+}
+
+.ts-room-title {
+	flex: 0 0 auto;
+	font-size: 12px;
+	font-weight: 800;
+	color: #99f6e4;
+}
+
+.ts-room-people {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	flex: 1 1 auto;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ts-room-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	max-inline-size: 100%;
+	padding: 0.18rem 0.45rem 0.18rem 0.22rem;
+	border-radius: 999px;
+	background: rgba(15, 23, 42, 0.35);
+	border: 1px solid rgba(45, 212, 191, 0.22);
+}
+
+.ts-room-chip .ts-avatar {
+	inline-size: 1.45rem;
+	block-size: 1.45rem;
+	font-size: 9px;
+}
+
+.ts-room-chip .ts-presence {
+	inline-size: 0.4rem;
+	block-size: 0.4rem;
+}
+
+.ts-room-who {
+	overflow: hidden;
+	font-size: 12px;
+	font-weight: 650;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ts-room-leave,
+.ts-room-join,
+#team-status-room-join,
+#team-status-room-leave {
+	margin: 0;
+	padding: 0.28rem 0.55rem;
+	border: 1px solid rgba(45, 212, 191, 0.32);
+	border-radius: 999px;
+	background: rgba(45, 212, 191, 0.16);
+	color: inherit;
+	font-size: 11px;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.ts-room-leave:hover,
+.ts-room-leave:focus-visible,
+.ts-room-join:hover,
+.ts-room-join:focus-visible,
+#team-status-room-join:hover,
+#team-status-room-join:focus-visible,
+#team-status-room-leave:hover,
+#team-status-room-leave:focus-visible {
+	background: rgba(45, 212, 191, 0.28);
+}
+
+.ts-rooms-empty {
+	margin: 0;
+	color: var(--ts-panel-muted);
+	font-size: 12px;
+}
+
+.ts-rooms-form {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+	align-items: center;
+}
+
+.ts-room-name,
+#team-status-room {
+	min-inline-size: 8.5rem;
+	flex: 1 1 8.5rem;
+	padding: 0.35rem 0.5rem;
+	border-radius: 10px;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	background: rgba(15, 23, 42, 0.35);
+	color: inherit;
+}
+
+.ts-room-field {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+	align-items: center;
+	margin: 0.7rem 0 0;
+}
+
+.ts-room-field label {
+	flex: 1 0 100%;
 }
 
 .ts-standups {
@@ -3647,7 +3799,8 @@ body.admin-color-modern #team-status-widget-sort {
 .ts-duty-badge[hidden],
 .ts-ooo-badge[hidden],
 .ts-place-badge[hidden],
-.ts-pair-badge[hidden] {
+.ts-pair-badge[hidden],
+.ts-room-badge[hidden] {
 	display: none;
 }
 
@@ -3713,6 +3866,16 @@ body.admin-color-modern #team-status-widget-sort {
 	letter-spacing: 0.04em;
 }
 
+.ts-room-badge {
+	padding: 0.05rem 0.4rem;
+	border-radius: 999px;
+	background: rgba(45, 212, 191, 0.2);
+	color: #99f6e4;
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.04em;
+}
+
 .ts-card.ts-dnd .ts-avatar {
 	box-shadow: 0 0 0 2px #f43f5e, 0 0 0 5px rgba(244, 63, 94, 0.16);
 }
@@ -3764,6 +3927,14 @@ body.admin-color-modern #team-status-widget-sort {
 .ts-user-pill .ts-pair-badge {
 	background: #e0e7ff;
 	color: #3730a3;
+}
+
+#team_status_widget .ts-room-badge,
+.ts-page .ts-room-badge,
+.ts-profile .ts-room-badge,
+.ts-user-pill .ts-room-badge {
+	background: #ccfbf1;
+	color: #0f766e;
 }
 
 #wpadminbar #wp-admin-bar-team-status .ts-hub-dnd .ts-hub-dot {
@@ -4412,6 +4583,50 @@ body.admin-color-modern #team-status-widget-sort {
 
 .ts-page .ts-pair-name {
 	color: #312e81;
+}
+
+.ts-page .ts-rooms {
+	background: #f0fdfa;
+	border-color: #99f6e4;
+}
+
+.ts-page .ts-rooms-heading {
+	color: #0f766e;
+}
+
+.ts-page .ts-room-group {
+	background: #ccfbf1;
+	border-color: #5eead4;
+}
+
+.ts-page .ts-room-title {
+	color: #115e59;
+}
+
+.ts-page .ts-room-chip {
+	background: #fff;
+	border-color: #99f6e4;
+	color: #134e4a;
+}
+
+.ts-page .ts-rooms-empty {
+	color: #0f766e;
+}
+
+.ts-page .ts-room-name,
+.ts-page #team-status-room {
+	border-color: #99f6e4;
+	background: #fff;
+	color: #0f172a;
+}
+
+.ts-page .ts-room-leave,
+.ts-page .ts-room-join,
+.ts-page #team-status-room-join,
+.ts-page #team-status-room-leave {
+	background: #ccfbf1;
+	border-color: #5eead4;
+	color: #115e59;
 }
 
 .ts-page .ts-pair-with,
@@ -5151,6 +5366,11 @@ body.admin-color-modern .ts-user-pill {
 	color: #3730a3;
 }
 
+#team-status-panel[data-ts-theme='light'] .ts-room-badge {
+	background: #ccfbf1;
+	color: #0f766e;
+}
+
 #team-status-panel[data-ts-theme='light'] .ts-week-num {
 	color: #0f172a;
 }
@@ -5438,6 +5658,45 @@ body.admin-color-modern .ts-user-pill {
 #team-status-panel[data-ts-theme='light'] .ts-pair-with,
 #team-status-panel[data-ts-theme='light'] .ts-pairs-empty {
 	color: #64748b;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-rooms {
+	background: #f0fdfa;
+	border-color: rgba(13, 148, 136, 0.22);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-rooms-heading {
+	color: #0f766e;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-room-group {
+	background: #ccfbf1;
+	border-color: #5eead4;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-room-title {
+	color: #115e59;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-room-chip,
+#team-status-panel[data-ts-theme='light'] .ts-room-name,
+#team-status-panel[data-ts-theme='light'] #team-status-room {
+	background: #fff;
+	border-color: #99f6e4;
+	color: #0f172a;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-rooms-empty {
+	color: #0f766e;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-room-leave,
+#team-status-panel[data-ts-theme='light'] .ts-room-join,
+#team-status-panel[data-ts-theme='light'] #team-status-room-join,
+#team-status-panel[data-ts-theme='light'] #team-status-room-leave {
+	background: #ccfbf1;
+	border-color: #5eead4;
+	color: #115e59;
 }
 
 #team-status-panel[data-ts-theme='light'] .ts-standups {

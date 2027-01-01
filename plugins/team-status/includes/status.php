@@ -2904,6 +2904,278 @@ function apply_due_duty(): void {
 }
 
 /**
+ * Named focus rooms as a site option, not user meta.
+ *
+ * @return array<int, array{name: string, people: array<int, int>}>
+ */
+function rooms(): array {
+	$raw = get_option( OPTION_ROOMS, array() );
+	if ( ! is_array( $raw ) ) {
+		return array();
+	}
+
+	$allowed = array();
+	foreach ( team() as $person ) {
+		$allowed[ (int) $person['id'] ] = true;
+	}
+
+	$out  = array();
+	$seen = array();
+	foreach ( $raw as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$name = clip_text( isset( $row['name'] ) ? (string) $row['name'] : '', ROOM_NAME_MAX );
+		if ( '' === $name ) {
+			continue;
+		}
+		$fold = strtolower( $name );
+		if ( isset( $seen[ $fold ] ) ) {
+			continue;
+		}
+		$ids    = isset( $row['people'] ) && is_array( $row['people'] ) ? $row['people'] : array();
+		$people = array();
+		foreach ( $ids as $id ) {
+			$id = absint( $id );
+			if ( $id < 1 || ! isset( $allowed[ $id ] ) ) {
+				continue;
+			}
+			$people[ $id ] = $id;
+		}
+		if ( array() === $people ) {
+			continue;
+		}
+		$seen[ $fold ] = true;
+		$out[]         = array(
+			'name'   => $name,
+			'people' => array_values( $people ),
+		);
+	}
+
+	return $out;
+}
+
+/**
+ * Room name for that teammate, or empty.
+ *
+ * @param int $user_id User ID.
+ */
+function current_room( int $user_id ): string {
+	foreach ( rooms() as $row ) {
+		foreach ( $row['people'] as $id ) {
+			if ( $user_id === (int) $id ) {
+				return (string) $row['name'];
+			}
+		}
+	}
+
+	return '';
+}
+
+/**
+ * Badge text for cards and the Users column. Empty when unset.
+ *
+ * @param int $user_id User ID.
+ */
+function room_text( int $user_id ): string {
+	$name = current_room( $user_id );
+	if ( '' === $name ) {
+		return '';
+	}
+
+	return sprintf(
+		/* translators: %s: room name */
+		__( 'In %s', 'team-status' ),
+		$name
+	);
+}
+
+/**
+ * Rooms plus people names for REST, heartbeat, and the hub. Sibling of team().
+ *
+ * @return array<int, array{name: string, people: array<int, array{id: int, name: string}>}>
+ */
+function team_rooms(): array {
+	$names = array();
+	foreach ( team() as $person ) {
+		$names[ (int) $person['id'] ] = (string) $person['name'];
+	}
+
+	$out = array();
+	foreach ( rooms() as $row ) {
+		$people = array();
+		foreach ( $row['people'] as $id ) {
+			$id = (int) $id;
+			if ( ! isset( $names[ $id ] ) ) {
+				continue;
+			}
+			$people[] = array(
+				'id'   => $id,
+				'name' => $names[ $id ],
+			);
+		}
+		if ( array() === $people ) {
+			continue;
+		}
+		$out[] = array(
+			'name'   => $row['name'],
+			'people' => $people,
+		);
+	}
+
+	return $out;
+}
+
+/**
+ * Joining a room requires someone on the team.
+ *
+ * @param int $user_id Proposed teammate.
+ * @return int|\WP_Error
+ */
+function parse_room_user( int $user_id ) {
+	if ( $user_id < 1 ) {
+		return new \WP_Error(
+			'team_status_bad_room',
+			__( 'Choose someone on the team.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+	foreach ( team() as $person ) {
+		if ( $user_id === (int) $person['id'] ) {
+			return $user_id;
+		}
+	}
+
+	return new \WP_Error(
+		'team_status_bad_room',
+		__( 'Choose someone on the team.', 'team-status' ),
+		array( 'status' => 400 )
+	);
+}
+
+/**
+ * Join a named room, leaving any previous one. Empty name leaves.
+ *
+ * @param int    $user_id User ID.
+ * @param string $name    Room name.
+ * @return true|\WP_Error
+ */
+function join_room( int $user_id, string $name ) {
+	$parsed = parse_room_user( $user_id );
+	if ( is_wp_error( $parsed ) ) {
+		return $parsed;
+	}
+
+	$name = clip_text( $name, ROOM_NAME_MAX );
+	if ( '' === $name ) {
+		return leave_room( $parsed );
+	}
+
+	$rows  = rooms();
+	$next  = array();
+	$found = false;
+	$n     = 0;
+	foreach ( $rows as $row ) {
+		$people = array();
+		foreach ( $row['people'] as $id ) {
+			if ( $parsed === (int) $id ) {
+				continue;
+			}
+			$people[] = (int) $id;
+		}
+		if ( strtolower( $row['name'] ) === strtolower( $name ) ) {
+			$found    = true;
+			$people[] = $parsed;
+			$uniq     = array();
+			foreach ( $people as $id ) {
+				$uniq[ $id ] = $id;
+			}
+			$next[] = array(
+				'name'   => $row['name'],
+				'people' => array_values( $uniq ),
+			);
+			++$n;
+			continue;
+		}
+		if ( array() === $people ) {
+			continue;
+		}
+		$next[] = array(
+			'name'   => $row['name'],
+			'people' => $people,
+		);
+		++$n;
+	}
+
+	if ( ! $found ) {
+		if ( $n >= ROOM_MAX ) {
+			return new \WP_Error(
+				'team_status_bad_room',
+				__( 'The team already has the maximum number of rooms.', 'team-status' ),
+				array( 'status' => 400 )
+			);
+		}
+		$next[] = array(
+			'name'   => $name,
+			'people' => array( $parsed ),
+		);
+	}
+
+	update_option( OPTION_ROOMS, $next, false );
+
+	return true;
+}
+
+/**
+ * Leave a named room, or every room when the name is empty.
+ *
+ * @param int    $user_id User ID.
+ * @param string $name    Room name, or empty.
+ * @return true|\WP_Error
+ */
+function leave_room( int $user_id, string $name = '' ) {
+	$parsed = parse_room_user( $user_id );
+	if ( is_wp_error( $parsed ) ) {
+		return $parsed;
+	}
+
+	$want = clip_text( $name, ROOM_NAME_MAX );
+	$next = array();
+	foreach ( rooms() as $row ) {
+		if ( '' !== $want && strtolower( $row['name'] ) !== strtolower( $want ) ) {
+			$next[] = array(
+				'name'   => $row['name'],
+				'people' => $row['people'],
+			);
+			continue;
+		}
+		$people = array();
+		foreach ( $row['people'] as $id ) {
+			if ( $parsed === (int) $id ) {
+				continue;
+			}
+			$people[] = (int) $id;
+		}
+		if ( array() === $people ) {
+			continue;
+		}
+		$next[] = array(
+			'name'   => $row['name'],
+			'people' => $people,
+		);
+	}
+
+	if ( array() === $next ) {
+		delete_option( OPTION_ROOMS );
+		return true;
+	}
+
+	update_option( OPTION_ROOMS, $next, false );
+
+	return true;
+}
+
+/**
  * Today's focus line. Empty when unset or left from a previous day.
  *
  * @param int $user_id User ID.

@@ -149,6 +149,7 @@ function render_person_card( array $person ): void {
 	$duty         = is_on_duty( (int) $person['id'] );
 	$place_text   = place_text( (int) $person['id'] );
 	$pair_text    = pair_text( (int) $person['id'] );
+	$room_text    = room_text( (int) $person['id'] );
 	$standup_text = current_standup( (int) $person['id'] );
 	$back_text    = person_back( (int) $person['id'] )['label'];
 	$is_you       = get_current_user_id() === (int) $person['id'];
@@ -164,6 +165,9 @@ function render_person_card( array $person ): void {
 	}
 	if ( $duty ) {
 		$extra .= ' ts-duty-card';
+	}
+	if ( '' !== $room_text ) {
+		$extra .= ' ts-room-card';
 	}
 	if ( $is_you ) {
 		$extra .= ' ts-you';
@@ -211,6 +215,7 @@ function render_person_card( array $person ): void {
 				<span class="ts-ooo-badge" <?php echo $ooo ? '' : 'hidden'; ?>><?php esc_html_e( 'OOO', 'team-status' ); ?></span>
 				<span class="ts-place-badge" <?php echo '' !== $place_text ? '' : 'hidden'; ?>><?php echo esc_html( $place_text ); ?></span>
 				<span class="ts-pair-badge" <?php echo '' !== $pair_text ? '' : 'hidden'; ?>><?php echo esc_html( $pair_text ); ?></span>
+				<span class="ts-room-badge" <?php echo '' !== $room_text ? '' : 'hidden'; ?>><?php echo esc_html( $room_text ); ?></span>
 			</span>
 			<?php
 			$expires = 0;
@@ -846,6 +851,71 @@ function render_pairs( string $wrap_id ): void {
 			<?php endforeach; ?>
 		</ul>
 		<p class="ts-pairs-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody is pairing right now.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
+ * Named focus rooms. Hub Team pane and Team page use distinct ids.
+ *
+ * @param string $wrap_id Element id for the strip.
+ * @param string $name_id Input id, unique per surface.
+ * @param string $join_id Join button id, unique per surface.
+ */
+function render_rooms( string $wrap_id, string $name_id, string $join_id ): void {
+	$rows       = team_rooms();
+	$heading_id = $wrap_id . '-label';
+	$mine       = get_current_user_id();
+	$has        = array() !== $rows;
+	?>
+	<aside class="ts-rooms" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-rooms-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Focus rooms', 'team-status' ); ?></h3>
+		<ul class="ts-rooms-list"<?php echo $has ? '' : ' hidden'; ?>>
+			<?php foreach ( $rows as $row ) : ?>
+				<?php
+				$in_room = false;
+				foreach ( $row['people'] as $person ) {
+					if ( $mine === (int) $person['id'] ) {
+						$in_room = true;
+						break;
+					}
+				}
+				?>
+				<li class="ts-room-group" data-ts-room="<?php echo esc_attr( $row['name'] ); ?>">
+					<span class="ts-room-title"><?php echo esc_html( $row['name'] ); ?></span>
+					<ul class="ts-room-people">
+						<?php foreach ( $row['people'] as $person ) : ?>
+							<li class="ts-room-chip" data-team-user="<?php echo esc_attr( (string) $person['id'] ); ?>">
+								<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $person['id'] ) ); ?>" aria-hidden="true">
+									<?php echo esc_html( initials( $person['name'] ) ); ?>
+									<span class="ts-presence"></span>
+								</span>
+								<span class="ts-room-who"><?php echo esc_html( $person['name'] ); ?></span>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+					<?php if ( $in_room ) : ?>
+						<button type="button" class="ts-room-leave" data-ts-room="<?php echo esc_attr( $row['name'] ); ?>">
+							<?php esc_html_e( 'Leave', 'team-status' ); ?>
+						</button>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p class="ts-rooms-empty"<?php echo $has ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody is in a room.', 'team-status' ); ?></p>
+		<div class="ts-rooms-form">
+			<label class="screen-reader-text" for="<?php echo esc_attr( $name_id ); ?>"><?php esc_html_e( 'Room name', 'team-status' ); ?></label>
+			<input
+				type="text"
+				class="ts-room-name"
+				id="<?php echo esc_attr( $name_id ); ?>"
+				maxlength="24"
+				placeholder="<?php esc_attr_e( 'Launch, incident…', 'team-status' ); ?>"
+			/>
+			<button type="button" class="ts-room-join" id="<?php echo esc_attr( $join_id ); ?>">
+				<?php esc_html_e( 'Join', 'team-status' ); ?>
+			</button>
+		</div>
 	</aside>
 	<?php
 }
@@ -1804,6 +1874,19 @@ function render_panel(): void {
 					<?php endforeach; ?>
 				</select>
 			</p>
+			<?php $room_name = current_room( get_current_user_id() ); ?>
+			<p class="ts-field ts-room-field">
+				<label for="team-status-room"><?php esc_html_e( 'Focus room', 'team-status' ); ?></label>
+				<input
+					type="text"
+					id="team-status-room"
+					maxlength="24"
+					value="<?php echo esc_attr( $room_name ); ?>"
+					placeholder="<?php esc_attr_e( 'Launch, incident…', 'team-status' ); ?>"
+				/>
+				<button type="button" id="team-status-room-join"><?php esc_html_e( 'Join', 'team-status' ); ?></button>
+				<button type="button" id="team-status-room-leave"><?php esc_html_e( 'Leave', 'team-status' ); ?></button>
+			</p>
 			<?php $standup = current_standup( get_current_user_id() ); ?>
 			<p class="ts-field ts-standup-field">
 				<label for="team-status-standup"><?php esc_html_e( "Today's focus", 'team-status' ); ?></label>
@@ -1870,6 +1953,7 @@ function render_panel(): void {
 			<?php render_duty( 'team-status-hub-duty', 'team-status-hub-duty-user', 'team-status-hub-duty-from', 'team-status-hub-duty-to', 'team-status-hub-duty-add' ); ?>
 			<?php render_backs( 'team-status-hub-back' ); ?>
 			<?php render_pairs( 'team-status-hub-pairs' ); ?>
+			<?php render_rooms( 'team-status-hub-rooms', 'team-status-hub-room-name', 'team-status-hub-room-join' ); ?>
 			<?php render_standups( 'team-status-hub-standup' ); ?>
 			<?php render_world( 'team-status-hub-world' ); ?>
 			<?php render_where( 'team-status-hub-where' ); ?>
@@ -1997,10 +2081,11 @@ function users_column_content( $output, $column_name, $user_id ) {
 	$cover_text = cover_label_for( $user_id );
 	$place_text = place_text( $user_id );
 	$pair_text  = pair_text( $user_id );
+	$room_text  = room_text( $user_id );
 	$back_text  = person_back( $user_id )['label'];
 
 	return sprintf(
-		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s" data-ts-help="%19$s" data-ts-duty="%24$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-help-badge"%20$s>%21$s</span><span class="ts-duty-badge"%25$s>%26$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-pair-badge"%17$s>%18$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span><span class="ts-user-back"%22$s>%23$s</span></span>',
+		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s" data-ts-help="%19$s" data-ts-duty="%24$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-help-badge"%20$s>%21$s</span><span class="ts-duty-badge"%25$s>%26$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-pair-badge"%17$s>%18$s</span><span class="ts-room-badge"%27$s>%28$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span><span class="ts-user-back"%22$s>%23$s</span></span>',
 		esc_attr( (string) $user_id ),
 		$online ? '1' : '0',
 		$dnd ? '1' : '0',
@@ -2026,7 +2111,9 @@ function users_column_content( $output, $column_name, $user_id ) {
 		esc_html( $back_text ),
 		$duty ? '1' : '0',
 		$duty ? '' : ' hidden',
-		esc_html__( 'On call', 'team-status' )
+		esc_html__( 'On call', 'team-status' ),
+		'' !== $room_text ? '' : ' hidden',
+		esc_html( $room_text )
 	);
 }
 
@@ -2121,7 +2208,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.71.0';
+	$version = '1.72.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2315,6 +2402,15 @@ function enqueue_assets( $hook = '' ): void {
 			'availOoo'        => __( 'OOO', 'team-status' ),
 			'availOff'        => __( 'Off', 'team-status' ),
 			'availAllDay'     => __( 'All day', 'team-status' ),
+			'roomUrl'         => rest_url( 'team-status/v1/room' ),
+			'rooms'           => team_rooms(),
+			'roomSaved'       => __( 'Joined the room.', 'team-status' ),
+			'roomCleared'     => __( 'Left the room.', 'team-status' ),
+			'roomFailed'      => __( 'Could not join the room.', 'team-status' ),
+			'roomLeave'       => __( 'Leave', 'team-status' ),
+			'roomEmpty'       => __( 'Nobody is in a room.', 'team-status' ),
+			/* translators: %s: room name */
+			'roomIn'          => __( 'In %s', 'team-status' ),
 		)
 	);
 }
@@ -2367,6 +2463,7 @@ function render_team_page(): void {
 		<?php render_duty( 'team-status-page-duty', 'team-status-page-duty-user', 'team-status-page-duty-from', 'team-status-page-duty-to', 'team-status-page-duty-add' ); ?>
 		<?php render_backs( 'team-status-page-back' ); ?>
 		<?php render_pairs( 'team-status-page-pairs' ); ?>
+		<?php render_rooms( 'team-status-page-rooms', 'team-status-page-room-name', 'team-status-page-room-join' ); ?>
 		<?php render_standups( 'team-status-page-standup' ); ?>
 		<?php render_world( 'team-status-page-world' ); ?>
 		<?php render_where( 'team-status-page-where' ); ?>

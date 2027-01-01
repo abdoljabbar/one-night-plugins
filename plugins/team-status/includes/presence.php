@@ -1475,6 +1475,7 @@ function heartbeat_received( $response, $data ) {
 		'meet'       => team_week_overlap(),
 		'duty'       => duty_shifts(),
 		'avail'      => team_avail(),
+		'rooms'      => team_rooms(),
 	);
 	return $response;
 }

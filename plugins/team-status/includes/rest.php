@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, GET /calendar, plan, queue, cheer, theme, ooo, place, pair, standup, help, scene, routine, hours-days, holidays, duty and POST /status under team-status/v1.
+ * Register GET /team, GET /history, GET /calendar, plan, queue, cheer, theme, ooo, place, pair, standup, help, scene, routine, hours-days, holidays, duty, room and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -416,6 +416,37 @@ function register_routes(): void {
 
 	register_rest_route(
 		'team-status/v1',
+		'/room',
+		array(
+			array(
+				'methods'             => 'POST',
+				'callback'            => __NAMESPACE__ . '\\rest_post_room',
+				'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+				'args'                => array(
+					'name' => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+				),
+			),
+			array(
+				'methods'             => 'DELETE',
+				'callback'            => __NAMESPACE__ . '\\rest_delete_room',
+				'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+				'args'                => array(
+					'name' => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
 		'/hours-days',
 		array(
 			'methods'             => 'POST',
@@ -663,6 +694,40 @@ function rest_delete_duty( \WP_REST_Request $request ) {
 	return array(
 		'duty'  => duty_shifts(),
 		'avail' => team_avail(),
+	);
+}
+
+/**
+ * Join a focus room. Empty name leaves. Kept off get_status().
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_room( \WP_REST_Request $request ) {
+	$saved = join_room( get_current_user_id(), (string) $request->get_param( 'name' ) );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'rooms' => team_rooms(),
+	);
+}
+
+/**
+ * Leave a focus room. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_delete_room( \WP_REST_Request $request ) {
+	$saved = leave_room( get_current_user_id(), (string) $request->get_param( 'name' ) );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'rooms' => team_rooms(),
 	);
 }
 
