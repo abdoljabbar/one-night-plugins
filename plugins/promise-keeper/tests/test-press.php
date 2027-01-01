@@ -32,6 +32,7 @@ delete_user_meta( (int) $jabbar->ID, META_PRESS );
 ob_start();
 render_page();
 $html = ob_get_clean();
+press_ok( false !== strpos( $html, 'id="pk-newsroom"' ), 'newsroom wraps the edition' );
 press_ok( false !== strpos( $html, 'id="pk-press"' ), 'press card' );
 press_ok( false !== strpos( $html, 'id="pk-press-link"' ), 'press private link' );
 press_ok( false !== strpos( $html, 'pk_press=1' ), 'press link uses the query flag' );

@@ -100,8 +100,12 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-kept [data-pk-kept-day]')).toHaveCount(30);
   await expect(page.locator('#pk-kept-note')).toBeVisible();
   await openPkTab(page, 'people');
+  await expect(page.locator('#pk-newsroom')).toBeVisible();
+  await expect(page.locator('#pk-start')).toBeVisible();
   await expect(page.locator('#pk-brief')).toBeVisible();
   await expect(page.locator('#pk-brief-link')).toHaveAttribute('href', /pk_brief=1/);
+  await expect(page.locator('#pk-press')).toBeVisible();
+  await expect(page.locator('#pk-press-link')).toHaveAttribute('href', /pk_press=1/);
   await expect(page.locator('#pk-who')).toBeVisible();
   await expect(page.locator('#pk-who [data-pk-who-bar="0"]')).toBeVisible();
   await expect(page.locator('[data-pk-who-select]').first()).toBeVisible();
@@ -127,8 +131,6 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-hall')).toBeVisible();
   await expect(page.locator('#pk-hall-link')).toHaveAttribute('href', /pk_hall=1/);
   await expect(page.locator('#pk-hall-preview')).toContainText('We shipped it');
-  await expect(page.locator('#pk-press')).toBeVisible();
-  await expect(page.locator('#pk-press-link')).toHaveAttribute('href', /pk_press=1/);
   await expect(page.locator('#pk-phrases')).toBeVisible();
   await expect(page.locator('#pk-kept-notice')).toBeVisible();
   await expect(page.locator('#pk-kept-notice')).not.toBeChecked();
@@ -138,6 +140,8 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await shotApp(page, path.join(__dirname, '../docs/dashboard.png'));
   await openPkTab(page, 'time');
   await shotApp(page, path.join(__dirname, '../docs/calendars.png'));
+  await openPkTab(page, 'people');
+  await shotApp(page, path.join(__dirname, '../docs/newsroom.png'), '#pk-newsroom');
   await openPkTab(page, 'share');
   await shotApp(page, path.join(__dirname, '../docs/share.png'), '#pk-share');
   await page.setViewportSize({ width: 390, height: 844 });
@@ -180,7 +184,8 @@ test('the morning edition previews a front page then restores it', async ({ brow
   test.setTimeout(120000);
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
-  await openPkTab(page, 'share');
+  await openPkTab(page, 'people');
+  await expect(page.locator('#pk-newsroom')).toBeVisible();
   await expect(page.locator('#pk-press')).toBeVisible();
   const ticket = page.locator('#pk-press-pool [data-pk-press-post]').filter({ has: page.locator('strong', { hasText: /^The great sequel$/ }) }).first();
   await expect(ticket).toBeVisible();
@@ -864,6 +869,7 @@ test('the editorial huddle previews a speaking order then restores it', async ({
   const { page, context } = await login(browser, 'jabbar');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
   await openPkTab(page, 'people');
+  await expect(page.locator('#pk-newsroom')).toBeVisible();
   await expect(page.locator('#pk-brief')).toBeVisible();
   const ticket = page.locator('#pk-brief-pool [data-pk-brief-post]', { hasText: 'The great sequel' });
   await expect(ticket).toBeVisible();

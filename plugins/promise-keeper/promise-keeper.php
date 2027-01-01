@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Promise Keeper
- * Description:       Finds forgotten “coming soon” promises in your posts, reminds you how long ago you made them, can hand a promise to an editor, schedule a follow-up on the calendar, can keep a promise in public with a preview and undo, can point a promise at the post that kept it, can retire the promise sentence with a preview and undo, can replace the promise with a link to the answer, can drag promises across an editorial kanban, publishes a public hall of kept titles, can save a private editorial huddle of open titles, can go to press with a private morning edition of titles, and can mark a kept or still-open promise on the front of the post.
- * Version:           4.7.0
+ * Description:       Finds forgotten “coming soon” promises in your posts, reminds you how long ago you made them, can hand a promise to an editor, schedule a follow-up on the calendar, can keep a promise in public with a preview and undo, can point a promise at the post that kept it, can retire the promise sentence with a preview and undo, can replace the promise with a link to the answer, can drag promises across an editorial kanban, publishes a public hall of kept titles, and keeps a private newsroom for huddles and morning editions of titles.
+ * Version:           5.0.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\PromiseKeeper;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE     = __FILE__;
-const VERSION         = '4.7.0';
+const VERSION         = '5.0.0';
 const REST_NS         = 'promise-keeper/v1';
 const OPTION_PHRASES  = 'promise_keeper_phrases';
 const OPTION_INDEX    = 'promise_keeper_index';
