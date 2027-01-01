@@ -3246,6 +3246,7 @@ function wipe(): void {
 	delete_metadata( 'post', 0, META_FULFIL, '', true );
 	delete_metadata( 'post', 0, META_POINT, '', true );
 	delete_metadata( 'post', 0, META_RETIRE, '', true );
+	delete_metadata( 'post', 0, META_LINK, '', true );
 }
 
 /**
@@ -4407,6 +4408,418 @@ function retire_undo( int $post_id, string $hash ) {
 		'note'    => sprintf(
 			/* translators: %s: post title */
 			__( 'Moved the retirement off %s. The promise is open again.', 'promise-keeper' ),
+			get_the_title( $post_id )
+		),
+	);
+}
+
+/**
+ * Stored answer links on one post. Hash => previous content and answer.
+ *
+ * @param int $post_id Origin.
+ * @return array<string, array{prev: string, hash: string, answer: int}>
+ */
+function link_map( int $post_id ): array {
+	if ( $post_id <= 0 ) {
+		return array();
+	}
+	$raw = get_post_meta( $post_id, META_LINK, true );
+	if ( ! is_array( $raw ) ) {
+		return array();
+	}
+	$out = array();
+	foreach ( $raw as $hash => $row ) {
+		$hash = sanitize_text_field( (string) $hash );
+		if ( '' === $hash || ! is_array( $row ) || ! array_key_exists( 'prev', $row ) ) {
+			continue;
+		}
+		$answer = isset( $row['answer'] ) ? absint( $row['answer'] ) : 0;
+		if ( $answer <= 0 ) {
+			continue;
+		}
+		$out[ $hash ] = array(
+			'prev'   => (string) $row['prev'],
+			'hash'   => isset( $row['hash'] ) ? (string) $row['hash'] : '',
+			'answer' => $answer,
+		);
+	}
+	return $out;
+}
+
+/**
+ * @param int    $post_id Origin.
+ * @param string $hash    Finding hash.
+ * @param array  $entry   prev + hash + answer.
+ */
+function link_write( int $post_id, string $hash, array $entry ): void {
+	$map          = link_map( $post_id );
+	$map[ $hash ] = $entry;
+	update_post_meta( $post_id, META_LINK, $map );
+}
+
+/**
+ * @param int    $post_id Origin.
+ * @param string $hash    Finding hash.
+ */
+function link_drop( int $post_id, string $hash ): void {
+	$map = link_map( $post_id );
+	unset( $map[ $hash ] );
+	if ( array() === $map ) {
+		delete_post_meta( $post_id, META_LINK );
+		return;
+	}
+	update_post_meta( $post_id, META_LINK, $map );
+}
+
+/**
+ * Inline answer link. Escapes the title. Never quotes a promise sentence.
+ *
+ * @param int $answer_id Published answer.
+ */
+function link_anchor( int $answer_id ): string {
+	$answer = get_post( $answer_id );
+	if ( ! $answer instanceof \WP_Post ) {
+		return '';
+	}
+	$title = get_the_title( $answer_id );
+	$url   = get_permalink( $answer_id );
+	if ( ! is_string( $url ) || '' === $url ) {
+		return '';
+	}
+	return '<a class="pk-link-answer" href="' . esc_url( $url ) . '">' . esc_html( $title ) . '</a>';
+}
+
+/**
+ * Replace the first needle with a prepared anchor.
+ *
+ * @param string $html    Post content.
+ * @param string $needle  Sentence or phrase in the HTML.
+ * @param string $anchor  Safe replacement markup.
+ */
+function link_once( string $html, string $needle, string $anchor ): string {
+	if ( '' === $needle || '' === $anchor ) {
+		return '';
+	}
+	$pos = strpos( $html, $needle );
+	if ( false === $pos ) {
+		return '';
+	}
+	return substr( $html, 0, $pos ) . $anchor . substr( $html, $pos + strlen( $needle ) );
+}
+
+/**
+ * Answer links the current user can take off again. Titles only.
+ *
+ * @return list<array{post_id: int, hash: string, title: string}>
+ */
+function link_undo_rows(): array {
+	$out = array();
+	if ( ! can_view() ) {
+		return $out;
+	}
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$post_id = (int) $row['post_id'];
+		$hash    = isset( $row['hash'] ) ? sanitize_text_field( (string) $row['hash'] ) : '';
+		if ( $post_id <= 0 || '' === $hash ) {
+			continue;
+		}
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			continue;
+		}
+		$map = link_map( $post_id );
+		if ( ! isset( $map[ $hash ] ) ) {
+			continue;
+		}
+		$out[] = array(
+			'post_id' => $post_id,
+			'hash'    => $hash,
+			'title'   => get_the_title( $post_id ),
+		);
+		if ( count( $out ) >= POINT_LIST ) {
+			break;
+		}
+	}
+	if ( $out ) {
+		return $out;
+	}
+	foreach ( get_posts(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'posts_per_page'         => POINT_LIST,
+			'orderby'                => 'modified',
+			'order'                  => 'DESC',
+			'meta_key'               => META_LINK, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- bounded list of recent linked posts.
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	) as $post ) {
+		if ( ! $post instanceof \WP_Post || ! current_user_can( 'edit_post', (int) $post->ID ) ) {
+			continue;
+		}
+		foreach ( link_map( (int) $post->ID ) as $hash => $entry ) {
+			unset( $entry );
+			$out[] = array(
+				'post_id' => (int) $post->ID,
+				'hash'    => (string) $hash,
+				'title'   => get_the_title( $post ),
+			);
+			if ( count( $out ) >= POINT_LIST ) {
+				return $out;
+			}
+		}
+	}
+	return $out;
+}
+
+/**
+ * Caps, types, and titles for an answer link. Writes nothing. Never returns the sentence.
+ *
+ * @param int    $post_id   Origin.
+ * @param string $hash      Finding hash.
+ * @param int    $answer_id Published answer.
+ * @return array{post_id: int, hash: string, answer: int, title: string, answerTitle: string, same: int}|\WP_Error
+ */
+function link_prepare( int $post_id, string $hash, int $answer_id ) {
+	if ( ! current_user_can( 'edit_post', $post_id ) || ! current_user_can( 'edit_post', $answer_id ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$hash   = sanitize_text_field( $hash );
+	$origin = get_post( $post_id );
+	$answer = get_post( $answer_id );
+	if ( ! $origin instanceof \WP_Post || ! $answer instanceof \WP_Post ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'That post was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	if ( ! in_array( $origin->post_type, array( 'post', 'page' ), true ) || ! in_array( $answer->post_type, array( 'post', 'page' ), true ) ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'Link a post or page to another post or page.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	if ( 'publish' !== $answer->post_status ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'Only a published post can keep a promise.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	if ( $post_id === $answer_id ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'Link a different post.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	if ( '' === link_anchor( $answer_id ) ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'That answer has no permalink.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	$row = finding_for( $post_id, $hash );
+	$map = link_map( $post_id );
+	if ( array() === $row ) {
+		if ( ! isset( $map[ $hash ] ) ) {
+			return new \WP_Error( 'promise_keeper_link', __( 'That promise was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+		}
+		$same = ( (int) $map[ $hash ]['answer'] === $answer_id ) ? 1 : 0;
+		return array(
+			'post_id'     => $post_id,
+			'hash'        => $hash,
+			'answer'      => $answer_id,
+			'title'       => get_the_title( $post_id ),
+			'answerTitle' => get_the_title( $answer_id ),
+			'same'        => $same,
+		);
+	}
+	$map_hit = isset( $map[ $hash ] ) ? 1 : 0;
+	$same    = ( $map_hit && (int) $map[ $hash ]['answer'] === $answer_id ) ? 1 : 0;
+	return array(
+		'post_id'     => $post_id,
+		'hash'        => $hash,
+		'answer'      => $answer_id,
+		'title'       => get_the_title( $post_id ),
+		'answerTitle' => get_the_title( $answer_id ),
+		'same'        => $same,
+	);
+}
+
+/**
+ * Dry-run of an in-content answer link. Nothing is stored. Never returns the promise sentence.
+ *
+ * @param int    $post_id   Origin.
+ * @param string $hash      Finding hash.
+ * @param int    $answer_id Published answer.
+ * @return array{post_id: int, hash: string, answer: int, title: string, answerTitle: string, kicker: string, same: int, saved: int, note: string}|\WP_Error
+ */
+function link_preview( int $post_id, string $hash, int $answer_id ) {
+	$ready = link_prepare( $post_id, $hash, $answer_id );
+	if ( is_wp_error( $ready ) ) {
+		return $ready;
+	}
+	$row    = finding_for( $post_id, (string) $ready['hash'] );
+	$map    = link_map( $post_id );
+	$hash   = (string) $ready['hash'];
+	$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : '';
+	if ( isset( $map[ $hash ] ) && 1 !== (int) $ready['same'] ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'That promise already links to another post.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	if ( array() !== $row && 'open' !== $status && 1 !== (int) $ready['same'] ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'Only an open promise can become a link.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	if ( array() !== $row && 1 !== (int) $ready['same'] ) {
+		$post     = get_post( $post_id );
+		$html     = $post instanceof \WP_Post ? (string) $post->post_content : '';
+		$sentence = isset( $row['sentence'] ) ? (string) $row['sentence'] : '';
+		$phrase   = isset( $row['phrase'] ) ? (string) $row['phrase'] : '';
+		$needle   = '';
+		if ( '' !== $sentence && false !== strpos( $html, $sentence ) ) {
+			$needle = $sentence;
+		} elseif ( '' !== $phrase && false !== strpos( $html, $phrase ) ) {
+			$needle = $phrase;
+		}
+		if ( '' === $needle ) {
+			return new \WP_Error( 'promise_keeper_link', __( 'The promise is not in the post HTML as plain text.', 'promise-keeper' ), array( 'status' => 409 ) );
+		}
+	}
+	$kicker = __( 'Read the answer', 'promise-keeper' );
+	if ( 1 === (int) $ready['same'] ) {
+		$note = sprintf(
+			/* translators: 1: origin title, 2: answer title */
+			__( '%1$s already links to %2$s.', 'promise-keeper' ),
+			(string) $ready['title'],
+			(string) $ready['answerTitle']
+		);
+	} else {
+		$note = sprintf(
+			/* translators: 1: origin title, 2: answer title */
+			__( 'Would replace the promise on %1$s with a link to %2$s. The original sentence stays off this card.', 'promise-keeper' ),
+			(string) $ready['title'],
+			(string) $ready['answerTitle']
+		);
+	}
+	return array(
+		'post_id'     => (int) $ready['post_id'],
+		'hash'        => $hash,
+		'answer'      => (int) $ready['answer'],
+		'title'       => (string) $ready['title'],
+		'answerTitle' => (string) $ready['answerTitle'],
+		'kicker'      => $kicker,
+		'same'        => (int) $ready['same'],
+		'saved'       => 0,
+		'note'        => $note,
+	);
+}
+
+/**
+ * Replace the promise with a link and mark it kept. Never quotes the original sentence.
+ *
+ * @param int    $post_id   Origin.
+ * @param string $hash      Finding hash.
+ * @param int    $answer_id Published answer.
+ * @return array{post_id: int, hash: string, answer: int, title: string, answerTitle: string, kicker: string, same: int, saved: int, note: string}|\WP_Error
+ */
+function link_keep( int $post_id, string $hash, int $answer_id ) {
+	$preview = link_preview( $post_id, $hash, $answer_id );
+	if ( is_wp_error( $preview ) ) {
+		return $preview;
+	}
+	if ( 1 === (int) $preview['same'] ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'That promise already links to this post.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	$post = get_post( $post_id );
+	$row  = finding_for( $post_id, (string) $preview['hash'] );
+	if ( ! $post instanceof \WP_Post || array() === $row ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'That promise was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	$html     = (string) $post->post_content;
+	$sentence = isset( $row['sentence'] ) ? (string) $row['sentence'] : '';
+	$phrase   = isset( $row['phrase'] ) ? (string) $row['phrase'] : '';
+	$needle   = ( '' !== $sentence && false !== strpos( $html, $sentence ) ) ? $sentence : $phrase;
+	$anchor   = link_anchor( (int) $preview['answer'] );
+	$next     = link_once( $html, $needle, $anchor );
+	if ( '' === $next ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'The promise is not in the post HTML as plain text.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	$saved = wp_update_post(
+		wp_slash(
+			array(
+				'ID'           => $post_id,
+				'post_content' => $next,
+			)
+		),
+		true
+	);
+	if ( is_wp_error( $saved ) || (int) $saved < 1 ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'WordPress would not write that link.', 'promise-keeper' ), array( 'status' => 500 ) );
+	}
+	$fresh = get_post( $post_id );
+	$body  = $fresh instanceof \WP_Post ? (string) $fresh->post_content : '';
+	if ( false !== strpos( $body, $needle ) || false === strpos( $body, 'pk-link-answer' ) ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'WordPress would not keep that link.', 'promise-keeper' ), array( 'status' => 500 ) );
+	}
+	$acted = apply_action( $post_id, (string) $preview['hash'], 'kept' );
+	if ( is_wp_error( $acted ) ) {
+		return $acted;
+	}
+	link_write(
+		$post_id,
+		(string) $preview['hash'],
+		array(
+			'prev'   => $html,
+			'hash'   => md5( $body ),
+			'answer' => (int) $preview['answer'],
+		)
+	);
+	$preview['saved'] = 1;
+	$preview['same']  = 1;
+	$preview['note']  = sprintf(
+		/* translators: 1: origin title, 2: answer title */
+		__( 'Linked %1$s to %2$s.', 'promise-keeper' ),
+		(string) $preview['title'],
+		(string) $preview['answerTitle']
+	);
+	return $preview;
+}
+
+/**
+ * Restore the previous content and reopen the promise.
+ *
+ * @param int    $post_id Origin.
+ * @param string $hash    Finding hash.
+ * @return array{post_id: int, hash: string, title: string, note: string, saved: int}|\WP_Error
+ */
+function link_undo( int $post_id, string $hash ) {
+	if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$hash = sanitize_text_field( $hash );
+	$map  = link_map( $post_id );
+	if ( ! isset( $map[ $hash ] ) ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'That post has no answer link to undo.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'That post was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	$expect = (string) $map[ $hash ]['hash'];
+	if ( '' === $expect || md5( (string) $post->post_content ) !== $expect ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'The post changed since this link.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	$ok = wp_update_post(
+		wp_slash(
+			array(
+				'ID'           => $post_id,
+				'post_content' => (string) $map[ $hash ]['prev'],
+			)
+		),
+		true
+	);
+	if ( is_wp_error( $ok ) || (int) $ok < 1 ) {
+		return new \WP_Error( 'promise_keeper_link', __( 'WordPress would not move that link.', 'promise-keeper' ), array( 'status' => 500 ) );
+	}
+	link_drop( $post_id, $hash );
+	$opened = apply_action( $post_id, $hash, 'reopen' );
+	if ( is_wp_error( $opened ) ) {
+		return $opened;
+	}
+	return array(
+		'post_id' => $post_id,
+		'hash'    => $hash,
+		'title'   => get_the_title( $post_id ),
+		'saved'   => 0,
+		'note'    => sprintf(
+			/* translators: %s: origin title */
+			__( 'Moved the answer link off %s. The promise is open again.', 'promise-keeper' ),
 			get_the_title( $post_id )
 		),
 	);

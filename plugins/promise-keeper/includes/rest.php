@@ -424,6 +424,104 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/link-open',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_link_open',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/link-posts',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_link_posts',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'exclude' => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/link-preview',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_link_preview',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'answer'  => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/link',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_link',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'answer'  => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/link-undo',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_link_undo',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/reminders-dismiss',
 		array(
 			'methods'             => 'POST',
@@ -728,6 +826,86 @@ function rest_retire( \WP_REST_Request $request ) {
  */
 function rest_retire_undo( \WP_REST_Request $request ) {
 	$result = retire_undo(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * Open promises the current user can turn into a link.
+ *
+ * @return \WP_REST_Response
+ */
+function rest_link_open() {
+	return rest_ensure_response(
+		array(
+			'items' => point_open_rows(),
+		)
+	);
+}
+
+/**
+ * Published posts the current user can link to.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response
+ */
+function rest_link_posts( \WP_REST_Request $request ) {
+	return rest_ensure_response(
+		array(
+			'items' => point_posts( (int) $request->get_param( 'exclude' ) ),
+		)
+	);
+}
+
+/**
+ * Dry-run an in-content answer link. Nothing is stored.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_link_preview( \WP_REST_Request $request ) {
+	$result = link_preview(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' ),
+		(int) $request->get_param( 'answer' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * Replace the promise with a link to a published answer.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_link( \WP_REST_Request $request ) {
+	$result = link_keep(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' ),
+		(int) $request->get_param( 'answer' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * Restore the previous content and reopen the promise.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_link_undo( \WP_REST_Request $request ) {
+	$result = link_undo(
 		(int) $request->get_param( 'post_id' ),
 		(string) $request->get_param( 'hash' )
 	);
