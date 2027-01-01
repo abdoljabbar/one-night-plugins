@@ -623,3 +623,9 @@
 `#team-status-custom-label` و ساعت هر روز هفته `aria-label` گرفتند؛ Playwright فیلد بی‌نام را رد می‌کند. شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `COLLECTION VERIFY PASSED`
 کامیت: `6db54f5`
+
+## ادغام new-plugins
+
+`Scroll Meter 4.1.0` و `Pocket Tools 4.1.0` و `Promise Keeper 4.0.0` روی `main` آمدند؛ کارت لندینگ هم‌خوان شد.
+آخرین خط تست: `COLLECTION VERIFY PASSED`
+کامیت: `ae6dcfc`
