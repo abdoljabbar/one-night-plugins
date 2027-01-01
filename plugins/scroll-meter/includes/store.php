@@ -315,6 +315,109 @@ function peak_hour( array $hours ): int {
 }
 
 /**
+ * Coarse parts of the day. Site timezone, pings only, never people.
+ *
+ * @return list<string>
+ */
+function daypart_keys(): array {
+	return array( 'night', 'morning', 'afternoon', 'evening' );
+}
+
+/**
+ * @param int $hour 0–23.
+ */
+function daypart_from_hour( int $hour ): string {
+	if ( $hour < 0 || $hour > 23 ) {
+		return '';
+	}
+	if ( $hour < 6 ) {
+		return 'night';
+	}
+	if ( $hour < 12 ) {
+		return 'morning';
+	}
+	if ( $hour < 18 ) {
+		return 'afternoon';
+	}
+	return 'evening';
+}
+
+/**
+ * @return array<string, array{hits: int}>
+ */
+function empty_dayparts(): array {
+	$out = array();
+	foreach ( daypart_keys() as $key ) {
+		$out[ $key ] = array(
+			'hits' => 0,
+		);
+	}
+	return $out;
+}
+
+/**
+ * Fold 24 hour buckets into four dayparts.
+ *
+ * @param array<int, int> $hours Hour => ping count.
+ * @return array<string, array{hits: int}>
+ */
+function dayparts_from_hours( array $hours ): array {
+	$out   = empty_dayparts();
+	$hours = sanitize_hours( $hours );
+	foreach ( $hours as $hour => $n ) {
+		$key = daypart_from_hour( (int) $hour );
+		if ( '' === $key ) {
+			continue;
+		}
+		$out[ $key ]['hits'] += max( 0, (int) $n );
+	}
+	return $out;
+}
+
+/**
+ * @param string $key night, morning, afternoon, evening.
+ */
+function daypart_label( string $key ): string {
+	switch ( $key ) {
+		case 'night':
+			return __( 'Night', 'scroll-meter' );
+		case 'morning':
+			return __( 'Morning', 'scroll-meter' );
+		case 'afternoon':
+			return __( 'Afternoon', 'scroll-meter' );
+		case 'evening':
+			return __( 'Evening', 'scroll-meter' );
+		default:
+			return '';
+	}
+}
+
+/**
+ * Share of pings in one daypart.
+ *
+ * @param array<string, array{hits: int}> $parts Buckets.
+ * @param string                          $key   night, morning, afternoon, evening.
+ */
+function daypart_share( array $parts, string $key ): int {
+	$total = 0;
+	foreach ( daypart_keys() as $item ) {
+		$total += isset( $parts[ $item ]['hits'] ) ? (int) $parts[ $item ]['hits'] : 0;
+	}
+	if ( $total <= 0 ) {
+		return 0;
+	}
+	$hits = isset( $parts[ $key ]['hits'] ) ? (int) $parts[ $key ]['hits'] : 0;
+	$pct  = (int) round( ( $hits / $total ) * 100 );
+	if ( $pct < 0 ) {
+		return 0;
+	}
+	if ( $pct > 100 ) {
+		return 100;
+	}
+	return $pct;
+}
+
+/**
  * Pixel total between two offsets from today, inclusive.
  *
  * @param array<string, int> $daily     Day => pixels.
@@ -1255,6 +1358,37 @@ function abandoned_posts( int $limit = 5 ): array {
 		static function ( $a, $b ) {
 			if ( (int) $a['ending'] !== (int) $b['ending'] ) {
 				return (int) $a['ending'] <=> (int) $b['ending'];
+			}
+			return (int) $b['hits'] <=> (int) $a['hits'];
+		}
+	);
+	return array_slice( $out, 0, $limit );
+}
+
+/**
+ * Posts people actually finished. Hits ≥ 2 and ending rate at least 50%.
+ *
+ * @return list<array{id: int, title: string, px: int, hits: int, depth: array<int, int>, url: string, ending: int}>
+ */
+function finishers_posts( int $limit = 5 ): array {
+	$out = array();
+	foreach ( leaderboard( 40 ) as $item ) {
+		$hits = (int) $item['hits'];
+		if ( $hits < 2 ) {
+			continue;
+		}
+		$rate = depth_rate( $item['depth'], $hits, 100 );
+		if ( $rate < 50 ) {
+			continue;
+		}
+		$item['ending'] = $rate;
+		$out[]          = $item;
+	}
+	usort(
+		$out,
+		static function ( $a, $b ) {
+			if ( (int) $a['ending'] !== (int) $b['ending'] ) {
+				return (int) $b['ending'] <=> (int) $a['ending'];
 			}
 			return (int) $b['hits'] <=> (int) $a['hits'];
 		}

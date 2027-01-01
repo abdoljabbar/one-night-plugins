@@ -65,6 +65,13 @@ $hours = empty_hours();
 $hours[21] = 9;
 $hours[8]  = 3;
 store_ok( 21 === peak_hour( $hours ), 'peak hour is the busiest' );
+store_ok( 'night' === daypart_from_hour( 3 ), '3am is night' );
+store_ok( 'morning' === daypart_from_hour( 9 ), '9am is morning' );
+store_ok( 'afternoon' === daypart_from_hour( 15 ), '3pm is afternoon' );
+store_ok( 'evening' === daypart_from_hour( 21 ), '9pm is evening' );
+$parts = dayparts_from_hours( $hours );
+store_ok( 9 === $parts['evening']['hits'] && 3 === $parts['morning']['hits'], 'hours fold into dayparts' );
+store_ok( $parts['evening']['hits'] > $parts['morning']['hits'], 'evening outranks morning' );
 $daily = array(
 	wp_date( 'Y-m-d' )                           => 100,
 	wp_date( 'Y-m-d', time() - ( 8 * DAY_IN_SECONDS ) ) => 50,
@@ -154,6 +161,24 @@ foreach ( $left as $item ) {
 store_ok( in_array( (int) $tease, $left_ids, true ), 'shallow teaser is abandoned' );
 store_ok( (int) $tease === (int) $left[0]['id'] && 0 === (int) $left[0]['ending'], 'lowest ending is first' );
 
+$finisher = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Finished Read',
+		'post_status'  => 'publish',
+		'post_content' => 'Hello',
+		'post_type'    => 'post',
+	)
+);
+record( 120, (int) $finisher, 1.0 );
+record( 80, (int) $finisher, 0.99 );
+$done     = finishers_posts();
+$done_ids = array();
+foreach ( $done as $item ) {
+	$done_ids[] = (int) $item['id'];
+}
+store_ok( in_array( (int) $finisher, $done_ids, true ), 'full reads land on the finisher board' );
+store_ok( ! in_array( (int) $tease, $done_ids, true ), 'shallow teaser is not a finisher' );
+
 $novel = wp_insert_post(
 	array(
 		'post_title'   => 'Meter Novel',
@@ -198,6 +223,7 @@ wp_delete_post( (int) $post_id, true );
 wp_delete_post( (int) $page_id, true );
 wp_delete_post( (int) $draft, true );
 wp_delete_post( (int) $tease, true );
+wp_delete_post( (int) $finisher, true );
 wp_delete_post( (int) $novel, true );
 wipe();
 

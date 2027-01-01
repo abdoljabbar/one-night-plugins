@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.7.0
+Stable tag: 1.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -55,6 +55,10 @@ Only if an administrator turns it on. It is off by default.
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 1.8.0 =
+* Night / morning / afternoon / evening mix from the existing hour buckets.
+* “They actually finished” list for posts with a high ending rate.
 
 = 1.7.0 =
 * Word-count buckets: postcard / essay / novel, with how often each actually finishes.

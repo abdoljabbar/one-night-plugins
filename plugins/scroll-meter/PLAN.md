@@ -12,7 +12,7 @@ Playfully measures how far visitors scroll, in real physical units, and jokes th
 | Who sees the dashboard | Users with `edit_posts`. Settings (toast) require `manage_options`. |
 | Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Posts/Pages column. Editor metabox. Optional toast, off by default. |
 | Units | CSS reference pixel = 1/96 inch; 1 inch = 2.54 cm. No device probing. |
-| Storage | Option `scroll_meter_state` (totals, daily buckets, hour-of-day pings, CSS-width viewport buckets, post/page kinds, weekday buckets, skip counts, post-author totals, post-length buckets, interest running average, depth checkpoints). Option `scroll_meter_settings`. Post meta `_scroll_meter_px`, `_scroll_meter_hits`, `_scroll_meter_depth`. No custom table, no cookies, no visitor identity. |
+| Storage | Option `scroll_meter_state` (totals, daily buckets, hour-of-day pings, CSS-width viewport buckets, post/page kinds, weekday buckets, skip counts, post-author totals, post-length buckets, interest running average, depth checkpoints). Option `scroll_meter_settings`. Post meta `_scroll_meter_px`, `_scroll_meter_hits`, `_scroll_meter_depth`. Dayparts are folded from hours, never stored separately. No custom table, no cookies, no visitor identity. |
 | Beacon | `POST /scroll-meter/v1/beacon` with a plugin nonce. Rate-limited. Caps pixels per request. |
 | Toast | Off by default. Session distance only, drawn with `textContent`. |
 | Dependencies | None |
@@ -52,5 +52,6 @@ plugins/scroll-meter/
 11. Weekday heatmap (site timezone, no people) and posts started but rarely finished.
 12. Post-author board (bylines, not visitors) and quiet-refusal counts for DNT/GPC/admin.
 13. Post-length buckets (word count of the writing) and days-to-landmark at this week's pace.
+14. Daypart mix from the hour buckets, and posts that actually finish.
 
 Done when `plugins/scroll-meter/tests/run` passes and `./check 6` still reports Team Status green aside from the locked contract allowlist.

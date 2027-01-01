@@ -17,7 +17,7 @@ if ( is_array( $old ) ) {
 } elseif ( (int) $old > 0 ) {
 	wp_delete_post( (int) $old, true );
 }
-foreach ( array( 'Scroll Meter Tall Tale', 'Scroll Meter About', 'Scroll Meter Teaser' ) as $title ) {
+foreach ( array( 'Scroll Meter Tall Tale', 'Scroll Meter About', 'Scroll Meter Teaser', 'Scroll Meter Finisher' ) as $title ) {
 	$found = get_posts(
 		array(
 			'post_type'   => array( 'post', 'page' ),
@@ -79,8 +79,19 @@ $tease_id = wp_insert_post(
 	)
 );
 
+$fin_id = wp_insert_post(
+	array(
+		'post_title'   => 'Scroll Meter Finisher',
+		'post_status'  => 'publish',
+		'post_content' => '<p>' . esc_html( str_repeat( 'They read the whole thing. ', 20 ) ) . '</p>',
+		'post_name'    => 'scroll-meter-finisher',
+		'post_type'    => 'post',
+		'post_author'  => $jid,
+	)
+);
+
 wipe();
-update_option( 'scroll_meter_seed_id', array( (int) $post_id, (int) $page_id, (int) $tease_id ), false );
+update_option( 'scroll_meter_seed_id', array( (int) $post_id, (int) $page_id, (int) $tease_id, (int) $fin_id ), false );
 
 record( 1500000, (int) $post_id, 0.92 );
 record( 80000, (int) $post_id, 0.2 );
@@ -95,6 +106,11 @@ if ( $tease_id > 0 ) {
 	record( 40000, (int) $tease_id, 0.12 );
 	record( 40000, (int) $tease_id, 0.08 );
 	record( 40000, (int) $tease_id, 0.18 );
+}
+if ( $fin_id > 0 ) {
+	record( 120000, (int) $fin_id, 1.0 );
+	record( 90000, (int) $fin_id, 0.99 );
+	record( 80000, (int) $fin_id, 0.98 );
 }
 
 $row = state();

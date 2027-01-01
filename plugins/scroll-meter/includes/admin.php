@@ -187,6 +187,17 @@ function handle_csv(): void {
 			)
 		);
 	}
+	foreach ( dayparts_from_hours( $row['hours'] ) as $part => $item ) {
+		echo csv_line( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
+			array(
+				'daypart',
+				(string) $part,
+				'',
+				'',
+				(string) (int) $item['hits'],
+			)
+		);
+	}
 	exit;
 }
 
@@ -354,6 +365,8 @@ function render_page(): void {
 	$skips     = sanitize_skips( $row['skips'] );
 	$lengths   = sanitize_lengths( $row['lengths'] );
 	$forecast  = landmark_forecast( $row );
+	$dayparts  = dayparts_from_hours( $row['hours'] );
+	$done      = finishers_posts();
 	$streak    = scroll_streak( $row['daily'] );
 	$busy      = busiest_day( $row['daily'] );
 	$mix       = engagement_mix( $row['depth'], (int) $row['hits'] );
@@ -459,6 +472,26 @@ function render_page(): void {
 					?>
 				</p>
 				<?php echo hours_chart_svg( $row['hours'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG from integers. ?>
+			</section>
+
+			<section id="scroll-meter-dayparts" class="sm-card" aria-labelledby="scroll-meter-dayparts-title">
+				<h2 id="scroll-meter-dayparts-title"><?php esc_html_e( 'Night, morning, afternoon, evening', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub"><?php esc_html_e( 'Same hour buckets, folded into four parts of the site timezone. Still pings, never people.', 'scroll-meter' ); ?></p>
+				<ul class="sm-depth-list">
+					<?php foreach ( daypart_keys() as $part ) : ?>
+						<?php
+						$share = daypart_share( $dayparts, $part );
+						$item  = $dayparts[ $part ];
+						?>
+						<li data-sm-daypart="<?php echo esc_attr( $part ); ?>">
+							<div class="sm-depth-top">
+								<strong><?php echo esc_html( daypart_label( $part ) ); ?></strong>
+								<span><?php echo esc_html( number_format_i18n( (int) $item['hits'] ) ); ?> · <?php echo esc_html( number_format_i18n( $share ) ); ?>%</span>
+							</div>
+							<?php echo landmark_track( (float) $share, 100.0 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only. ?>
+						</li>
+					<?php endforeach; ?>
+				</ul>
 			</section>
 
 			<section id="scroll-meter-next" class="sm-card" data-sm-next="<?php echo esc_attr( $next['key'] ); ?>" aria-labelledby="scroll-meter-next-title">
@@ -602,6 +635,33 @@ function render_page(): void {
 					<ol class="sm-board">
 						<?php foreach ( $left as $item ) : ?>
 							<li class="sm-row" data-sm-abandoned="<?php echo esc_attr( (string) $item['id'] ); ?>">
+								<a href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['title'] ); ?></a>
+								<span>
+									<?php
+									echo esc_html(
+										sprintf(
+											/* translators: %s: percent of pings that reached the end */
+											__( '%s%% finished', 'scroll-meter' ),
+											number_format_i18n( (int) $item['ending'] )
+										)
+									);
+									?>
+								</span>
+							</li>
+						<?php endforeach; ?>
+					</ol>
+				<?php endif; ?>
+			</section>
+
+			<section id="scroll-meter-finishers" class="sm-card" aria-labelledby="scroll-meter-finishers-title">
+				<h2 id="scroll-meter-finishers-title"><?php esc_html_e( 'They actually finished', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub"><?php esc_html_e( 'At least two pings, and at least half of them reached the ending.', 'scroll-meter' ); ?></p>
+				<?php if ( ! $done ) : ?>
+					<p class="sm-empty"><?php esc_html_e( 'Nobody has finished a post often enough to brag. Keep scrolling.', 'scroll-meter' ); ?></p>
+				<?php else : ?>
+					<ol class="sm-board">
+						<?php foreach ( $done as $item ) : ?>
+							<li class="sm-row" data-sm-finisher="<?php echo esc_attr( (string) $item['id'] ); ?>">
 								<a href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['title'] ); ?></a>
 								<span>
 									<?php

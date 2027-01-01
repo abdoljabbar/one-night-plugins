@@ -13,12 +13,15 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-chart-svg')).toBeVisible();
   await expect(page.locator('#scroll-meter-week')).toBeVisible();
   await expect(page.locator('#scroll-meter-hours-svg')).toBeVisible();
+  await expect(page.locator('#scroll-meter-dayparts [data-sm-daypart="night"]')).toBeVisible();
+  await expect(page.locator('#scroll-meter-dayparts [data-sm-daypart="evening"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-next')).toContainText(/Everest|Milad|Eiffel|marathon/i);
   await expect(page.locator('#scroll-meter-viewports [data-sm-viewport="desktop"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-pace')).toBeVisible();
   await expect(page.locator('#scroll-meter-pace [data-sm-kind="post"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-weekdays [data-sm-weekday="0"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-abandoned')).toContainText('Scroll Meter Teaser');
+  await expect(page.locator('#scroll-meter-finishers')).toContainText('Scroll Meter Finisher');
   await expect(page.locator('#scroll-meter-authors')).toBeVisible();
   await expect(page.locator('#scroll-meter-skips [data-sm-skip="dnt"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-forecast')).toBeVisible();
