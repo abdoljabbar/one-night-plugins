@@ -103,6 +103,7 @@
     setParam('pk_type', typeFilter, 'all');
     setParam('pk_status', statusFilter, 'open');
     setParam('pk_phrase', phraseFilter, 'all');
+    setParam('pk_author', authorFilter, 'all');
     window.history.replaceState({}, '', url.toString());
   }
 
@@ -206,6 +207,16 @@
     });
   }
 
+  document.querySelectorAll('[data-pk-author-board]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      authorFilter = btn.getAttribute('data-pk-author-board') || 'all';
+      if (authorSelect) {
+        authorSelect.value = authorFilter;
+      }
+      applyFilters();
+    });
+  });
+
   var searchInput = document.getElementById('pk-search');
   if (searchInput) {
     searchInput.addEventListener('input', function () {
@@ -296,11 +307,15 @@
   typeFilter = allowedValue(queryParam('pk_type'), ['all', 'post', 'page'], 'all');
   statusFilter = allowedValue(queryParam('pk_status'), ['open', 'kept', 'dismissed'], 'open');
   phraseFilter = queryParam('pk_phrase') || 'all';
+  authorFilter = queryParam('pk_author') || 'all';
   pickChip('data-pk-age-filter', ageFilter);
   pickChip('data-pk-type-filter', typeFilter);
   pickChip('data-pk-status-filter', statusFilter);
   if (phraseFilter !== 'all') {
     pickChip('data-pk-phrase-filter', phraseFilter);
+  }
+  if (authorSelect && authorFilter !== 'all') {
+    authorSelect.value = authorFilter;
   }
 
   applyFilters();

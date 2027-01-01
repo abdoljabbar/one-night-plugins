@@ -48,6 +48,8 @@ admin_ok( false !== strpos( $html, 'data-pk-do="reopen"' ) || false !== strpos( 
 admin_ok( false !== strpos( $html, 'id="pk-freq"' ), 'phrase chips' );
 admin_ok( false !== strpos( $html, 'data-pk-phrase-filter="all"' ), 'any-phrase chip' );
 admin_ok( false !== strpos( $html, 'id="pk-oldest"' ), 'hall of shame' );
+admin_ok( false !== strpos( $html, 'id="pk-authors"' ), 'author scoreboard' );
+admin_ok( false !== strpos( $html, 'id="pk-serial"' ), 'repeat offenders' );
 admin_ok( false !== strpos( $html, 'data-pk-type-filter="page"' ), 'page type chip' );
 admin_ok( false !== strpos( $html, 'id="pk-phrases"' ), 'phrase list' );
 

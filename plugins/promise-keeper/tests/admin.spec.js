@@ -15,6 +15,8 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('[data-pk-snooze-days]').first()).toBeVisible();
   await expect(page.locator('#pk-phrases')).toBeVisible();
   await expect(page.locator('#pk-oldest')).toContainText('The great sequel');
+  await expect(page.locator('#pk-authors')).toBeVisible();
+  await expect(page.locator('#pk-serial')).toContainText('The great sequel');
   await expect(page.locator('[data-pk-type-filter="page"]')).toBeVisible();
   await page.locator('#promise-keeper-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
@@ -40,6 +42,15 @@ test('the admin bar shows the ancient count', async ({ browser }) => {
   await expect(page.locator('#wp-admin-bar-promise-keeper a')).toHaveAttribute('href', /page=promise-keeper/);
   await expect(page.locator('#wp-admin-bar-promise-keeper a')).toHaveAttribute('href', /pk_age=ancient/);
   await expect(page.locator('#wp-admin-bar-promise-keeper')).toContainText(/ancient/i);
+  await context.close();
+});
+
+test('the author scoreboard filters the open list', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await page.locator('#pk-authors [data-pk-author-board]', { hasText: 'Maya' }).click();
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'Hot take coming soon' }).first()).toBeVisible();
+  await expect(page.locator('.pk-row:not([hidden])', { hasText: 'The great sequel' })).toHaveCount(0);
   await context.close();
 });
 

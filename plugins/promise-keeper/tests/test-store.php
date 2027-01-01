@@ -92,6 +92,26 @@ $mine_page = pk_mine( open_promises(), (int) $page_id );
 store_ok( count( $mine_page ) >= 1 && 'page' === row_type( $mine_page[0] ), 'page type indexed' );
 $kinds = type_counts( open_promises() );
 store_ok( $kinds['page'] >= 1 && $kinds['post'] >= 1, 'type counts split' );
+$double_id = wp_insert_post(
+	array(
+		'post_title'   => 'Two promises in one',
+		'post_status'  => 'publish',
+		'post_content' => 'Coming soon, and stay tuned.',
+		'post_author'  => (int) $jabbar->ID,
+	)
+);
+$double = pk_mine( open_promises(), (int) $double_id );
+store_ok( count( $double ) >= 2, 'one post can owe twice' );
+$serial_ids = array();
+foreach ( serial_posts( open_promises() ) as $item ) {
+	$serial_ids[] = (int) $item['id'];
+}
+store_ok( in_array( (int) $double_id, $serial_ids, true ), 'serial list includes the double post' );
+$board_ids = array();
+foreach ( author_scoreboard( open_promises() ) as $item ) {
+	$board_ids[] = (int) $item['id'];
+}
+store_ok( in_array( (int) $jabbar->ID, $board_ids, true ), 'author board includes jabbar' );
 $oldest = oldest_open();
 store_ok( ! empty( $oldest ) && 'ancient' === age_bucket( (int) $oldest['when'] ), 'oldest is ancient' );
 store_ok( (int) $fresh_id !== (int) $oldest['post_id'] && (int) $page_id !== (int) $oldest['post_id'], 'oldest is not a fresh row' );
@@ -167,6 +187,7 @@ wp_delete_post( (int) $id, true );
 wp_delete_post( (int) $fresh_id, true );
 wp_delete_post( (int) $later, true );
 wp_delete_post( (int) $page_id, true );
+wp_delete_post( (int) $double_id, true );
 wipe();
 
 $failed = (int) $GLOBALS['promise_keeper_test_failures'];

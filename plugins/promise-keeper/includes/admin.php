@@ -208,6 +208,8 @@ function render_page(): void {
 	$authors   = authors_in_rows( $rows );
 	$freq      = phrase_counts( $rows );
 	$oldest    = oldest_open();
+	$board     = author_scoreboard( $rows );
+	$serial    = serial_posts( $rows );
 	$kept      = promises_by_status( 'kept', 80 );
 	$dismissed = promises_by_status( 'dismissed', 80 );
 	$saved     = isset( $_GET['promise_keeper_saved'] ) && '1' === $_GET['promise_keeper_saved']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display flag after verified POST.
@@ -235,6 +237,62 @@ function render_page(): void {
 					<p class="pk-sentence"><?php echo highlight( (string) $oldest['sentence'], (string) $oldest['phrase'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- highlight() escapes then wraps <mark>. ?></p>
 				<?php endif; ?>
 			</section>
+			<div class="pk-split">
+				<section id="pk-authors" class="pk-card" aria-labelledby="pk-authors-title">
+					<h2 id="pk-authors-title"><?php esc_html_e( 'Who still owes', 'promise-keeper' ); ?></h2>
+					<p class="pk-sub"><?php esc_html_e( 'Open promises, grouped by the byline — not by who is reading this page.', 'promise-keeper' ); ?></p>
+					<?php if ( ! $board ) : ?>
+						<p class="pk-empty"><?php esc_html_e( 'No authors on the open list yet.', 'promise-keeper' ); ?></p>
+					<?php else : ?>
+						<ul class="pk-score">
+							<?php foreach ( $board as $item ) : ?>
+								<li>
+									<button type="button" class="pk-score-btn" data-pk-author-board="<?php echo esc_attr( (string) $item['id'] ); ?>">
+										<strong><?php echo esc_html( '' !== $item['name'] ? $item['name'] : (string) $item['id'] ); ?></strong>
+										<span>
+											<?php
+											echo esc_html(
+												sprintf(
+													/* translators: %s: open promise count */
+													_n( '%s open', '%s open', (int) $item['n'], 'promise-keeper' ),
+													number_format_i18n( (int) $item['n'] )
+												)
+											);
+											?>
+										</span>
+									</button>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+					<?php endif; ?>
+				</section>
+				<section id="pk-serial" class="pk-card" aria-labelledby="pk-serial-title">
+					<h2 id="pk-serial-title"><?php esc_html_e( 'Repeat offenders', 'promise-keeper' ); ?></h2>
+					<p class="pk-sub"><?php esc_html_e( 'The same post promised more than once. Ambition, or a copy-paste accident.', 'promise-keeper' ); ?></p>
+					<?php if ( ! $serial ) : ?>
+						<p class="pk-empty"><?php esc_html_e( 'Every post on the list only promised once. Cute.', 'promise-keeper' ); ?></p>
+					<?php else : ?>
+						<ul class="pk-score">
+							<?php foreach ( $serial as $item ) : ?>
+								<li data-pk-serial="<?php echo esc_attr( (string) $item['id'] ); ?>">
+									<a href="<?php echo esc_url( (string) $item['edit'] ); ?>"><?php echo esc_html( (string) $item['title'] ); ?></a>
+									<span>
+										<?php
+										echo esc_html(
+											sprintf(
+												/* translators: %s: open promise count on one post */
+												_n( '%s promises', '%s promises', (int) $item['n'], 'promise-keeper' ),
+												number_format_i18n( (int) $item['n'] )
+											)
+										);
+										?>
+									</span>
+								</li>
+							<?php endforeach; ?>
+						</ul>
+					<?php endif; ?>
+				</section>
+			</div>
 			<div class="pk-toolbar">
 				<button type="button" class="pk-btn pk-btn-accent" id="pk-scan"><?php esc_html_e( 'Scan posts', 'promise-keeper' ); ?></button>
 				<a class="pk-btn" id="pk-csv" href="<?php echo esc_url( csv_url() ); ?>"><?php esc_html_e( 'Download CSV', 'promise-keeper' ); ?></a>

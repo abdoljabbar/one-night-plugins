@@ -393,6 +393,80 @@ function oldest_open(): array {
 }
 
 /**
+ * Authors ranked by how many open promises they still owe.
+ *
+ * @param list<array<string, mixed>> $rows Open rows.
+ * @return list<array{id: int, name: string, n: int}>
+ */
+function author_scoreboard( array $rows, int $limit = 8 ): array {
+	$bucket = array();
+	foreach ( $rows as $row ) {
+		$author = row_author( $row );
+		$id     = (int) $author['id'];
+		if ( $id <= 0 ) {
+			continue;
+		}
+		if ( ! isset( $bucket[ $id ] ) ) {
+			$bucket[ $id ] = array(
+				'id'   => $id,
+				'name' => (string) $author['name'],
+				'n'    => 0,
+			);
+		}
+		++$bucket[ $id ]['n'];
+		if ( '' !== $author['name'] ) {
+			$bucket[ $id ]['name'] = (string) $author['name'];
+		}
+	}
+	$out = array_values( $bucket );
+	usort(
+		$out,
+		static function ( $a, $b ) {
+			return (int) $b['n'] <=> (int) $a['n'];
+		}
+	);
+	return array_slice( $out, 0, $limit );
+}
+
+/**
+ * Posts that stacked more than one open promise.
+ *
+ * @param list<array<string, mixed>> $rows Open rows.
+ * @return list<array{id: int, title: string, edit: string, n: int}>
+ */
+function serial_posts( array $rows, int $limit = 8 ): array {
+	$bucket = array();
+	foreach ( $rows as $row ) {
+		$id = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		if ( ! isset( $bucket[ $id ] ) ) {
+			$bucket[ $id ] = array(
+				'id'    => $id,
+				'title' => isset( $row['title'] ) ? (string) $row['title'] : '',
+				'edit'  => isset( $row['edit'] ) ? (string) $row['edit'] : '',
+				'n'     => 0,
+			);
+		}
+		++$bucket[ $id ]['n'];
+	}
+	$out = array();
+	foreach ( $bucket as $item ) {
+		if ( (int) $item['n'] >= 2 ) {
+			$out[] = $item;
+		}
+	}
+	usort(
+		$out,
+		static function ( $a, $b ) {
+			return (int) $b['n'] <=> (int) $a['n'];
+		}
+	);
+	return array_slice( $out, 0, $limit );
+}
+
+/**
  * Open promises older than a year, across the whole index.
  */
 function ancient_open_count(): int {
