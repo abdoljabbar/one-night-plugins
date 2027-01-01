@@ -88,26 +88,28 @@ function enqueue_admin( string $hook ): void {
 			'rest'    => esc_url_raw( rest_url( REST_NS ) ),
 			'nonce'   => wp_create_nonce( 'wp_rest' ),
 			'strings' => array(
-				'scanning'   => __( 'Scanning…', 'promise-keeper' ),
-				'done'       => __( 'Scan finished.', 'promise-keeper' ),
-				'failed'     => __( 'The scan stumbled.', 'promise-keeper' ),
-				'none'       => __( 'Select a promise first.', 'promise-keeper' ),
-				'followEdit' => __( 'Edit follow-up', 'promise-keeper' ),
-				'followFail' => __( 'Could not open a follow-up.', 'promise-keeper' ),
-				'planNeed'   => __( 'Pick a day on the next thirty-day calendar.', 'promise-keeper' ),
-				'planFail'   => __( 'Could not schedule that follow-up.', 'promise-keeper' ),
-				'planDone'   => __( 'Follow-up scheduled.', 'promise-keeper' ),
-				'fulfilNeed' => __( 'Choose a promise and write what shipped first.', 'promise-keeper' ),
-				'fulfilUndo' => __( 'Undo public keep', 'promise-keeper' ),
-				'pointNeed'  => __( 'Choose a promise and the post that kept it.', 'promise-keeper' ),
-				'pointUndo'  => __( 'Undo pointer', 'promise-keeper' ),
-				'retireNeed' => __( 'Choose a promise and write the kept wording first.', 'promise-keeper' ),
-				'retireUndo' => __( 'Undo retirement', 'promise-keeper' ),
-				'linkNeed'   => __( 'Choose a promise and the post that kept it.', 'promise-keeper' ),
-				'linkUndo'   => __( 'Undo answer link', 'promise-keeper' ),
-				'boardNeed'  => __( 'Choose a promise and a different lane first.', 'promise-keeper' ),
-				'boardUndo'  => __( 'Undo board move', 'promise-keeper' ),
-				'hallCopied' => __( 'Copied the public link.', 'promise-keeper' ),
+				'scanning'    => __( 'Scanning…', 'promise-keeper' ),
+				'done'        => __( 'Scan finished.', 'promise-keeper' ),
+				'failed'      => __( 'The scan stumbled.', 'promise-keeper' ),
+				'none'        => __( 'Select a promise first.', 'promise-keeper' ),
+				'followEdit'  => __( 'Edit follow-up', 'promise-keeper' ),
+				'followFail'  => __( 'Could not open a follow-up.', 'promise-keeper' ),
+				'planNeed'    => __( 'Pick a day on the next thirty-day calendar.', 'promise-keeper' ),
+				'planFail'    => __( 'Could not schedule that follow-up.', 'promise-keeper' ),
+				'planDone'    => __( 'Follow-up scheduled.', 'promise-keeper' ),
+				'fulfilNeed'  => __( 'Choose a promise and write what shipped first.', 'promise-keeper' ),
+				'fulfilUndo'  => __( 'Undo public keep', 'promise-keeper' ),
+				'pointNeed'   => __( 'Choose a promise and the post that kept it.', 'promise-keeper' ),
+				'pointUndo'   => __( 'Undo pointer', 'promise-keeper' ),
+				'retireNeed'  => __( 'Choose a promise and write the kept wording first.', 'promise-keeper' ),
+				'retireUndo'  => __( 'Undo retirement', 'promise-keeper' ),
+				'linkNeed'    => __( 'Choose a promise and the post that kept it.', 'promise-keeper' ),
+				'linkUndo'    => __( 'Undo answer link', 'promise-keeper' ),
+				'boardNeed'   => __( 'Choose a promise and a different lane first.', 'promise-keeper' ),
+				'boardUndo'   => __( 'Undo board move', 'promise-keeper' ),
+				'briefNeed'   => __( 'Pick at least one open promise first.', 'promise-keeper' ),
+				'briefCopied' => __( 'Copied the huddle.', 'promise-keeper' ),
+				'hallCopied'  => __( 'Copied the public link.', 'promise-keeper' ),
 			),
 		)
 	);
@@ -370,6 +372,7 @@ function render_page(): void {
 			close_pane();
 			open_pane( 'people' );
 			?>
+			<?php render_brief_card(); ?>
 			<?php render_who_card(); ?>
 			<div class="pk-split">
 				<section id="pk-authors" class="pk-card" aria-labelledby="pk-authors-title">
@@ -1153,6 +1156,66 @@ function render_lag_card(): void {
 	}
 	echo '<p class="pk-cal-note" id="pk-lag-note" role="status"></p>';
 	echo '</section>';
+}
+
+/**
+ * Private speaking order of open titles. Never the sentence.
+ */
+function render_brief_card(): void {
+	$report = brief_payload();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'pool'  => array(),
+			'run'   => array(),
+			'story' => '',
+			'copy'  => '',
+			'url'   => brief_plain_url(),
+			'undo'  => false,
+		);
+	}
+	$run_keys = array();
+	foreach ( $report['run'] as $item ) {
+		$run_keys[ (int) $item['id'] . ':' . (string) $item['hash'] ] = true;
+	}
+	echo '<section id="pk-brief" class="pk-card pk-brief" aria-labelledby="pk-brief-title">';
+	echo '<p class="pk-kicker">' . esc_html__( 'Huddle', 'promise-keeper' ) . '</p>';
+	echo '<h2 id="pk-brief-title">' . esc_html__( 'Today’s huddle', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub">' . esc_html__( 'Pick open titles, set the speaking order, preview the sheet, then save it. The huddle page is private. Titles only — never the sentence.', 'promise-keeper' ) . '</p>';
+	echo '<p class="pk-sub" id="pk-brief-story">' . esc_html( (string) $report['story'] ) . '</p>';
+	echo '<div class="pk-toolbar">';
+	echo '<button type="button" class="pk-btn" id="pk-brief-scan">' . esc_html__( 'Scan again', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn" id="pk-brief-preview" disabled>' . esc_html__( 'Preview huddle', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn pk-btn-accent" id="pk-brief-go" disabled>' . esc_html__( 'Save huddle', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn" id="pk-brief-undo" disabled>' . esc_html__( 'Undo', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn" id="pk-brief-copy-btn">' . esc_html__( 'Copy huddle', 'promise-keeper' ) . '</button> ';
+	echo '<a class="pk-btn" id="pk-brief-link" href="' . esc_url( (string) $report['url'] ) . '">' . esc_html__( 'Open huddle', 'promise-keeper' ) . '</a>';
+	echo '</div>';
+	echo '<p class="pk-cal-note" id="pk-brief-note" role="status"></p>';
+	echo '<pre id="pk-brief-copy" class="pk-out" hidden></pre>';
+	echo '<p class="pk-kicker">' . esc_html__( 'Speaking order', 'promise-keeper' ) . '</p>';
+	echo '<div id="pk-brief-run" class="pk-brief-run">';
+	$n = 1;
+	foreach ( $report['run'] as $item ) {
+		echo '<button type="button" class="pk-brief-ticket is-on" data-pk-brief-post="' . esc_attr( (string) $item['id'] ) . '" data-pk-brief-hash="' . esc_attr( (string) $item['hash'] ) . '">';
+		echo '<em>' . esc_html( number_format_i18n( $n ) ) . '</em>';
+		echo '<strong>' . esc_html( (string) $item['title'] ) . '</strong>';
+		echo '<span>' . esc_html( (string) $item['who'] ) . '</span>';
+		echo '</button>';
+		++$n;
+	}
+	echo '</div>';
+	echo '<p class="pk-kicker">' . esc_html__( 'Open titles', 'promise-keeper' ) . '</p>';
+	echo '<div id="pk-brief-pool" class="pk-brief-pool">';
+	foreach ( $report['pool'] as $item ) {
+		$key = (int) $item['id'] . ':' . (string) $item['hash'];
+		$on  = isset( $run_keys[ $key ] ) ? ' is-on' : '';
+		echo '<button type="button" class="pk-brief-ticket' . esc_attr( $on ) . '" data-pk-brief-post="' . esc_attr( (string) $item['id'] ) . '" data-pk-brief-hash="' . esc_attr( (string) $item['hash'] ) . '">';
+		echo '<strong>' . esc_html( (string) $item['title'] ) . '</strong>';
+		echo '<span>' . esc_html( (string) $item['who'] ) . '</span>';
+		echo '<span>' . esc_html( (string) $item['age'] ) . '</span>';
+		echo '</button>';
+	}
+	echo '</div></section>';
 }
 
 /**

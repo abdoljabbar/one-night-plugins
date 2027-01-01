@@ -255,3 +255,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `a4fee20`
+
+## میز طرح سرفصل‌ها
+
+کارت `#pt-outline` در تب Text طرح `H1` تا `H6` نوشته‌های اخیر را نشان می‌دهد؛ شروع دیر، پرش سطح و چند `H1` بعد از پیش‌نمایش صاف می‌شوند و Undo محتوا را برمی‌گرداند. مسیرهای `REST` برابر `/outline-posts`، `/outline-preview`، `/outline` و `/outline-undo`. نسخه `4.6.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `94e3f8c`

@@ -100,6 +100,8 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-kept [data-pk-kept-day]')).toHaveCount(30);
   await expect(page.locator('#pk-kept-note')).toBeVisible();
   await openPkTab(page, 'people');
+  await expect(page.locator('#pk-brief')).toBeVisible();
+  await expect(page.locator('#pk-brief-link')).toHaveAttribute('href', /pk_brief=1/);
   await expect(page.locator('#pk-who')).toBeVisible();
   await expect(page.locator('#pk-who [data-pk-who-bar="0"]')).toBeVisible();
   await expect(page.locator('[data-pk-who-select]').first()).toBeVisible();
@@ -789,6 +791,67 @@ test('link the answer previews, patches the post, and undoes without quoting', a
   await expect(article.locator('a.pk-link-answer')).toHaveCount(0);
   await front.close();
   await context.close();
+});
+
+test('the editorial huddle previews a speaking order then restores it', async ({ browser }) => {
+  test.setTimeout(120000);
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await openPkTab(page, 'people');
+  await expect(page.locator('#pk-brief')).toBeVisible();
+  const ticket = page.locator('#pk-brief-pool [data-pk-brief-post]', { hasText: 'The great sequel' });
+  await expect(ticket).toBeVisible();
+  await ticket.click();
+  await expect(ticket).toHaveClass(/is-on/);
+  await expect(page.locator('#pk-brief-run [data-pk-brief-post]', { hasText: 'The great sequel' })).toBeVisible();
+  await page.click('#pk-brief-preview');
+  await expect(page.locator('#pk-brief-note')).toHaveText(/Preview:/i);
+  await expect(page.locator('#pk-brief-note')).toContainText('1');
+  await expect(page.locator('#pk-brief-note')).not.toHaveText(/Stay tuned/i);
+  await expect(page.locator('#pk-brief-copy')).toContainText('The great sequel');
+  await expect(page.locator('#pk-brief-copy')).not.toHaveText(/Stay tuned/i);
+  await expect(page.locator('#pk-brief-go')).toBeEnabled();
+  await page.click('#pk-brief-go');
+  await expect(page.locator('#pk-brief-note')).toHaveText(/Saved/i);
+  const view = await context.newPage();
+  await view.goto('/index.php?pk_brief=1', { waitUntil: 'domcontentloaded' });
+  await expect(view.locator('#pk-brief-page')).toBeVisible();
+  await expect(view.locator('#pk-brief-list')).toContainText('The great sequel');
+  await expect(view.locator('#pk-brief-page')).not.toContainText(/Stay tuned/i);
+  await expect(view.locator('#pk-brief-page')).not.toContainText(/coming soon/i);
+  await expect(view.locator('#pk-brief-page script')).toHaveCount(0);
+  const box = await view.locator('#pk-brief-page').boundingBox();
+  const viewport = view.viewportSize();
+  if (box && viewport) {
+    await view.screenshot({
+      path: path.join(__dirname, '../docs/brief.png'),
+      animations: 'disabled',
+      clip: {
+        x: Math.max(0, box.x),
+        y: Math.max(0, box.y),
+        width: Math.min(box.width, viewport.width - Math.max(0, box.x)),
+        height: Math.min(box.height, viewport.height - Math.max(0, box.y) - 8),
+      },
+    });
+  }
+  await view.close();
+  await expect(page.locator('#pk-brief-undo')).toBeEnabled();
+  await page.click('#pk-brief-undo');
+  await expect(page.locator('#pk-brief-note')).toHaveText(/Cleared|Restored/i);
+  const gone = await context.newPage();
+  await gone.goto('/index.php?pk_brief=1', { waitUntil: 'domcontentloaded' });
+  await expect(gone.locator('#pk-brief-page')).toBeVisible();
+  await expect(gone.locator('#pk-brief-list')).toHaveCount(0);
+  await gone.close();
+  await context.close();
+});
+
+test('the editorial huddle stays private for guests', async ({ browser }) => {
+  const page = await browser.newPage();
+  await page.goto('/index.php?pk_brief=1', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#pk-brief-page')).toHaveCount(0);
+  await expect(page.locator('#loginform')).toBeVisible();
+  await page.close();
 });
 
 test('the kanban previews a lane move then restores it', async ({ browser }) => {

@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/WordPress-6.4%2B-21759b" alt="WordPress 6.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4" alt="PHP 7.4+">
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
-  <img src="https://img.shields.io/badge/version-4.5.0-f5a623" alt="4.5.0">
+  <img src="https://img.shields.io/badge/version-4.6.0-f5a623" alt="4.6.0">
 </p>
 
 A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with a capability check and a nonce. Media you save stays in the library. Favorite tools live in your user meta.
@@ -29,7 +29,11 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 
 | Text | Phone |
 | --- | --- |
-| <img src="docs/text.png" alt="Line diff and other text labs" width="360"> | <img src="docs/mobile.png" alt="Pocket Tools dashboard on a narrow viewport" width="360"> |
+| <img src="docs/text.png" alt="Heading outline desk on the Text tab" width="360"> | <img src="docs/mobile.png" alt="Pocket Tools dashboard on a narrow viewport" width="360"> |
+
+| Outline desk |
+| --- |
+| <img src="docs/outline.png" alt="Heading chips for a crooked outline" width="360"> |
 
 ## Features
 
@@ -42,6 +46,7 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 - Paste an image, replace a library file, a multi-step image recipe with preview and undo, pin a library image as the featured image, place a library image into post content, and swap the first picture in a post (preview and undo)
 - QR from a bundled encoder, CSV → SVG chart, sideload a public URL (`wp_safe_remote_get`)
 - Content-link and SEO auditor: review missing alt, empty links, empty excerpts, and a missing featured image, then fix the selected issues with preview and undo
+- Heading outline desk: review heading chips, lift a late start, close skipped levels, and collapse extra H1s with preview and undo
 - Colour, slug, regex, Base64, SHA-256, JSON, line diff, revision compare, timestamp / URL / permalink / KSES / email labs, cron, and Site pulse
 
 ## Install

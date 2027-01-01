@@ -874,4 +874,33 @@ delete_post_thumbnail( (int) $audit_post );
 delete_post_meta( (int) $audit_post, '_thumbnail_id' );
 delete_post_meta( (int) $audit_post, META_AUDIT );
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . ' ' . (int) $pin_post . ' ' . (int) $place_post . ' ' . (int) $swap_shot . ' ' . (int) $swap_post . ' ' . (int) $twin_keep . ' ' . (int) $twin_extra . ' ' . (int) $audit_post . "\n";
+$outline_title = 'Pocket Tools Outline Target';
+$old_outline   = get_posts(
+	array(
+		'post_type'      => 'post',
+		'post_status'    => 'any',
+		'posts_per_page' => 20,
+		's'              => $outline_title,
+	)
+);
+foreach ( $old_outline as $old ) {
+	if ( 0 === strpos( get_the_title( $old ), $outline_title ) ) {
+		delete_post_meta( (int) $old->ID, META_OUTLINE );
+		wp_delete_post( (int) $old->ID, true );
+	}
+}
+$outline_post = wp_insert_post(
+	array(
+		'post_title'   => $outline_title,
+		'post_status'  => 'publish',
+		'post_name'    => 'pocket-tools-outline-target',
+		'post_content' => '<h3>Quiet start</h3><p>A quiet paragraph for the outline.</p><h5>Too deep</h5>',
+	)
+);
+if ( $outline_post <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+delete_post_meta( (int) $outline_post, META_OUTLINE );
+
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . ' ' . (int) $pin_post . ' ' . (int) $place_post . ' ' . (int) $swap_shot . ' ' . (int) $swap_post . ' ' . (int) $twin_keep . ' ' . (int) $twin_extra . ' ' . (int) $audit_post . ' ' . (int) $outline_post . "\n";

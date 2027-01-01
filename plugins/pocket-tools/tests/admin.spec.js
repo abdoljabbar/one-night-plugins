@@ -90,6 +90,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-chart-svg-el')).toBeVisible();
   await openPtTab(page, 'text');
   await expect(page.locator('#pt-audit')).toBeVisible();
+  await expect(page.locator('#pt-outline')).toBeVisible();
   await expect(page.locator('#pt-diff')).toBeVisible();
   await expect(page.locator('#pt-revisions')).toBeVisible();
   await expect(page.locator('#pt-clock')).toBeVisible();
@@ -123,7 +124,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await openPtTab(page, 'fun');
   await shotApp(page, path.join(__dirname, '../docs/make.png'), '[data-pt-tool="qr"]');
   await openPtTab(page, 'text');
-  await shotApp(page, path.join(__dirname, '../docs/text.png'), '#pt-audit');
+  await shotApp(page, path.join(__dirname, '../docs/text.png'), '#pt-outline');
   await page.setViewportSize({ width: 390, height: 844 });
   await openPtTab(page, 'media');
   await shotApp(page, path.join(__dirname, '../docs/mobile.png'));
@@ -703,6 +704,51 @@ test('content auditor previews local fixes then restores them', async ({ browser
   await gone.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
   const restored = gone.locator('.entry-content, .wp-block-post-content').first();
   await expect(restored.locator('a[href="#"]')).toBeVisible();
+  await gone.close();
+  await context.close();
+});
+
+test('heading outline previews a lift then restores it', async ({ browser }) => {
+  test.setTimeout(120000);
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await openPtTab(page, 'text');
+  await expect(page.locator('#pt-outline')).toBeVisible();
+  const row = page.locator('#pt-outline-out [data-pt-outline-id]').filter({ has: page.locator('strong', { hasText: /^Pocket Tools Outline Target$/ }) });
+  await expect(row).toBeVisible();
+  await expect(row.locator('.pt-outline-head[data-pt-outline-level="3"]')).toContainText('Quiet start');
+  await shotApp(page, path.join(__dirname, '../docs/outline.png'), '#pt-outline');
+  await clickCenter(row);
+  await expect(row).toHaveClass(/is-on/);
+  await page.click('#pt-outline-preview');
+  await expect(page.locator('#pt-outline-note')).toHaveText(/Preview:/i);
+  await expect(page.locator('#pt-outline-note')).toContainText('Pocket Tools Outline Target');
+  await expect(page.locator('#pt-outline-copy')).toContainText('H3 Quiet start');
+  await expect(page.locator('#pt-outline-copy')).toContainText('H5 Too deep');
+  await expect(page.locator('#pt-outline-go')).toBeEnabled();
+  await page.click('#pt-outline-go');
+  await expect(page.locator('#pt-outline-note')).toHaveText(/Moved/i);
+  const lookup = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=pocket-tools-outline-target');
+  const posts = await lookup.json();
+  if (!Array.isArray(posts) || !posts[0] || !posts[0].link) {
+    throw new Error('outline seed post missing');
+  }
+  const view = await context.newPage();
+  await view.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  const body = view.locator('.entry-content, .wp-block-post-content').first();
+  await expect(body.locator('h1')).toHaveText(/Quiet start/);
+  await expect(body.locator('h2')).toHaveText(/Too deep/);
+  await expect(body.locator('h3')).toHaveCount(0);
+  await expect(body).not.toContainText('Stay tuned');
+  await view.close();
+  await expect(page.locator('#pt-outline-undo')).toBeEnabled();
+  await page.click('#pt-outline-undo');
+  await expect(page.locator('#pt-outline-note')).toHaveText(/Moved the outline/i);
+  const gone = await context.newPage();
+  await gone.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  const restored = gone.locator('.entry-content, .wp-block-post-content').first();
+  await expect(restored.locator('h3')).toHaveText(/Quiet start/);
+  await expect(restored.locator('h5')).toHaveText(/Too deep/);
   await gone.close();
   await context.close();
 });

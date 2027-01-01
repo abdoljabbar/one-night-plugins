@@ -832,6 +832,240 @@
 
   syncAuditButtons();
 
+  var outlinePost = 0;
+  var outlineCodes = [];
+  var outlineReady = false;
+  var outlineSaved = 0;
+
+  function syncOutlineButtons() {
+    var has = outlinePost > 0 && outlineCodes.length > 0;
+    var preview = $('pt-outline-preview');
+    var go = $('pt-outline-go');
+    var undo = $('pt-outline-undo');
+    if (preview) {
+      preview.disabled = !has;
+    }
+    if (go) {
+      go.disabled = !outlineReady || !has;
+    }
+    if (undo) {
+      undo.disabled = outlineSaved <= 0;
+    }
+  }
+
+  function markOutlineSelection() {
+    document.querySelectorAll('#pt-outline-out [data-pt-outline-id]').forEach(function (btn) {
+      var id = parseInt(btn.getAttribute('data-pt-outline-id') || '0', 10);
+      if (id === outlinePost) {
+        btn.classList.add('is-on');
+      } else {
+        btn.classList.remove('is-on');
+      }
+      btn.querySelectorAll('[data-pt-outline-code]').forEach(function (chip) {
+        var code = chip.getAttribute('data-pt-outline-code') || '';
+        if (id === outlinePost && outlineCodes.indexOf(code) !== -1) {
+          chip.classList.add('is-on');
+        } else {
+          chip.classList.remove('is-on');
+        }
+      });
+    });
+  }
+
+  function bindOutlinePost(btn) {
+    btn.addEventListener('click', function (e) {
+      var id = parseInt(btn.getAttribute('data-pt-outline-id') || '0', 10);
+      if (!id) {
+        return;
+      }
+      var all = (btn.getAttribute('data-pt-outline-codes') || '').split(',').filter(Boolean);
+      var chip = e.target.closest('[data-pt-outline-code]');
+      var code = chip ? (chip.getAttribute('data-pt-outline-code') || '') : '';
+      if (chip && id === outlinePost && code) {
+        var at = outlineCodes.indexOf(code);
+        if (at === -1) {
+          outlineCodes.push(code);
+        } else {
+          outlineCodes.splice(at, 1);
+        }
+      } else {
+        outlinePost = id;
+        outlineCodes = all.slice();
+      }
+      outlineReady = false;
+      markOutlineSelection();
+      syncOutlineButtons();
+    });
+  }
+
+  function outlineHeadLabel(head) {
+    if (head && head.text) {
+      return head.text;
+    }
+    return strings.outlineHead || 'Heading';
+  }
+
+  function renderOutline(data) {
+    var box = $('pt-outline-out');
+    var status = $('pt-outline-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = (data && data.items) || [];
+    var scanned = data && data.scanned ? data.scanned : 0;
+    if (!items.length) {
+      setText(status, strings.outlineNone || '');
+      markOutlineSelection();
+      syncOutlineButtons();
+      return;
+    }
+    setText(status, (strings.outlineCount || '%1$s outlines in the last %2$s.')
+      .replace('%1$s', String(items.length))
+      .replace('%2$s', String(scanned)));
+    items.forEach(function (item) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pt-outline-post';
+      btn.setAttribute('data-pt-outline-id', String(item.id || 0));
+      var codes = [];
+      var issues = item.issues || [];
+      issues.forEach(function (issue) {
+        if (issue && issue.code) {
+          codes.push(issue.code);
+        }
+      });
+      btn.setAttribute('data-pt-outline-codes', codes.join(','));
+      var title = document.createElement('strong');
+      title.textContent = item.title || ('#' + item.id);
+      btn.appendChild(title);
+      var n = document.createElement('span');
+      n.className = 'pt-outline-n';
+      n.textContent = String(item.n || issues.length);
+      btn.appendChild(n);
+      var ladder = document.createElement('span');
+      ladder.className = 'pt-outline-ladder';
+      (item.heads || []).forEach(function (head) {
+        var step = document.createElement('span');
+        step.className = 'pt-outline-head';
+        step.setAttribute('data-pt-outline-level', String(head.level || 0));
+        var em = document.createElement('em');
+        em.textContent = 'H' + String(head.level || 0);
+        var label = document.createElement('span');
+        label.textContent = outlineHeadLabel(head);
+        step.appendChild(em);
+        step.appendChild(label);
+        ladder.appendChild(step);
+      });
+      btn.appendChild(ladder);
+      var chips = document.createElement('span');
+      chips.className = 'pt-outline-chips';
+      issues.forEach(function (issue) {
+        var chip = document.createElement('span');
+        chip.className = 'pt-outline-chip';
+        chip.setAttribute('data-pt-outline-code', issue.code || '');
+        chip.textContent = issue.label || issue.code || '';
+        chips.appendChild(chip);
+      });
+      btn.appendChild(chips);
+      box.appendChild(btn);
+      bindOutlinePost(btn);
+    });
+    markOutlineSelection();
+    syncOutlineButtons();
+  }
+
+  document.querySelectorAll('#pt-outline-out [data-pt-outline-id]').forEach(bindOutlinePost);
+
+  var outlineScan = $('pt-outline-scan');
+  if (outlineScan) {
+    outlineScan.addEventListener('click', function () {
+      setText($('pt-outline-status'), '…');
+      rest('/outline-posts').then(function (data) {
+        renderOutline(data);
+      }).catch(function (err) {
+        setText($('pt-outline-status'), err.message);
+      });
+    });
+  }
+  var outlinePreview = $('pt-outline-preview');
+  if (outlinePreview) {
+    outlinePreview.addEventListener('click', function () {
+      if (!outlinePost || !outlineCodes.length) {
+        setText($('pt-outline-note'), strings.outlineNeed || '');
+        return;
+      }
+      setText($('pt-outline-note'), '…');
+      rest('/outline-preview', { post: outlinePost, codes: outlineCodes }).then(function (data) {
+        setText($('pt-outline-note'), data.note || '');
+        var copy = $('pt-outline-copy');
+        if (copy) {
+          copy.hidden = false;
+          copy.textContent = data.copy || '';
+        }
+        outlineReady = true;
+        syncOutlineButtons();
+      }).catch(function (err) {
+        outlineReady = false;
+        syncOutlineButtons();
+        setText($('pt-outline-note'), err.message);
+      });
+    });
+  }
+  var outlineGo = $('pt-outline-go');
+  if (outlineGo) {
+    outlineGo.addEventListener('click', function () {
+      if (!outlinePost || !outlineCodes.length || !outlineReady) {
+        setText($('pt-outline-note'), strings.outlineNeed || '');
+        return;
+      }
+      setText($('pt-outline-note'), '…');
+      rest('/outline', { post: outlinePost, codes: outlineCodes }).then(function (data) {
+        setText($('pt-outline-note'), data.note || '');
+        var copy = $('pt-outline-copy');
+        if (copy) {
+          copy.hidden = true;
+        }
+        outlineSaved = outlinePost;
+        outlineReady = false;
+        rest('/outline-posts').then(function (fresh) {
+          renderOutline(fresh);
+        }).catch(function () {
+          syncOutlineButtons();
+        });
+      }).catch(function (err) {
+        setText($('pt-outline-note'), err.message);
+      });
+    });
+  }
+  var outlineUndo = $('pt-outline-undo');
+  if (outlineUndo) {
+    outlineUndo.addEventListener('click', function () {
+      if (outlineSaved <= 0) {
+        return;
+      }
+      setText($('pt-outline-note'), '…');
+      rest('/outline-undo', { post: outlineSaved }).then(function (data) {
+        setText($('pt-outline-note'), data.note || '');
+        var copy = $('pt-outline-copy');
+        if (copy) {
+          copy.hidden = true;
+        }
+        outlineSaved = 0;
+        outlineReady = false;
+        rest('/outline-posts').then(function (fresh) {
+          renderOutline(fresh);
+        }).catch(function () {
+          syncOutlineButtons();
+        });
+      }).catch(function (err) {
+        setText($('pt-outline-note'), err.message);
+      });
+    });
+  }
+
+  syncOutlineButtons();
+
   function bindUnusedTrash(btn) {
     btn.addEventListener('click', function () {
       var id = parseInt(btn.getAttribute('data-pt-unused-trash') || '0', 10);

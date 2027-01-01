@@ -1888,6 +1888,285 @@
 
   syncBoardButtons();
 
+  var briefRun = [];
+  var briefReady = false;
+  var briefSaved = 0;
+
+  function briefPicks() {
+    return briefRun.map(function (item) {
+      return { post_id: item.post, hash: item.hash };
+    });
+  }
+
+  function syncBriefButtons() {
+    var has = briefRun.length > 0;
+    var preview = document.getElementById('pk-brief-preview');
+    var go = document.getElementById('pk-brief-go');
+    var undo = document.getElementById('pk-brief-undo');
+    if (preview) {
+      preview.disabled = !has;
+    }
+    if (go) {
+      go.disabled = !briefReady || !has;
+    }
+    if (undo) {
+      undo.disabled = briefSaved <= 0;
+    }
+  }
+
+  function markBriefSelection() {
+    var keys = {};
+    briefRun.forEach(function (item) {
+      keys[String(item.post) + ':' + item.hash] = true;
+    });
+    document.querySelectorAll('#pk-brief-pool [data-pk-brief-post]').forEach(function (btn) {
+      var key = (btn.getAttribute('data-pk-brief-post') || '') + ':' + (btn.getAttribute('data-pk-brief-hash') || '');
+      btn.classList.toggle('is-on', !!keys[key]);
+    });
+  }
+
+  function renderBriefRun() {
+    var box = document.getElementById('pk-brief-run');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    briefRun.forEach(function (item, i) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pk-brief-ticket is-on';
+      btn.setAttribute('data-pk-brief-post', String(item.post || 0));
+      btn.setAttribute('data-pk-brief-hash', item.hash || '');
+      var em = document.createElement('em');
+      em.textContent = String(i + 1);
+      btn.appendChild(em);
+      var title = document.createElement('strong');
+      title.textContent = item.title || ('#' + String(item.post || ''));
+      btn.appendChild(title);
+      var who = document.createElement('span');
+      who.textContent = item.who || '';
+      btn.appendChild(who);
+      btn.addEventListener('click', function () {
+        briefRun.splice(i, 1);
+        briefReady = false;
+        renderBriefRun();
+        markBriefSelection();
+        syncBriefButtons();
+      });
+      box.appendChild(btn);
+    });
+  }
+
+  function addBriefPick(post, hash, title, who) {
+    var at = -1;
+    briefRun.forEach(function (item, i) {
+      if (item.post === post && item.hash === hash) {
+        at = i;
+      }
+    });
+    if (at !== -1) {
+      briefRun.splice(at, 1);
+    } else if (briefRun.length < 8) {
+      briefRun.push({ post: post, hash: hash, title: title, who: who });
+    }
+    briefReady = false;
+    renderBriefRun();
+    markBriefSelection();
+    syncBriefButtons();
+  }
+
+  function bindBriefPool(btn) {
+    btn.addEventListener('click', function () {
+      var post = parseInt(btn.getAttribute('data-pk-brief-post') || '0', 10) || 0;
+      var hash = btn.getAttribute('data-pk-brief-hash') || '';
+      if (!post || !hash) {
+        return;
+      }
+      var title = '';
+      var who = '';
+      var strong = btn.querySelector('strong');
+      var spans = btn.querySelectorAll('span');
+      if (strong) {
+        title = strong.textContent || '';
+      }
+      if (spans.length) {
+        who = spans[0].textContent || '';
+      }
+      addBriefPick(post, hash, title, who);
+    });
+  }
+
+  function renderBrief(data) {
+    var pool = document.getElementById('pk-brief-pool');
+    var story = document.getElementById('pk-brief-story');
+    if (story) {
+      story.textContent = (data && data.story) || '';
+    }
+    if (pool) {
+      pool.textContent = '';
+      ((data && data.pool) || []).forEach(function (item) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pk-brief-ticket';
+        btn.setAttribute('data-pk-brief-post', String(item.id || 0));
+        btn.setAttribute('data-pk-brief-hash', item.hash || '');
+        var title = document.createElement('strong');
+        title.textContent = item.title || ('#' + String(item.id || ''));
+        btn.appendChild(title);
+        var who = document.createElement('span');
+        who.textContent = item.who || '';
+        btn.appendChild(who);
+        var age = document.createElement('span');
+        age.textContent = item.age || '';
+        btn.appendChild(age);
+        bindBriefPool(btn);
+        pool.appendChild(btn);
+      });
+    }
+    briefRun = ((data && data.run) || []).map(function (item) {
+      return {
+        post: item.id || 0,
+        hash: item.hash || '',
+        title: item.title || '',
+        who: item.who || ''
+      };
+    });
+    if (data && data.undo) {
+      briefSaved = 1;
+    }
+    renderBriefRun();
+    markBriefSelection();
+    syncBriefButtons();
+  }
+
+  document.querySelectorAll('#pk-brief-pool [data-pk-brief-post]').forEach(bindBriefPool);
+  document.querySelectorAll('#pk-brief-run [data-pk-brief-post]').forEach(function (btn) {
+    briefRun.push({
+      post: parseInt(btn.getAttribute('data-pk-brief-post') || '0', 10) || 0,
+      hash: btn.getAttribute('data-pk-brief-hash') || '',
+      title: (btn.querySelector('strong') && btn.querySelector('strong').textContent) || '',
+      who: (btn.querySelector('span') && btn.querySelector('span').textContent) || ''
+    });
+  });
+  renderBriefRun();
+  markBriefSelection();
+
+  var briefScan = document.getElementById('pk-brief-scan');
+  if (briefScan) {
+    briefScan.addEventListener('click', function () {
+      setText(document.getElementById('pk-brief-note'), '…');
+      restGet('/brief').then(function (data) {
+        setText(document.getElementById('pk-brief-note'), '');
+        renderBrief(data);
+      }).catch(function (err) {
+        setText(document.getElementById('pk-brief-note'), err.message);
+      });
+    });
+  }
+
+  var briefPreview = document.getElementById('pk-brief-preview');
+  if (briefPreview) {
+    briefPreview.addEventListener('click', function () {
+      if (!briefRun.length) {
+        setText(document.getElementById('pk-brief-note'), strings.briefNeed || '');
+        return;
+      }
+      setText(document.getElementById('pk-brief-note'), '…');
+      rest('/brief-preview', { picks: briefPicks() }).then(function (data) {
+        setText(document.getElementById('pk-brief-note'), data.note || '');
+        var copy = document.getElementById('pk-brief-copy');
+        if (copy) {
+          copy.hidden = false;
+          copy.textContent = data.copy || '';
+        }
+        briefReady = true;
+        syncBriefButtons();
+      }).catch(function (err) {
+        briefReady = false;
+        setText(document.getElementById('pk-brief-note'), err.message);
+        syncBriefButtons();
+      });
+    });
+  }
+
+  var briefGo = document.getElementById('pk-brief-go');
+  if (briefGo) {
+    briefGo.addEventListener('click', function () {
+      if (!briefRun.length || !briefReady) {
+        setText(document.getElementById('pk-brief-note'), strings.briefNeed || '');
+        return;
+      }
+      setText(document.getElementById('pk-brief-note'), '…');
+      rest('/brief', { picks: briefPicks() }).then(function (data) {
+        setText(document.getElementById('pk-brief-note'), data.note || '');
+        var copy = document.getElementById('pk-brief-copy');
+        if (copy) {
+          copy.hidden = false;
+          copy.textContent = data.copy || '';
+        }
+        briefSaved = 1;
+        briefReady = false;
+        if (data.story) {
+          setText(document.getElementById('pk-brief-story'), data.story);
+        }
+        syncBriefButtons();
+      }).catch(function (err) {
+        setText(document.getElementById('pk-brief-note'), err.message);
+      });
+    });
+  }
+
+  var briefUndo = document.getElementById('pk-brief-undo');
+  if (briefUndo) {
+    briefUndo.addEventListener('click', function () {
+      if (briefSaved <= 0) {
+        return;
+      }
+      setText(document.getElementById('pk-brief-note'), '…');
+      rest('/brief-undo', { n: briefSaved }).then(function (data) {
+        setText(document.getElementById('pk-brief-note'), data.note || '');
+        var copy = document.getElementById('pk-brief-copy');
+        if (copy) {
+          copy.hidden = true;
+          copy.textContent = '';
+        }
+        briefSaved = data.undo ? 1 : 0;
+        briefReady = false;
+        renderBrief({
+          pool: Array.prototype.slice.call(document.querySelectorAll('#pk-brief-pool [data-pk-brief-post]')).map(function (btn) {
+            var spans = btn.querySelectorAll('span');
+            return {
+              id: parseInt(btn.getAttribute('data-pk-brief-post') || '0', 10) || 0,
+              hash: btn.getAttribute('data-pk-brief-hash') || '',
+              title: (btn.querySelector('strong') && btn.querySelector('strong').textContent) || '',
+              who: spans[0] ? spans[0].textContent : '',
+              age: spans[1] ? spans[1].textContent : ''
+            };
+          }),
+          run: data.run || [],
+          story: data.story || '',
+          undo: data.undo
+        });
+      }).catch(function (err) {
+        setText(document.getElementById('pk-brief-note'), err.message);
+      });
+    });
+  }
+
+  var briefCopyBtn = document.getElementById('pk-brief-copy-btn');
+  if (briefCopyBtn) {
+    briefCopyBtn.addEventListener('click', function () {
+      var copy = document.getElementById('pk-brief-copy');
+      var text = copy && copy.textContent ? copy.textContent : '';
+      if (text && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text);
+      }
+      setText(document.getElementById('pk-brief-note'), strings.briefCopied || '');
+    });
+  }
+
+  syncBriefButtons();
+
   var hallCopy = document.getElementById('pk-hall-copy');
   if (hallCopy) {
     hallCopy.addEventListener('click', function () {

@@ -210,6 +210,11 @@ function enqueue_admin( string $hook ): void {
 				'auditNone'     => __( 'No local content issues in the last forty posts.', 'pocket-tools' ),
 				'auditCount'    => __( '%1$s posts with issues in the last %2$s.', 'pocket-tools' ),
 				'auditEdit'     => __( 'Edit', 'pocket-tools' ),
+				'outlineNeed'   => __( 'Choose a post first.', 'pocket-tools' ),
+				'outlineNone'   => __( 'No crooked outlines in the last forty posts.', 'pocket-tools' ),
+				'outlineCount'  => __( '%1$s outlines in the last %2$s.', 'pocket-tools' ),
+				'outlineEdit'   => __( 'Edit', 'pocket-tools' ),
+				'outlineHead'   => __( 'Heading', 'pocket-tools' ),
 				'star'          => __( 'Favorite this tool', 'pocket-tools' ),
 				'paletteEmpty'  => __( 'No tool matches that.', 'pocket-tools' ),
 				'emptyFav'      => __( 'Star a tool, then this shelf fills.', 'pocket-tools' ),
@@ -315,6 +320,7 @@ function render_page(): void {
 				<?php render_qr_card(); ?>
 				<?php render_chart_card(); ?>
 				<?php render_audit_card(); ?>
+				<?php render_outline_card(); ?>
 				<?php render_color_card(); ?>
 				<?php render_slug_card(); ?>
 				<?php render_regex_card(); ?>
@@ -1809,6 +1815,84 @@ function render_audit_card(): void {
 					<span class="pt-audit-chips">
 						<?php foreach ( $item['issues'] as $issue ) : ?>
 							<span class="pt-audit-chip" data-pt-audit-code="<?php echo esc_attr( (string) $issue['code'] ); ?>">
+								<?php echo esc_html( (string) $issue['label'] ); ?>
+							</span>
+						<?php endforeach; ?>
+					</span>
+				</button>
+			<?php endforeach; ?>
+		</div>
+	</section>
+	<?php
+}
+
+/**
+ * Heading outline desk. Local markup only.
+ */
+function render_outline_card(): void {
+	$report = outline_posts();
+	if ( is_wp_error( $report ) ) {
+		$report = array(
+			'items'   => array(),
+			'scanned' => 0,
+		);
+	}
+	?>
+	<section class="pt-card pt-card-wide pt-outline" data-pt-tool="outline" data-pt-group="text"<?php card_hidden( 'text' ); ?> id="pt-outline">
+		<p class="pt-kicker"><?php esc_html_e( 'Outline desk', 'pocket-tools' ); ?></p>
+		<h2><?php esc_html_e( 'Heading outline', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Scan recent posts for outlines that start too deep, skip a level, or use more than one heading 1. Preview the straightened headings, apply the ones you pick, then undo.', 'pocket-tools' ); ?></p>
+		<p id="pt-outline-status" class="pt-out" role="status">
+			<?php
+			if ( empty( $report['items'] ) ) {
+				esc_html_e( 'No crooked outlines in the last forty posts.', 'pocket-tools' );
+			} else {
+				echo esc_html(
+					sprintf(
+						/* translators: 1: posts with outline issues, 2: posts scanned */
+						__( '%1$s outlines in the last %2$s.', 'pocket-tools' ),
+						number_format_i18n( count( $report['items'] ) ),
+						number_format_i18n( (int) $report['scanned'] )
+					)
+				);
+			}
+			?>
+		</p>
+		<div class="pt-row">
+			<button type="button" class="pt-btn" id="pt-outline-scan"><?php esc_html_e( 'Scan again', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-outline-preview" disabled><?php esc_html_e( 'Preview outline', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn pt-btn-go" id="pt-outline-go" disabled><?php esc_html_e( 'Straighten selected', 'pocket-tools' ); ?></button>
+			<button type="button" class="pt-btn" id="pt-outline-undo" disabled><?php esc_html_e( 'Undo', 'pocket-tools' ); ?></button>
+		</div>
+		<p id="pt-outline-note" class="pt-out" role="status"></p>
+		<pre id="pt-outline-copy" class="pt-pre" hidden></pre>
+		<div id="pt-outline-out" class="pt-outline-board">
+			<?php foreach ( $report['items'] as $item ) : ?>
+				<button type="button" class="pt-outline-post" data-pt-outline-id="<?php echo esc_attr( (string) $item['id'] ); ?>" data-pt-outline-codes="<?php echo esc_attr( implode( ',', wp_list_pluck( $item['issues'], 'code' ) ) ); ?>">
+					<strong><?php echo esc_html( (string) $item['title'] ); ?></strong>
+					<span class="pt-outline-n">
+						<?php
+						$issue_n = (int) $item['n'];
+						echo esc_html(
+							sprintf(
+								/* translators: %s: outline issue count */
+								_n( '%s issue', '%s issues', $issue_n, 'pocket-tools' ),
+								number_format_i18n( $issue_n )
+							)
+						);
+						?>
+					</span>
+					<span class="pt-outline-ladder">
+						<?php foreach ( $item['heads'] as $head ) : ?>
+							<span class="pt-outline-head" data-pt-outline-level="<?php echo esc_attr( (string) $head['level'] ); ?>">
+								<em><?php echo esc_html( 'H' . (string) $head['level'] ); ?></em>
+								<span><?php echo esc_html( '' !== (string) $head['text'] ? (string) $head['text'] : __( 'Heading', 'pocket-tools' ) ); ?></span>
+							</span>
+						<?php endforeach; ?>
+					</span>
+					<span class="pt-outline-chips">
+						<?php foreach ( $item['issues'] as $issue ) : ?>
+							<span class="pt-outline-chip" data-pt-outline-code="<?php echo esc_attr( (string) $issue['code'] ); ?>">
 								<?php echo esc_html( (string) $issue['label'] ); ?>
 							</span>
 						<?php endforeach; ?>
