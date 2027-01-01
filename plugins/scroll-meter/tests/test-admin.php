@@ -69,6 +69,9 @@ admin_ok( false !== strpos( $html, 'id="scroll-meter-topics"' ), 'topic board' )
 admin_ok( false !== strpos( $html, 'id="scroll-meter-topics-note"' ), 'topic note' );
 admin_ok( false !== strpos( $html, 'data-sm-topic' ), 'topic buttons' );
 admin_ok( false !== strpos( $html, 'data-sm-topics' ), 'board topic ids' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-written"' ), 'written-age board' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-written-note"' ), 'written note' );
+admin_ok( false !== strpos( $html, 'data-sm-written="week"' ) || false !== strpos( $html, 'data-sm-written="older"' ), 'board writing age' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-skips"' ), 'skip counts' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-forecast"' ), 'pace forecast' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-quiet"' ), 'quiet days' );

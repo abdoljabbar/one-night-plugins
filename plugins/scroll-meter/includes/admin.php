@@ -365,6 +365,7 @@ function render_page(): void {
 	$left      = abandoned_posts();
 	$writers   = author_board( $row['authors'] );
 	$topics    = topic_board();
+	$written   = written_board();
 	$skips     = sanitize_skips( $row['skips'] );
 	$lengths   = sanitize_lengths( $row['lengths'] );
 	$forecast  = landmark_forecast( $row );
@@ -778,6 +779,25 @@ function render_page(): void {
 				<p class="sm-cal-note" id="scroll-meter-topics-note" role="status"></p>
 			</section>
 
+			<section id="scroll-meter-written" class="sm-card" aria-labelledby="scroll-meter-written-title">
+				<h2 id="scroll-meter-written-title"><?php esc_html_e( 'How old was the writing', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-written-story"><?php echo esc_html( written_story( $written ) ); ?></p>
+				<ul class="sm-depth-list">
+					<?php foreach ( $written as $item ) : ?>
+						<li>
+							<button type="button" class="sm-topic" data-sm-written="<?php echo esc_attr( (string) $item['key'] ); ?>" data-sm-written-note="<?php echo esc_attr( written_note( $item ) ); ?>">
+								<div class="sm-depth-top">
+									<strong><?php echo esc_html( $item['name'] ); ?></strong>
+									<span><?php echo esc_html( format_px( (float) $item['px'] ) ); ?></span>
+								</div>
+								<?php echo landmark_track( (float) $item['px'], max( 1.0, (float) $row['total_px'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only. ?>
+							</button>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+				<p class="sm-cal-note" id="scroll-meter-written-note" role="status"></p>
+			</section>
+
 			<section id="scroll-meter-authors" class="sm-card" aria-labelledby="scroll-meter-authors-title">
 				<h2 id="scroll-meter-authors-title"><?php esc_html_e( 'Who they scrolled', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub"><?php esc_html_e( 'Post authors, not visitors. The byline of the writing people actually travelled.', 'scroll-meter' ); ?></p>
@@ -910,7 +930,7 @@ function render_page(): void {
 							<?php
 							$heat = heat_rates( $item['depth'], (int) $item['hits'] );
 							?>
-							<li class="sm-row" data-sm-post="<?php echo esc_attr( (string) $item['id'] ); ?>" data-sm-topics="<?php echo esc_attr( post_topic_attr( (int) $item['id'] ) ); ?>" data-sm-heat="1" data-sm-heat-25="<?php echo esc_attr( (string) $heat[25] ); ?>" data-sm-heat-50="<?php echo esc_attr( (string) $heat[50] ); ?>" data-sm-heat-75="<?php echo esc_attr( (string) $heat[75] ); ?>" data-sm-heat-100="<?php echo esc_attr( (string) $heat[100] ); ?>" data-sm-heat-title="<?php echo esc_attr( (string) $item['title'] ); ?>" data-sm-heat-story="<?php echo esc_attr( heat_story( $heat ) ); ?>">
+							<li class="sm-row" data-sm-post="<?php echo esc_attr( (string) $item['id'] ); ?>" data-sm-topics="<?php echo esc_attr( post_topic_attr( (int) $item['id'] ) ); ?>" data-sm-written="<?php echo esc_attr( post_written_bucket( (int) $item['id'] ) ); ?>" data-sm-heat="1" data-sm-heat-25="<?php echo esc_attr( (string) $heat[25] ); ?>" data-sm-heat-50="<?php echo esc_attr( (string) $heat[50] ); ?>" data-sm-heat-75="<?php echo esc_attr( (string) $heat[75] ); ?>" data-sm-heat-100="<?php echo esc_attr( (string) $heat[100] ); ?>" data-sm-heat-title="<?php echo esc_attr( (string) $item['title'] ); ?>" data-sm-heat-story="<?php echo esc_attr( heat_story( $heat ) ); ?>">
 								<a href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['title'] ); ?></a>
 								<span class="sm-row-meta">
 									<?php

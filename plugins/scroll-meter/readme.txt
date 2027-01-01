@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.7.0
+Stable tag: 2.8.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -18,7 +18,7 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 
 What it stores:
 
-* A site-wide pixel total, a ping count, daily buckets, monthly buckets, hour-of-day ping counts, CSS-width viewport buckets (phone/tablet/desktop), post vs page totals, weekday buckets, skip counts, post-author totals, post-length buckets, and depth checkpoints (25/50/75/100). The dashboard category board is derived from public post terms and is never stored.
+* A site-wide pixel total, a ping count, daily buckets, monthly buckets, hour-of-day ping counts, CSS-width viewport buckets (phone/tablet/desktop), post vs page totals, weekday buckets, skip counts, post-author totals, post-length buckets, and depth checkpoints (25/50/75/100). The dashboard category board and writing-age board are derived on the fly and never stored.
 * Per-post pixel totals, ping counts, and depth buckets for the leaderboard, list table, and editor
 * Settings flags for an optional front-end toast, a reading progress bar, and an article-height note (all off by default)
 
@@ -63,6 +63,9 @@ Yes, optionally. It converts the document height from CSS pixels to meters on th
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 2.8.0 =
+* Writing-age board on the dashboard. Click week / month / year / archive to filter the leaderboard. Totals only, never stored.
 
 = 2.7.0 =
 * Category board on the dashboard. Click a shelf to filter the leaderboard. Totals only, never stored.

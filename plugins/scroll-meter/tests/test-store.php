@@ -161,6 +161,24 @@ foreach ( $topics as $item ) {
 }
 store_ok( 1 === $hit, 'topic board includes the trail' );
 store_ok( false !== strpos( topic_note( array( 'name' => 'Meter Trail', 'px' => 1000, 'n' => 1 ) ), 'Meter Trail' ), 'topic note names the shelf' );
+store_ok( 'week' === post_written_bucket( (int) $post_id ), 'fresh post is this week' );
+wp_update_post(
+	array(
+		'ID'            => (int) $post_id,
+		'post_date'     => '2019-03-15 12:00:00',
+		'post_date_gmt' => get_gmt_from_date( '2019-03-15 12:00:00' ),
+	)
+);
+store_ok( 'older' === post_written_bucket( (int) $post_id ), '2019 post is archive' );
+$ages = written_board();
+$old_px = 0;
+foreach ( $ages as $item ) {
+	if ( 'older' === $item['key'] ) {
+		$old_px = (int) $item['px'];
+	}
+}
+store_ok( $old_px >= 1000, 'written board includes the archive' );
+store_ok( false !== strpos( written_note( array( 'key' => 'older', 'px' => 1000, 'n' => 1 ) ), 'archive' ), 'written note names the archive' );
 
 record( 80, (int) $post_id, 0.1 );
 $mix = engagement_mix( state()['depth'], (int) state()['hits'] );

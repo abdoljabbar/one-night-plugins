@@ -172,10 +172,12 @@
   });
 
   var topicFilter = 'all';
+  var writtenFilter = 'all';
   var filter = document.getElementById('scroll-meter-filter');
   var board = document.querySelector('#scroll-meter-board .sm-board');
   var empty = document.getElementById('scroll-meter-board-empty');
   var topicNote = document.getElementById('scroll-meter-topics-note');
+  var writtenNote = document.getElementById('scroll-meter-written-note');
 
   function applyBoardFilters() {
     if (!board) {
@@ -188,7 +190,8 @@
       var title = row.textContent ? row.textContent.toLowerCase() : '';
       var topics = (row.getAttribute('data-sm-topics') || '').split(',');
       var topicOk = 'all' === topicFilter || topics.indexOf(topicFilter) !== -1;
-      var match = topicOk && ('' === needle || title.indexOf(needle) !== -1);
+      var writtenOk = 'all' === writtenFilter || row.getAttribute('data-sm-written') === writtenFilter;
+      var match = topicOk && writtenOk && ('' === needle || title.indexOf(needle) !== -1);
       row.hidden = !match;
       if (match) {
         shown += 1;
@@ -209,6 +212,21 @@
       });
       if (topicNote) {
         topicNote.textContent = ( 'all' === topicFilter ) ? '' : (btn.getAttribute('data-sm-topic-note') || '');
+      }
+      applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('#scroll-meter-written [data-sm-written]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('data-sm-written') || 'all';
+      writtenFilter = (writtenFilter === next) ? 'all' : next;
+      document.querySelectorAll('#scroll-meter-written [data-sm-written]').forEach(function (other) {
+        var on = 'all' !== writtenFilter && other.getAttribute('data-sm-written') === writtenFilter;
+        other.classList.toggle('is-on', on);
+      });
+      if (writtenNote) {
+        writtenNote.textContent = ( 'all' === writtenFilter ) ? '' : (btn.getAttribute('data-sm-written-note') || '');
       }
       applyBoardFilters();
     });

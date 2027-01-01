@@ -105,6 +105,13 @@ $trail_id = is_array( $trail ) ? (int) $trail['term_id'] : 0;
 if ( $trail_id > 0 ) {
 	wp_set_object_terms( (int) $post_id, array( $trail_id ), 'category' );
 }
+wp_update_post(
+	array(
+		'ID'            => (int) $post_id,
+		'post_date'     => '2019-03-15 12:00:00',
+		'post_date_gmt' => get_gmt_from_date( '2019-03-15 12:00:00' ),
+	)
+);
 
 wipe();
 update_option( 'scroll_meter_seed_id', array( (int) $post_id, (int) $page_id, (int) $tease_id, (int) $fin_id ), false );

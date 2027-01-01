@@ -1470,6 +1470,140 @@ function topic_board( int $limit = 8 ): array {
 }
 
 /**
+ * Age buckets of the writing, never of the reader.
+ *
+ * @return list<string>
+ */
+function written_keys(): array {
+	return array( 'week', 'month', 'year', 'older' );
+}
+
+/**
+ * @param string $key Bucket.
+ */
+function written_label( string $key ): string {
+	switch ( $key ) {
+		case 'week':
+			return __( 'This week', 'scroll-meter' );
+		case 'month':
+			return __( 'This month', 'scroll-meter' );
+		case 'year':
+			return __( 'This year', 'scroll-meter' );
+		case 'older':
+			return __( 'The archive', 'scroll-meter' );
+		default:
+			return '';
+	}
+}
+
+/**
+ * How old the writing is. Empty when the post is not public.
+ *
+ * @param int $post_id Post.
+ */
+function post_written_bucket( int $post_id ): string {
+	if ( $post_id <= 0 || ! post_is_public( $post_id ) ) {
+		return '';
+	}
+	$stamp = (int) get_post_timestamp( $post_id );
+	if ( $stamp <= 0 ) {
+		return '';
+	}
+	$age = time() - $stamp;
+	if ( $age < 0 ) {
+		$age = 0;
+	}
+	if ( $age < ( 7 * DAY_IN_SECONDS ) ) {
+		return 'week';
+	}
+	if ( $age < ( 30 * DAY_IN_SECONDS ) ) {
+		return 'month';
+	}
+	if ( $age < ( 365 * DAY_IN_SECONDS ) ) {
+		return 'year';
+	}
+	return 'older';
+}
+
+/**
+ * @param array{key: string, px: int, n: int} $item Bucket.
+ */
+function written_note( array $item ): string {
+	$key = isset( $item['key'] ) ? (string) $item['key'] : '';
+	$n   = isset( $item['n'] ) ? (int) $item['n'] : 0;
+	$px  = isset( $item['px'] ) ? (int) $item['px'] : 0;
+	return sprintf(
+		/* translators: 1: age label, 2: post count, 3: formatted distance */
+		_n( '%1$s · %2$s post · %3$s', '%1$s · %2$s posts · %3$s', $n, 'scroll-meter' ),
+		written_label( $key ),
+		number_format_i18n( $n ),
+		format_px( (float) $px )
+	);
+}
+
+/**
+ * @param list<array{n: int, px: int}> $rows Buckets.
+ */
+function written_story( array $rows ): string {
+	$n = 0;
+	foreach ( $rows as $item ) {
+		$n += isset( $item['n'] ) ? (int) $item['n'] : 0;
+	}
+	if ( $n < 1 ) {
+		return __( 'No dated writing has been scrolled yet. Publish, then wait.', 'scroll-meter' );
+	}
+	return __( 'Age of the writing people travelled, not of the visitor. Click to filter.', 'scroll-meter' );
+}
+
+/**
+ * Age of recent scrolled writing. Derived from post_date, never stored, never visitors.
+ *
+ * @return list<array{key: string, name: string, px: int, hits: int, n: int}>
+ */
+function written_board(): array {
+	$by = array();
+	foreach ( written_keys() as $key ) {
+		$by[ $key ] = array(
+			'key'  => $key,
+			'name' => written_label( $key ),
+			'px'   => 0,
+			'hits' => 0,
+			'n'    => 0,
+		);
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- writing-age board is a small meta lookup on the admin page.
+			'orderby'                => 'meta_value_num',
+			'order'                  => 'DESC',
+			'posts_per_page'         => WRITTEN_SCAN,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$px = (int) get_post_meta( $post->ID, META_PX, true );
+		if ( $px <= 0 ) {
+			continue;
+		}
+		$key = post_written_bucket( (int) $post->ID );
+		if ( ! isset( $by[ $key ] ) ) {
+			continue;
+		}
+		$hits                = (int) get_post_meta( $post->ID, META_HITS, true );
+		$by[ $key ]['px']   += $px;
+		$by[ $key ]['hits'] += max( 0, $hits );
+		++$by[ $key ]['n'];
+	}
+	return array_values( $by );
+}
+
+/**
  * Word-count buckets of the writing, never of the reader.
  *
  * @return list<string>

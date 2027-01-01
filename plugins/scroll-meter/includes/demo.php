@@ -117,6 +117,13 @@ function seed_playground(): array {
 		if ( $trail_id > 0 ) {
 			wp_set_object_terms( $post_id, array( $trail_id ), 'category' );
 		}
+		wp_update_post(
+			array(
+				'ID'            => $post_id,
+				'post_date'     => '2019-03-15 12:00:00',
+				'post_date_gmt' => get_gmt_from_date( '2019-03-15 12:00:00' ),
+			)
+		);
 		update_post_meta( $post_id, META_PX, (int) round( $total * 0.4 ) );
 		update_post_meta( $post_id, META_HITS, 24 );
 		update_post_meta(
