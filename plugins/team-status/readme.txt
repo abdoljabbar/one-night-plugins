@@ -77,6 +77,7 @@ Demo teammates: Maya in deep work with DND, working hours, a reaction, and a pos
 * Release wrap: plugin documentation on its own page, subscriber REST checks, and a theme toggle that cannot show both icons.
 * Refreshed hub, Team page, Users, and Playground screenshots plus the demo GIF.
 * Custom status label and per-weekday hour fields now have accessible names.
+* Heartbeat reuses the team roster inside a request after a choice or last-seen write.
 
 = 1.84.0 =
 * Get started: a first-run guide for status, hours, and where you work, without extra meta.

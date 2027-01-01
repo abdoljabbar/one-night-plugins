@@ -83,6 +83,7 @@ Plugin history lives in [`readme.txt`](readme.txt). Recent:
 
 - **2.0.0** — Release wrap: this plugin page, subscriber REST checks, a single theme icon, and refreshed screenshots
 - **2.0.0** — Custom status label and weekday hour fields have accessible names
+- **2.0.0** — Heartbeat reuses the team roster inside a request
 - **1.84.0** — Get started: a first-run guide for status, hours, and where you work
 - **1.83.0** — Driving a post: claim it, then hand it off to a teammate
 - **1.82.0** — Clearer Week pane: the week board first, then grouped extras

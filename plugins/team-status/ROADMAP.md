@@ -96,6 +96,7 @@ Shipped on `team-status-pro`:
 - 2.0.0 wrap: plugin README, subscriber REST checks, and a theme toggle that cannot show both icons
 - 2.0.0 screenshots: hub, Team page, Users, and the demo GIF (banner stays the designed 1544×500)
 - 2.0.0 a11y: custom status label and per-weekday hours fields have names
+- 2.0.0 heartbeat: reuse the team roster inside a request after a choice or last-seen write
 
 Next, if they stay substantial and keep collection verify green:
 

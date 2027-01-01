@@ -32,11 +32,63 @@ function is_online( int $user_id ): bool {
 }
 
 /**
+ * Per-request team() list so Heartbeat siblings do not rebuild the roster.
+ *
+ * @param array<int, array{id: int, name: string, online: bool, emoji: string, label: string, note: string}>|null $rows Rows to store. Null reads.
+ * @param bool                                                                                                   $bust Drop the stored list.
+ * @return array<int, array{id: int, name: string, online: bool, emoji: string, label: string, note: string}>|null
+ */
+function team_list_store( $rows = null, bool $bust = false ) {
+	static $cached = null;
+	static $for    = 0;
+	if ( $bust ) {
+		$cached = null;
+		$for    = 0;
+		return null;
+	}
+	if ( is_array( $rows ) ) {
+		$cached = $rows;
+		$for    = get_current_user_id();
+		return $cached;
+	}
+	if ( is_array( $cached ) && get_current_user_id() === $for ) {
+		return $cached;
+	}
+	return null;
+}
+
+/**
+ * Drop the remembered roster after a choice or last-seen write.
+ */
+function forget_team_list(): void {
+	team_list_store( null, true );
+}
+
+/**
+ * Choice and last-seen writes change who is online and which status they show.
+ *
+ * @param mixed  $meta_id  Unused.
+ * @param mixed  $user_id  Unused.
+ * @param string $meta_key Meta key.
+ */
+function forget_team_list_on_meta( $meta_id, $user_id, $meta_key ): void {
+	unset( $meta_id, $user_id );
+	if ( META_CHOICE === $meta_key || META_SEEN === $meta_key ) {
+		forget_team_list();
+	}
+}
+
+/**
  * People with edit_posts, the viewer first, then online, then by name. Offline rows hide the chosen status.
  *
  * @return array<int, array{id: int, name: string, online: bool, emoji: string, label: string, note: string}>
  */
 function team(): array {
+	$cached = team_list_store();
+	if ( is_array( $cached ) ) {
+		return $cached;
+	}
+
 	$users = get_users(
 		array(
 			'capability' => 'edit_posts',
@@ -88,6 +140,7 @@ function team(): array {
 		}
 	);
 
+	team_list_store( $rows );
 	return $rows;
 }
 
@@ -1534,3 +1587,6 @@ function mark_offline_on_logout( $user_id ): void {
 add_action( 'admin_init', __NAMESPACE__ . '\\mark_seen_on_admin' );
 add_filter( 'heartbeat_received', __NAMESPACE__ . '\\heartbeat_received', 10, 2 );
 add_action( 'wp_logout', __NAMESPACE__ . '\\mark_offline_on_logout' );
+add_action( 'added_user_meta', __NAMESPACE__ . '\\forget_team_list_on_meta', 10, 3 );
+add_action( 'updated_user_meta', __NAMESPACE__ . '\\forget_team_list_on_meta', 10, 3 );
+add_action( 'deleted_user_meta', __NAMESPACE__ . '\\forget_team_list_on_meta', 10, 3 );
