@@ -263,3 +263,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify`: `COLLECTION VERIFY PASSED`
 کامیت: `434a93b`
+
+## گزارش بازنویسی
+
+تب Brief پست‌های اخیر را با تندترین افت ذخیره‌شده رتبه‌بندی می‌کند و یک بازنویسی نام می‌برد (`#scroll-meter-brief`). نگاه اجمالی روی Overview، متاباکس، و `CSV`. یک کوئری مشترک برای داشبورد. ویجت‌های اضافهٔ خواننده بدون مسیر شب در `#scroll-meter-dock` جمع می‌شوند. نسخه `4.8.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `8daa5dc`
