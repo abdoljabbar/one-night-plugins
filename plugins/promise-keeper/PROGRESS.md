@@ -192,3 +192,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `662b609`
+
+## تقویم زمان‌بندی follow-up
+
+کارت `#pk-plan` follow-up را برای صبح یک روز در سی روز بعد زمان‌بندی می‌کند (`future`)؛ جدا از snooze، وعدهٔ اصلی باز می‌ماند تا همان follow-up منتشر شود. مسیر `REST` برابر `/schedule` با callback `rest_schedule`. نسخه `3.7.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `cd5fb63`
