@@ -310,6 +310,7 @@ function render_page(): void {
 				</section>
 			</div>
 			<?php render_wake_card(); ?>
+			<?php render_kept_card(); ?>
 			<section id="pk-waking" class="pk-card" aria-labelledby="pk-waking-title">
 				<h2 id="pk-waking-title"><?php esc_html_e( 'Waking this week', 'promise-keeper' ); ?></h2>
 				<p class="pk-sub"><?php esc_html_e( 'Snoozed promises whose alarm rings in the next seven days.', 'promise-keeper' ); ?></p>
@@ -731,6 +732,20 @@ function render_wake_card(): void {
 	echo '<p class="pk-sub" id="pk-wake-story">' . esc_html( $story ) . '</p>';
 	echo wake_markup( $days ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wake_markup() escapes every text node.
 	echo '<p class="pk-cal-note" id="pk-wake-note" role="status"></p>';
+	echo '</section>';
+}
+
+/**
+ * Last thirty days of kept promises. Click a square to filter the kept archive.
+ */
+function render_kept_card(): void {
+	$days  = kept_days();
+	$story = kept_story( $days );
+	echo '<section id="pk-kept" class="pk-card" aria-labelledby="pk-kept-title">';
+	echo '<h2 id="pk-kept-title">' . esc_html__( 'When you actually kept them', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub" id="pk-kept-story">' . esc_html( $story ) . '</p>';
+	echo kept_markup( $days ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- kept_markup() escapes every text node.
+	echo '<p class="pk-cal-note" id="pk-kept-note" role="status"></p>';
 	echo '</section>';
 }
 

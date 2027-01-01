@@ -13,7 +13,7 @@ Finds forgotten “coming soon” promises in posts and pages, then jokes about 
 | Storage | Option `promise_keeper_phrases`, option `promise_keeper_index`, option `promise_keeper_settings`, post meta `_promise_keeper_state`, post meta `_promise_keeper_follow`, user meta `_promise_keeper_remind` |
 | Actions | kept / dismiss / snooze (1, 7, or 30 days) |
 | Editor | Block editor sidebar + classic meta box |
-| Extra | Age buckets, author filter, CSV export, Posts/Pages column, rescan on `save_post`, search, snooze 1/7/30 days, kept/dismissed/snoozed archive, phrase frequency chips, reopen, bulk keep/dismiss, admin-bar ancient count, post vs page chips, hall of shame, query-arg filters, author scoreboard, repeat-offender posts, year chips, month chips, waking-snooze list, follow-up drafts that keep on publish, visual month timeline, editorial reminders, this-week kept strip, optional public kept notice, debt clock, shareable totals postcard, thirty-day snooze wake calendar |
+| Extra | Age buckets, author filter, CSV export, Posts/Pages column, rescan on `save_post`, search, snooze 1/7/30 days, kept/dismissed/snoozed archive, phrase frequency chips, reopen, bulk keep/dismiss, admin-bar ancient count, post vs page chips, hall of shame, query-arg filters, author scoreboard, repeat-offender posts, year chips, month chips, waking-snooze list, follow-up drafts that keep on publish, visual month timeline, editorial reminders, this-week kept strip, optional public kept notice, debt clock, shareable totals postcard, thirty-day snooze wake calendar, thirty-day kept calendar |
 | Dependencies | None |
 
 Default phrases include English and Persian: coming soon, next week, part 2 is on the way, stay tuned, به‌زودی, هفته‌ی بعد, قسمت دوم در راه است, منتظر باشید.
@@ -39,3 +39,4 @@ Default phrases include English and Persian: coming soon, next week, part 2 is o
 17. Debt clock: total overdue days, kept ratio, age pyramid that filters the list. Playground blueprint plus demo-only sample data.
 18. Shareable postcard of the same totals as SVG/PNG. Site-wide numbers only, never the sentence.
 19. Thirty-day snooze wake calendar. Click a day to filter the snoozed archive. Titles only. Never the sentence.
+20. Thirty-day kept calendar of recent keep actions (site timezone, click a day). Reuses the this-week acted filter. Titles only. Never the sentence.

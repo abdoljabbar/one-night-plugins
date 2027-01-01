@@ -202,6 +202,26 @@ store_ok( true === settings()['notice'], 'kept notice can turn on' );
 save_settings( array( 'notice' => false ) );
 store_ok( false === settings()['notice'], 'kept notice can turn off' );
 store_ok( ! empty( $kept['acted'] ) && abs( (int) $kept['acted'] - time() ) < 5, 'kept stamps acted' );
+$kept_today = (string) wp_date( 'Y-m-d' );
+store_ok( $kept_today === row_kept_day( $kept ), 'kept row names today' );
+$kept_keys = kept_day_keys( 12 );
+store_ok( 12 === count( $kept_keys ), 'kept strip has twelve keys' );
+store_ok( $kept_today === $kept_keys[11], 'kept strip ends today' );
+$kept_cells = kept_days();
+store_ok( 30 === count( $kept_cells ), 'kept calendar is thirty days' );
+store_ok( $kept_today === $kept_cells[29]['day'], 'last kept cell is today' );
+$today_n = 0;
+foreach ( $kept_cells as $cell ) {
+	if ( $cell['day'] === $kept_today ) {
+		$today_n = (int) $cell['n'];
+	}
+}
+store_ok( $today_n >= 1, 'today has a keep' );
+$kept_html = kept_markup( $kept_cells );
+store_ok( false !== strpos( $kept_html, 'id="pk-kept-cal"' ), 'kept grid has a stable id' );
+store_ok( false !== strpos( $kept_html, 'data-pk-kept-day="' . $kept_today . '"' ), 'kept grid marks today' );
+store_ok( false === strpos( strtolower( $kept_html ), 'coming soon' ), 'kept grid does not quote a promise' );
+store_ok( false !== strpos( kept_note( array( 'day' => $kept_today, 'n' => 1 ) ), $kept_today ), 'kept note names the day' );
 $week_ids = array();
 foreach ( week_actions() as $item ) {
 	$week_ids[] = (int) $item['post_id'];

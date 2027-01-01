@@ -707,6 +707,194 @@ function wake_markup( array $days = array() ): string {
 }
 
 /**
+ * Last thirty site-timezone days, oldest first, today last.
+ *
+ * @param int $window How many days, including today.
+ * @param int $now    Unix now. 0 means time().
+ * @return list<string> Y-m-d keys.
+ */
+function kept_day_keys( int $window = 30, int $now = 0 ): array {
+	if ( $window < 1 ) {
+		$window = 1;
+	}
+	if ( $window > KEPT_DAYS ) {
+		$window = KEPT_DAYS;
+	}
+	$now  = $now > 0 ? $now : time();
+	$tz   = wp_timezone();
+	$noon = ( new \DateTimeImmutable( '@' . $now ) )->setTimezone( $tz )->setTime( 12, 0, 0 );
+	$out  = array();
+	for ( $i = $window - 1; $i >= 0; $i-- ) {
+		$out[] = $noon->modify( '-' . $i . ' days' )->format( 'Y-m-d' );
+	}
+	return $out;
+}
+
+/**
+ * Site-timezone day a promise was marked kept. Empty otherwise.
+ *
+ * @param array<string, mixed> $row Index row.
+ */
+function row_kept_day( array $row ): string {
+	$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : '';
+	if ( 'kept' !== $status ) {
+		return '';
+	}
+	return row_acted_day( $row );
+}
+
+/**
+ * Dashboard fill for a kept heat level.
+ *
+ * @param int $level 0–4.
+ */
+function kept_color( int $level ): string {
+	switch ( $level ) {
+		case 4:
+			return '#2ee6c8';
+		case 3:
+			return '#14b8a6';
+		case 2:
+			return '#0f766e';
+		case 1:
+			return '#134e4a';
+		default:
+			return '#101c1c';
+	}
+}
+
+/**
+ * @param array{day: string, n: int} $cell One day.
+ */
+function kept_note( array $cell ): string {
+	$day = (string) $cell['day'];
+	$n   = (int) $cell['n'];
+	if ( $n <= 0 ) {
+		return sprintf(
+			/* translators: %s: Y-m-d */
+			__( '%s is quiet. Nothing kept.', 'promise-keeper' ),
+			$day
+		);
+	}
+	return sprintf(
+		/* translators: 1: Y-m-d, 2: kept count */
+		_n( '%1$s · %2$s promise kept.', '%1$s · %2$s promises kept.', $n, 'promise-keeper' ),
+		$day,
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * @param list<array{n: int}> $days Calendar cells.
+ */
+function kept_story( array $days ): string {
+	$busy = 0;
+	$n    = 0;
+	foreach ( $days as $cell ) {
+		$count = (int) $cell['n'];
+		$n    += $count;
+		if ( $count > 0 ) {
+			++$busy;
+		}
+	}
+	if ( $n < 1 ) {
+		return __( 'Nothing kept in the last thirty days. The archive is waiting.', 'promise-keeper' );
+	}
+	return sprintf(
+		/* translators: 1: days with a keep */
+		_n( '%s busy day in the last thirty. Click a square.', '%s busy days in the last thirty. Click a square.', $busy, 'promise-keeper' ),
+		number_format_i18n( $busy )
+	);
+}
+
+/**
+ * Keeps in the last thirty days. Capability-checked. Never quotes the sentence.
+ *
+ * @param int $now Unix now. 0 means time().
+ * @return list<array{day: string, n: int, dow: int, label: string}>
+ */
+function kept_days( int $now = 0 ): array {
+	$now    = $now > 0 ? $now : time();
+	$keys   = kept_day_keys( KEPT_DAYS, $now );
+	$counts = array_fill_keys( $keys, 0 );
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$id = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+		if ( $id <= 0 || ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$day = row_kept_day( $row );
+		if ( isset( $counts[ $day ] ) ) {
+			++$counts[ $day ];
+		}
+	}
+	$out = array();
+	$tz  = wp_timezone();
+	foreach ( $keys as $key ) {
+		$stamp = ( new \DateTimeImmutable( $key . ' 12:00:00', $tz ) )->getTimestamp();
+		$out[] = array(
+			'day'   => $key,
+			'n'     => (int) $counts[ $key ],
+			'dow'   => (int) wp_date( 'w', $stamp ),
+			'label' => (string) wp_date( 'j', $stamp ),
+		);
+	}
+	return $out;
+}
+
+/**
+ * Grid of the last thirty days. Escapes every text node. Never quotes a sentence.
+ *
+ * @param list<array{day: string, n: int, dow: int, label: string}> $days Cells. Empty means compute.
+ */
+function kept_markup( array $days = array() ): string {
+	if ( array() === $days ) {
+		$days = kept_days();
+	}
+	$max = 0;
+	foreach ( $days as $cell ) {
+		$n = (int) $cell['n'];
+		if ( $n > $max ) {
+			$max = $n;
+		}
+	}
+	$start = (int) get_option( 'start_of_week', 0 );
+	if ( $start < 0 || $start > 6 ) {
+		$start = 0;
+	}
+	$today = (string) wp_date( 'Y-m-d' );
+	$html  = '<div class="pk-cal-weekdays" aria-hidden="true">';
+	for ( $i = 0; $i < 7; $i++ ) {
+		$html .= '<span>' . esc_html( wake_weekday( ( $start + $i ) % 7 ) ) . '</span>';
+	}
+	$html .= '</div><div class="pk-cal" id="pk-kept-cal" role="grid">';
+	$first = isset( $days[0]['dow'] ) ? (int) $days[0]['dow'] : $start;
+	$pad   = ( $first - $start + 7 ) % 7;
+	for ( $p = 0; $p < $pad; $p++ ) {
+		$html .= '<span class="pk-cal-pad" aria-hidden="true"></span>';
+	}
+	foreach ( $days as $cell ) {
+		$level = wake_level( (int) $cell['n'], $max );
+		$note  = kept_note( $cell );
+		$on    = ( $cell['day'] === $today ) ? ' is-today' : '';
+		$html .= sprintf(
+			'<button type="button" class="pk-cal-day%s" data-pk-kept-day="%s" data-pk-kept-n="%s" data-pk-kept-level="%s" data-pk-kept-note="%s" style="background:%s"><span>%s</span></button>',
+			$on,
+			esc_attr( (string) $cell['day'] ),
+			esc_attr( (string) (int) $cell['n'] ),
+			esc_attr( (string) $level ),
+			esc_attr( $note ),
+			esc_attr( kept_color( $level ) ),
+			esc_html( (string) $cell['label'] )
+		);
+	}
+	$html .= '</div>';
+	return $html;
+}
+
+/**
  * How often each phrase appears on the open list.
  *
  * @param list<array<string, mixed>> $rows Open rows.

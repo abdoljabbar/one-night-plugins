@@ -288,6 +288,11 @@
       document.querySelectorAll('[data-pk-wake-day]').forEach(function (other) {
         other.classList.remove('is-on');
       });
+      document.querySelectorAll('[data-pk-kept-day]').forEach(function (other) {
+        other.classList.remove('is-on');
+      });
+      paintWakeNote(null);
+      paintKeptNote(null);
       applyFilters();
     });
   });
@@ -296,10 +301,14 @@
     btn.addEventListener('click', function () {
       actedFilter = btn.getAttribute('data-pk-week-day') || 'all';
       statusFilter = 'kept';
+      wakeFilter = 'all';
       document.querySelectorAll('[data-pk-week-day]').forEach(function (other) {
         other.classList.toggle('is-on', other.getAttribute('data-pk-week-day') === actedFilter);
       });
       pickChip('data-pk-status-filter', statusFilter);
+      pickChip('data-pk-kept-day', actedFilter);
+      pickChip('data-pk-wake-day', 'all');
+      paintKeptNote(document.querySelector('#pk-kept [data-pk-kept-day="' + actedFilter + '"]'));
       applyFilters();
     });
   });
@@ -315,11 +324,38 @@
     btn.addEventListener('click', function () {
       wakeFilter = btn.getAttribute('data-pk-wake-day') || 'all';
       statusFilter = 'snoozed';
+      actedFilter = 'all';
       document.querySelectorAll('[data-pk-wake-day]').forEach(function (other) {
         other.classList.toggle('is-on', other.getAttribute('data-pk-wake-day') === wakeFilter);
       });
       pickChip('data-pk-status-filter', statusFilter);
+      pickChip('data-pk-week-day', 'all');
+      pickChip('data-pk-kept-day', 'all');
       paintWakeNote(btn);
+      paintKeptNote(null);
+      applyFilters();
+    });
+  });
+
+  function paintKeptNote(btn) {
+    var note = document.getElementById('pk-kept-note');
+    if (note) {
+      note.textContent = btn ? (btn.getAttribute('data-pk-kept-note') || '') : '';
+    }
+  }
+
+  document.querySelectorAll('#pk-kept [data-pk-kept-day]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      actedFilter = btn.getAttribute('data-pk-kept-day') || 'all';
+      statusFilter = 'kept';
+      wakeFilter = 'all';
+      document.querySelectorAll('#pk-kept [data-pk-kept-day]').forEach(function (other) {
+        other.classList.toggle('is-on', other.getAttribute('data-pk-kept-day') === actedFilter);
+      });
+      pickChip('data-pk-status-filter', statusFilter);
+      pickChip('data-pk-week-day', actedFilter);
+      pickChip('data-pk-wake-day', 'all');
+      paintKeptNote(btn);
       applyFilters();
     });
   });
@@ -527,7 +563,11 @@
   pickChip('data-pk-year-filter', yearFilter);
   pickChip('data-pk-month-filter', monthFilter);
   pickChip('data-pk-week-day', actedFilter);
+  pickChip('data-pk-kept-day', actedFilter);
   pickChip('data-pk-wake-day', wakeFilter);
+  if (actedFilter !== 'all') {
+    paintKeptNote(document.querySelector('#pk-kept [data-pk-kept-day="' + actedFilter + '"]'));
+  }
   if (wakeFilter !== 'all') {
     var wakeOn = document.querySelector('[data-pk-wake-day="' + wakeFilter + '"]');
     paintWakeNote(wakeOn);
