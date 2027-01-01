@@ -233,6 +233,52 @@
 	font-weight: 650;
 }
 
+.sm-weekdays {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	gap: 0.4rem;
+	margin: 0.85rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.sm-weekdays li {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.3rem;
+	text-align: center;
+}
+
+.sm-weekday-bar {
+	display: flex;
+	align-items: flex-end;
+	width: 100%;
+	height: 76px;
+	border-radius: 10px;
+	background: rgba(255, 255, 255, 0.05);
+	overflow: hidden;
+}
+
+.sm-weekday-fill {
+	display: block;
+	width: 100%;
+	min-height: 0;
+	background: linear-gradient(180deg, #5ef0d4, #1aa38c);
+}
+
+.sm-weekdays strong {
+	color: #fff;
+	font-size: 0.72rem;
+	font-weight: 700;
+}
+
+.sm-weekdays span {
+	color: var(--sm-muted);
+	font-size: 0.7rem;
+	font-variant-numeric: tabular-nums;
+}
+
 .sm-next-line {
 	margin: 0 0 0.75rem;
 	color: #fff;

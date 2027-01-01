@@ -192,6 +192,111 @@ function current_hour(): int {
 }
 
 /**
+ * Seven weekday buckets. Site timezone, Sunday = 0. No visitor identity.
+ *
+ * @return array<int, array{px: int, hits: int}>
+ */
+function empty_weekdays(): array {
+	$days = array();
+	for ( $i = 0; $i < 7; $i++ ) {
+		$days[ $i ] = array(
+			'px'   => 0,
+			'hits' => 0,
+		);
+	}
+	return $days;
+}
+
+/**
+ * @param mixed $saved Raw option.
+ * @return array<int, array{px: int, hits: int}>
+ */
+function sanitize_weekdays( $saved ): array {
+	$base = empty_weekdays();
+	if ( ! is_array( $saved ) ) {
+		return $base;
+	}
+	foreach ( array_keys( $base ) as $day ) {
+		$item = null;
+		if ( isset( $saved[ $day ] ) && is_array( $saved[ $day ] ) ) {
+			$item = $saved[ $day ];
+		} elseif ( isset( $saved[ (string) $day ] ) && is_array( $saved[ (string) $day ] ) ) {
+			$item = $saved[ (string) $day ];
+		}
+		if ( ! is_array( $item ) ) {
+			continue;
+		}
+		$base[ $day ]['px']   = isset( $item['px'] ) ? max( 0, (int) $item['px'] ) : 0;
+		$base[ $day ]['hits'] = isset( $item['hits'] ) ? max( 0, (int) $item['hits'] ) : 0;
+	}
+	return $base;
+}
+
+/**
+ * Site-local weekday 0 (Sunday) through 6 (Saturday).
+ */
+function current_weekday(): int {
+	$day = (int) wp_date( 'w' );
+	if ( $day < 0 ) {
+		return 0;
+	}
+	if ( $day > 6 ) {
+		return 6;
+	}
+	return $day;
+}
+
+/**
+ * @param int $day 0–6.
+ */
+function weekday_label( int $day ): string {
+	switch ( $day ) {
+		case 0:
+			return __( 'Sunday', 'scroll-meter' );
+		case 1:
+			return __( 'Monday', 'scroll-meter' );
+		case 2:
+			return __( 'Tuesday', 'scroll-meter' );
+		case 3:
+			return __( 'Wednesday', 'scroll-meter' );
+		case 4:
+			return __( 'Thursday', 'scroll-meter' );
+		case 5:
+			return __( 'Friday', 'scroll-meter' );
+		case 6:
+			return __( 'Saturday', 'scroll-meter' );
+		default:
+			return '';
+	}
+}
+
+/**
+ * Share of site pixels on one weekday.
+ *
+ * @param array<int, array{px: int, hits: int}> $weekdays Buckets.
+ * @param int                                   $day      0–6.
+ */
+function weekday_share( array $weekdays, int $day ): int {
+	$weekdays = sanitize_weekdays( $weekdays );
+	$total    = 0;
+	foreach ( $weekdays as $row ) {
+		$total += (int) $row['px'];
+	}
+	if ( $total <= 0 ) {
+		return 0;
+	}
+	$px  = isset( $weekdays[ $day ]['px'] ) ? (int) $weekdays[ $day ]['px'] : 0;
+	$pct = (int) round( ( $px / $total ) * 100 );
+	if ( $pct < 0 ) {
+		return 0;
+	}
+	if ( $pct > 100 ) {
+		return 100;
+	}
+	return $pct;
+}
+
+/**
  * Hour with the most pings. Ties go to the earlier hour.
  *
  * @param array<int, int> $hours Counts.
@@ -490,7 +595,7 @@ function engagement_mix( array $depth, int $hits ): array {
 }
 
 /**
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>}
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>}
  */
 function empty_state(): array {
 	return array(
@@ -504,11 +609,12 @@ function empty_state(): array {
 		'hours'        => empty_hours(),
 		'viewports'    => empty_viewports(),
 		'kinds'        => empty_kinds(),
+		'weekdays'     => empty_weekdays(),
 	);
 }
 
 /**
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>}
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>}
  */
 function state(): array {
 	$saved = get_option( OPTION_STATE, array() );
@@ -544,6 +650,10 @@ function state(): array {
 	if ( isset( $saved['kinds'] ) ) {
 		$kinds = sanitize_kinds( $saved['kinds'] );
 	}
+	$weekdays = empty_weekdays();
+	if ( isset( $saved['weekdays'] ) ) {
+		$weekdays = sanitize_weekdays( $saved['weekdays'] );
+	}
 
 	return array(
 		'total_px'     => isset( $saved['total_px'] ) ? max( 0, (int) $saved['total_px'] ) : 0,
@@ -556,6 +666,7 @@ function state(): array {
 		'hours'        => $hours,
 		'viewports'    => $viewports,
 		'kinds'        => $kinds,
+		'weekdays'     => $weekdays,
 	);
 }
 
@@ -640,7 +751,7 @@ function clear_rate(): void {
  * @param int    $post_id  Post ID or 0.
  * @param float  $depth    Max depth 0–1.
  * @param string $viewport phone, tablet, desktop, or empty.
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>}
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>}
  */
 function record( int $px, int $post_id, float $depth, string $viewport = '' ): array {
 	$px              = max( 0, $px );
@@ -667,6 +778,12 @@ function record( int $px, int $post_id, float $depth, string $viewport = '' ): a
 		$kinds[ $kind ]['px']   += $px;
 		$kinds[ $kind ]['hits'] += 1;
 	}
+	$weekdays = sanitize_weekdays( $row['weekdays'] );
+	$weekday  = current_weekday();
+	if ( isset( $weekdays[ $weekday ] ) ) {
+		$weekdays[ $weekday ]['px']   += $px;
+		$weekdays[ $weekday ]['hits'] += 1;
+	}
 
 	$row['total_px']     = $row['total_px'] + $px;
 	$row['hits']         = $row['hits'] + 1;
@@ -677,6 +794,7 @@ function record( int $px, int $post_id, float $depth, string $viewport = '' ): a
 	$row['hours']        = sanitize_hours( $hours );
 	$row['viewports']    = $viewports;
 	$row['kinds']        = $kinds;
+	$row['weekdays']     = $weekdays;
 	update_option( OPTION_STATE, $row, false );
 
 	if ( $post_id > 0 && post_is_public( $post_id ) ) {
@@ -757,6 +875,37 @@ function leaderboard( int $limit = BOARD_SIZE ): array {
 		);
 	}
 	return $rows;
+}
+
+/**
+ * Posts people started but rarely finished. Hits ≥ 2 and ending rate under 50%.
+ *
+ * @return list<array{id: int, title: string, px: int, hits: int, depth: array<int, int>, url: string, ending: int}>
+ */
+function abandoned_posts( int $limit = 5 ): array {
+	$out = array();
+	foreach ( leaderboard( 40 ) as $item ) {
+		$hits = (int) $item['hits'];
+		if ( $hits < 2 ) {
+			continue;
+		}
+		$rate = depth_rate( $item['depth'], $hits, 100 );
+		if ( $rate >= 50 ) {
+			continue;
+		}
+		$item['ending'] = $rate;
+		$out[]          = $item;
+	}
+	usort(
+		$out,
+		static function ( $a, $b ) {
+			if ( (int) $a['ending'] !== (int) $b['ending'] ) {
+				return (int) $a['ending'] <=> (int) $b['ending'];
+			}
+			return (int) $b['hits'] <=> (int) $a['hits'];
+		}
+	);
+	return array_slice( $out, 0, $limit );
 }
 
 /**

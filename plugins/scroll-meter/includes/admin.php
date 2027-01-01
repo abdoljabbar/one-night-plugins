@@ -143,6 +143,17 @@ function handle_csv(): void {
 			)
 		);
 	}
+	foreach ( sanitize_weekdays( $row['weekdays'] ) as $weekday => $item ) {
+		echo csv_line( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
+			array(
+				'weekday',
+				weekday_label( (int) $weekday ),
+				(string) (int) $item['px'],
+				(string) px_to_meters( (float) $item['px'] ),
+				(string) (int) $item['hits'],
+			)
+		);
+	}
 	exit;
 }
 
@@ -304,6 +315,8 @@ function render_page(): void {
 	$next      = next_landmark( $meters );
 	$viewports = sanitize_viewports( $row['viewports'] );
 	$kinds     = sanitize_kinds( $row['kinds'] );
+	$weekdays  = sanitize_weekdays( $row['weekdays'] );
+	$left      = abandoned_posts();
 	$streak    = scroll_streak( $row['daily'] );
 	$busy      = busiest_day( $row['daily'] );
 	$mix       = engagement_mix( $row['depth'], (int) $row['hits'] );
@@ -488,6 +501,53 @@ function render_page(): void {
 						</div>
 					</li>
 				</ul>
+			</section>
+
+			<section id="scroll-meter-weekdays" class="sm-card" aria-labelledby="scroll-meter-weekdays-title">
+				<h2 id="scroll-meter-weekdays-title"><?php esc_html_e( 'Which day of the week', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub"><?php esc_html_e( 'Site timezone. Pixels and pings, never people.', 'scroll-meter' ); ?></p>
+				<ul class="sm-weekdays">
+					<?php for ( $weekday = 0; $weekday < 7; $weekday++ ) : ?>
+						<?php
+						$share = weekday_share( $weekdays, $weekday );
+						$item  = $weekdays[ $weekday ];
+						?>
+						<li data-sm-weekday="<?php echo esc_attr( (string) $weekday ); ?>">
+							<span class="sm-weekday-bar" aria-hidden="true">
+								<span class="sm-weekday-fill" style="height: <?php echo esc_attr( (string) ( $share > 0 ? max( 8, $share ) : 0 ) ); ?>%"></span>
+							</span>
+							<strong><?php echo esc_html( weekday_label( $weekday ) ); ?></strong>
+							<span><?php echo esc_html( format_px( (float) $item['px'] ) ); ?></span>
+						</li>
+					<?php endfor; ?>
+				</ul>
+			</section>
+
+			<section id="scroll-meter-abandoned" class="sm-card" aria-labelledby="scroll-meter-abandoned-title">
+				<h2 id="scroll-meter-abandoned-title"><?php esc_html_e( 'Started, rarely finished', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub"><?php esc_html_e( 'At least two pings, and fewer than half of them reached the ending.', 'scroll-meter' ); ?></p>
+				<?php if ( ! $left ) : ?>
+					<p class="sm-empty"><?php esc_html_e( 'Every tracked post is finishing at a respectable rate. Suspicious.', 'scroll-meter' ); ?></p>
+				<?php else : ?>
+					<ol class="sm-board">
+						<?php foreach ( $left as $item ) : ?>
+							<li class="sm-row" data-sm-abandoned="<?php echo esc_attr( (string) $item['id'] ); ?>">
+								<a href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['title'] ); ?></a>
+								<span>
+									<?php
+									echo esc_html(
+										sprintf(
+											/* translators: %s: percent of pings that reached the end */
+											__( '%s%% finished', 'scroll-meter' ),
+											number_format_i18n( (int) $item['ending'] )
+										)
+									);
+									?>
+								</span>
+							</li>
+						<?php endforeach; ?>
+					</ol>
+				<?php endif; ?>
 			</section>
 
 			<section id="scroll-meter-viewports" class="sm-card" aria-labelledby="scroll-meter-viewports-title">

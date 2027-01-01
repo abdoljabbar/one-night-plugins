@@ -70,6 +70,8 @@ store_ok( 100 === $week['delta'], 'week delta is plus one hundred' );
 store_ok( false !== strpos( csv_line( array( 'a', 'b,c' ) ), '"b,c"' ), 'csv quotes commas' );
 store_ok( 1000 === (int) get_post_meta( $post_id, META_PX, true ), 'post meta pixels' );
 store_ok( 1000 === $row['kinds']['post']['px'] && 1 === $row['kinds']['post']['hits'], 'post kind bucket' );
+store_ok( 1000 === $row['weekdays'][ current_weekday() ]['px'] && 1 === $row['weekdays'][ current_weekday() ]['hits'], 'weekday bucket' );
+store_ok( 'Monday' === weekday_label( 1 ), 'monday label' );
 store_ok( 1 === $row['depth'][25] && 0 === $row['depth'][50], 'site depth glance only' );
 store_ok( 1 === post_depth( (int) $post_id )[25] && 0 === post_depth( (int) $post_id )[100], 'post depth glance only' );
 store_ok( 100 === depth_rate( $row['depth'], 1, 25 ), 'glance rate is 100 on one ping' );
@@ -125,6 +127,25 @@ $peak_day = busiest_day(
 );
 store_ok( '2020-01-02' === $peak_day['day'] && 9 === $peak_day['px'], 'busiest day is the max' );
 
+$tease = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Abandoned Teaser',
+		'post_status'  => 'publish',
+		'post_content' => 'Hello',
+		'post_type'    => 'post',
+	)
+);
+record( 80, (int) $tease, 0.1 );
+record( 80, (int) $tease, 0.12 );
+record( 80, (int) $tease, 0.08 );
+$left = abandoned_posts();
+$left_ids = array();
+foreach ( $left as $item ) {
+	$left_ids[] = (int) $item['id'];
+}
+store_ok( in_array( (int) $tease, $left_ids, true ), 'shallow teaser is abandoned' );
+store_ok( (int) $tease === (int) $left[0]['id'] && 0 === (int) $left[0]['ending'], 'lowest ending is first' );
+
 $draft = wp_insert_post(
 	array(
 		'post_title'   => 'Draft',
@@ -147,6 +168,7 @@ store_ok( false === settings()['toast'], 'toast can turn off' );
 wp_delete_post( (int) $post_id, true );
 wp_delete_post( (int) $page_id, true );
 wp_delete_post( (int) $draft, true );
+wp_delete_post( (int) $tease, true );
 wipe();
 
 $failed = (int) $GLOBALS['scroll_meter_test_failures'];
