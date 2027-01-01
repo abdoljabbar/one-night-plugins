@@ -81,11 +81,18 @@
 	z-index: 6;
 	margin: 0 calc(-1 * var(--sm-pad)) 1.15rem;
 	padding: 0.6rem var(--sm-pad);
+	padding-inline-end: calc(var(--sm-pad) + 1.25rem);
 	background: #0c1220;
 	border-block: 1px solid var(--sm-line);
 	box-shadow: 0 18px 28px rgba(8, 12, 24, 0.72);
 	overflow-x: auto;
 	scrollbar-width: none;
+	-webkit-overflow-scrolling: touch;
+}
+
+.sm-tabs::after {
+	content: "";
+	flex: 0 0 1.25rem;
 }
 
 .sm-tabs::-webkit-scrollbar {
@@ -1381,7 +1388,9 @@
 }
 
 .sm-rewrite-strip,
-.sm-rewrite-desk {
+.sm-rewrite-desk,
+.sm-pace-strip,
+.sm-night-desk {
 	display: grid;
 	grid-template-columns: minmax(0, 1fr);
 	gap: 1rem;
@@ -1562,8 +1571,15 @@
 
 @media (min-width: 783px) {
 	.sm-rewrite-strip,
-	.sm-rewrite-desk {
+	.sm-rewrite-desk,
+	.sm-pace-strip,
+	.sm-night-desk {
 		grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+	}
+
+	.sm-pace-strip #scroll-meter-week,
+	.sm-night-desk #scroll-meter-ride-card {
+		grid-column: 1 / -1;
 	}
 }
 
@@ -1573,12 +1589,16 @@
 	.sm-badges,
 	.sm-week,
 	.sm-rewrite-strip,
-	.sm-rewrite-desk {
+	.sm-rewrite-desk,
+	.sm-pace-strip,
+	.sm-night-desk {
 		grid-template-columns: 1fr;
 	}
 
 	.sm-rewrite-strip #scroll-meter-work-glance,
-	.sm-rewrite-desk #scroll-meter-work {
+	.sm-rewrite-desk #scroll-meter-work,
+	.sm-pace-strip #scroll-meter-week,
+	.sm-night-desk #scroll-meter-ride-card {
 		grid-column: auto;
 	}
 

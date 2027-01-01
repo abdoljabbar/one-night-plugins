@@ -114,6 +114,8 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-quiet')).toHaveAttribute('data-sm-quiet-days', /\d+/);
   await expect(page.locator('#scroll-meter-next-badge')).toBeVisible();
   await expect(page.locator('#scroll-meter-next-badge')).toHaveAttribute('data-sm-next-badge', /kilo|milad|everest|marathon/);
+  await expect(page.locator('.sm-pace-strip #scroll-meter-week')).toBeVisible();
+  await expect(page.locator('.sm-pace-strip #scroll-meter-next-badge')).toBeVisible();
   await expect(page.locator('[data-sm-badge="eiffel"]')).toHaveAttribute('data-sm-on', '1');
   await expect(page.locator('#scroll-meter-journey')).toBeVisible();
   await expect(page.locator('#scroll-meter-journey-svg')).toBeVisible();
@@ -240,6 +242,7 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-ticket-svg')).toBeVisible();
   await expect(page.locator('#scroll-meter-ticket-svg [data-sm-ticket-dest]')).toBeVisible();
   await expect(page.locator('#scroll-meter-ride-card')).toBeVisible();
+  await expect(page.locator('.sm-night-desk #scroll-meter-ride-card')).toBeVisible();
   await expect(page.locator('#scroll-meter-ride-svg')).toBeVisible();
   await expect(page.locator('#scroll-meter-ride-svg [data-sm-ride-stop]').first()).toBeVisible();
   await expect(page.locator('#scroll-meter-sky-card')).toBeVisible();

@@ -727,6 +727,7 @@ function render_page(): void {
 				</div>
 			</section>
 
+			<div class="sm-night-desk"<?php pane_attr( 'share' ); ?>>
 			<section id="scroll-meter-ride-card" class="sm-card"<?php pane_attr( 'share' ); ?> aria-labelledby="scroll-meter-ride-card-title">
 				<h2 id="scroll-meter-ride-card-title"><?php esc_html_e( 'Night ride', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub"><?php esc_html_e( 'A named line of posts. Visitors see the stations on the page. Stamps stay in this browser. Totals on the map are stored miles, never people.', 'scroll-meter' ); ?></p>
@@ -777,33 +778,9 @@ function render_page(): void {
 				<?php endif; ?>
 				<p class="sm-cal-note" id="scroll-meter-ferry-note" role="status"></p>
 			</section>
+			</div>
 
 			<?php render_depth_card( $row['depth'], (int) $row['hits'], 'scroll-meter-depth' ); ?>
-
-			<section id="scroll-meter-week" class="sm-card"<?php pane_attr( 'overview' ); ?> data-sm-delta="<?php echo esc_attr( (string) $week['delta'] ); ?>" aria-labelledby="scroll-meter-week-title">
-				<h2 id="scroll-meter-week-title"><?php esc_html_e( 'This week versus last week', 'scroll-meter' ); ?></h2>
-				<div class="sm-week">
-					<div>
-						<p class="sm-label"><?php esc_html_e( 'Last 7 days', 'scroll-meter' ); ?></p>
-						<p class="sm-week-total" data-sm-week-this><?php echo esc_html( format_meters( px_to_meters( (float) $week['this'] ) ) ); ?></p>
-					</div>
-					<div>
-						<p class="sm-label"><?php esc_html_e( 'The 7 days before', 'scroll-meter' ); ?></p>
-						<p class="sm-week-total" data-sm-week-last><?php echo esc_html( format_meters( px_to_meters( (float) $week['last'] ) ) ); ?></p>
-					</div>
-					<p class="sm-week-delta" data-sm-week-delta>
-						<?php
-						echo esc_html(
-							sprintf(
-								/* translators: %s: signed percent change */
-								__( '%s%% versus last week', 'scroll-meter' ),
-								( $week['delta'] > 0 ? '+' : '' ) . number_format_i18n( $week['delta'] )
-							)
-						);
-						?>
-					</p>
-				</div>
-			</section>
 
 			<section id="scroll-meter-hours" class="sm-card"<?php pane_attr( 'time' ); ?> data-sm-peak="<?php echo esc_attr( (string) $peak ); ?>" aria-labelledby="scroll-meter-hours-title">
 				<h2 id="scroll-meter-hours-title"><?php esc_html_e( 'When they scroll', 'scroll-meter' ); ?></h2>
@@ -839,6 +816,32 @@ function render_page(): void {
 						</li>
 					<?php endforeach; ?>
 				</ul>
+			</section>
+
+			<div class="sm-pace-strip"<?php pane_attr( 'overview' ); ?>>
+			<section id="scroll-meter-week" class="sm-card"<?php pane_attr( 'overview' ); ?> data-sm-delta="<?php echo esc_attr( (string) $week['delta'] ); ?>" aria-labelledby="scroll-meter-week-title">
+				<h2 id="scroll-meter-week-title"><?php esc_html_e( 'This week versus last week', 'scroll-meter' ); ?></h2>
+				<div class="sm-week">
+					<div>
+						<p class="sm-label"><?php esc_html_e( 'Last 7 days', 'scroll-meter' ); ?></p>
+						<p class="sm-week-total" data-sm-week-this><?php echo esc_html( format_meters( px_to_meters( (float) $week['this'] ) ) ); ?></p>
+					</div>
+					<div>
+						<p class="sm-label"><?php esc_html_e( 'The 7 days before', 'scroll-meter' ); ?></p>
+						<p class="sm-week-total" data-sm-week-last><?php echo esc_html( format_meters( px_to_meters( (float) $week['last'] ) ) ); ?></p>
+					</div>
+					<p class="sm-week-delta" data-sm-week-delta>
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: %s: signed percent change */
+								__( '%s%% versus last week', 'scroll-meter' ),
+								( $week['delta'] > 0 ? '+' : '' ) . number_format_i18n( $week['delta'] )
+							)
+						);
+						?>
+					</p>
+				</div>
 			</section>
 
 			<section id="scroll-meter-next" class="sm-card"<?php pane_attr( 'overview' ); ?> data-sm-next="<?php echo esc_attr( $next['key'] ); ?>" aria-labelledby="scroll-meter-next-title">
@@ -925,6 +928,28 @@ function render_page(): void {
 					?>
 				</p>
 			</section>
+
+			<section id="scroll-meter-next-badge" class="sm-card"<?php pane_attr( 'overview' ); ?> data-sm-next-badge="<?php echo esc_attr( $badge['key'] ); ?>" aria-labelledby="scroll-meter-next-badge-title">
+				<h2 id="scroll-meter-next-badge-title"><?php esc_html_e( 'Next badge', 'scroll-meter' ); ?></h2>
+				<?php if ( '' === $badge['key'] ) : ?>
+					<p class="sm-sub"><?php esc_html_e( 'Every badge is already lit. Invent a taller mountain.', 'scroll-meter' ); ?></p>
+				<?php else : ?>
+					<p class="sm-next-line" data-sm-next-badge-remain>
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: remaining distance, 2: badge name */
+								__( 'Still %1$s short of %2$s.', 'scroll-meter' ),
+								format_meters( (float) $badge['remain'] ),
+								$badge['label']
+							)
+						);
+						?>
+					</p>
+					<?php echo landmark_track( $meters, (float) $badge['need'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only. ?>
+				<?php endif; ?>
+			</section>
+			</div>
 
 			<?php
 			$cal_days = cal_days( $row['daily'] );
@@ -1278,27 +1303,6 @@ function render_page(): void {
 				<section id="scroll-meter-chart" class="sm-card"<?php pane_attr( 'time' ); ?> aria-labelledby="scroll-meter-chart-title">
 					<h2 id="scroll-meter-chart-title"><?php esc_html_e( 'Last two weeks', 'scroll-meter' ); ?></h2>
 					<?php echo daily_chart_svg( $row['daily'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SVG from integers. ?>
-				</section>
-
-				<section id="scroll-meter-next-badge" class="sm-card"<?php pane_attr( 'overview' ); ?> data-sm-next-badge="<?php echo esc_attr( $badge['key'] ); ?>" aria-labelledby="scroll-meter-next-badge-title">
-					<h2 id="scroll-meter-next-badge-title"><?php esc_html_e( 'Next badge', 'scroll-meter' ); ?></h2>
-					<?php if ( '' === $badge['key'] ) : ?>
-						<p class="sm-sub"><?php esc_html_e( 'Every badge is already lit. Invent a taller mountain.', 'scroll-meter' ); ?></p>
-					<?php else : ?>
-						<p class="sm-next-line" data-sm-next-badge-remain>
-							<?php
-							echo esc_html(
-								sprintf(
-									/* translators: 1: remaining distance, 2: badge name */
-									__( 'Still %1$s short of %2$s.', 'scroll-meter' ),
-									format_meters( (float) $badge['remain'] ),
-									$badge['label']
-								)
-							);
-							?>
-						</p>
-						<?php echo landmark_track( $meters, (float) $badge['need'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only. ?>
-					<?php endif; ?>
 				</section>
 
 				<section id="scroll-meter-badges" class="sm-card"<?php pane_attr( 'overview' ); ?> aria-labelledby="scroll-meter-badges-title">

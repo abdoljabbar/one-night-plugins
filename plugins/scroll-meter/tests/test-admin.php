@@ -169,6 +169,8 @@ admin_ok( false !== strpos( $html, 'data-sm-year-month' ), 'year bars' );
 admin_ok( false !== strpos( $html, 'data-sm-cal-day' ), 'calendar cells' );
 admin_ok( false !== strpos( $html, 'data-sm-quiet-days' ), 'quiet days count' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-next-badge"' ), 'next badge' );
+admin_ok( false !== strpos( $html, 'class="sm-pace-strip"' ), 'pace strip' );
+admin_ok( false !== strpos( $html, 'class="sm-night-desk"' ), 'night desk' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-lengths"' ), 'length buckets' );
 admin_ok( false !== strpos( $html, 'data-sm-length="short"' ), 'short length row' );
 admin_ok( false !== strpos( $html, 'data-sm-skip="dnt"' ), 'dnt skip row' );
