@@ -581,3 +581,9 @@
 `#team-status-drive` پست را داخل `_team_status_choice` نگه می‌دارد؛ تحویل با `#team-status-drive-send` به `#team-status-inbox` می‌رود و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `aa1c64f`
+
+## راه‌اندازی اول
+
+`#team-status-setup` وضعیت، ساعت کار و محل کار را قدم‌به‌قدم می‌برد؛ فلگ داخل `_team_status_choice` می‌ماند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `52b3ab6`
