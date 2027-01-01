@@ -105,6 +105,56 @@
     return n > 0 ? n : 0;
   }
 
+  function notesMap() {
+    return cfg.notes && typeof cfg.notes === 'object' ? cfg.notes : {};
+  }
+
+  function hasNotes() {
+    var n = notesMap();
+    var key;
+    for (key in n) {
+      if (Object.prototype.hasOwnProperty.call(n, key) && n[key]) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function paintMile() {
+    if (!hasNotes()) {
+      return;
+    }
+    var ratio = depth();
+    var steps = [25, 50, 75, 100];
+    var pick = '';
+    var i;
+    var n = notesMap();
+    for (i = 0; i < steps.length; i++) {
+      var key = String(steps[i]);
+      var need = 100 === steps[i] ? 0.98 : steps[i] / 100;
+      if (ratio >= need && n[key]) {
+        pick = n[key];
+      }
+    }
+    var el = document.getElementById('scroll-meter-mile');
+    if (!pick) {
+      if (el) {
+        el.hidden = true;
+        el.textContent = '';
+      }
+      return;
+    }
+    if (!el) {
+      el = document.createElement('p');
+      el.id = 'scroll-meter-mile';
+      el.className = 'scroll-meter-mile';
+      el.setAttribute('role', 'status');
+      document.body.appendChild(el);
+    }
+    el.hidden = false;
+    el.textContent = pick;
+  }
+
   function paintTall() {
     if (!cfg.tall) {
       return;
@@ -412,6 +462,7 @@
     paintRemain();
     paintResume();
     paintHeads();
+    paintMile();
     saveResume();
     if (delta < 1) {
       return;
@@ -432,11 +483,13 @@
   paintResume();
   paintHeads();
   paintTall();
+  paintMile();
   window.addEventListener('resize', function () {
     headsBuilt = false;
     paintTall();
     paintRemain();
     paintHeads();
+    paintMile();
   });
 
   var ticking = false;

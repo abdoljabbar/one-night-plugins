@@ -17,7 +17,7 @@ if ( is_array( $old ) ) {
 } elseif ( (int) $old > 0 ) {
 	wp_delete_post( (int) $old, true );
 }
-foreach ( array( 'Scroll Meter Tall Tale', 'Scroll Meter About', 'Scroll Meter Teaser', 'Scroll Meter Finisher', 'Scroll Meter Silent Piece', 'Scroll Meter Private Note', 'Scroll Meter Lab Note' ) as $title ) {
+foreach ( array( 'Scroll Meter Tall Tale', 'Scroll Meter About', 'Scroll Meter Teaser', 'Scroll Meter Finisher', 'Scroll Meter Silent Piece', 'Scroll Meter Private Note', 'Scroll Meter Lab Note', 'Scroll Meter Mile Note' ) as $title ) {
 	$found = get_posts(
 		array(
 			'post_type'   => array( 'post', 'page' ),
@@ -132,6 +132,17 @@ $lab_id = wp_insert_post(
 	)
 );
 
+$mile_id = wp_insert_post(
+	array(
+		'post_title'   => 'Scroll Meter Mile Note',
+		'post_status'  => 'publish',
+		'post_content' => $content,
+		'post_name'    => 'scroll-meter-mile-note',
+		'post_type'    => 'post',
+		'post_author'  => $jid,
+	)
+);
+
 $old_trail = get_term_by( 'slug', 'scroll-meter-trail', 'category' );
 if ( $old_trail instanceof \WP_Term ) {
 	wp_delete_term( (int) $old_trail->term_id, 'category' );
@@ -156,7 +167,7 @@ wp_update_post(
 );
 
 wipe();
-update_option( 'scroll_meter_seed_id', array( (int) $post_id, (int) $page_id, (int) $tease_id, (int) $fin_id, (int) $silent_id, (int) $pause_id, (int) $lab_id ), false );
+update_option( 'scroll_meter_seed_id', array( (int) $post_id, (int) $page_id, (int) $tease_id, (int) $fin_id, (int) $silent_id, (int) $pause_id, (int) $lab_id, (int) $mile_id ), false );
 
 record( 1500000, (int) $post_id, 0.92 );
 record( 80000, (int) $post_id, 0.2 );
@@ -182,6 +193,18 @@ if ( $lab_id > 0 ) {
 	record( 70000, (int) $lab_id, 0.45 );
 	record_lab( (int) $lab_id, 'a', 50000, 0.4 );
 	record_lab( (int) $lab_id, 'b', 20000, 0.7 );
+}
+if ( $mile_id > 0 ) {
+	save_notes(
+		(int) $mile_id,
+		array(
+			25  => 'The ridge is still ahead.',
+			50  => 'Halfway. The valley opens.',
+			75  => 'Almost at the last turn.',
+			100 => 'You walked the whole mile.',
+		)
+	);
+	record( 60000, (int) $mile_id, 0.5 );
 }
 
 $row = state();

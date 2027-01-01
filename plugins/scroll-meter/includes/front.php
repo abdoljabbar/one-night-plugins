@@ -47,7 +47,8 @@ function enqueue_front(): void {
 	$tall     = ! empty( $settings['tall'] ) && is_singular();
 	$badge    = ! empty( $settings['badge'] ) && is_singular();
 	$lab      = $post_id > 0 && post_has_lab( $post_id );
-	if ( ! $track && ! $progress && ! $tall && ! $badge && ! $lab ) {
+	$notes    = $post_id > 0 && post_has_notes( $post_id );
+	if ( ! $track && ! $progress && ! $tall && ! $badge && ! $lab && ! $notes ) {
 		return;
 	}
 
@@ -57,7 +58,7 @@ function enqueue_front(): void {
 		array(),
 		VERSION
 	);
-	if ( ! $track && ! $progress && ! $tall ) {
+	if ( ! $track && ! $progress && ! $tall && ! $notes ) {
 		return;
 	}
 
@@ -80,6 +81,7 @@ function enqueue_front(): void {
 			'toast'    => $track && ! empty( $settings['toast'] ),
 			'progress' => $progress,
 			'tall'     => $tall,
+			'notes'    => $notes ? notes_front( $post_id ) : array(),
 			'headsMax' => HEAD_MAX,
 			'strings'  => array(
 				'toast'      => __( 'You scrolled %s', 'scroll-meter' ),

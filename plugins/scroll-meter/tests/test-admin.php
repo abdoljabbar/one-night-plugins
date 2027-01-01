@@ -168,6 +168,8 @@ admin_ok( false !== strpos( $box, 'id="scroll-meter-pause"' ), 'metabox pause' )
 admin_ok( false !== strpos( $box, 'id="scroll-meter-lab-on"' ), 'metabox lab switch' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-lab-a"' ), 'metabox version A' );
 admin_ok( false !== strpos( $box, 'id="scroll-meter-lab-b"' ), 'metabox version B' );
+admin_ok( false !== strpos( $box, 'id="scroll-meter-note-25"' ), 'metabox quarter note' );
+admin_ok( false !== strpos( $box, 'id="scroll-meter-note-100"' ), 'metabox ending note' );
 admin_ok( false !== strpos( $html, 'data-sm-skip="pause"' ), 'pause skip row' );
 
 wp_set_current_user( (int) $maya->ID );
@@ -188,6 +190,7 @@ admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_px' ), 'uninstall del
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_depth' ), 'uninstall deletes depth meta' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_off' ), 'uninstall deletes pause meta' );
 admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_lab' ), 'uninstall deletes lab meta' );
+admin_ok( false !== strpos( $uninstall_src, '_scroll_meter_notes' ), 'uninstall deletes mile-note meta' );
 
 $readme = dirname( __DIR__ ) . '/README.md';
 admin_ok( is_readable( $readme ), 'plugin github page exists' );

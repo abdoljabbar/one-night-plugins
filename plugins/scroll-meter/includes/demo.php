@@ -144,6 +144,15 @@ function seed_playground(): array {
 		save_lab( $post_id, true, 'Keep going — the ridge is close.', 'Take the longer valley. The view is better.' );
 		record_lab( $post_id, 'a', (int) round( $total * 0.22 ), 0.4 );
 		record_lab( $post_id, 'b', (int) round( $total * 0.12 ), 0.7 );
+		save_notes(
+			$post_id,
+			array(
+				25  => 'The ridge is still ahead.',
+				50  => 'Halfway. The valley opens.',
+				75  => 'Almost at the last turn.',
+				100 => 'You walked the whole mile.',
+			)
+		);
 	}
 
 	$teaser_id = (int) wp_insert_post(

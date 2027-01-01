@@ -1451,6 +1451,14 @@ function render_metabox( \WP_Post $post ): void {
 				<span><?php esc_html_e( 'Version B', 'scroll-meter' ); ?></span>
 				<textarea id="scroll-meter-lab-b" name="scroll_meter_lab_b" rows="3"><?php echo esc_textarea( (string) $lab['b'] ); ?></textarea>
 			</label>
+			<?php $notes = notes_get( (int) $post->ID ); ?>
+			<p class="sm-box-hits"><?php esc_html_e( 'Mile notes appear as the visitor crosses each depth. Local copy only — no extra beacon.', 'scroll-meter' ); ?></p>
+			<?php foreach ( depth_steps() as $step ) : ?>
+				<label class="sm-box-lab" for="scroll-meter-note-<?php echo esc_attr( (string) $step ); ?>">
+					<span><?php echo esc_html( depth_label( $step ) ); ?></span>
+					<input id="scroll-meter-note-<?php echo esc_attr( (string) $step ); ?>" name="scroll_meter_note_<?php echo esc_attr( (string) $step ); ?>" type="text" maxlength="<?php echo esc_attr( (string) NOTE_TEXT ); ?>" value="<?php echo esc_attr( (string) $notes[ $step ] ); ?>">
+				</label>
+			<?php endforeach; ?>
 			<?php if ( (int) $lab['a_hits'] + (int) $lab['b_hits'] > 0 ) : ?>
 				<p class="sm-box-hits" data-sm-lab-score>
 					<?php echo esc_html( lab_note( array_merge( $lab, array( 'title' => get_the_title( $post ) ) ) ) ); ?>
@@ -1520,4 +1528,10 @@ function save_post_pause( $post_id, $post, $update ): void {
 	$lab_a  = isset( $_POST['scroll_meter_lab_a'] ) ? sanitize_textarea_field( wp_unslash( $_POST['scroll_meter_lab_a'] ) ) : '';
 	$lab_b  = isset( $_POST['scroll_meter_lab_b'] ) ? sanitize_textarea_field( wp_unslash( $_POST['scroll_meter_lab_b'] ) ) : '';
 	save_lab( $post_id, $lab_on, $lab_a, $lab_b );
+	$notes = array();
+	foreach ( depth_steps() as $step ) {
+		$key            = 'scroll_meter_note_' . (string) $step;
+		$notes[ $step ] = isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
+	}
+	save_notes( $post_id, $notes );
 }

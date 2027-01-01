@@ -195,6 +195,115 @@ function save_lab( int $post_id, bool $on, string $a, string $b ): void {
 }
 
 /**
+ * One line. Tags come off. Length is capped so the chip stays a chip.
+ *
+ * @param string $raw Editor copy.
+ */
+function notes_text( string $raw ): string {
+	$text = sanitize_text_field( $raw );
+	if ( function_exists( 'mb_substr' ) ) {
+		return (string) mb_substr( $text, 0, NOTE_TEXT );
+	}
+	return substr( $text, 0, NOTE_TEXT );
+}
+
+/**
+ * @return array<int, string>
+ */
+function empty_notes(): array {
+	return array(
+		25  => '',
+		50  => '',
+		75  => '',
+		100 => '',
+	);
+}
+
+/**
+ * @param int $post_id Post.
+ * @return array<int, string>
+ */
+function notes_get( int $post_id ): array {
+	$empty = empty_notes();
+	if ( $post_id <= 0 ) {
+		return $empty;
+	}
+	$saved = get_post_meta( $post_id, META_NOTES, true );
+	if ( ! is_array( $saved ) ) {
+		return $empty;
+	}
+	foreach ( array_keys( $empty ) as $step ) {
+		$raw = '';
+		if ( isset( $saved[ $step ] ) ) {
+			$raw = (string) $saved[ $step ];
+		} elseif ( isset( $saved[ (string) $step ] ) ) {
+			$raw = (string) $saved[ (string) $step ];
+		}
+		$empty[ $step ] = notes_text( $raw );
+	}
+	return $empty;
+}
+
+/**
+ * @param int $post_id Post.
+ */
+function post_has_notes( int $post_id ): bool {
+	foreach ( notes_get( $post_id ) as $line ) {
+		if ( '' !== $line ) {
+			return true;
+		}
+	}
+	return false;
+}
+
+/**
+ * Write the four depth lines. Empty means delete.
+ *
+ * @param int                  $post_id Post.
+ * @param array<int|string, mixed> $raw Editor copy keyed by 25/50/75/100.
+ */
+function save_notes( int $post_id, array $raw ): void {
+	if ( $post_id <= 0 ) {
+		return;
+	}
+	$notes = empty_notes();
+	$live  = false;
+	foreach ( array_keys( $notes ) as $step ) {
+		$line = '';
+		if ( isset( $raw[ $step ] ) ) {
+			$line = (string) $raw[ $step ];
+		} elseif ( isset( $raw[ (string) $step ] ) ) {
+			$line = (string) $raw[ (string) $step ];
+		}
+		$notes[ $step ] = notes_text( $line );
+		if ( '' !== $notes[ $step ] ) {
+			$live = true;
+		}
+	}
+	if ( ! $live ) {
+		delete_post_meta( $post_id, META_NOTES );
+		return;
+	}
+	update_post_meta( $post_id, META_NOTES, $notes );
+}
+
+/**
+ * Payload for the front script. String keys so JSON stays stable.
+ *
+ * @param int $post_id Post.
+ * @return array<string, string>
+ */
+function notes_front( int $post_id ): array {
+	$out = array();
+	foreach ( notes_get( $post_id ) as $step => $line ) {
+		if ( '' !== $line ) {
+			$out[ (string) $step ] = $line;
+		}
+	}
+	return $out;
+}
+
+/**
  * Add miles to one arm. Never stores who scrolled.
  *
  * @param int    $post_id Post.
@@ -3210,5 +3319,6 @@ function wipe(): void {
 	delete_metadata( 'post', 0, META_HITS, '', true );
 	delete_metadata( 'post', 0, META_DEPTH, '', true );
 	delete_metadata( 'post', 0, META_LAB, '', true );
+	delete_metadata( 'post', 0, META_NOTES, '', true );
 	clear_rate();
 }
