@@ -455,3 +455,9 @@
 `#team-status-routines` تا سه ترکیب وضعیت و مدت و `DND` را در همان `_team_status_choice` نگه می‌دارد؛ دکمه‌ها `data-ts-routine` هستند و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `c4de72a`
+
+## برگشت کی
+
+نوار `#team-status-hub-back` زمان برگشت از مدت، `OOO` یا ساعات روزانه را نشان می‌دهد؛ خط `.ts-card-back` روی کارت‌هاست و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `9bc93cb`
