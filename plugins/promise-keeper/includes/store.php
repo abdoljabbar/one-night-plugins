@@ -1182,6 +1182,92 @@ function scan_batch( int $after ): array {
 function wipe(): void {
 	delete_option( OPTION_PHRASES );
 	delete_option( OPTION_INDEX );
+	delete_option( OPTION_SETTINGS );
 	delete_metadata( 'post', 0, META_STATE, '', true );
 	delete_metadata( 'post', 0, META_FOLLOW, '', true );
+}
+
+/**
+ * @return array{notice: bool}
+ */
+function settings(): array {
+	$saved = get_option( OPTION_SETTINGS, array() );
+	if ( ! is_array( $saved ) ) {
+		$saved = array();
+	}
+	return array(
+		'notice' => ! empty( $saved['notice'] ),
+	);
+}
+
+/**
+ * @param array{notice?: bool} $next Settings to keep.
+ * @return array{notice: bool}
+ */
+function save_settings( array $next ): array {
+	$out = array(
+		'notice' => ! empty( $next['notice'] ),
+	);
+	update_option( OPTION_SETTINGS, $out, false );
+	return $out;
+}
+
+/**
+ * Kept findings on one post. Counts only — no sentence copy for the front.
+ *
+ * @param int $post_id Post.
+ * @return array{n: int, acted: int}
+ */
+function kept_on_post( int $post_id ): array {
+	$n     = 0;
+	$acted = 0;
+	if ( $post_id <= 0 ) {
+		return array(
+			'n'     => 0,
+			'acted' => 0,
+		);
+	}
+	foreach ( post_state( $post_id ) as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : '';
+		if ( 'kept' !== $status ) {
+			continue;
+		}
+		++$n;
+		$when = isset( $row['acted'] ) ? (int) $row['acted'] : 0;
+		if ( $when > $acted ) {
+			$acted = $when;
+		}
+	}
+	return array(
+		'n'     => $n,
+		'acted' => $acted,
+	);
+}
+
+/**
+ * Public kept notice. Escapes every text node. Never quotes the promise sentence.
+ *
+ * @param int $post_id Post.
+ */
+function kept_notice_markup( int $post_id ): string {
+	$info = kept_on_post( $post_id );
+	if ( $info['n'] < 1 ) {
+		return '';
+	}
+	$line = sprintf(
+		/* translators: %s: how many promises were kept */
+		_n( 'An editor kept %s promise on this post.', 'An editor kept %s promises on this post.', $info['n'], 'promise-keeper' ),
+		number_format_i18n( $info['n'] )
+	);
+	if ( $info['acted'] > 0 ) {
+		$line .= ' ' . sprintf(
+			/* translators: %s: kept date */
+			__( 'Last kept %s.', 'promise-keeper' ),
+			wp_date( get_option( 'date_format' ), $info['acted'] )
+		);
+	}
+	return '<aside id="pk-kept-note" class="pk-kept-note" data-pk-kept="' . esc_attr( (string) $info['n'] ) . '">' . esc_html( $line ) . '</aside>';
 }

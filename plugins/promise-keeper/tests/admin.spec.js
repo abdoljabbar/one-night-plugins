@@ -16,6 +16,8 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('[data-pk-follow-up]').first()).toBeVisible();
   await expect(page.locator('#pk-phrases')).toBeVisible();
   await expect(page.locator('#pk-oldest')).toContainText('The great sequel');
+  await expect(page.locator('#pk-kept-notice')).toBeVisible();
+  await expect(page.locator('#pk-kept-notice')).not.toBeChecked();
   await expect(page.locator('#pk-remind-card')).toBeVisible();
   await expect(page.locator('#pk-remind-card [data-pk-remind-id]').first()).toBeVisible();
   await expect(page.locator('#pk-week')).toBeVisible();
@@ -271,6 +273,7 @@ test('an editor can view the report but not the phrase list', async ({ browser }
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
   await expect(page.locator('#promise-keeper-app')).toBeVisible();
   await expect(page.locator('#pk-phrases')).toHaveCount(0);
+  await expect(page.locator('#pk-kept-notice')).toHaveCount(0);
   await context.close();
 });
 

@@ -1,0 +1,11 @@
+.pk-kept-note {
+	box-sizing: border-box;
+	margin: 0 0 1.25rem;
+	padding: 0.85rem 1rem;
+	color: #fff5f7;
+	background: linear-gradient(135deg, #221018, #160d12);
+	border: 1px solid rgba(251, 113, 133, 0.35);
+	border-radius: 16px;
+	font-size: 0.95rem;
+	line-height: 1.45;
+}

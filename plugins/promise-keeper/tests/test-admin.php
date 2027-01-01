@@ -61,6 +61,7 @@ admin_ok( false !== strpos( $html, 'data-pk-year-filter="all"' ), 'any-year chip
 admin_ok( false !== strpos( $html, 'id="pk-waking"' ), 'waking snoozes' );
 admin_ok( false !== strpos( $html, 'data-pk-type-filter="page"' ), 'page type chip' );
 admin_ok( false !== strpos( $html, 'id="pk-phrases"' ), 'phrase list' );
+admin_ok( false !== strpos( $html, 'id="pk-kept-notice"' ), 'kept notice setting' );
 ob_start();
 render_row(
 	array(
@@ -92,6 +93,7 @@ render_page();
 $editor = ob_get_clean();
 admin_ok( false !== strpos( $editor, 'id="promise-keeper-app"' ), 'editor page' );
 admin_ok( false === strpos( $editor, 'id="pk-phrases"' ), 'editor has no phrase form' );
+admin_ok( false === strpos( $editor, 'id="pk-kept-notice"' ), 'editor has no kept notice setting' );
 
 wp_set_current_user( (int) $sam->ID );
 admin_ok( ! can_view(), 'subscriber is out' );
@@ -102,6 +104,7 @@ $src = (string) file_get_contents( $uninstall ); // phpcs:ignore WordPress.WP.Al
 admin_ok( false !== strpos( $src, 'promise_keeper_index' ), 'uninstall deletes index' );
 admin_ok( false !== strpos( $src, '_promise_keeper_follow' ), 'uninstall deletes follow-up meta' );
 admin_ok( false !== strpos( $src, '_promise_keeper_remind' ), 'uninstall deletes reminder meta' );
+admin_ok( false !== strpos( $src, 'promise_keeper_settings' ), 'uninstall deletes settings' );
 
 wp_set_current_user( 0 );
 

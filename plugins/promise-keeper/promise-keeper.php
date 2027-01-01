@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Promise Keeper
- * Description:       Finds forgotten “coming soon” promises in your posts, reminds you how long ago you made them, and keeps a this-week board of what you actually kept.
- * Version:           2.2.0
+ * Description:       Finds forgotten “coming soon” promises in your posts, reminds you how long ago you made them, and can mark a kept promise on the front of the post.
+ * Version:           2.3.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -16,16 +16,17 @@ namespace OneNight\PromiseKeeper;
 
 defined( 'ABSPATH' ) || exit;
 
-const PLUGIN_FILE    = __FILE__;
-const VERSION        = '2.2.0';
-const REST_NS        = 'promise-keeper/v1';
-const OPTION_PHRASES = 'promise_keeper_phrases';
-const OPTION_INDEX   = 'promise_keeper_index';
-const META_STATE     = '_promise_keeper_state';
-const META_FOLLOW    = '_promise_keeper_follow';
-const META_REMIND    = '_promise_keeper_remind';
-const BATCH          = 12;
-const SNOOZE_SECONDS = 604800;
+const PLUGIN_FILE     = __FILE__;
+const VERSION         = '2.3.0';
+const REST_NS         = 'promise-keeper/v1';
+const OPTION_PHRASES  = 'promise_keeper_phrases';
+const OPTION_INDEX    = 'promise_keeper_index';
+const OPTION_SETTINGS = 'promise_keeper_settings';
+const META_STATE      = '_promise_keeper_state';
+const META_FOLLOW     = '_promise_keeper_follow';
+const META_REMIND     = '_promise_keeper_remind';
+const BATCH           = 12;
+const SNOOZE_SECONDS  = 604800;
 
 require_once __DIR__ . '/includes/phrases.php';
 require_once __DIR__ . '/includes/scan.php';
@@ -33,6 +34,7 @@ require_once __DIR__ . '/includes/store.php';
 require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/admin.php';
 require_once __DIR__ . '/includes/editor.php';
+require_once __DIR__ . '/includes/front.php';
 
 /**
  * Translations next to the plugin when a .mo file exists.
@@ -60,3 +62,5 @@ add_filter( 'manage_post_posts_columns', __NAMESPACE__ . '\\posts_columns' );
 add_action( 'manage_post_posts_custom_column', __NAMESPACE__ . '\\posts_column', 10, 2 );
 add_filter( 'manage_page_posts_columns', __NAMESPACE__ . '\\posts_columns' );
 add_action( 'manage_page_posts_custom_column', __NAMESPACE__ . '\\posts_column', 10, 2 );
+add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_front' );
+add_filter( 'the_content', __NAMESPACE__ . '\\filter_kept_notice' );

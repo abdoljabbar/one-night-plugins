@@ -37,6 +37,11 @@ function handle_settings(): void {
 	check_admin_referer( 'promise_keeper_settings' );
 	$raw = isset( $_POST['promise_keeper_phrases'] ) ? wp_unslash( (string) $_POST['promise_keeper_phrases'] ) : '';
 	save_phrases_text( $raw );
+	save_settings(
+		array(
+			'notice' => ! empty( $_POST['promise_keeper_notice'] ),
+		)
+	);
 	wp_safe_redirect(
 		add_query_arg(
 			array(
@@ -474,6 +479,10 @@ function render_page(): void {
 					<form method="post" action="">
 						<?php wp_nonce_field( 'promise_keeper_settings' ); ?>
 						<textarea id="pk-phrases" name="promise_keeper_phrases" rows="10"><?php echo esc_textarea( phrases_text() ); ?></textarea>
+						<label class="pk-switch" for="pk-kept-notice">
+							<input id="pk-kept-notice" name="promise_keeper_notice" type="checkbox" value="1" <?php checked( settings()['notice'] ); ?>>
+							<span><?php esc_html_e( 'Show a kept notice on published posts and pages. Off by default. It never quotes the promise.', 'promise-keeper' ); ?></span>
+						</label>
 						<button class="pk-btn pk-btn-accent" type="submit" name="promise_keeper_save" value="1"><?php esc_html_e( 'Save phrases', 'promise-keeper' ); ?></button>
 					</form>
 				</section>

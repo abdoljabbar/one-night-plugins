@@ -538,6 +538,19 @@
 	font-size: 0.85rem;
 }
 
+.pk-switch {
+	display: flex;
+	gap: 0.65rem;
+	align-items: flex-start;
+	margin: 0.85rem 0 1rem;
+	color: var(--pk-muted);
+	cursor: pointer;
+}
+
+.pk-switch input {
+	margin-top: 0.25rem;
+}
+
 .pk-remind-actions {
 	display: flex;
 	flex-wrap: wrap;

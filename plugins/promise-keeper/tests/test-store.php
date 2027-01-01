@@ -166,9 +166,20 @@ store_ok( 0 === count( pk_mine( open_promises(), (int) $fresh_id ) ), 'publishin
 store_ok( count( pk_mine( promises_by_status( 'kept' ), (int) $fresh_id ) ) >= 1, 'kept after follow-up' );
 store_ok( 0 === open_count_for_post( (int) $follow['id'] ), 'follow-up is not indexed as a new promise' );
 
+store_ok( false === settings()['notice'], 'kept notice off by default' );
 $kept = apply_action( $post, $hash, 'kept' );
 store_ok( ! is_wp_error( $kept ) && 'kept' === $kept['status'], 'mark kept' );
 store_ok( 0 === count( pk_mine( open_promises(), $post ) ), 'kept leaves the open list' );
+$kept_info = kept_on_post( $post );
+store_ok( $kept_info['n'] >= 1, 'kept_on_post counts the keep' );
+$quiet = kept_notice_markup( $post );
+store_ok( false !== strpos( $quiet, 'id="pk-kept-note"' ), 'kept notice markup' );
+store_ok( false === strpos( strtolower( $quiet ), 'coming soon' ), 'kept notice does not quote the promise' );
+store_ok( false === strpos( $quiet, (string) $hash ), 'kept notice does not leak the hash' );
+save_settings( array( 'notice' => true ) );
+store_ok( true === settings()['notice'], 'kept notice can turn on' );
+save_settings( array( 'notice' => false ) );
+store_ok( false === settings()['notice'], 'kept notice can turn off' );
 store_ok( ! empty( $kept['acted'] ) && abs( (int) $kept['acted'] - time() ) < 5, 'kept stamps acted' );
 $week_ids = array();
 foreach ( week_actions() as $item ) {

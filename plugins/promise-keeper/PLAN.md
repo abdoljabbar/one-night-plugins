@@ -10,10 +10,10 @@ Finds forgotten “coming soon” promises in posts and pages, then jokes about 
 | Namespace / text domain | `OneNight\PromiseKeeper` / `promise-keeper` |
 | Who | `edit_posts` sees the report. `manage_options` edits the phrase list. Actions need `edit_post`. |
 | Scan | Batches of 12 published posts and pages, by ID, no custom table |
-| Storage | Option `promise_keeper_phrases`, option `promise_keeper_index`, post meta `_promise_keeper_state`, post meta `_promise_keeper_follow`, user meta `_promise_keeper_remind` |
+| Storage | Option `promise_keeper_phrases`, option `promise_keeper_index`, option `promise_keeper_settings`, post meta `_promise_keeper_state`, post meta `_promise_keeper_follow`, user meta `_promise_keeper_remind` |
 | Actions | kept / dismiss / snooze (1, 7, or 30 days) |
 | Editor | Block editor sidebar + classic meta box |
-| Extra | Age buckets, author filter, CSV export, Posts/Pages column, rescan on `save_post`, search, snooze 1/7/30 days, kept/dismissed/snoozed archive, phrase frequency chips, reopen, bulk keep/dismiss, admin-bar ancient count, post vs page chips, hall of shame, query-arg filters, author scoreboard, repeat-offender posts, year chips, month chips, waking-snooze list, follow-up drafts that keep on publish, visual month timeline, editorial reminders, this-week kept strip |
+| Extra | Age buckets, author filter, CSV export, Posts/Pages column, rescan on `save_post`, search, snooze 1/7/30 days, kept/dismissed/snoozed archive, phrase frequency chips, reopen, bulk keep/dismiss, admin-bar ancient count, post vs page chips, hall of shame, query-arg filters, author scoreboard, repeat-offender posts, year chips, month chips, waking-snooze list, follow-up drafts that keep on publish, visual month timeline, editorial reminders, this-week kept strip, optional public kept notice |
 | Dependencies | None |
 
 Default phrases include English and Persian: coming soon, next week, part 2 is on the way, stay tuned, به‌زودی, هفته‌ی بعد, قسمت دوم در راه است, منتظر باشید.
@@ -35,3 +35,4 @@ Default phrases include English and Persian: coming soon, next week, part 2 is o
 13. Visual timeline of open promises by publication month; bars reuse the month filter.
 14. Editorial reminders: dashboard/Posts nag of the oldest open promises you can edit, postpone until tomorrow, plus a pile on the report.
 15. This week: seven-day kept strip, recent keep/dismiss/snooze, and promises that turned a year old.
+16. Optional public kept notice on the post or page. Off by default. Counts only, never the sentence.
