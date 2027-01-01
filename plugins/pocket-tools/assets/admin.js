@@ -524,6 +524,64 @@
     });
   }
 
+  function renderUrl(data) {
+    var box = $('pt-url-out');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var labels = {
+      scheme: strings.urlScheme || 'Scheme',
+      host: strings.urlHost || 'Host',
+      port: strings.urlPort || 'Port',
+      path: strings.urlPath || 'Path',
+      query: strings.urlQuery || 'Query',
+      fragment: strings.urlFrag || 'Fragment'
+    };
+    ['scheme', 'host', 'port', 'path', 'query', 'fragment'].forEach(function (key) {
+      if (!Object.prototype.hasOwnProperty.call(data, key) || '' === String(data[key] || '')) {
+        return;
+      }
+      var dt = document.createElement('dt');
+      dt.textContent = labels[key] || key;
+      var dd = document.createElement('dd');
+      dd.setAttribute('data-pt-url', key);
+      dd.textContent = String(data[key]);
+      box.appendChild(dt);
+      box.appendChild(dd);
+    });
+    var pairs = data.pairs || [];
+    if (pairs.length) {
+      var dtPairs = document.createElement('dt');
+      dtPairs.textContent = strings.urlPairs || 'Pairs';
+      var ddPairs = document.createElement('dd');
+      ddPairs.setAttribute('data-pt-url', 'pairs');
+      var list = document.createElement('ul');
+      list.className = 'pt-url-pairs';
+      pairs.forEach(function (pair) {
+        var li = document.createElement('li');
+        li.textContent = String(pair.key || '') + '=' + String(pair.value || '');
+        list.appendChild(li);
+      });
+      ddPairs.appendChild(list);
+      box.appendChild(dtPairs);
+      box.appendChild(ddPairs);
+    }
+  }
+
+  var urlGo = $('pt-url-go');
+  if (urlGo) {
+    urlGo.addEventListener('click', function () {
+      setText($('pt-url-status'), '…');
+      rest('/url', { value: $('pt-url-in') ? $('pt-url-in').value : '' }).then(function (data) {
+        setText($('pt-url-status'), '');
+        renderUrl(data);
+      }).catch(function (err) {
+        setText($('pt-url-status'), err.message);
+      });
+    });
+  }
+
   function formatAltCount(missing, scanned) {
     var tpl = strings.altCount || '%1$s of the last %2$s images are missing alternative text.';
     return tpl.replace('%1$s', String(missing)).replace('%2$s', String(scanned));

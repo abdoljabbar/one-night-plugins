@@ -261,6 +261,16 @@
 	word-break: break-word;
 }
 
+.pt-url-pairs {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.pt-url-pairs li {
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
 @media (max-width: 782px) {
 	.pt-diff-pair {
 		grid-template-columns: 1fr;

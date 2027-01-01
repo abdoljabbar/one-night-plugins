@@ -73,6 +73,13 @@ function enqueue_admin( string $hook ): void {
 				'clockRfc'   => __( 'RFC 3339', 'pocket-tools' ),
 				'clockRel'   => __( 'Relative', 'pocket-tools' ),
 				'clockTz'    => __( 'Timezone', 'pocket-tools' ),
+				'urlScheme'  => __( 'Scheme', 'pocket-tools' ),
+				'urlHost'    => __( 'Host', 'pocket-tools' ),
+				'urlPort'    => __( 'Port', 'pocket-tools' ),
+				'urlPath'    => __( 'Path', 'pocket-tools' ),
+				'urlQuery'   => __( 'Query', 'pocket-tools' ),
+				'urlFrag'    => __( 'Fragment', 'pocket-tools' ),
+				'urlPairs'   => __( 'Pairs', 'pocket-tools' ),
 			),
 		)
 	);
@@ -120,6 +127,7 @@ function render_page(): void {
 				<?php render_json_card(); ?>
 				<?php render_diff_card(); ?>
 				<?php render_clock_card(); ?>
+				<?php render_url_card(); ?>
 				<?php if ( can_manage() ) : ?>
 					<?php render_pulse_card(); ?>
 					<?php render_cron_card(); ?>
@@ -440,6 +448,27 @@ function render_clock_card(): void {
 		</div>
 		<p id="pt-clock-status" class="pt-out" role="status"></p>
 		<dl id="pt-clock-out" class="pt-clock-out"></dl>
+	</section>
+	<?php
+}
+
+/**
+ * Split a URL. Nothing is stored and nothing is fetched.
+ */
+function render_url_card(): void {
+	?>
+	<section class="pt-card" data-pt-tool="url" data-pt-group="text" id="pt-url">
+		<h2><?php esc_html_e( 'URL lab', 'pocket-tools' ); ?></h2>
+		<p><?php esc_html_e( 'Split a URL into host, path, and query. Nothing is fetched, and passwords in the URL are dropped.', 'pocket-tools' ); ?></p>
+		<label>
+			<span><?php esc_html_e( 'URL', 'pocket-tools' ); ?></span>
+			<input id="pt-url-in" type="text" autocomplete="off" placeholder="https://example.com/path?x=1">
+		</label>
+		<div class="pt-row">
+			<button type="button" class="pt-btn pt-btn-accent" id="pt-url-go"><?php esc_html_e( 'Parse', 'pocket-tools' ); ?></button>
+		</div>
+		<p id="pt-url-status" class="pt-out" role="status"></p>
+		<dl id="pt-url-out" class="pt-clock-out"></dl>
 	</section>
 	<?php
 }
