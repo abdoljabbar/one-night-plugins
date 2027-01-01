@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Scroll Meter
  * Description:       Measures how far visitors scroll, in real meters, and jokes about how interested they must be.
- * Version:           2.6.0
+ * Version:           2.7.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\ScrollMeter;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE     = __FILE__;
-const VERSION         = '2.6.0';
+const VERSION         = '2.7.0';
 const OPTION_STATE    = 'scroll_meter_state';
 const OPTION_SETTINGS = 'scroll_meter_settings';
 const META_PX         = '_scroll_meter_px';
@@ -31,6 +31,8 @@ const RATE_GAP        = 2;
 const DAILY_KEEP      = 30;
 const MONTH_KEEP      = 24;
 const BOARD_SIZE      = 10;
+const TOPIC_SCAN      = 40;
+const TOPIC_MAX       = 8;
 
 require_once __DIR__ . '/includes/units.php';
 require_once __DIR__ . '/includes/store.php';

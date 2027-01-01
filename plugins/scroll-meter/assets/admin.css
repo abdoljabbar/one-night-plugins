@@ -685,6 +685,27 @@
 	color: var(--sm-muted);
 }
 
+.sm-topic {
+	appearance: none;
+	display: block;
+	width: 100%;
+	margin: 0;
+	padding: 0.55rem 0.65rem;
+	border: 1px solid var(--sm-line);
+	border-radius: 12px;
+	background: rgba(0, 0, 0, 0.18);
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.sm-topic.is-on {
+	outline: 2px solid var(--sm-accent);
+	outline-offset: 1px;
+	border-color: rgba(46, 230, 200, 0.45);
+}
+
 .column-scroll_meter {
 	width: 9.5rem;
 }

@@ -10,9 +10,9 @@ Playfully measures how far visitors scroll, in real physical units, and jokes th
 | Namespace / text domain | `OneNight\ScrollMeter` / `scroll-meter` |
 | Who is tracked | Front-end visitors. Administrators (`manage_options`) are never tracked. Do Not Track and Global Privacy Control skip tracking. |
 | Who sees the dashboard | Users with `edit_posts`. Settings (toast, reading progress, article height) require `manage_options`. |
-| Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Posts/Pages column. Editor metabox. Optional toast, reading progress, and article-height note, all off by default. Shareable SVG/PNG postcard of site-wide totals. Per-post reading heat from depth checkpoints. Animated landmark journey on the dashboard. Thirty-day pixel calendar. Twelve-month year strip. WordPress Playground blueprint with demo-only sample data. |
+| Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Posts/Pages column. Editor metabox. Optional toast, reading progress, and article-height note, all off by default. Shareable SVG/PNG postcard of site-wide totals. Per-post reading heat from depth checkpoints. Animated landmark journey on the dashboard. Thirty-day pixel calendar. Twelve-month year strip. Category board derived from public post terms. WordPress Playground blueprint with demo-only sample data. |
 | Units | CSS reference pixel = 1/96 inch; 1 inch = 2.54 cm. No device probing. |
-| Storage | Option `scroll_meter_state` (totals, daily buckets, monthly buckets, hour-of-day pings, CSS-width viewport buckets, post/page kinds, weekday buckets, skip counts, post-author totals, post-length buckets, interest running average, depth checkpoints). Option `scroll_meter_settings`. Post meta `_scroll_meter_px`, `_scroll_meter_hits`, `_scroll_meter_depth`. Dayparts are folded from hours, never stored separately. No custom table, no cookies, no visitor identity. |
+| Storage | Option `scroll_meter_state` (totals, daily buckets, monthly buckets, hour-of-day pings, CSS-width viewport buckets, post/page kinds, weekday buckets, skip counts, post-author totals, post-length buckets, interest running average, depth checkpoints). Option `scroll_meter_settings`. Post meta `_scroll_meter_px`, `_scroll_meter_hits`, `_scroll_meter_depth`. Dayparts are folded from hours, never stored separately. Category totals are derived from public post terms on the dashboard, never stored. No custom table, no cookies, no visitor identity. |
 | Beacon | `POST /scroll-meter/v1/beacon` with a plugin nonce. Rate-limited. Caps pixels per request. |
 | Toast | Off by default. Session distance only, drawn with `textContent`. |
 | Reading progress | Off by default. Singular posts/pages only. Local CSS bar, no extra beacon. |
@@ -63,5 +63,6 @@ plugins/scroll-meter/
 20. Thirty-day pixel calendar on the dashboard (site timezone, click a day). Playground blueprint plus demo-only sample data in the plugin folder.
 21. Optional article-height note on singular posts and pages (off by default, local document height, no extra beacon).
 22. Twelve-month year strip on the dashboard (site timezone, click a month). Monthly buckets outlive the thirty-day daily prune.
+23. Category board: last forty scrolled posts, public categories only, click to filter the leaderboard. Totals only. Never stored.
 
 Done when `plugins/scroll-meter/tests/run` passes and `./check 6` still reports Team Status green aside from the locked contract allowlist.

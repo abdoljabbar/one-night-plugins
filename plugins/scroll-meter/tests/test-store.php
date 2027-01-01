@@ -142,6 +142,25 @@ $page_id = wp_insert_post(
 );
 record( 200, (int) $page_id, 0.5 );
 store_ok( 200 === state()['kinds']['page']['px'], 'page kind bucket' );
+$old_trail = get_term_by( 'slug', 'meter-trail-test', 'category' );
+if ( $old_trail instanceof \WP_Term ) {
+	wp_delete_term( (int) $old_trail->term_id, 'category' );
+}
+$trail = wp_insert_term( 'Meter Trail', 'category', array( 'slug' => 'meter-trail-test' ) );
+store_ok( is_array( $trail ) && ! empty( $trail['term_id'] ), 'created a trail category' );
+$tid = is_array( $trail ) ? (int) $trail['term_id'] : 0;
+wp_set_object_terms( (int) $post_id, array( $tid ), 'category' );
+store_ok( in_array( $tid, post_topic_ids( (int) $post_id ), true ), 'post lists the trail' );
+store_ok( '' === post_topic_attr( (int) $page_id ), 'pages have no topics' );
+$topics = topic_board();
+$hit    = 0;
+foreach ( $topics as $item ) {
+	if ( (int) $item['id'] === $tid && (int) $item['px'] >= 1000 ) {
+		$hit = 1;
+	}
+}
+store_ok( 1 === $hit, 'topic board includes the trail' );
+store_ok( false !== strpos( topic_note( array( 'name' => 'Meter Trail', 'px' => 1000, 'n' => 1 ) ), 'Meter Trail' ), 'topic note names the shelf' );
 
 record( 80, (int) $post_id, 0.1 );
 $mix = engagement_mix( state()['depth'], (int) state()['hits'] );
@@ -294,6 +313,10 @@ store_ok( 30 === count( cal_days( $demo['state']['daily'] ) ), 'playground seed 
 store_ok( 12 === count( year_months( $demo['state']['months'] ) ), 'playground seed fills twelve months' );
 store_ok( (int) $demo['state']['total_px'] > 0, 'playground seed has distance' );
 wp_delete_post( (int) $demo['post_id'], true );
+
+if ( $tid > 0 ) {
+	wp_delete_term( $tid, 'category' );
+}
 
 wp_delete_post( (int) $post_id, true );
 wp_delete_post( (int) $page_id, true );

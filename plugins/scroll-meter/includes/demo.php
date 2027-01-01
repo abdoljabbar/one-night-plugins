@@ -102,6 +102,21 @@ function seed_playground(): array {
 		)
 	);
 	if ( $post_id > 0 ) {
+		$old_trail = get_term_by( 'slug', 'scroll-meter-trail', 'category' );
+		if ( $old_trail instanceof \WP_Term ) {
+			wp_delete_term( (int) $old_trail->term_id, 'category' );
+		}
+		$trail    = wp_insert_term(
+			'Scroll Meter Trail',
+			'category',
+			array(
+				'slug' => 'scroll-meter-trail',
+			)
+		);
+		$trail_id = is_array( $trail ) ? (int) $trail['term_id'] : 0;
+		if ( $trail_id > 0 ) {
+			wp_set_object_terms( $post_id, array( $trail_id ), 'category' );
+		}
 		update_post_meta( $post_id, META_PX, (int) round( $total * 0.4 ) );
 		update_post_meta( $post_id, META_HITS, 24 );
 		update_post_meta(

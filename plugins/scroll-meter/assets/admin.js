@@ -171,20 +171,24 @@
     });
   });
 
+  var topicFilter = 'all';
   var filter = document.getElementById('scroll-meter-filter');
   var board = document.querySelector('#scroll-meter-board .sm-board');
   var empty = document.getElementById('scroll-meter-board-empty');
-  if (!filter || !board) {
-    return;
-  }
+  var topicNote = document.getElementById('scroll-meter-topics-note');
 
-  filter.addEventListener('input', function () {
-    var needle = filter.value.toLowerCase();
+  function applyBoardFilters() {
+    if (!board) {
+      return;
+    }
+    var needle = filter && filter.value ? filter.value.toLowerCase() : '';
     var rows = board.querySelectorAll('.sm-row');
     var shown = 0;
     rows.forEach(function (row) {
       var title = row.textContent ? row.textContent.toLowerCase() : '';
-      var match = '' === needle || title.indexOf(needle) !== -1;
+      var topics = (row.getAttribute('data-sm-topics') || '').split(',');
+      var topicOk = 'all' === topicFilter || topics.indexOf(topicFilter) !== -1;
+      var match = topicOk && ('' === needle || title.indexOf(needle) !== -1);
       row.hidden = !match;
       if (match) {
         shown += 1;
@@ -193,5 +197,24 @@
     if (empty) {
       empty.hidden = shown !== 0;
     }
+  }
+
+  document.querySelectorAll('#scroll-meter-topics [data-sm-topic]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('data-sm-topic') || 'all';
+      topicFilter = (topicFilter === next) ? 'all' : next;
+      document.querySelectorAll('#scroll-meter-topics [data-sm-topic]').forEach(function (other) {
+        var on = 'all' !== topicFilter && other.getAttribute('data-sm-topic') === topicFilter;
+        other.classList.toggle('is-on', on);
+      });
+      if (topicNote) {
+        topicNote.textContent = ( 'all' === topicFilter ) ? '' : (btn.getAttribute('data-sm-topic-note') || '');
+      }
+      applyBoardFilters();
+    });
   });
+
+  if (filter) {
+    filter.addEventListener('input', applyBoardFilters);
+  }
 })();

@@ -1338,6 +1338,138 @@ function author_board( array $authors, int $limit = 8 ): array {
 }
 
 /**
+ * Public category IDs on a published post. Pages stay empty.
+ *
+ * @param int $post_id Post.
+ * @return list<int>
+ */
+function post_topic_ids( int $post_id ): array {
+	if ( $post_id <= 0 || ! post_is_public( $post_id ) ) {
+		return array();
+	}
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post || 'post' !== $post->post_type ) {
+		return array();
+	}
+	$terms = get_the_terms( $post_id, 'category' );
+	if ( ! is_array( $terms ) ) {
+		return array();
+	}
+	$out = array();
+	foreach ( $terms as $term ) {
+		if ( ! $term instanceof \WP_Term ) {
+			continue;
+		}
+		$id = (int) $term->term_id;
+		if ( $id <= 0 || in_array( $id, $out, true ) ) {
+			continue;
+		}
+		$out[] = $id;
+	}
+	return $out;
+}
+
+/**
+ * Comma list for a leaderboard data attribute.
+ *
+ * @param int $post_id Post.
+ */
+function post_topic_attr( int $post_id ): string {
+	$ids = post_topic_ids( $post_id );
+	if ( ! $ids ) {
+		return '';
+	}
+	return implode( ',', array_map( 'strval', $ids ) );
+}
+
+/**
+ * @param array{name: string, px: int, n: int} $item Topic row.
+ */
+function topic_note( array $item ): string {
+	$name = isset( $item['name'] ) ? (string) $item['name'] : '';
+	$n    = isset( $item['n'] ) ? (int) $item['n'] : 0;
+	$px   = isset( $item['px'] ) ? (int) $item['px'] : 0;
+	return sprintf(
+		/* translators: 1: category name, 2: post count, 3: formatted distance */
+		_n( '%1$s · %2$s post · %3$s', '%1$s · %2$s posts · %3$s', $n, 'scroll-meter' ),
+		$name,
+		number_format_i18n( $n ),
+		format_px( (float) $px )
+	);
+}
+
+/**
+ * @param list<array{name: string}> $rows Topic rows.
+ */
+function topic_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No categories on scrolled posts yet. Assign one, then wait.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: %s: how many categories */
+		_n( '%s category people actually travelled. Click to filter.', '%s categories people actually travelled. Click to filter.', $n, 'scroll-meter' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Public categories on recent scrolled posts. Derived, never stored, never visitors.
+ *
+ * @return list<array{id: int, name: string, slug: string, px: int, hits: int, n: int}>
+ */
+function topic_board( int $limit = 8 ): array {
+	$limit = max( 1, min( TOPIC_MAX, $limit ) );
+	$query = new \WP_Query(
+		array(
+			'post_type'              => 'post',
+			'post_status'            => 'publish',
+			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- category board is a small meta lookup on the admin page.
+			'orderby'                => 'meta_value_num',
+			'order'                  => 'DESC',
+			'posts_per_page'         => TOPIC_SCAN,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => true,
+		)
+	);
+	$by    = array();
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$px = (int) get_post_meta( $post->ID, META_PX, true );
+		if ( $px <= 0 ) {
+			continue;
+		}
+		$hits = (int) get_post_meta( $post->ID, META_HITS, true );
+		foreach ( post_topic_ids( (int) $post->ID ) as $tid ) {
+			if ( ! isset( $by[ $tid ] ) ) {
+				$term       = get_term( $tid, 'category' );
+				$by[ $tid ] = array(
+					'id'   => $tid,
+					'name' => ( $term instanceof \WP_Term ) ? sanitize_text_field( $term->name ) : (string) $tid,
+					'slug' => ( $term instanceof \WP_Term ) ? sanitize_title( $term->slug ) : '',
+					'px'   => 0,
+					'hits' => 0,
+					'n'    => 0,
+				);
+			}
+			$by[ $tid ]['px']   += $px;
+			$by[ $tid ]['hits'] += max( 0, $hits );
+			++$by[ $tid ]['n'];
+		}
+	}
+	$rows = array_values( $by );
+	usort(
+		$rows,
+		static function ( $a, $b ) {
+			return (int) $b['px'] <=> (int) $a['px'];
+		}
+	);
+	return array_slice( $rows, 0, $limit );
+}
+
+/**
  * Word-count buckets of the writing, never of the reader.
  *
  * @return list<string>

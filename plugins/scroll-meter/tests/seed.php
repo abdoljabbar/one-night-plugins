@@ -90,6 +90,22 @@ $fin_id = wp_insert_post(
 	)
 );
 
+$old_trail = get_term_by( 'slug', 'scroll-meter-trail', 'category' );
+if ( $old_trail instanceof \WP_Term ) {
+	wp_delete_term( (int) $old_trail->term_id, 'category' );
+}
+$trail = wp_insert_term(
+	'Scroll Meter Trail',
+	'category',
+	array(
+		'slug' => 'scroll-meter-trail',
+	)
+);
+$trail_id = is_array( $trail ) ? (int) $trail['term_id'] : 0;
+if ( $trail_id > 0 ) {
+	wp_set_object_terms( (int) $post_id, array( $trail_id ), 'category' );
+}
+
 wipe();
 update_option( 'scroll_meter_seed_id', array( (int) $post_id, (int) $page_id, (int) $tease_id, (int) $fin_id ), false );
 

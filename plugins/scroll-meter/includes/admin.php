@@ -364,6 +364,7 @@ function render_page(): void {
 	$weekdays  = sanitize_weekdays( $row['weekdays'] );
 	$left      = abandoned_posts();
 	$writers   = author_board( $row['authors'] );
+	$topics    = topic_board();
 	$skips     = sanitize_skips( $row['skips'] );
 	$lengths   = sanitize_lengths( $row['lengths'] );
 	$forecast  = landmark_forecast( $row );
@@ -754,6 +755,29 @@ function render_page(): void {
 				<?php endif; ?>
 			</section>
 
+			<section id="scroll-meter-topics" class="sm-card" aria-labelledby="scroll-meter-topics-title">
+				<h2 id="scroll-meter-topics-title"><?php esc_html_e( 'Which shelves they climbed', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-topics-story"><?php echo esc_html( topic_story( $topics ) ); ?></p>
+				<?php if ( ! $topics ) : ?>
+					<p class="sm-empty"><?php esc_html_e( 'No categories on scrolled posts yet.', 'scroll-meter' ); ?></p>
+				<?php else : ?>
+					<ul class="sm-depth-list">
+						<?php foreach ( $topics as $item ) : ?>
+							<li>
+								<button type="button" class="sm-topic" data-sm-topic="<?php echo esc_attr( (string) $item['id'] ); ?>" data-sm-topic-note="<?php echo esc_attr( topic_note( $item ) ); ?>">
+									<div class="sm-depth-top">
+										<strong><?php echo esc_html( $item['name'] ); ?></strong>
+										<span><?php echo esc_html( format_px( (float) $item['px'] ) ); ?></span>
+									</div>
+									<?php echo landmark_track( (float) $item['px'], max( 1.0, (float) $row['total_px'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only. ?>
+								</button>
+							</li>
+						<?php endforeach; ?>
+					</ul>
+				<?php endif; ?>
+				<p class="sm-cal-note" id="scroll-meter-topics-note" role="status"></p>
+			</section>
+
 			<section id="scroll-meter-authors" class="sm-card" aria-labelledby="scroll-meter-authors-title">
 				<h2 id="scroll-meter-authors-title"><?php esc_html_e( 'Who they scrolled', 'scroll-meter' ); ?></h2>
 				<p class="sm-sub"><?php esc_html_e( 'Post authors, not visitors. The byline of the writing people actually travelled.', 'scroll-meter' ); ?></p>
@@ -886,7 +910,7 @@ function render_page(): void {
 							<?php
 							$heat = heat_rates( $item['depth'], (int) $item['hits'] );
 							?>
-							<li class="sm-row" data-sm-post="<?php echo esc_attr( (string) $item['id'] ); ?>" data-sm-heat="1" data-sm-heat-25="<?php echo esc_attr( (string) $heat[25] ); ?>" data-sm-heat-50="<?php echo esc_attr( (string) $heat[50] ); ?>" data-sm-heat-75="<?php echo esc_attr( (string) $heat[75] ); ?>" data-sm-heat-100="<?php echo esc_attr( (string) $heat[100] ); ?>" data-sm-heat-title="<?php echo esc_attr( (string) $item['title'] ); ?>" data-sm-heat-story="<?php echo esc_attr( heat_story( $heat ) ); ?>">
+							<li class="sm-row" data-sm-post="<?php echo esc_attr( (string) $item['id'] ); ?>" data-sm-topics="<?php echo esc_attr( post_topic_attr( (int) $item['id'] ) ); ?>" data-sm-heat="1" data-sm-heat-25="<?php echo esc_attr( (string) $heat[25] ); ?>" data-sm-heat-50="<?php echo esc_attr( (string) $heat[50] ); ?>" data-sm-heat-75="<?php echo esc_attr( (string) $heat[75] ); ?>" data-sm-heat-100="<?php echo esc_attr( (string) $heat[100] ); ?>" data-sm-heat-title="<?php echo esc_attr( (string) $item['title'] ); ?>" data-sm-heat-story="<?php echo esc_attr( heat_story( $heat ) ); ?>">
 								<a href="<?php echo esc_url( $item['url'] ); ?>"><?php echo esc_html( $item['title'] ); ?></a>
 								<span class="sm-row-meta">
 									<?php
