@@ -248,3 +248,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `0f9c655`
+
+## حسابرس لینک و سئوی محتوا
+
+کارت `#pt-audit` در تب Text نوشته‌های اخیر را برای alt خالی، لینک خالی/`#`، چکیدهٔ خالی و تصویر شاخصِ گمشده اسکن می‌کند؛ چند مشکل بعد از پیش‌نمایش با هم درست می‌شوند و Undo محتوا/چکیده/شاخص را برمی‌گرداند. هیچ URLی fetch نمی‌شود. مسیرهای `REST` برابر `/audit-posts`، `/audit-preview`، `/audit` و `/audit-undo`. نسخه `4.5.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `a4fee20`
