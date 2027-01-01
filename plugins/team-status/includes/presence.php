@@ -660,6 +660,111 @@ function team_times(): array {
 }
 
 /**
+ * Last segment of an IANA timezone, for a short city label.
+ *
+ * @param string $tz Timezone name.
+ */
+function world_city( string $tz ): string {
+	$parts = explode( '/', $tz );
+	$tail  = str_replace( '_', ' ', (string) $parts[ count( $parts ) - 1 ] );
+	return '' !== $tail ? $tail : $tz;
+}
+
+/**
+ * How far a zone sits from the site clock.
+ *
+ * @param int $minutes Signed minutes ahead of the site.
+ */
+function world_offset_label( int $minutes ): string {
+	if ( 0 === $minutes ) {
+		return __( 'Same time', 'team-status' );
+	}
+
+	$abs = abs( $minutes );
+	$h   = (int) floor( $abs / 60 );
+	$m   = $abs % 60;
+	if ( $h > 0 && $m > 0 ) {
+		$span = sprintf(
+			/* translators: 1: hours, 2: minutes */
+			__( '%1$dh %2$dm', 'team-status' ),
+			$h,
+			$m
+		);
+	} elseif ( $h > 0 ) {
+		$span = sprintf(
+			/* translators: %d: hours */
+			_n( '%d hour', '%d hours', $h, 'team-status' ),
+			$h
+		);
+	} else {
+		$span = sprintf(
+			/* translators: %d: minutes */
+			_n( '%d minute', '%d minutes', $m, 'team-status' ),
+			$m
+		);
+	}
+
+	if ( $minutes > 0 ) {
+		return sprintf(
+			/* translators: %s: duration like 3 hours */
+			__( '%s ahead', 'team-status' ),
+			$span
+		);
+	}
+
+	return sprintf(
+		/* translators: %s: duration like 3 hours */
+		__( '%s behind', 'team-status' ),
+		$span
+	);
+}
+
+/**
+ * One clock per timezone on the team. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<int, array{tz: string, city: string, clock: string, day: string, offset: int, label: string, names: array<int, string>}>
+ */
+function team_world(): array {
+	$site   = wp_timezone();
+	$groups = array();
+	foreach ( team() as $person ) {
+		$id      = (int) $person['id'];
+		$tz_name = person_timezone_name( $id );
+		if ( isset( $groups[ $tz_name ] ) ) {
+			$groups[ $tz_name ]['names'][] = (string) $person['name'];
+			continue;
+		}
+
+		$zone     = person_timezone( $id );
+		$now      = new \DateTimeImmutable( 'now', $zone );
+		$site_now = new \DateTimeImmutable( 'now', $site );
+		$offset   = (int) round( ( $now->getOffset() - $site_now->getOffset() ) / 60 );
+
+		$groups[ $tz_name ] = array(
+			'tz'     => $tz_name,
+			'city'   => world_city( $tz_name ),
+			'clock'  => $now->format( 'H:i' ),
+			'day'    => $now->format( 'D' ),
+			'offset' => $offset,
+			'label'  => world_offset_label( $offset ),
+			'names'  => array( (string) $person['name'] ),
+		);
+	}
+
+	$out = array_values( $groups );
+	usort(
+		$out,
+		static function ( array $a, array $b ): int {
+			if ( $a['offset'] !== $b['offset'] ) {
+				return $a['offset'] < $b['offset'] ? -1 : 1;
+			}
+			return strcasecmp( $a['tz'], $b['tz'] );
+		}
+	);
+	return $out;
+}
+
+/**
  * Last-seen unix time: heartbeat stamp, or the logout time stored in choice.
  *
  * @param int $user_id User ID.

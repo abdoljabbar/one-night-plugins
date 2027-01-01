@@ -116,6 +116,7 @@
 			node.hidden = !text;
 		});
 		paintDay();
+		tickWorldClocks();
 	}
 
 	function editingText(title) {
@@ -206,6 +207,124 @@
 		});
 		paintDay();
 		paintWeekHours();
+		paintWorld();
+	}
+
+	function zoneOffsetMinutes(tz) {
+		try {
+			var site = settings.siteTz || 'UTC';
+			var now = Date.now();
+			var wall = function (zone) {
+				return new Date(new Date(now).toLocaleString('en-US', { timeZone: zone })).getTime();
+			};
+			return Math.round((wall(tz) - wall(site)) / 60000);
+		} catch (err) {
+			return 0;
+		}
+	}
+
+	function formatWorldOffset(minutes) {
+		if (!minutes) {
+			return settings.worldSame || 'Same time';
+		}
+		var abs = Math.abs(minutes);
+		var hours = Math.floor(abs / 60);
+		var mins = abs % 60;
+		var span = hours && mins ? hours + 'h ' + mins + 'm' : hours ? hours + 'h' : mins + 'm';
+		var tpl = minutes > 0 ? settings.worldAhead || '%s ahead' : settings.worldBehind || '%s behind';
+		return tpl.replace('%s', span);
+	}
+
+	function worldCity(tz) {
+		var parts = String(tz || '').split('/');
+		return (parts[parts.length - 1] || tz || '').replace(/_/g, ' ');
+	}
+
+	function worldRows() {
+		var groups = {};
+		var people = lastEditorTeam.length ? lastEditorTeam : settings.roster || [];
+		people.forEach(function (person) {
+			var id = String(person.id || '');
+			var row = times[id] || {};
+			var tz = row.tz || settings.siteTz || 'UTC';
+			if (!groups[tz]) {
+				var offset = zoneOffsetMinutes(tz);
+				var day = '';
+				try {
+					day = new Date().toLocaleDateString('en-GB', { timeZone: tz, weekday: 'short' });
+				} catch (err) {
+					day = '';
+				}
+				groups[tz] = {
+					tz: tz,
+					city: worldCity(tz),
+					clock: liveClock(row),
+					day: day,
+					label: formatWorldOffset(offset),
+					offset: offset,
+					names: []
+				};
+			}
+			if (person.name) {
+				groups[tz].names.push(person.name);
+			}
+		});
+		return Object.keys(groups)
+			.sort(function (left, right) {
+				if (groups[left].offset !== groups[right].offset) {
+					return groups[left].offset - groups[right].offset;
+				}
+				return left.localeCompare(right);
+			})
+			.map(function (tz) {
+				return groups[tz];
+			});
+	}
+
+	function paintWorld() {
+		var wraps = document.querySelectorAll('.ts-world');
+		if (!wraps.length) {
+			return;
+		}
+		var rows = worldRows();
+		wraps.forEach(function (wrap) {
+			var list = wrap.querySelector('.ts-world-list');
+			var empty = wrap.querySelector('.ts-world-empty');
+			if (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+				rows.forEach(function (row) {
+					var li = document.createElement('li');
+					li.className = 'ts-world-row';
+					li.setAttribute('data-ts-tz', row.tz || '');
+					var clock = appendText(li, 'ts-world-clock', row.clock || '');
+					clock.setAttribute('dir', 'ltr');
+					appendText(li, 'ts-world-city', row.city || '');
+					var meta = document.createElement('span');
+					meta.className = 'ts-world-meta';
+					appendText(meta, 'ts-world-day', row.day || '');
+					appendText(meta, 'ts-world-offset', row.label || '');
+					li.appendChild(meta);
+					appendText(li, 'ts-world-who', (row.names || []).join(', '));
+					list.appendChild(li);
+				});
+				list.hidden = !list.firstChild;
+			}
+			if (empty) {
+				empty.hidden = rows.length > 0;
+			}
+		});
+	}
+
+	function tickWorldClocks() {
+		document.querySelectorAll('.ts-world-row[data-ts-tz]').forEach(function (row) {
+			var clock = row.querySelector('.ts-world-clock');
+			if (!clock) {
+				return;
+			}
+			clock.textContent = liveClock({ tz: row.getAttribute('data-ts-tz') });
+		});
 	}
 
 	function fillSeen(card) {
@@ -1160,6 +1279,7 @@
 		applyPlaces(places);
 		notifyEditor(team);
 		paintToday();
+		paintWorld();
 	}
 
 	function notifyEditor(team) {

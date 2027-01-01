@@ -546,6 +546,91 @@
 	font-size: 12px;
 }
 
+.ts-world {
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+	margin: 0.65rem 0 0.85rem;
+	padding: 0.75rem 0.85rem;
+	border-radius: 14px;
+	background: rgba(8, 10, 18, 0.38);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ts-world-heading {
+	margin: 0;
+	color: var(--ts-accent-2);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ts-world-list {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(7.8rem, 1fr));
+	gap: 0.45rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.ts-world-list[hidden],
+.ts-world-empty[hidden] {
+	display: none;
+}
+
+.ts-world-row {
+	display: flex;
+	flex-direction: column;
+	gap: 0.12rem;
+	min-inline-size: 0;
+	padding: 0.6rem 0.65rem 0.55rem;
+	border-radius: 12px;
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03));
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ts-world-clock {
+	color: #f8fafc;
+	font-size: 1.35rem;
+	font-weight: 750;
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.03em;
+	line-height: 1.1;
+}
+
+.ts-world-city {
+	color: #e2e8f0;
+	font-size: 12px;
+	font-weight: 650;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ts-world-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 0.4rem;
+	color: var(--ts-panel-muted);
+	font-size: 11px;
+}
+
+.ts-world-who {
+	color: var(--ts-panel-muted);
+	font-size: 11px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.ts-world-empty {
+	margin: 0;
+	color: var(--ts-panel-muted);
+	font-size: 12px;
+}
+
 .ts-week-ooo .ts-week-who {
 	flex: 1 1 100%;
 }
@@ -2320,6 +2405,34 @@ body.admin-color-modern #team-status-widget-sort {
 	color: #64748b;
 }
 
+.ts-page .ts-world {
+	background: #f8fafc;
+	border-color: #e2e8f0;
+}
+
+.ts-page .ts-world-heading {
+	color: #4338ca;
+}
+
+.ts-page .ts-world-row {
+	background: #fff;
+	border-color: #e8edf5;
+}
+
+.ts-page .ts-world-clock {
+	color: #0f172a;
+}
+
+.ts-page .ts-world-city {
+	color: #1e293b;
+}
+
+.ts-page .ts-world-meta,
+.ts-page .ts-world-who,
+.ts-page .ts-world-empty {
+	color: #64748b;
+}
+
 .ts-page .ts-plan-badge {
 	background: #e0e7ff;
 	color: #3730a3;
@@ -2871,6 +2984,34 @@ body.admin-color-modern .ts-user-pill {
 
 #team-status-panel[data-ts-theme='light'] .ts-upcoming-when,
 #team-status-panel[data-ts-theme='light'] .ts-upcoming-empty {
+	color: #64748b;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-world {
+	background: #f8fafc;
+	border-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-world-heading {
+	color: #4338ca;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-world-row {
+	background: #fff;
+	border-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-world-clock {
+	color: #0f172a;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-world-city {
+	color: #1e293b;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-world-meta,
+#team-status-panel[data-ts-theme='light'] .ts-world-who,
+#team-status-panel[data-ts-theme='light'] .ts-world-empty {
 	color: #64748b;
 }
 

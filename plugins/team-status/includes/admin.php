@@ -417,6 +417,35 @@ function render_team_days( string $wrap_id ): void {
 }
 
 /**
+ * One clock per teammate timezone. Hub Team pane and Team page share the markup.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_world( string $wrap_id ): void {
+	$rows       = team_world();
+	$heading_id = $wrap_id . '-label';
+	?>
+	<aside class="ts-world" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-world-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Around the clock', 'team-status' ); ?></h3>
+		<ul class="ts-world-list"<?php echo $rows ? '' : ' hidden'; ?>>
+			<?php foreach ( $rows as $row ) : ?>
+				<li class="ts-world-row" data-ts-tz="<?php echo esc_attr( $row['tz'] ); ?>">
+					<span class="ts-world-clock" dir="ltr"><?php echo esc_html( $row['clock'] ); ?></span>
+					<span class="ts-world-city"><?php echo esc_html( $row['city'] ); ?></span>
+					<span class="ts-world-meta">
+						<span class="ts-world-day"><?php echo esc_html( $row['day'] ); ?></span>
+						<span class="ts-world-offset"><?php echo esc_html( $row['label'] ); ?></span>
+					</span>
+					<span class="ts-world-who"><?php echo esc_html( implode( ', ', $row['names'] ) ); ?></span>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p class="ts-world-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'No timezones to show.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
  * Chronological upcoming schedules for this week. Hub Team pane and Team page share the markup.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -1063,6 +1092,7 @@ function render_panel(): void {
 				</select>
 			</div>
 			<?php render_status_chips( 'team-status-hub-chips' ); ?>
+			<?php render_world( 'team-status-hub-world' ); ?>
 			<?php render_upcoming( 'team-status-hub-next' ); ?>
 			<div class="team-status-list ts-panel-list">
 				<?php foreach ( $people as $person ) : ?>
@@ -1270,7 +1300,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.52.0';
+	$version = '1.53.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1388,6 +1418,11 @@ function enqueue_assets( $hook = '' ): void {
 			'places'          => (object) team_places(),
 			'placeSaved'      => __( 'Working from saved.', 'team-status' ),
 			'placeCleared'    => __( 'Working from cleared.', 'team-status' ),
+			'worldSame'       => __( 'Same time', 'team-status' ),
+			/* translators: %s: duration like 3h */
+			'worldAhead'      => __( '%s ahead', 'team-status' ),
+			/* translators: %s: duration like 3h */
+			'worldBehind'     => __( '%s behind', 'team-status' ),
 		)
 	);
 }
@@ -1434,6 +1469,7 @@ function render_team_page(): void {
 			</select>
 		</div>
 		<?php render_status_chips( 'team-status-page-chips' ); ?>
+		<?php render_world( 'team-status-page-world' ); ?>
 		<?php render_upcoming( 'team-status-page-next' ); ?>
 		<div id="team-status-grid" class="ts-grid">
 			<?php foreach ( $people as $person ) : ?>
