@@ -359,3 +359,279 @@
 `#team-status-hub-days` و `#team-status-page-days` برای هر نفر یک خط ۲۴ساعته از ساعت کار، مرخصی و برنامهٔ امروز می‌کشند؛ از `times` / `ooo` / `planWeek` است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `a1dd307`
+
+## صف برنامه
+
+بعد از برنامهٔ بعدی می‌شود تا ۳ وضعیت دیگر را در `#team-status-queue` صف کرد؛ `POST /queue` داخل همان `_team_status_choice` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `e9b7a4c`
+
+## تکرار برنامه
+
+`#team-status-plan-repeat` وضعیت زمان‌بندی‌شده را روزانه یا هفتگی جلو می‌برد؛ روی همان ردیف `plan` داخل `_team_status_choice` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `95ca310`
+
+## برنامهٔ هفته
+
+`#team-status-hub-next` و `#team-status-page-next` وضعیت‌های زمان‌بندی‌شدهٔ همین هفته را به ترتیب زمان نشان می‌دهند؛ از `planWeek` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `fc957c8`
+
+## ساعت کار روی هفته
+
+روی هر روز بورد هفته نوار جمع‌وجور ساعت کار با `.ts-week-hours` می‌آید؛ از همان `times` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `f2d61e5`
+
+## حضور روی پروفایل
+
+`#team-status-profile` کارت حضور را روی `profile.php` و `user-edit.php` نشان می‌دهد؛ وضعیت ذخیره‌شده، ساعت کار و OOO از همان `_team_status_choice` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `f3eccc3`
+
+## محل کار
+
+`#team-status-place` با `data-ts-place` محل کار را روی کارت‌ها و ستون Users نشان می‌دهد؛ کلید `place` داخل `_team_status_choice` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `40aa1d6`
+
+## ساعت جهانی
+
+`#team-status-hub-world` و `#team-status-page-world` یک ساعت زنده برای هر منطقهٔ زمانی تیم نشان می‌دهند؛ از همان `times` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `35fb26c`
+
+## الان آزاد
+
+`#team-status-hub-free` و `#team-status-page-free` کسانی را نشان می‌دهد که آنلاین‌اند و DND / OOO / خارج از ساعت / وضعیت تمرکز نیستند؛ از همان حضور است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `55dbf4c`
+
+## فید فعالیت
+
+`#team-status-hub-feed` و `#team-status-page-feed` تازه‌ترین تغییر وضعیت‌های همین هفته را نشان می‌دهند؛ از همان تاریخچه است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `aa6ccab`
+
+## صحنه‌ها
+
+`#team-status-scenes` با `data-ts-scene` وضعیت و مدت و DND را یک‌جا اعمال می‌کند؛ کاتالوگ جدا از `statuses()` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `2456417`
+
+## تقویم ماه
+
+`#team-status-hub-month` و `#team-status-page-month` مرخصی و برنامه‌های همین ماه را روی گرید نشان می‌دهند؛ از همان OOO و صف است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `1e43e3a`
+
+## فهرست دیدگاه‌ها
+
+ستون `Here` روی `edit-comments.php` کسانی را نشان می‌دهد که روی پست والد هستند؛ کلاس `.ts-comment-editors` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `0f2163a`
+
+## کار با همکار
+
+`#team-status-pair` همکار pairing را در همان `_team_status_choice` نگه می‌دارد؛ نشان `.ts-pair-badge` و نوار `#team-status-hub-pairs` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `8209b39`
+
+## تمرکز امروز
+
+`#team-status-standup` خط روزانه را در همان `_team_status_choice` نگه می‌دارد؛ با عوض شدن وضعیت پاک نمی‌شود، روز بعد خالی می‌شود، و نوار `#team-status-hub-standup` است. شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `d61825c`
+
+## کمک لازم دارم
+
+`#team-status-help` پرچم را در همان `_team_status_choice` نگه می‌دارد؛ نشان `.ts-help-badge` و نوار `#team-status-hub-help` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `561938c`
+
+## روتین
+
+`#team-status-routines` تا سه ترکیب وضعیت و مدت و `DND` را در همان `_team_status_choice` نگه می‌دارد؛ دکمه‌ها `data-ts-routine` هستند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `c4de72a`
+
+## برگشت کی
+
+نوار `#team-status-hub-back` زمان برگشت از مدت، `OOO` یا ساعات روزانه را نشان می‌دهد؛ خط `.ts-card-back` روی کارت‌هاست و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `9bc93cb`
+
+## ساعات هر روز هفته
+
+`#team-status-hours-days` پنجره یا روز تعطیل را در همان `_team_status_choice` نگه می‌دارد؛ بورد هفته با `data-ts-w` رسم می‌شود و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `586c63d`
+
+## ساعات مشترک
+
+نوار `#team-status-hub-overlap` تقاطع ساعات امروز را از همان متای ساعات می‌سازد؛ `OOO` و روز تعطیل بقیه را تنگ نمی‌کنند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `38e00e7`
+
+## تقویم تیم
+
+`GET /team-status/v1/calendar` فایل `ICS` را از `OOO` و برنامه‌ها می‌سازد؛ دکمه‌های `#team-status-hub-ics` و `#team-status-ics` دانلود می‌کنند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `a1fb7ff`
+
+## تعطیلات تیم
+
+`#team-status-hub-holidays` تاریخ‌های مشترک را در option سایت نگه می‌دارد؛ بورد هفته و ماه و فایل `ICS` علامت می‌زنند، ساعات مشترک آن روز خالی است، و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `38347af`
+
+## ساعات مشترک هفته
+
+نوار `#team-status-hub-meet` تقاطع ساعات هر روز هفته را از ساعات، `OOO` و تعطیلات می‌سازد؛ روز تعطیل یا روز off خالی است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `6410880`
+
+## کجا کار می‌کنیم
+
+بورد چهارستونهٔ `#team-status-hub-where` هم‌تیمی‌ها را با همان `place` در دفتر، خانه، ریموت و سفر گروه‌بندی می‌کند؛ ستون خالی می‌ماند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `578fbdb`
+
+## آن‌کال
+
+نوار `#team-status-hub-duty` شیفت‌های مشترک را در option سایت نگه می‌دارد؛ کارت‌ها، بورد هفته و فایل `ICS` علامت می‌زنند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `ba65640`
+
+## این هفته کی هست
+
+بورد `#team-status-hub-avail` هر هم‌تیمی را روی هفت روز از ساعات، `OOO`، تعطیلات و آن‌کال نشان می‌دهد؛ شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `234aeed`
+
+## اتاق تمرکز
+
+نوار `#team-status-hub-rooms` اتاق‌های نام‌دار را در option سایت نگه می‌دارد؛ کارت‌ها نشان `.ts-room-badge` می‌گیرند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `d09e700`
+
+## اسکادها
+
+چیپ‌های `#team-status-hub-squads` اسکاد را داخل `_team_status_choice` نگه می‌دارند؛ کارت‌ها نشان `.ts-squad-badge` می‌گیرند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `14ed35d`
+
+## نوت تیمی
+
+نوار `#team-status-hub-bulletin` یک خط مشترک را در option سایت نگه می‌دارد؛ شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `0cc323f`
+
+## مهارت‌ها
+
+چیپ‌های `#team-status-hub-skills` مهارت را داخل `_team_status_choice` نگه می‌دارند؛ کارت‌ها نشان `.ts-skill-badge` می‌گیرند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `8e7a990`
+
+## مسدودکننده‌ها
+
+نوار `#team-status-hub-blocks` تا سه خط را داخل `_team_status_choice` نگه می‌دارد؛ کارت‌ها نشان `.ts-block-badge` می‌گیرند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `8ea2501`
+
+## دیوار تیم
+
+صفحه `#team-status-wall` گرید تمام‌صفحه است؛ متای اضافه ندارد و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `f076225`
+
+## چیدمان تیم
+
+هاب و `Users → Team` اول فهرست افراد را نشان می‌دهند؛ بوردها در `#team-status-hub-now` / `-together` / `-around` می‌مانند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `c9db4ea`
+
+## تحویل‌کار
+
+فیلد `#team-status-ooo-handover` نوت را داخل `ooo` در `_team_status_choice` نگه می‌دارد؛ پوشش‌دهنده آن را در `#team-status-covering` می‌بیند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `daa8a55`
+
+## چیدمان وضعیت
+
+دکمه `#team-status-save` کنار وضعیت می‌ماند؛ بقیه در `#team-status-you-now` / `-away` / `-work` می‌مانند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `e15172d`
+
+## آرام بعد از ساعت کار
+
+چک‌باکس `#team-status-quiet` بج `.ts-quiet-badge` را بعد از ساعت کار نشان می‌دهد؛ فلگ داخل `_team_status_choice` می‌ماند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `17a577f`
+
+## چیدمان هفته
+
+هاب و `Users → Team` اول بورد هفته را نشان می‌دهند؛ بوردها در `#team-status-hub-week-now` / `-together` / `-around` می‌مانند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `d26ff5b`
+
+## رانندگی پست
+
+`#team-status-drive` پست را داخل `_team_status_choice` نگه می‌دارد؛ تحویل با `#team-status-drive-send` به `#team-status-inbox` می‌رود و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `aa1c64f`
+
+## راه‌اندازی اول
+
+`#team-status-setup` وضعیت، ساعت کار و محل کار را قدم‌به‌قدم می‌برد؛ فلگ داخل `_team_status_choice` می‌ماند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `52b3ab6`
+
+## نسخه ۲٫۰٫۰
+
+صفحهٔ پلاگین در `plugins/team-status/README.md` است؛ مشترک REST را نمی‌بیند و فقط یک آیکون تم دیده می‌شود. شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `05ee958`
+
+## اسکرین‌شات ۲٫۰٫۰
+
+هاب، صفحهٔ تیم، ستون `Users` و `demo.gif` از محصول زنده گرفته شد؛ بنر طراحی‌شده `1544×500` ماند.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `aef5507`
+
+## صفحهٔ مجموعه
+
+`README.md` ریشه چهار کارت پلاگین است؛ `Scroll Meter` و `Pocket Tools` و `Promise Keeper` با ادغام `new-plugins` آمدند. از این به بعد `verify` به‌جای `./check 6`.
+آخرین خط تست: `COLLECTION VERIFY PASSED`
+کامیت: `1db86a5`
+
+## نمای مجموعه
+
+صفحهٔ گیت‌هاب چهار تصویر محصول دارد؛ مسیر ماشین از README برداشته شد و جاب `landing` در `check.yml` فایل‌ها را چک می‌کند.
+آخرین خط تست: `COLLECTION VERIFY PASSED`
+کامیت: `99cfd16`
+
+## لندینگ تمیز
+
+نوار لینک چهار پلاگین بالای بنر است؛ نصب از زیپ `Actions` است نه Playground؛ `Pocket Tools 4.0.0` از `new-plugins` آمد.
+آخرین خط تست: `COLLECTION VERIFY PASSED`
+کامیت: `9ec658a`
+
+## نام فیلدهای هاب
+
+`#team-status-custom-label` و ساعت هر روز هفته `aria-label` گرفتند؛ Playwright فیلد بی‌نام را رد می‌کند. شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `COLLECTION VERIFY PASSED`
+کامیت: `6db54f5`
+
+## ادغام new-plugins
+
+`Scroll Meter 4.1.0` و `Pocket Tools 4.1.0` و `Promise Keeper 4.0.0` روی `main` آمدند؛ کارت لندینگ هم‌خوان شد.
+آخرین خط تست: `COLLECTION VERIFY PASSED`
+کامیت: `ae6dcfc`
+
+## کش فهرست تیم
+
+`team()` داخل همان درخواست دوباره ساخته نمی‌شود؛ نوشتن `choice`/`seen` کش را می‌ریزد. Heartbeat حدود `3.5ms` شد (قبلاً `12.8ms`). شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `COLLECTION VERIFY PASSED`
+کامیت: `2218442`

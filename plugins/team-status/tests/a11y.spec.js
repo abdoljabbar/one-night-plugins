@@ -103,6 +103,27 @@ test('the hub header stays in view after scrolling the team filter', async ({ br
   await context.close();
 });
 
+test('hub fields have accessible names', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/index.php');
+  await page.click('#wp-admin-bar-team-status > a');
+  await expect(page.locator('#team-status-panel')).toBeVisible();
+  const unlabeled = await page.locator('#team-status-panel input:not([type="hidden"]), #team-status-panel select, #team-status-panel textarea').evaluateAll((els) =>
+    els
+      .filter((el) => {
+        const aria = (el.getAttribute('aria-label') || '').trim();
+        const labelled = el.labels && Array.from(el.labels).some((lab) => (lab.textContent || '').trim() !== '');
+        return !aria && !labelled;
+      })
+      .map((el) => el.id || el.className || el.tagName)
+  );
+  expect(unlabeled).toEqual([]);
+  await expect(page.locator('#team-status-custom-label')).toHaveAttribute('aria-label', 'Custom label');
+  await expect(page.locator('#team-status-day-from-0')).toHaveAttribute('aria-label', /From,/);
+  await expect(page.locator('[data-team-status]')).toHaveCount(6);
+  await context.close();
+});
+
 test('the hub presence dot does not pulse when motion is reduced', async ({ browser }) => {
   const { page, context } = await login(browser, 'jabbar');
   await page.emulateMedia({ reducedMotion: 'reduce' });

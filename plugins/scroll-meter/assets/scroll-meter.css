@@ -3,10 +3,10 @@
 	z-index: 100001;
 	inset-block-start: 0;
 	inset-inline: 0;
-	height: 3px;
+	height: 4px;
 	pointer-events: none;
 	overflow: visible;
-	background: rgba(12, 18, 32, 0.18);
+	background: rgba(12, 18, 32, 0.22);
 }
 
 .scroll-meter-progress-fill {
@@ -14,17 +14,237 @@
 	height: 100%;
 	width: 0;
 	background: linear-gradient(90deg, #2ee6c8, #ffb020);
-	box-shadow: 0 0 12px rgba(46, 230, 200, 0.45);
+	box-shadow: 0 0 14px rgba(46, 230, 200, 0.5);
 	transition: width 0.12s linear;
+}
+
+[dir='rtl'] .scroll-meter-progress-fill {
+	background: linear-gradient(270deg, #2ee6c8, #ffb020);
 }
 
 .scroll-meter-tick {
 	position: absolute;
-	inset-block: 0;
+	inset-block: -2px;
 	width: 2px;
 	margin-inline-start: -1px;
-	background: rgba(255, 255, 255, 0.55);
+	background: rgba(255, 255, 255, 0.45);
 	pointer-events: none;
+}
+
+.scroll-meter-tick[data-sm-on='1'] {
+	background: #ffb020;
+	box-shadow: 0 0 8px rgba(255, 176, 32, 0.7);
+}
+
+.scroll-meter-atlas {
+	position: fixed;
+	z-index: 100002;
+	inset-block-start: 1.15rem;
+	inset-inline-start: 1rem;
+	display: flex;
+	flex-direction: column;
+	gap: 0.55rem;
+	width: min(17.5rem, calc(100vw - 2rem));
+	max-block-size: min(72vh, 34rem);
+	padding: 0.7rem 0.75rem 0.8rem;
+	border-radius: 22px;
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	background:
+		radial-gradient(circle at 0 0, rgba(46, 230, 200, 0.2), transparent 42%),
+		radial-gradient(circle at 100% 100%, rgba(255, 176, 32, 0.14), transparent 48%),
+		rgba(12, 18, 32, 0.94);
+	box-shadow: 0 22px 48px rgba(8, 14, 28, 0.38);
+	backdrop-filter: blur(18px) saturate(1.2);
+	-webkit-backdrop-filter: blur(18px) saturate(1.2);
+	color: #e8fbff;
+	font: 600 0.78rem/1.35 system-ui, -apple-system, Segoe UI, sans-serif;
+}
+
+.scroll-meter-atlas-kicker {
+	margin: 0;
+	color: #ffd27a;
+	font-size: 0.68rem;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.scroll-meter-atlas-body {
+	display: flex;
+	gap: 0.75rem;
+	min-block-size: 0;
+	flex: 1 1 auto;
+}
+
+.scroll-meter-atlas-rail {
+	flex: 0 0 2.35rem;
+	position: relative;
+}
+
+.scroll-meter-atlas-track {
+	position: relative;
+	block-size: min(52vh, 22rem);
+	inline-size: 100%;
+	border-radius: 18px;
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	background:
+		linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 18%),
+		#0c1220;
+	overflow: hidden;
+	cursor: pointer;
+}
+
+.scroll-meter-atlas-track::after {
+	content: '';
+	position: absolute;
+	inset-block-start: 0;
+	inset-inline-end: 0;
+	border-block-start: 16px solid rgba(46, 230, 200, 0.22);
+	border-inline-start: 16px solid transparent;
+	pointer-events: none;
+}
+
+.scroll-meter-atlas-fill {
+	position: absolute;
+	inset-inline: 0;
+	inset-block-start: 0;
+	height: 0;
+	background: linear-gradient(180deg, rgba(46, 230, 200, 0.55), rgba(255, 176, 32, 0.42));
+	pointer-events: none;
+	transition: height 0.16s linear;
+}
+
+.scroll-meter-atlas-view {
+	position: absolute;
+	inset-inline: 3px;
+	height: 12%;
+	border-radius: 10px;
+	border: 1px solid rgba(232, 251, 255, 0.55);
+	background: rgba(232, 251, 255, 0.08);
+	pointer-events: none;
+}
+
+.scroll-meter-atlas-here {
+	position: absolute;
+	inset-inline-start: 50%;
+	width: 12px;
+	height: 12px;
+	margin-inline-start: -6px;
+	margin-block-start: -6px;
+	border-radius: 50%;
+	background: #2ee6c8;
+	box-shadow: 0 0 0 4px rgba(46, 230, 200, 0.22);
+	pointer-events: none;
+	animation: scroll-meter-pulse 1.8s ease-in-out infinite;
+}
+
+.scroll-meter-atlas-track button {
+	appearance: none;
+	position: absolute;
+	inset-inline-start: 50%;
+	width: 18px;
+	height: 18px;
+	margin-inline-start: -9px;
+	margin-block-start: -9px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.18);
+	color: transparent;
+	font-size: 0;
+	cursor: pointer;
+	z-index: 2;
+}
+
+.scroll-meter-atlas-track button[data-sm-on='1'] {
+	background: #ffb020;
+	box-shadow: 0 0 10px rgba(255, 176, 32, 0.55);
+}
+
+.scroll-meter-atlas-copy {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	min-inline-size: 0;
+	flex: 1 1 auto;
+}
+
+.scroll-meter-atlas .scroll-meter-progress {
+	position: relative;
+	z-index: auto;
+	inset: auto;
+	height: 4px;
+	margin: 0 0 0.2rem;
+	border-radius: 999px;
+	overflow: hidden;
+	background: rgba(255, 255, 255, 0.12);
+	pointer-events: none;
+}
+
+.scroll-meter-atlas .scroll-meter-tick {
+	inset-block: 0;
+}
+
+.scroll-meter-atlas .scroll-meter-remain,
+.scroll-meter-atlas .scroll-meter-heads,
+.scroll-meter-atlas .scroll-meter-atlas-eta,
+.scroll-meter-atlas .scroll-meter-tall,
+.scroll-meter-atlas .scroll-meter-mile,
+.scroll-meter-atlas #scroll-meter-miles {
+	position: static;
+	inset: auto;
+	max-inline-size: none;
+	max-block-size: none;
+	pointer-events: auto;
+	box-shadow: none;
+	backdrop-filter: none;
+	-webkit-backdrop-filter: none;
+}
+
+.scroll-meter-atlas .scroll-meter-remain,
+.scroll-meter-atlas-eta,
+.scroll-meter-atlas .scroll-meter-remain,
+.scroll-meter-atlas .scroll-meter-tall,
+.scroll-meter-atlas .scroll-meter-mile,
+.scroll-meter-atlas #scroll-meter-miles {
+	position: static;
+	inset: auto;
+	margin: 0;
+	padding: 0.28rem 0.55rem;
+	border-radius: 999px;
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	background: rgba(8, 14, 28, 0.35);
+	color: #e8fbff;
+	font: 600 0.75rem/1.3 system-ui, -apple-system, Segoe UI, sans-serif;
+	box-shadow: none;
+	pointer-events: none;
+}
+
+.scroll-meter-atlas > .scroll-meter-progress {
+	position: relative;
+	inset: auto;
+	z-index: 1;
+	height: 5px;
+	margin: 0 0 0.25rem;
+	border-radius: 999px;
+}
+
+.scroll-meter-atlas-extras {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.35rem;
+	margin-block-start: 0.15rem;
+}
+
+.scroll-meter-atlas-extras .scroll-meter-lantern,
+.scroll-meter-atlas-extras .scroll-meter-harbour,
+.scroll-meter-atlas-extras .scroll-meter-ferry {
+	padding: 0.2rem 0.55rem 0.2rem 0.35rem;
+	box-shadow: none;
+}
+
+.scroll-meter-atlas-eta[hidden] {
+	display: none;
 }
 
 .scroll-meter-heads {
@@ -47,6 +267,18 @@
 	box-shadow: 0 18px 40px rgba(8, 14, 28, 0.28);
 }
 
+.scroll-meter-atlas .scroll-meter-heads {
+	position: static;
+	inset: auto;
+	z-index: auto;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	max-inline-size: none;
+	max-block-size: min(36vh, 16rem);
+	box-shadow: none;
+}
+
 .scroll-meter-heads button {
 	appearance: none;
 	display: block;
@@ -60,6 +292,7 @@
 	font: 600 0.75rem/1.3 system-ui, -apple-system, Segoe UI, sans-serif;
 	text-align: start;
 	cursor: pointer;
+	pointer-events: auto;
 }
 
 .scroll-meter-heads button[aria-current='true'] {
@@ -85,7 +318,7 @@
 	position: fixed;
 	z-index: 100003;
 	inset-block-start: 0.55rem;
-	inset-inline-start: 1rem;
+	inset-inline-start: 19.25rem;
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
@@ -126,9 +359,767 @@
 	background: transparent;
 }
 
+.scroll-meter-done {
+	position: fixed;
+	z-index: 100004;
+	inset-block-end: 1.25rem;
+	inset-inline-end: 1.25rem;
+	width: min(28rem, calc(100vw - 2rem));
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: #e8fbff;
+	font: 600 0.9rem/1.35 system-ui, -apple-system, Segoe UI, sans-serif;
+	box-shadow: none;
+}
+
+.scroll-meter-done[hidden] {
+	display: none;
+}
+
+.scroll-meter-ticket {
+	display: flex;
+	overflow: hidden;
+	border-radius: 22px;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	background:
+		radial-gradient(circle at 100% 0, rgba(255, 176, 32, 0.2), transparent 42%),
+		rgba(12, 18, 32, 0.96);
+	box-shadow: 0 22px 48px rgba(8, 14, 28, 0.4);
+	backdrop-filter: blur(18px) saturate(1.2);
+	-webkit-backdrop-filter: blur(18px) saturate(1.2);
+}
+
+.scroll-meter-ticket-stub {
+	display: flex;
+	flex-direction: column;
+	justify-content: space-between;
+	align-items: center;
+	gap: 0.75rem;
+	flex: 0 0 4.1rem;
+	padding: 0.9rem 0.45rem;
+	background: linear-gradient(180deg, #2ee6c8, #ffb020);
+	color: #102018;
+}
+
+.scroll-meter-ticket-brand {
+	margin: 0;
+	writing-mode: vertical-rl;
+	transform: rotate(180deg);
+	font-size: 0.72rem;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	font-weight: 800;
+}
+
+.scroll-meter-ticket-score {
+	margin: 0;
+	font-size: 1.35rem;
+	font-weight: 800;
+	font-variant-numeric: tabular-nums;
+}
+
+.scroll-meter-ticket-body {
+	display: grid;
+	gap: 0.28rem;
+	min-inline-size: 0;
+	flex: 1 1 auto;
+	padding: 0.9rem 1rem 0.95rem;
+}
+
+.scroll-meter-done-kicker,
+.scroll-meter-ticket-ending {
+	margin: 0;
+	color: #ffd27a;
+	font-size: 0.68rem;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.scroll-meter-ticket-ending {
+	color: #c9d7ea;
+	letter-spacing: 0.04em;
+	text-transform: none;
+	font-size: 0.78rem;
+}
+
+.scroll-meter-ticket-ride {
+	margin: 0.2rem 0 0;
+	color: #ffd27a;
+	font-size: 0.78rem;
+	font-weight: 700;
+}
+
+.scroll-meter-ticket-ride[hidden] {
+	display: none;
+}
+
+.scroll-meter-ticket-harbour {
+	margin: 0.15rem 0 0;
+	color: #2ee6c8;
+	font-size: 0.9rem;
+	font-weight: 800;
+}
+
+.scroll-meter-ticket-harbour[hidden] {
+	display: none;
+}
+
+.scroll-meter-ticket-ferry {
+	margin: 0.15rem 0 0;
+	color: #7ad7ff;
+	font-size: 0.9rem;
+	font-weight: 800;
+}
+
+.scroll-meter-ticket-ferry[hidden] {
+	display: none;
+}
+
+.scroll-meter-lantern {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+	padding: 0.2rem 0.55rem 0.2rem 0.35rem;
+	border-radius: 999px;
+	border: 1px solid rgba(255, 210, 122, 0.4);
+	background:
+		radial-gradient(circle at 30% 30%, rgba(255, 210, 122, 0.28), transparent 55%),
+		rgba(12, 18, 32, 0.92);
+	color: #ffd27a;
+	font: 800 0.72rem/1 system-ui, -apple-system, Segoe UI, sans-serif;
+	cursor: pointer;
+}
+
+.scroll-meter-lantern.is-fab {
+	position: fixed;
+	z-index: 100003;
+	inset-block-end: 1.25rem;
+	inset-inline-end: 1.25rem;
+	padding: 0.45rem 0.7rem 0.45rem 0.5rem;
+	box-shadow: 0 16px 36px rgba(8, 14, 28, 0.4);
+}
+
+.scroll-meter-dock {
+	position: fixed;
+	z-index: 100003;
+	inset-block-end: 1.15rem;
+	inset-inline-end: 1.15rem;
+	display: flex;
+	flex-direction: row;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	align-items: center;
+	gap: 0.4rem;
+	max-inline-size: min(22rem, calc(100vw - 2rem));
+	padding: 0.35rem;
+	border-radius: 999px;
+	border: 1px solid rgba(255, 255, 255, 0.14);
+	background: rgba(12, 18, 32, 0.92);
+	box-shadow: 0 16px 36px rgba(8, 14, 28, 0.4);
+}
+
+.scroll-meter-dock .scroll-meter-lantern,
+.scroll-meter-dock .scroll-meter-harbour,
+.scroll-meter-dock .scroll-meter-ferry {
+	padding: 0.35rem 0.6rem 0.35rem 0.4rem;
+	box-shadow: none;
+}
+
+body:has(#scroll-meter-ride) .scroll-meter-atlas {
+	inset-block-start: 1.15rem;
+}
+
+body:has(#scroll-meter-ride) .scroll-meter-resume {
+	inset-block-start: 6.4rem;
+}
+
+.scroll-meter-lantern-glyph {
+	display: block;
+	width: 0.9rem;
+	height: 0.9rem;
+	background: #ffd27a;
+	clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+	filter: drop-shadow(0 0 6px rgba(255, 176, 32, 0.7));
+	animation: scroll-meter-pulse 1.8s ease-in-out infinite;
+}
+
+.scroll-meter-lantern-count {
+	min-inline-size: 0.8rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.scroll-meter-harbour {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+	padding: 0.2rem 0.55rem 0.2rem 0.35rem;
+	border-radius: 999px;
+	border: 1px solid rgba(46, 230, 200, 0.4);
+	background:
+		radial-gradient(circle at 30% 30%, rgba(46, 230, 200, 0.28), transparent 55%),
+		rgba(12, 18, 32, 0.92);
+	color: #2ee6c8;
+	font: 800 0.72rem/1 system-ui, -apple-system, Segoe UI, sans-serif;
+	cursor: pointer;
+}
+
+.scroll-meter-harbour[data-sm-harbour-complete='1'] {
+	border-color: rgba(255, 176, 32, 0.7);
+	background:
+		radial-gradient(circle at 30% 30%, rgba(255, 176, 32, 0.38), transparent 55%),
+		rgba(12, 18, 32, 0.92);
+	color: #ffd27a;
+	box-shadow: 0 0 0 4px rgba(255, 176, 32, 0.18);
+}
+
+.scroll-meter-harbour-glyph {
+	display: block;
+	width: 0.72rem;
+	height: 0.9rem;
+	background: currentColor;
+	clip-path: polygon(42% 0, 58% 0, 72% 18%, 72% 30%, 88% 30%, 88% 100%, 12% 100%, 12% 30%, 28% 30%, 28% 18%);
+	filter: drop-shadow(0 0 6px rgba(46, 230, 200, 0.7));
+}
+
+.scroll-meter-harbour[data-sm-harbour-complete='1'] .scroll-meter-harbour-glyph {
+	filter: drop-shadow(0 0 8px rgba(255, 176, 32, 0.85));
+	animation: scroll-meter-pulse 1.8s ease-in-out infinite;
+}
+
+.scroll-meter-harbour-count {
+	min-inline-size: 1.4rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.scroll-meter-harbour-done {
+	margin: 0.2rem 0 0.55rem;
+	color: #ffd27a;
+	font-size: 1.05rem;
+	font-weight: 800;
+}
+
+.scroll-meter-harbour-done[hidden] {
+	display: none;
+}
+
+#scroll-meter-harbour-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+#scroll-meter-harbour-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+#scroll-meter-harbour-svg [data-sm-harbour-dock] {
+	cursor: pointer;
+}
+
+#scroll-meter-harbour-clear,
+#scroll-meter-harbour-close {
+	background: transparent;
+}
+
+.scroll-meter-ferry {
+	appearance: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin: 0;
+	padding: 0.2rem 0.55rem 0.2rem 0.35rem;
+	border-radius: 999px;
+	border: 1px solid rgba(122, 215, 255, 0.45);
+	background:
+		radial-gradient(circle at 30% 30%, rgba(122, 215, 255, 0.28), transparent 55%),
+		rgba(12, 18, 32, 0.92);
+	color: #7ad7ff;
+	font: 800 0.72rem/1 system-ui, -apple-system, Segoe UI, sans-serif;
+	cursor: pointer;
+}
+
+.scroll-meter-ferry[data-sm-ferry-done='1'] {
+	border-color: rgba(46, 230, 200, 0.7);
+	background:
+		radial-gradient(circle at 30% 30%, rgba(46, 230, 200, 0.38), transparent 55%),
+		rgba(12, 18, 32, 0.92);
+	color: #2ee6c8;
+	box-shadow: 0 0 0 4px rgba(46, 230, 200, 0.16);
+}
+
+.scroll-meter-ferry-glyph {
+	display: block;
+	width: 1rem;
+	height: 0.72rem;
+	background: currentColor;
+	clip-path: polygon(8% 42%, 78% 42%, 96% 68%, 86% 92%, 12% 92%, 2% 68%, 38% 8%, 52% 8%, 52% 42%);
+	filter: drop-shadow(0 0 6px rgba(122, 215, 255, 0.7));
+}
+
+.scroll-meter-ferry[data-sm-ferry-done='1'] .scroll-meter-ferry-glyph {
+	filter: drop-shadow(0 0 8px rgba(46, 230, 200, 0.85));
+	animation: scroll-meter-pulse 1.8s ease-in-out infinite;
+}
+
+.scroll-meter-ferry-count {
+	min-inline-size: 1.5rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.scroll-meter-ferry-done {
+	margin: 0.2rem 0 0.55rem;
+	color: #2ee6c8;
+	font-size: 1.05rem;
+	font-weight: 800;
+}
+
+.scroll-meter-ferry-done[hidden] {
+	display: none;
+}
+
+.scroll-meter-ferry-next {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	margin: 0.55rem 0 0;
+	padding: 0.65rem 0.8rem;
+	border-radius: 14px;
+	border: 1px solid rgba(122, 215, 255, 0.45);
+	background: linear-gradient(135deg, rgba(122, 215, 255, 0.16), rgba(46, 230, 200, 0.08));
+	color: #e8fbff;
+	text-decoration: none;
+}
+
+.scroll-meter-ferry-next[hidden] {
+	display: none;
+}
+
+.scroll-meter-ferry-next-kicker {
+	color: #7ad7ff;
+	font-size: 0.68rem;
+	font-weight: 800;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.scroll-meter-ferry-next-title {
+	font-weight: 800;
+	unicode-bidi: plaintext;
+}
+
+#scroll-meter-ferry-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+#scroll-meter-ferry-svg [data-sm-ferry-stop] {
+	cursor: pointer;
+}
+
+#scroll-meter-ferry-close {
+	background: transparent;
+}
+
+.scroll-meter-lantern-panel {
+	position: fixed;
+	z-index: 100030;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 1rem;
+	background: rgba(8, 12, 24, 0.58);
+}
+
+.scroll-meter-lantern-panel[hidden] {
+	display: none;
+}
+
+.scroll-meter-lantern-card {
+	inline-size: min(42rem, calc(100vw - 2rem));
+	max-block-size: min(90vh, 44rem);
+	overflow: auto;
+	padding: 1rem 1.1rem 1.15rem;
+	border-radius: 28px;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	background:
+		radial-gradient(circle at 0 0, rgba(46, 230, 200, 0.18), transparent 42%),
+		radial-gradient(circle at 100% 0, rgba(255, 176, 32, 0.16), transparent 46%),
+		rgba(12, 18, 32, 0.96);
+	box-shadow: 0 28px 64px rgba(8, 14, 28, 0.45);
+	backdrop-filter: blur(18px) saturate(1.2);
+	-webkit-backdrop-filter: blur(18px) saturate(1.2);
+	color: #e8fbff;
+	font: 600 0.85rem/1.4 system-ui, -apple-system, Segoe UI, sans-serif;
+}
+
+.scroll-meter-lantern-kicker {
+	margin: 0;
+	color: #ffd27a;
+	font-size: 0.68rem;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+}
+
+.scroll-meter-lantern-title {
+	margin: 0.2rem 0 0;
+	font-size: 1.35rem;
+	font-weight: 800;
+	unicode-bidi: plaintext;
+}
+
+.scroll-meter-lantern-total {
+	margin: 0.25rem 0 0.7rem;
+	color: #2ee6c8;
+	font-size: 0.92rem;
+}
+
+.scroll-meter-lantern-total[hidden],
+.scroll-meter-lantern-empty[hidden] {
+	display: none;
+}
+
+.scroll-meter-lantern-frame {
+	overflow: hidden;
+	border-radius: 18px;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	background: #10182a;
+}
+
+#scroll-meter-lantern-svg {
+	display: block;
+	width: 100%;
+	height: auto;
+}
+
+#scroll-meter-lantern-svg [data-sm-lantern-star] {
+	cursor: pointer;
+}
+
+.scroll-meter-lantern-note {
+	min-block-size: 1.2em;
+	margin: 0.55rem 0 0;
+	color: #ffd27a;
+	unicode-bidi: plaintext;
+}
+
+.scroll-meter-lantern-empty {
+	margin: 0.45rem 0 0;
+	color: #9bb4c8;
+}
+
+.scroll-meter-lantern-list {
+	display: grid;
+	gap: 0.35rem;
+	margin: 0.7rem 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.scroll-meter-lantern-list a,
+.scroll-meter-lantern-list button {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.75rem;
+	width: 100%;
+	padding: 0.45rem 0.65rem;
+	border: 1px solid rgba(255, 255, 255, 0.1);
+	border-radius: 14px;
+	background: rgba(16, 24, 42, 0.7);
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.scroll-meter-lantern-list [data-sm-on='1'] {
+	border-color: rgba(255, 176, 32, 0.45);
+}
+
+.scroll-meter-lantern-list [aria-current='true'] {
+	border-color: #2ee6c8;
+	box-shadow: 0 0 0 2px rgba(46, 230, 200, 0.22);
+}
+
+.scroll-meter-lantern-star-title {
+	unicode-bidi: plaintext;
+}
+
+.scroll-meter-lantern-star-dist {
+	color: #2ee6c8;
+	font-variant-numeric: tabular-nums;
+}
+
+.scroll-meter-lantern-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin-block-start: 0.85rem;
+}
+
+.scroll-meter-lantern-actions button {
+	appearance: none;
+	padding: 0.32rem 0.8rem;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	border-radius: 999px;
+	background: rgba(46, 230, 200, 0.18);
+	color: #e8fbff;
+	font: inherit;
+	cursor: pointer;
+}
+
+#scroll-meter-lantern-clear,
+#scroll-meter-lantern-close {
+	background: transparent;
+}
+
+.scroll-meter-ride {
+	position: fixed;
+	z-index: 100002;
+	inset-block-start: 0.7rem;
+	inset-inline-start: 19.25rem;
+	inset-inline-end: 1rem;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.45rem 0.85rem;
+	max-inline-size: min(52rem, calc(100vw - 21rem));
+	padding: 0.55rem 0.8rem 0.6rem;
+	border-radius: 22px;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	background:
+		radial-gradient(circle at 0 50%, rgba(46, 230, 200, 0.22), transparent 42%),
+		radial-gradient(circle at 100% 50%, rgba(255, 176, 32, 0.16), transparent 48%),
+		rgba(12, 18, 32, 0.94);
+	box-shadow: 0 18px 40px rgba(8, 14, 28, 0.36);
+	backdrop-filter: blur(18px) saturate(1.2);
+	-webkit-backdrop-filter: blur(18px) saturate(1.2);
+	color: #e8fbff;
+	font: 600 0.78rem/1.3 system-ui, -apple-system, Segoe UI, sans-serif;
+}
+
+.scroll-meter-ride-kicker {
+	margin: 0;
+	color: #ffd27a;
+	font-size: 0.62rem;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+}
+
+.scroll-meter-ride-title {
+	margin: 0;
+	font-size: 0.92rem;
+	font-weight: 800;
+	unicode-bidi: plaintext;
+}
+
+.scroll-meter-ride-pitch {
+	margin: 0;
+	color: #9bb4c8;
+	font-size: 0.75rem;
+	flex: 1 1 8rem;
+	unicode-bidi: plaintext;
+}
+
+.scroll-meter-ride-pitch[hidden] {
+	display: none;
+}
+
+.scroll-meter-ride-line {
+	display: flex;
+	flex-wrap: nowrap;
+	align-items: stretch;
+	gap: 0;
+	margin: 0;
+	padding: 0.15rem 0;
+	list-style: none;
+	inline-size: 100%;
+	overflow-x: auto;
+}
+
+.scroll-meter-ride-line li {
+	position: relative;
+	flex: 1 1 0;
+	min-inline-size: 4.5rem;
+}
+
+.scroll-meter-ride-line li + li::before {
+	content: '';
+	position: absolute;
+	inset-block-start: 0.7rem;
+	inset-inline-end: 50%;
+	inline-size: 100%;
+	block-size: 3px;
+	background: linear-gradient(90deg, rgba(46, 230, 200, 0.2), #2ee6c8);
+	pointer-events: none;
+}
+
+[dir='rtl'] .scroll-meter-ride-line li + li::before {
+	background: linear-gradient(270deg, rgba(46, 230, 200, 0.2), #2ee6c8);
+}
+
+.scroll-meter-ride-stop {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.22rem;
+	color: inherit;
+	text-decoration: none;
+}
+
+.scroll-meter-ride-num {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.55rem;
+	height: 1.55rem;
+	border-radius: 50%;
+	border: 2px solid rgba(255, 255, 255, 0.28);
+	background: #0c1220;
+	color: #ffd27a;
+	font-size: 0.72rem;
+	font-weight: 800;
+}
+
+.scroll-meter-ride-stop[aria-current='true'] .scroll-meter-ride-num {
+	border-color: #2ee6c8;
+	background: #2ee6c8;
+	color: #102018;
+	box-shadow: 0 0 0 4px rgba(46, 230, 200, 0.22);
+	animation: scroll-meter-pulse 1.8s ease-in-out infinite;
+}
+
+.scroll-meter-ride-stop[data-sm-on='1'] .scroll-meter-ride-num {
+	border-color: #ffb020;
+	background: #ffb020;
+	color: #201808;
+}
+
+.scroll-meter-ride-stop-title {
+	max-inline-size: 7.5rem;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: #c9d7ea;
+	font-size: 0.68rem;
+	text-align: center;
+	unicode-bidi: plaintext;
+}
+
+.scroll-meter-ride-stop[aria-current='true'] .scroll-meter-ride-stop-title {
+	color: #e8fbff;
+	font-weight: 800;
+}
+
+.scroll-meter-ticket-title {
+	margin: 0;
+	color: #e8fbff;
+	font-size: 1rem;
+	unicode-bidi: plaintext;
+}
+
+.scroll-meter-done-walk {
+	margin: 0;
+	font-size: 1.45rem;
+	letter-spacing: -0.03em;
+}
+
+.scroll-meter-done-joke,
+.scroll-meter-done-index {
+	margin: 0;
+	color: #c9d7ea;
+	font-size: 0.82rem;
+}
+
+.scroll-meter-next-stop {
+	display: flex;
+	flex-direction: column;
+	gap: 0.12rem;
+	margin-block-start: 0.35rem;
+	padding: 0.45rem 0.65rem;
+	border-radius: 14px;
+	border: 1px solid rgba(46, 230, 200, 0.28);
+	background: rgba(46, 230, 200, 0.12);
+	color: inherit;
+	text-decoration: none;
+}
+
+.scroll-meter-next-stop[hidden] {
+	display: none;
+}
+
+.scroll-meter-next-stop-kicker {
+	color: #ffd27a;
+	font-size: 0.65rem;
+	letter-spacing: 0.12em;
+	text-transform: uppercase;
+}
+
+.scroll-meter-next-stop-title {
+	color: #2ee6c8;
+	font-size: 0.92rem;
+	unicode-bidi: plaintext;
+}
+
+.scroll-meter-ticket-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin-block-start: 0.45rem;
+}
+
+.scroll-meter-ticket-actions button {
+	appearance: none;
+	padding: 0.28rem 0.75rem;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	border-radius: 999px;
+	background: rgba(46, 230, 200, 0.18);
+	color: #e8fbff;
+	font: inherit;
+	cursor: pointer;
+}
+
+#scroll-meter-done-dismiss {
+	background: transparent;
+}
+
+@keyframes scroll-meter-pulse {
+	0%,
+	100% {
+		transform: scale(1);
+		opacity: 1;
+	}
+
+	50% {
+		transform: scale(1.18);
+		opacity: 0.72;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.scroll-meter-progress-fill {
+	.scroll-meter-progress-fill,
+	.scroll-meter-atlas-fill {
 		transition: none;
+	}
+
+	.scroll-meter-atlas-here,
+	.scroll-meter-ride-stop[aria-current='true'] .scroll-meter-ride-num,
+	.scroll-meter-lantern-glyph,
+	.scroll-meter-harbour[data-sm-harbour-complete='1'] .scroll-meter-harbour-glyph,
+	.scroll-meter-ferry[data-sm-ferry-done='1'] .scroll-meter-ferry-glyph {
+		animation: none;
 	}
 }
 
@@ -251,4 +1242,65 @@
 	box-shadow: 0 18px 40px rgba(8, 14, 28, 0.28);
 	backdrop-filter: blur(16px) saturate(1.2);
 	-webkit-backdrop-filter: blur(16px) saturate(1.2);
+}
+
+@media (max-width: 720px) {
+	.scroll-meter-atlas {
+		inset-block-start: auto;
+		inset-block-end: 0.75rem;
+		inset-inline: 0.75rem;
+		width: auto;
+		max-block-size: 42vh;
+	}
+
+	.scroll-meter-atlas-track {
+		block-size: 7.5rem;
+	}
+
+	.scroll-meter-done {
+		inset-inline: 0.75rem;
+		width: auto;
+	}
+
+	.scroll-meter-ticket-stub {
+		flex-basis: 3.1rem;
+		padding-block: 0.7rem;
+	}
+
+	.scroll-meter-resume {
+		inset-inline-start: 0.75rem;
+		inset-block-start: 0.55rem;
+	}
+
+	body:has(#scroll-meter-ride) .scroll-meter-resume {
+		inset-block-start: 5.6rem;
+	}
+
+	.scroll-meter-ride {
+		inset-inline: 0.75rem;
+		inset-block-start: 0.55rem;
+		max-inline-size: none;
+	}
+
+	.scroll-meter-ride-line li {
+		min-inline-size: 3.6rem;
+	}
+
+	.scroll-meter-lantern.is-fab {
+		inset-block-end: 0.75rem;
+		inset-inline-end: 0.75rem;
+	}
+
+	.scroll-meter-dock {
+		inset-block-end: 0.75rem;
+		inset-inline-end: 0.75rem;
+	}
+
+	body:has(#scroll-meter-ride) .scroll-meter-atlas {
+		inset-block-start: auto;
+	}
+
+	.scroll-meter-lantern-card {
+		padding: 0.85rem;
+	}
 }

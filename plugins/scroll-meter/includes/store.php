@@ -304,6 +304,1233 @@ function notes_front( int $post_id ): array {
 }
 
 /**
+ * A published post or page, never the origin, never a draft.
+ *
+ * @param int $from_id Origin post.
+ * @param int $next_id Candidate.
+ */
+function next_choice_valid( int $from_id, int $next_id ): int {
+	if ( $from_id <= 0 || $next_id <= 0 || $from_id === $next_id ) {
+		return 0;
+	}
+	$next = get_post( $next_id );
+	if ( ! $next instanceof \WP_Post ) {
+		return 0;
+	}
+	if ( 'publish' !== $next->post_status ) {
+		return 0;
+	}
+	if ( ! in_array( $next->post_type, array( 'post', 'page' ), true ) ) {
+		return 0;
+	}
+	return (int) $next->ID;
+}
+
+/**
+ * @param int $post_id Origin post.
+ * @param int $next_id Next stop, or 0 to clear.
+ */
+function save_next_stop( int $post_id, int $next_id ): void {
+	if ( $post_id <= 0 ) {
+		return;
+	}
+	$next_id = next_choice_valid( $post_id, $next_id );
+	if ( $next_id < 1 ) {
+		delete_post_meta( $post_id, META_NEXT );
+		return;
+	}
+	update_post_meta( $post_id, META_NEXT, $next_id );
+}
+
+/**
+ * @param int $post_id Origin post.
+ */
+function next_stop_id( int $post_id ): int {
+	if ( $post_id <= 0 ) {
+		return 0;
+	}
+	return next_choice_valid( $post_id, (int) get_post_meta( $post_id, META_NEXT, true ) );
+}
+
+/**
+ * Front payload. Empty id means end of the line.
+ *
+ * @param int $post_id Origin post.
+ * @return array{id: int, title: string, url: string}
+ */
+function next_stop_front( int $post_id ): array {
+	$empty = array(
+		'id'    => 0,
+		'title' => '',
+		'url'   => '',
+	);
+	$id    = next_stop_id( $post_id );
+	if ( $id < 1 ) {
+		return $empty;
+	}
+	$url = get_permalink( $id );
+	if ( ! is_string( $url ) || '' === $url ) {
+		return $empty;
+	}
+	return array(
+		'id'    => $id,
+		'title' => ticket_text( get_the_title( $id ) ),
+		'url'   => $url,
+	);
+}
+
+/**
+ * Recent published writing an editor can point this post at.
+ *
+ * @param int $post_id Origin post.
+ * @return list<array{id: int, title: string}>
+ */
+function next_stop_choices( int $post_id ): array {
+	$current = next_stop_id( $post_id );
+	$out     = array();
+	$seen    = array();
+	if ( $current > 0 ) {
+		$out[]            = array(
+			'id'    => $current,
+			'title' => get_the_title( $current ),
+		);
+		$seen[ $current ] = true;
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'orderby'                => 'date',
+			'order'                  => 'DESC',
+			'posts_per_page'         => NEXT_PICK,
+			'post__not_in'           => $post_id > 0 ? array( $post_id ) : array(),
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id = (int) $post->ID;
+		if ( isset( $seen[ $id ] ) ) {
+			continue;
+		}
+		$out[]       = array(
+			'id'    => $id,
+			'title' => get_the_title( $post ),
+		);
+		$seen[ $id ] = true;
+	}
+	return $out;
+}
+
+/**
+ * @param array{title?: string, next_title?: string} $item Row.
+ */
+function line_note( array $item ): string {
+	return sprintf(
+		/* translators: 1: origin title, 2: next title */
+		__( '%1$s finishes into %2$s.', 'scroll-meter' ),
+		isset( $item['title'] ) ? (string) $item['title'] : '',
+		isset( $item['next_title'] ) ? (string) $item['next_title'] : ''
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Line.
+ */
+function line_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No next stops yet. Pick one in the editor so a finish recap can send people on.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: %s: how many posts */
+		_n( '%s post points at a next stop. Click a row.', '%s posts point at a next stop. Click a row.', $n, 'scroll-meter' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Editorial next stops. Derived from post meta, never visitors.
+ *
+ * @return list<array{id: int, title: string, next_id: int, next_title: string, note: string}>
+ */
+function line_board( int $limit = 8 ): array {
+	$limit = max( 1, min( LINE_MAX, $limit ) );
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'orderby'                => 'modified',
+			'order'                  => 'DESC',
+			'posts_per_page'         => LINE_SCAN,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$items = array();
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id = (int) $post->ID;
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$next = next_stop_front( $id );
+		if ( $next['id'] < 1 ) {
+			continue;
+		}
+		$item         = array(
+			'id'         => $id,
+			'title'      => get_the_title( $post ),
+			'next_id'    => (int) $next['id'],
+			'next_title' => (string) $next['title'],
+			'note'       => '',
+		);
+		$item['note'] = line_note( $item );
+		$items[]      = $item;
+		if ( count( $items ) >= $limit ) {
+			break;
+		}
+	}
+	return $items;
+}
+
+/**
+ * Next-stop list. Escapes every text node. Editorial only.
+ *
+ * @param list<array{id: int, title: string, next_title: string, note: string}> $rows Board.
+ */
+function line_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = line_board();
+	}
+	$html = '<ul class="sm-silent sm-line-list" id="scroll-meter-line-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$next  = isset( $item['next_title'] ) ? (string) $item['next_title'] : '';
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : line_note( $item );
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-line="%1$s" data-sm-line-title="%2$s" data-sm-line-note="%3$s"><span>%4$s</span><span>%5$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_html( $title ),
+			esc_html( $next )
+		);
+	}
+	$html .= '</ul>';
+	return $html;
+}
+
+/**
+ * Ride titles. Tags come off. Length is capped so the HUD stays a HUD.
+ *
+ * @param string $raw Name or pitch.
+ * @param int    $max Max characters.
+ */
+function ride_text( string $raw, int $max ): string {
+	$text = trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( $raw ) ) );
+	$max  = max( 1, $max );
+	if ( function_exists( 'mb_substr' ) ) {
+		if ( function_exists( 'mb_strlen' ) && mb_strlen( $text ) > $max ) {
+			return (string) mb_substr( $text, 0, $max - 1 ) . '…';
+		}
+		return $text;
+	}
+	if ( strlen( $text ) > $max ) {
+		return substr( $text, 0, $max - 1 ) . '…';
+	}
+	return $text;
+}
+
+/**
+ * @return array{name: string, pitch: string, stops: list<int>}
+ */
+function empty_ride(): array {
+	return array(
+		'name'  => '',
+		'pitch' => '',
+		'stops' => array(),
+	);
+}
+
+/**
+ * A published post or page. Duplicates are dropped by the saver.
+ *
+ * @param int $post_id Candidate.
+ */
+function ride_stop_valid( int $post_id ): int {
+	if ( $post_id <= 0 || ! post_is_public( $post_id ) ) {
+		return 0;
+	}
+	return $post_id;
+}
+
+/**
+ * Named reading tour. Editorial only — never a visitor.
+ *
+ * @return array{name: string, pitch: string, stops: list<int>}
+ */
+function ride_get(): array {
+	$empty = empty_ride();
+	$saved = get_option( OPTION_RIDE, array() );
+	if ( ! is_array( $saved ) ) {
+		return $empty;
+	}
+	$empty['name']  = ride_text( isset( $saved['name'] ) ? (string) $saved['name'] : '', RIDE_NAME );
+	$empty['pitch'] = ride_text( isset( $saved['pitch'] ) ? (string) $saved['pitch'] : '', RIDE_PITCH );
+	$raw            = isset( $saved['stops'] ) && is_array( $saved['stops'] ) ? $saved['stops'] : array();
+	$stops          = array();
+	$seen           = array();
+	foreach ( $raw as $id ) {
+		$id = ride_stop_valid( (int) $id );
+		if ( $id < 1 || isset( $seen[ $id ] ) ) {
+			continue;
+		}
+		$stops[]     = $id;
+		$seen[ $id ] = true;
+		if ( count( $stops ) >= RIDE_MAX ) {
+			break;
+		}
+	}
+	$empty['stops'] = $stops;
+	return $empty;
+}
+
+/**
+ * A live ride has a name and at least two stations.
+ */
+function ride_is_live(): bool {
+	$ride = ride_get();
+	return '' !== $ride['name'] && count( $ride['stops'] ) >= 2;
+}
+
+/**
+ * @param string     $name  Ride name.
+ * @param string     $pitch One-line pitch.
+ * @param list<mixed> $ids  Ordered post IDs.
+ */
+function save_ride( string $name, string $pitch, array $ids ): void {
+	$name  = ride_text( $name, RIDE_NAME );
+	$pitch = ride_text( $pitch, RIDE_PITCH );
+	$stops = array();
+	$seen  = array();
+	foreach ( $ids as $id ) {
+		$id = ride_stop_valid( (int) $id );
+		if ( $id < 1 || isset( $seen[ $id ] ) ) {
+			continue;
+		}
+		$stops[]     = $id;
+		$seen[ $id ] = true;
+		if ( count( $stops ) >= RIDE_MAX ) {
+			break;
+		}
+	}
+	if ( '' === $name && array() === $stops ) {
+		delete_option( OPTION_RIDE );
+		return;
+	}
+	update_option(
+		OPTION_RIDE,
+		array(
+			'name'  => $name,
+			'pitch' => $pitch,
+			'stops' => $stops,
+		),
+		false
+	);
+}
+
+/**
+ * Published writing an editor can put on the ride.
+ *
+ * @return list<array{id: int, title: string}>
+ */
+function ride_choices(): array {
+	$ride = ride_get();
+	$out  = array();
+	$seen = array();
+	foreach ( $ride['stops'] as $id ) {
+		$id = ride_stop_valid( (int) $id );
+		if ( $id < 1 ) {
+			continue;
+		}
+		$out[]       = array(
+			'id'    => $id,
+			'title' => get_the_title( $id ),
+		);
+		$seen[ $id ] = true;
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'orderby'                => 'date',
+			'order'                  => 'DESC',
+			'posts_per_page'         => NEXT_PICK,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id = (int) $post->ID;
+		if ( isset( $seen[ $id ] ) ) {
+			continue;
+		}
+		$out[]       = array(
+			'id'    => $id,
+			'title' => get_the_title( $post ),
+		);
+		$seen[ $id ] = true;
+	}
+	return $out;
+}
+
+/**
+ * Front payload. Empty name means the HUD stays off.
+ *
+ * @param int $post_id Current post, or 0.
+ * @return array{name: string, pitch: string, here: int, stops: list<array{id: int, title: string, url: string, index: int, words: int, minutes: int}>}
+ */
+function ride_front( int $post_id ): array {
+	$empty = array(
+		'name'  => '',
+		'pitch' => '',
+		'here'  => -1,
+		'stops' => array(),
+	);
+	if ( ! ride_is_live() ) {
+		return $empty;
+	}
+	$ride  = ride_get();
+	$here  = -1;
+	$stops = array();
+	foreach ( $ride['stops'] as $i => $id ) {
+		$url = get_permalink( $id );
+		if ( ! is_string( $url ) || '' === $url ) {
+			continue;
+		}
+		$words   = post_word_count( (int) $id );
+		$stops[] = array(
+			'id'      => (int) $id,
+			'title'   => ticket_text( get_the_title( $id ) ),
+			'url'     => $url,
+			'index'   => (int) $i,
+			'words'   => $words,
+			'minutes' => ferry_minutes( $words ),
+		);
+		if ( (int) $id === $post_id ) {
+			$here = count( $stops ) - 1;
+		}
+	}
+	if ( count( $stops ) < 2 ) {
+		return $empty;
+	}
+	return array(
+		'name'  => $ride['name'],
+		'pitch' => $ride['pitch'],
+		'here'  => $here,
+		'stops' => $stops,
+	);
+}
+
+/**
+ * @param int $post_id Post.
+ */
+function ride_index( int $post_id ): int {
+	if ( $post_id <= 0 || ! ride_is_live() ) {
+		return -1;
+	}
+	foreach ( ride_get()['stops'] as $i => $id ) {
+		if ( (int) $id === $post_id ) {
+			return (int) $i;
+		}
+	}
+	return -1;
+}
+
+/**
+ * @param array{title?: string, index?: int, ending?: int} $item Station.
+ * @param string                                           $name Ride name.
+ */
+function ride_note( array $item, string $name ): string {
+	$n = (int) ( isset( $item['index'] ) ? $item['index'] : 0 ) + 1;
+	return sprintf(
+		/* translators: 1: station number, 2: ride name, 3: post title, 4: finish percent */
+		__( 'Station %1$s on %2$s: %3$s. %4$s%% finished. Totals only.', 'scroll-meter' ),
+		number_format_i18n( $n ),
+		$name,
+		isset( $item['title'] ) ? (string) $item['title'] : '',
+		number_format_i18n( isset( $item['ending'] ) ? (int) $item['ending'] : 0 )
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Stations.
+ */
+function ride_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No night ride yet. Name one with at least two published posts on the Share tab.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: 1: how many stations, 2: ride name */
+		_n( '%1$s station on %2$s. Click a stop.', '%1$s stations on %2$s. Click a stop.', $n, 'scroll-meter' ),
+		number_format_i18n( $n ),
+		ride_get()['name']
+	);
+}
+
+/**
+ * Stations with stored metres. Derived, never stored as a board. Never visitors.
+ *
+ * @return list<array{id: int, index: int, title: string, px: int, hits: int, ending: int, note: string}>
+ */
+function ride_board(): array {
+	if ( ! current_user_can( 'edit_posts' ) ) {
+		return array();
+	}
+	if ( ! ride_is_live() ) {
+		return array();
+	}
+	$ride = ride_get();
+	$out  = array();
+	foreach ( $ride['stops'] as $i => $id ) {
+		$id = (int) $id;
+		if ( $id <= 0 || ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$px           = (int) get_post_meta( $id, META_PX, true );
+		$hits         = (int) get_post_meta( $id, META_HITS, true );
+		$item         = array(
+			'id'     => $id,
+			'index'  => (int) $i,
+			'title'  => get_the_title( $id ),
+			'px'     => $px,
+			'hits'   => $hits,
+			'ending' => depth_rate( post_depth( $id ), $hits, 100 ),
+			'note'   => '',
+		);
+		$item['note'] = ride_note( $item, $ride['name'] );
+		$out[]        = $item;
+	}
+	return $out;
+}
+
+/**
+ * Station list. Escapes every text node. Editorial only.
+ *
+ * @param list<array{id: int, title: string, px: int, note: string}> $rows Board.
+ */
+function ride_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = ride_board();
+	}
+	$html = '<ol class="sm-silent sm-ride-list" id="scroll-meter-ride-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$dist  = format_px( (float) ( isset( $item['px'] ) ? (int) $item['px'] : 0 ) );
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : '';
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-ride="%1$s" data-sm-ride-title="%2$s" data-sm-ride-note="%3$s"><span>%4$s</span><span>%5$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_html( $title ),
+			esc_html( $dist )
+		);
+	}
+	$html .= '</ol>';
+	return $html;
+}
+
+/**
+ * Metro map of the named ride. Totals only.
+ *
+ * @param list<array{id: int, title: string, px: int, index?: int}> $rows Stations.
+ * @param string                                                   $name Ride name.
+ */
+function ride_map_svg( array $rows = array(), string $name = '' ): string {
+	if ( array() === $rows ) {
+		$rows = ride_board();
+	}
+	if ( '' === $name ) {
+		$name = ride_get()['name'];
+	}
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return '';
+	}
+	$width   = 960;
+	$height  = 220;
+	$pad     = 72;
+	$inner   = $width - ( 2 * $pad );
+	$y       = 96;
+	$kicker  = esc_html__( 'Night ride', 'scroll-meter' );
+	$title   = esc_html( ticket_text( $name ) );
+	$parts   = array();
+	$parts[] = '<line x1="' . esc_attr( (string) $pad ) . '" y1="' . esc_attr( (string) $y ) . '" x2="' . esc_attr( (string) ( $width - $pad ) ) . '" y2="' . esc_attr( (string) $y ) . '" stroke="#2ee6c8" stroke-width="7" stroke-linecap="round"/>';
+	foreach ( $rows as $i => $item ) {
+		$t       = 1 === $n ? 0.5 : ( $i / max( 1, $n - 1 ) );
+		$x       = $pad + ( $t * $inner );
+		$id      = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		$label   = esc_html( ride_text( isset( $item['title'] ) ? (string) $item['title'] : '', 18 ) );
+		$dist    = esc_html( format_px( (float) ( isset( $item['px'] ) ? (int) $item['px'] : 0 ) ) );
+		$num     = esc_html( (string) ( $i + 1 ) );
+		$x_s     = esc_attr( number_format( $x, 2, '.', '' ) );
+		$parts[] = '<g data-sm-ride-stop="' . esc_attr( (string) $id ) . '">';
+		$parts[] = '<circle cx="' . $x_s . '" cy="' . esc_attr( (string) $y ) . '" r="16" fill="#10182a" stroke="#ffb020" stroke-width="4"/>';
+		$parts[] = '<text x="' . $x_s . '" y="' . esc_attr( (string) ( $y + 5 ) ) . '" fill="#ffd27a" font-size="13" font-family="system-ui,sans-serif" font-weight="800" text-anchor="middle">' . $num . '</text>';
+		$parts[] = '<text x="' . $x_s . '" y="' . esc_attr( (string) ( $y + 42 ) ) . '" fill="#e8fbff" font-size="14" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $label . '</text>';
+		$parts[] = '<text x="' . $x_s . '" y="' . esc_attr( (string) ( $y + 62 ) ) . '" fill="#2ee6c8" font-size="12" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $dist . '</text>';
+		$parts[] = '</g>';
+	}
+	return '<svg xmlns="http://www.w3.org/2000/svg" id="scroll-meter-ride-svg" class="sm-ride-svg" viewBox="0 0 960 220" width="100%" role="img"><title>'
+		. esc_html__( 'Night ride map', 'scroll-meter' )
+		. '</title><rect width="960" height="220" rx="24" fill="#10182a"/>'
+		. '<text x="72" y="36" fill="#ffd27a" font-size="12" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="3">' . $kicker . '</text>'
+		. '<text x="200" y="38" fill="#e8fbff" font-size="18" font-family="system-ui,sans-serif" font-weight="700">' . $title . '</text>'
+		. implode( '', $parts )
+		. '</svg>';
+}
+
+/**
+ * Fixed seats for a constellation of up to eight stations.
+ *
+ * @param int $n How many stars.
+ * @return list<array{0: int, 1: int}>
+ */
+function sky_star_points( int $n ): array {
+	$all = array(
+		array( 168, 268 ),
+		array( 268, 148 ),
+		array( 388, 210 ),
+		array( 508, 118 ),
+		array( 628, 198 ),
+		array( 748, 142 ),
+		array( 838, 248 ),
+		array( 438, 312 ),
+	);
+	if ( $n < 1 ) {
+		return array();
+	}
+	return array_slice( $all, 0, min( 8, $n ) );
+}
+
+/**
+ * @param array{title?: string, index?: int, px?: int} $item Station.
+ * @param string                                       $name Ride name.
+ */
+function sky_note( array $item, string $name ): string {
+	$n = (int) ( isset( $item['index'] ) ? $item['index'] : 0 ) + 1;
+	return sprintf(
+		/* translators: 1: station number, 2: ride name, 3: post title, 4: formatted distance */
+		__( 'Star %1$s on %2$s: %3$s. %4$s of stored miles. Totals only.', 'scroll-meter' ),
+		number_format_i18n( $n ),
+		$name,
+		isset( $item['title'] ) ? (string) $item['title'] : '',
+		format_px( (float) ( isset( $item['px'] ) ? (int) $item['px'] : 0 ) )
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Stations.
+ */
+function sky_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No night sky yet. Name a ride, then stored miles on those posts become stars. Never people.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: 1: how many stars, 2: ride name */
+		_n( '%1$s star on %2$s. Stored miles, never people. Click a star.', '%1$s stars on %2$s. Stored miles, never people. Click a star.', $n, 'scroll-meter' ),
+		number_format_i18n( $n ),
+		ride_get()['name']
+	);
+}
+
+/**
+ * Constellation of stored ride miles. Derived, never a visitor.
+ *
+ * @param list<array{id: int, title: string, px: int, index?: int}> $rows Stations.
+ * @param string                                                   $name Ride name.
+ */
+function sky_svg( array $rows = array(), string $name = '' ): string {
+	if ( array() === $rows ) {
+		$rows = ride_board();
+	}
+	if ( '' === $name ) {
+		$name = ride_get()['name'];
+	}
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return '';
+	}
+	$max_px = 1;
+	foreach ( $rows as $item ) {
+		$px = isset( $item['px'] ) ? (int) $item['px'] : 0;
+		if ( $px > $max_px ) {
+			$max_px = $px;
+		}
+	}
+	$points = sky_star_points( $n );
+	$kicker = esc_html__( 'Night sky', 'scroll-meter' );
+	$title  = esc_html( ticket_text( $name ) );
+	$poly   = array();
+	$parts  = array();
+	$dust   = array(
+		array( 92, 88 ),
+		array( 140, 176 ),
+		array( 220, 64 ),
+		array( 310, 96 ),
+		array( 360, 300 ),
+		array( 470, 72 ),
+		array( 560, 310 ),
+		array( 670, 64 ),
+		array( 720, 300 ),
+		array( 800, 88 ),
+		array( 880, 180 ),
+		array( 900, 320 ),
+	);
+	foreach ( $dust as $speck ) {
+		$parts[] = '<circle cx="' . esc_attr( (string) $speck[0] ) . '" cy="' . esc_attr( (string) $speck[1] ) . '" r="1.6" fill="#e8fbff" fill-opacity="0.35"/>';
+	}
+	foreach ( $rows as $i => $item ) {
+		if ( ! isset( $points[ $i ] ) ) {
+			continue;
+		}
+		$x       = (int) $points[ $i ][0];
+		$y       = (int) $points[ $i ][1];
+		$poly[]  = $x . ',' . $y;
+		$id      = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		$px      = isset( $item['px'] ) ? (int) $item['px'] : 0;
+		$r       = 8.0 + ( ( $px / $max_px ) * 10.0 );
+		$label   = esc_html( ride_text( isset( $item['title'] ) ? (string) $item['title'] : '', 18 ) );
+		$dist    = esc_html( format_px( (float) $px ) );
+		$num     = esc_html( (string) ( $i + 1 ) );
+		$note    = sky_note( $item, $name );
+		$x_s     = esc_attr( (string) $x );
+		$y_s     = esc_attr( (string) $y );
+		$r_s     = esc_attr( number_format( $r, 2, '.', '' ) );
+		$g_s     = esc_attr( number_format( $r + 10, 2, '.', '' ) );
+		$parts[] = '<g data-sm-sky-star="' . esc_attr( (string) $id ) . '" data-sm-post="' . esc_attr( (string) $id ) . '" data-sm-sky-note="' . esc_attr( $note ) . '">';
+		$parts[] = '<circle class="sm-sky-glow" cx="' . $x_s . '" cy="' . $y_s . '" r="' . $g_s . '" fill="#2ee6c8" fill-opacity="0.16"/>';
+		$parts[] = '<circle class="sm-sky-core" cx="' . $x_s . '" cy="' . $y_s . '" r="' . $r_s . '" fill="#ffd27a" stroke="#ffb020" stroke-width="2"/>';
+		$parts[] = '<text x="' . $x_s . '" y="' . esc_attr( (string) ( $y + 4 ) ) . '" fill="#201808" font-size="11" font-family="system-ui,sans-serif" font-weight="800" text-anchor="middle">' . $num . '</text>';
+		$parts[] = '<text x="' . $x_s . '" y="' . esc_attr( (string) ( $y + (int) round( $r ) + 18 ) ) . '" fill="#e8fbff" font-size="13" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $label . '</text>';
+		$parts[] = '<text x="' . $x_s . '" y="' . esc_attr( (string) ( $y + (int) round( $r ) + 34 ) ) . '" fill="#2ee6c8" font-size="11" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $dist . '</text>';
+		$parts[] = '</g>';
+	}
+	$line = '';
+	if ( count( $poly ) >= 2 ) {
+		$line = '<polyline points="' . esc_attr( implode( ' ', $poly ) ) . '" fill="none" stroke="#2ee6c8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" stroke-opacity="0.55"/>';
+	}
+	return '<svg xmlns="http://www.w3.org/2000/svg" id="scroll-meter-sky-svg" class="sm-sky-svg" viewBox="0 0 960 420" width="100%" role="img"><title>'
+		. esc_html__( 'Night sky of stored miles', 'scroll-meter' )
+		. '</title><defs><linearGradient id="smSkyBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10182a"/><stop offset="1" stop-color="#1a2744"/></linearGradient></defs>'
+		. '<rect width="960" height="420" rx="28" fill="url(#smSkyBg)"/>'
+		. '<circle cx="860" cy="70" r="36" fill="#e8fbff" fill-opacity="0.12"/>'
+		. '<circle cx="848" cy="62" r="28" fill="#10182a"/>'
+		. '<text x="72" y="48" fill="#ffd27a" font-size="12" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="3">' . $kicker . '</text>'
+		. '<text x="200" y="50" fill="#e8fbff" font-size="22" font-family="system-ui,sans-serif" font-weight="700">' . $title . '</text>'
+		. $line
+		. implode( '', $parts )
+		. '</svg>';
+}
+
+/**
+ * Last station of a live ride. Zero when there is no harbour yet.
+ */
+function harbour_id(): int {
+	if ( ! ride_is_live() ) {
+		return 0;
+	}
+	$stops = ride_get()['stops'];
+	$n     = count( $stops );
+	if ( $n < 2 ) {
+		return 0;
+	}
+	return (int) $stops[ $n - 1 ];
+}
+
+/**
+ * Dock seats. The last station is always the lighthouse on the right.
+ *
+ * @param int $n How many stations.
+ * @return list<array{0: int, 1: int}> x, lighthouse flag.
+ */
+function harbour_dock_points( int $n ): array {
+	$n = max( 0, min( 8, $n ) );
+	if ( $n < 1 ) {
+		return array();
+	}
+	$out   = array();
+	$left  = 130;
+	$right = 828;
+	for ( $i = 0; $i < $n; $i++ ) {
+		$t     = ( 1 === $n ) ? 1.0 : ( $i / ( $n - 1 ) );
+		$out[] = array( $left + (int) round( ( $right - $left ) * $t ), $i === $n - 1 ? 1 : 0 );
+	}
+	return $out;
+}
+
+/**
+ * @param array{title?: string, index?: int, ending?: int} $item Station.
+ * @param string                                           $name Ride name.
+ * @param bool                                             $is_harbour Last station.
+ */
+function harbour_note( array $item, string $name, bool $is_harbour = false ): string {
+	$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$rate  = number_format_i18n( isset( $item['ending'] ) ? (int) $item['ending'] : 0 );
+	if ( $is_harbour ) {
+		return sprintf(
+			/* translators: 1: ride name, 2: post title, 3: finish percent */
+			__( 'Harbour of %1$s: %2$s. %3$s%% finished. Totals only.', 'scroll-meter' ),
+			$name,
+			$title,
+			$rate
+		);
+	}
+	$n = (int) ( isset( $item['index'] ) ? $item['index'] : 0 ) + 1;
+	return sprintf(
+		/* translators: 1: dock number, 2: ride name, 3: post title, 4: finish percent */
+		__( 'Dock %1$s on %2$s: %3$s. %4$s%% finished. Totals only.', 'scroll-meter' ),
+		number_format_i18n( $n ),
+		$name,
+		$title,
+		$rate
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Stations.
+ */
+function harbour_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No harbour yet. Name a night ride; the last station is the harbour. Stored finish rates, never people.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: 1: how many docks, 2: ride name */
+		_n( '%1$s dock on %2$s. The last station is the harbour. Stored finish rates, never people. Click a dock.', '%1$s docks on %2$s. The last station is the harbour. Stored finish rates, never people. Click a dock.', $n, 'scroll-meter' ),
+		number_format_i18n( $n ),
+		ride_get()['name']
+	);
+}
+
+/**
+ * Line shown on the editor metabox. Ride posts only.
+ *
+ * @param int $post_id Current post.
+ */
+function harbour_meta_text( int $post_id ): string {
+	if ( $post_id <= 0 || ! ride_is_live() ) {
+		return '';
+	}
+	$ride = ride_get();
+	$hid  = harbour_id();
+	if ( $hid < 1 ) {
+		return '';
+	}
+	if ( $post_id === $hid ) {
+		return sprintf(
+			/* translators: %s: ride name */
+			__( 'This post is the harbour of %s. Stamp every station in a browser to light the docks.', 'scroll-meter' ),
+			$ride['name']
+		);
+	}
+	if ( ride_index( $post_id ) < 0 ) {
+		return '';
+	}
+	return sprintf(
+		/* translators: 1: ride name, 2: harbour post title */
+		__( 'The harbour of %1$s is %2$s. Stamp every station in a browser to make harbour.', 'scroll-meter' ),
+		$ride['name'],
+		get_the_title( $hid )
+	);
+}
+
+/**
+ * Harbour chart of stored finish rates. Derived, never a visitor.
+ *
+ * @param list<array{id: int, title: string, px: int, index?: int, ending?: int}> $rows Stations.
+ * @param string                                                                 $name Ride name.
+ */
+function harbour_svg( array $rows = array(), string $name = '' ): string {
+	if ( array() === $rows ) {
+		$rows = ride_board();
+	}
+	if ( '' === $name ) {
+		$name = ride_get()['name'];
+	}
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return '';
+	}
+	$points = harbour_dock_points( $n );
+	$kicker = esc_html__( 'Night harbour', 'scroll-meter' );
+	$title  = esc_html( ticket_text( $name ) );
+	$parts  = array();
+	$dust   = array(
+		array( 86, 72 ),
+		array( 160, 118 ),
+		array( 240, 54 ),
+		array( 318, 96 ),
+		array( 410, 44 ),
+		array( 520, 78 ),
+		array( 610, 36 ),
+		array( 700, 88 ),
+		array( 880, 48 ),
+		array( 930, 110 ),
+	);
+	foreach ( $dust as $speck ) {
+		$parts[] = '<circle cx="' . esc_attr( (string) $speck[0] ) . '" cy="' . esc_attr( (string) $speck[1] ) . '" r="1.5" fill="#e8fbff" fill-opacity="0.38"/>';
+	}
+	$last = $n - 1;
+	foreach ( $rows as $i => $item ) {
+		if ( ! isset( $points[ $i ] ) ) {
+			continue;
+		}
+		$x        = (int) $points[ $i ][0];
+		$is_light = 1 === (int) $points[ $i ][1] || $i === $last;
+		$id       = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		$ending   = isset( $item['ending'] ) ? max( 0, min( 100, (int) $item['ending'] ) ) : 0;
+		$glow     = number_format( 0.12 + ( $ending / 100 ) * 0.55, 2, '.', '' );
+		$lamp     = $ending >= 50 ? '#ffd27a' : '#7f93ad';
+		$label    = esc_html( ride_text( isset( $item['title'] ) ? (string) $item['title'] : '', 16 ) );
+		$rate     = esc_html( number_format_i18n( $ending ) . '%' );
+		$num      = esc_html( (string) ( $i + 1 ) );
+		$note     = harbour_note( $item, $name, $is_light );
+		$x_s      = esc_attr( (string) $x );
+		$parts[]  = '<g data-sm-harbour-dock="' . esc_attr( (string) $id ) . '" data-sm-post="' . esc_attr( (string) $id ) . '" data-sm-harbour-note="' . esc_attr( $note ) . '" pointer-events="all">';
+		if ( $is_light ) {
+			$beam    = number_format( 0.08 + ( $ending / 100 ) * 0.22, 2, '.', '' );
+			$parts[] = '<polygon points="828,118 960,168 960,268" fill="#ffd27a" fill-opacity="' . esc_attr( $beam ) . '" pointer-events="none"/>';
+			$parts[] = '<ellipse cx="828" cy="278" rx="58" ry="20" fill="#1a2744"/>';
+			$parts[] = '<rect x="812" y="132" width="32" height="138" rx="4" fill="#152238" stroke="#ffb020" stroke-width="3"/>';
+			$parts[] = '<rect x="806" y="118" width="44" height="22" rx="4" fill="#10182a" stroke="#ffd27a" stroke-width="2"/>';
+			$parts[] = '<circle class="sm-harbour-lamp" cx="828" cy="128" r="11" fill="' . esc_attr( $lamp ) . '" fill-opacity="' . esc_attr( $glow ) . '"/>';
+			$parts[] = '<circle cx="828" cy="128" r="6" fill="' . esc_attr( $lamp ) . '"/>';
+			$parts[] = '<text x="828" y="248" fill="#ffd27a" font-size="12" font-family="system-ui,sans-serif" font-weight="800" text-anchor="middle">' . $num . '</text>';
+		} else {
+			$parts[] = '<line x1="' . $x_s . '" y1="268" x2="' . $x_s . '" y2="318" stroke="#2ee6c8" stroke-width="4" stroke-linecap="round" stroke-opacity="0.45"/>';
+			$parts[] = '<rect x="' . esc_attr( (string) ( $x - 18 ) ) . '" y="258" width="36" height="12" rx="3" fill="#1a2744" stroke="#2ee6c8" stroke-width="2"/>';
+			$parts[] = '<rect x="' . esc_attr( (string) ( $x - 3 ) ) . '" y="228" width="6" height="32" fill="#c9d7ea"/>';
+			$parts[] = '<circle class="sm-harbour-lamp" cx="' . $x_s . '" cy="224" r="9" fill="' . esc_attr( $lamp ) . '" fill-opacity="' . esc_attr( $glow ) . '"/>';
+			$parts[] = '<circle cx="' . $x_s . '" cy="224" r="5" fill="' . esc_attr( $lamp ) . '"/>';
+			$parts[] = '<text x="' . $x_s . '" y="254" fill="#e8fbff" font-size="11" font-family="system-ui,sans-serif" font-weight="800" text-anchor="middle">' . $num . '</text>';
+		}
+		$parts[] = '<text x="' . $x_s . '" y="348" fill="#e8fbff" font-size="13" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $label . '</text>';
+		$parts[] = '<text x="' . $x_s . '" y="368" fill="#2ee6c8" font-size="12" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $rate . '</text>';
+		$parts[] = '</g>';
+	}
+	return '<svg xmlns="http://www.w3.org/2000/svg" id="scroll-meter-harbour-svg" class="sm-harbour-svg" viewBox="0 0 960 420" width="100%" role="img"><title>'
+		. esc_html__( 'Night harbour of stored finish rates', 'scroll-meter' )
+		. '</title><defs><linearGradient id="smHarbourSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10182a"/><stop offset="1" stop-color="#15284a"/></linearGradient><linearGradient id="smHarbourWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12344c"/><stop offset="1" stop-color="#0b1c2e"/></linearGradient></defs>'
+		. '<rect width="960" height="420" rx="28" fill="url(#smHarbourSky)" pointer-events="none"/>'
+		. '<circle cx="88" cy="78" r="34" fill="#e8fbff" fill-opacity="0.16"/>'
+		. '<circle cx="76" cy="70" r="26" fill="#10182a"/>'
+		. '<path d="M0 292 C 160 276, 320 310, 480 288 S 800 270, 960 300 L 960 420 L 0 420 Z" fill="url(#smHarbourWater)"/>'
+		. '<path d="M0 268 C 200 250, 420 278, 640 256 S 860 248, 960 262 L 960 292 L 0 292 Z" fill="#152238"/>'
+		. '<path d="M0 304 C 180 322, 360 290, 540 312 S 820 296, 960 320" fill="none" stroke="#2ee6c8" stroke-width="2" stroke-opacity="0.22"/>'
+		. '<text x="72" y="44" fill="#ffd27a" font-size="12" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="3">' . $kicker . '</text>'
+		. '<text x="232" y="46" fill="#e8fbff" font-size="22" font-family="system-ui,sans-serif" font-weight="700">' . $title . '</text>'
+		. implode( '', $parts )
+		. '</svg>';
+}
+
+/**
+ * Silent-reading minutes from the writing, never from a visitor.
+ *
+ * @param int $words Token count of the post.
+ */
+function ferry_minutes( int $words ): int {
+	if ( $words < 1 ) {
+		return 0;
+	}
+	return (int) max( 1, (int) ceil( $words / (float) FERRY_WPM ) );
+}
+
+/**
+ * Crossing time on a board row. Derived on the fly so a visitor is never stored.
+ *
+ * @param array{id?: int, minutes?: int} $item Station.
+ */
+function ferry_row_minutes( array $item ): int {
+	if ( isset( $item['minutes'] ) ) {
+		return max( 0, (int) $item['minutes'] );
+	}
+	$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+	return $id > 0 ? ferry_minutes( post_word_count( $id ) ) : 0;
+}
+
+/**
+ * @param list<array{id?: int, minutes?: int}> $rows Stations.
+ */
+function ferry_minutes_total( array $rows ): int {
+	$sum = 0;
+	foreach ( $rows as $item ) {
+		$sum += ferry_row_minutes( $item );
+	}
+	return $sum;
+}
+
+/**
+ * @param array{title?: string, index?: int, ending?: int, minutes?: int, id?: int} $item Station.
+ * @param string                                                                     $name Ride name.
+ */
+function ferry_note( array $item, string $name ): string {
+	$n   = (int) ( isset( $item['index'] ) ? $item['index'] : 0 ) + 1;
+	$min = ferry_row_minutes( $item );
+	return sprintf(
+		/* translators: 1: station number, 2: ride name, 3: post title, 4: minutes, 5: finish percent */
+		__( 'Crossing %1$s on %2$s: %3$s. %4$s min from the writing. %5$s%% finished. Totals only.', 'scroll-meter' ),
+		number_format_i18n( $n ),
+		$name,
+		isset( $item['title'] ) ? (string) $item['title'] : '',
+		number_format_i18n( $min ),
+		number_format_i18n( isset( $item['ending'] ) ? (int) $item['ending'] : 0 )
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Stations.
+ */
+function ferry_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No ferry yet. Name a night ride; word counts become crossing times. Stored miles, never people.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: 1: total minutes, 2: ride name, 3: how many stations */
+		_n( '%1$s min on %2$s (%3$s crossing). Stored miles, never people. Click a berth.', '%1$s min on %2$s (%3$s crossings). Stored miles, never people. Click a berth.', $n, 'scroll-meter' ),
+		number_format_i18n( ferry_minutes_total( $rows ) ),
+		ride_get()['name'],
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Line shown on the editor metabox. Ride posts only.
+ *
+ * @param int $post_id Current post.
+ */
+function ferry_meta_text( int $post_id ): string {
+	if ( $post_id <= 0 || ! ride_is_live() ) {
+		return '';
+	}
+	$at = ride_index( $post_id );
+	if ( $at < 0 ) {
+		return '';
+	}
+	$ride  = ride_get();
+	$here  = ferry_minutes( post_word_count( $post_id ) );
+	$total = 0;
+	foreach ( $ride['stops'] as $id ) {
+		$total += ferry_minutes( post_word_count( (int) $id ) );
+	}
+	return sprintf(
+		/* translators: 1: minutes for this post, 2: station number, 3: how many stations, 4: ride name, 5: total minutes */
+		__( 'This crossing is %1$s min (station %2$s of %3$s on %4$s). The whole ferry is %5$s min from the writing, never from a visitor.', 'scroll-meter' ),
+		number_format_i18n( $here ),
+		number_format_i18n( $at + 1 ),
+		number_format_i18n( count( $ride['stops'] ) ),
+		$ride['name'],
+		number_format_i18n( $total )
+	);
+}
+
+/**
+ * Stations with crossing minutes. Derived, never stored as a board. Never visitors.
+ *
+ * @return list<array{id: int, index: int, title: string, px: int, hits: int, ending: int, words: int, minutes: int, note: string}>
+ */
+function ferry_board(): array {
+	$out = array();
+	foreach ( ride_board() as $item ) {
+		$id              = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		$words           = $id > 0 ? post_word_count( $id ) : 0;
+		$item['words']   = $words;
+		$item['minutes'] = ferry_minutes( $words );
+		$item['note']    = ferry_note( $item, ride_get()['name'] );
+		$out[]           = $item;
+	}
+	return $out;
+}
+
+/**
+ * Timetable list. Escapes every text node. Totals only.
+ *
+ * @param list<array{id: int, title: string, minutes?: int, note: string}> $rows Board.
+ */
+function ferry_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = ferry_board();
+	}
+	$html = '<ol class="sm-silent sm-ferry-list" id="scroll-meter-ferry-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$min   = sprintf(
+			/* translators: %s: minutes */
+			__( '%s min', 'scroll-meter' ),
+			number_format_i18n( ferry_row_minutes( $item ) )
+		);
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : ferry_note( $item, ride_get()['name'] );
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-ferry="%1$s" data-sm-ferry-title="%2$s" data-sm-ferry-note="%3$s"><span>%4$s</span><span>%5$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_html( $title ),
+			esc_html( $min )
+		);
+	}
+	$html .= '</ol>';
+	return $html;
+}
+
+/**
+ * Seats along the water. Kept even so a two-stop ferry still has room for the hull.
+ *
+ * @param int $n How many stations.
+ * @return list<int> x positions.
+ */
+function ferry_berth_points( int $n ): array {
+	$n = max( 0, min( 8, $n ) );
+	if ( $n < 1 ) {
+		return array();
+	}
+	$out   = array();
+	$left  = 120;
+	$right = 840;
+	for ( $i = 0; $i < $n; $i++ ) {
+		$t     = ( 1 === $n ) ? 0.5 : ( $i / ( $n - 1 ) );
+		$out[] = $left + (int) round( ( $right - $left ) * $t );
+	}
+	return $out;
+}
+
+/**
+ * Ferry timetable of stored miles and word-count minutes. Derived, never a visitor.
+ *
+ * @param list<array{id: int, title: string, px: int, index?: int, ending?: int, minutes?: int}> $rows Stations.
+ * @param string                                                                                  $name Ride name.
+ */
+function ferry_svg( array $rows = array(), string $name = '' ): string {
+	if ( array() === $rows ) {
+		$rows = ferry_board();
+	}
+	if ( '' === $name ) {
+		$name = ride_get()['name'];
+	}
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return '';
+	}
+	$points = ferry_berth_points( $n );
+	$kicker = esc_html__( 'Night ferry', 'scroll-meter' );
+	$title  = esc_html( ticket_text( $name ) );
+	$total  = ferry_minutes_total( $rows );
+	$time   = esc_html(
+		sprintf(
+			/* translators: %s: minutes */
+			__( '%s min on the water', 'scroll-meter' ),
+			number_format_i18n( $total )
+		)
+	);
+	$sum_end = 0;
+	foreach ( $rows as $item ) {
+		$sum_end += isset( $item['ending'] ) ? max( 0, min( 100, (int) $item['ending'] ) ) : 0;
+	}
+	$progress = $n > 0 ? ( $sum_end / ( $n * 100 ) ) : 0;
+	$boat_x   = 160 + (int) round( $progress * 640 );
+	$parts    = array();
+	$dust     = array(
+		array( 70, 58 ),
+		array( 150, 96 ),
+		array( 230, 40 ),
+		array( 340, 78 ),
+		array( 470, 36 ),
+		array( 590, 88 ),
+		array( 720, 44 ),
+		array( 850, 70 ),
+		array( 910, 28 ),
+	);
+	foreach ( $dust as $speck ) {
+		$parts[] = '<circle cx="' . esc_attr( (string) $speck[0] ) . '" cy="' . esc_attr( (string) $speck[1] ) . '" r="1.5" fill="#e8fbff" fill-opacity="0.4"/>';
+	}
+	$wake_x  = esc_attr( (string) $boat_x );
+	$parts[] = '<ellipse cx="' . $wake_x . '" cy="318" rx="92" ry="16" fill="#2ee6c8" fill-opacity="0.12"/>';
+	$parts[] = '<path d="M' . esc_attr( (string) ( $boat_x - 74 ) ) . ' 292 L ' . esc_attr( (string) ( $boat_x + 86 ) ) . ' 292 L ' . esc_attr( (string) ( $boat_x + 54 ) ) . ' 328 L ' . esc_attr( (string) ( $boat_x - 50 ) ) . ' 328 Z" fill="#15284a" stroke="#2ee6c8" stroke-width="3"/>';
+	$parts[] = '<rect x="' . esc_attr( (string) ( $boat_x - 18 ) ) . '" y="262" width="42" height="30" rx="5" fill="#10182a" stroke="#ffd27a" stroke-width="2"/>';
+	$parts[] = '<polygon points="' . esc_attr( (string) $boat_x ) . ',232 ' . esc_attr( (string) ( $boat_x + 16 ) ) . ',262 ' . esc_attr( (string) ( $boat_x - 16 ) ) . ',262" fill="#ffd27a"/>';
+	foreach ( $rows as $i => $item ) {
+		if ( ! isset( $points[ $i ] ) ) {
+			continue;
+		}
+		$x      = (int) $points[ $i ];
+		$id     = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		$ending = isset( $item['ending'] ) ? max( 0, min( 100, (int) $item['ending'] ) ) : 0;
+		$min    = ferry_row_minutes( $item );
+		$lamp   = $ending >= 50 ? '#2ee6c8' : '#7f93ad';
+		$glow   = number_format( 0.14 + ( $ending / 100 ) * 0.6, 2, '.', '' );
+		$label  = esc_html( ride_text( isset( $item['title'] ) ? (string) $item['title'] : '', 16 ) );
+		$clock  = esc_html(
+			sprintf(
+				/* translators: %s: minutes */
+				__( '%s min', 'scroll-meter' ),
+				number_format_i18n( $min )
+			)
+		);
+		$num     = esc_html( (string) ( $i + 1 ) );
+		$note    = ferry_note( $item, $name );
+		$x_s     = esc_attr( (string) $x );
+		$bar     = 28 + (int) round( ( $ending / 100 ) * 86 );
+		$parts[] = '<g data-sm-ferry-stop="' . esc_attr( (string) $id ) . '" data-sm-post="' . esc_attr( (string) $id ) . '" data-sm-ferry-note="' . esc_attr( $note ) . '" pointer-events="all">';
+		$parts[] = '<line x1="' . $x_s . '" y1="' . esc_attr( (string) ( 248 - $bar ) ) . '" x2="' . $x_s . '" y2="248" stroke="#2ee6c8" stroke-width="4" stroke-linecap="round" stroke-opacity="0.55"/>';
+		$parts[] = '<rect x="' . esc_attr( (string) ( $x - 22 ) ) . '" y="236" width="44" height="14" rx="4" fill="#1a2744" stroke="#2ee6c8" stroke-width="2"/>';
+		$parts[] = '<circle class="sm-ferry-lamp" cx="' . $x_s . '" cy="' . esc_attr( (string) ( 248 - $bar ) ) . '" r="16" fill="' . esc_attr( $lamp ) . '" fill-opacity="' . esc_attr( $glow ) . '"/>';
+		$parts[] = '<circle cx="' . $x_s . '" cy="' . esc_attr( (string) ( 248 - $bar ) ) . '" r="11" fill="#10182a" stroke="' . esc_attr( $lamp ) . '" stroke-width="2"/>';
+		$parts[] = '<text x="' . $x_s . '" y="' . esc_attr( (string) ( 248 - $bar + 4 ) ) . '" fill="#e8fbff" font-size="11" font-family="system-ui,sans-serif" font-weight="800" text-anchor="middle">' . $num . '</text>';
+		$parts[] = '<text x="' . $x_s . '" y="348" fill="#e8fbff" font-size="13" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $label . '</text>';
+		$parts[] = '<text x="' . $x_s . '" y="368" fill="#2ee6c8" font-size="12" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $clock . '</text>';
+		$parts[] = '</g>';
+	}
+	return '<svg xmlns="http://www.w3.org/2000/svg" id="scroll-meter-ferry-svg" class="sm-ferry-svg" viewBox="0 0 960 420" width="100%" role="img"><title>'
+		. esc_html__( 'Night ferry of stored miles and crossing times', 'scroll-meter' )
+		. '</title><defs><linearGradient id="smFerrySky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e1a2e"/><stop offset="1" stop-color="#12344c"/></linearGradient><linearGradient id="smFerryWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f3a4c"/><stop offset="1" stop-color="#0b1c2e"/></linearGradient></defs>'
+		. '<rect width="960" height="420" rx="28" fill="url(#smFerrySky)" pointer-events="none"/>'
+		. '<circle cx="872" cy="64" r="36" fill="#e8fbff" fill-opacity="0.14"/>'
+		. '<circle cx="860" cy="56" r="28" fill="#0e1a2e"/>'
+		. '<path d="M0 300 C 180 278, 360 318, 540 292 S 820 270, 960 304 L 960 420 L 0 420 Z" fill="url(#smFerryWater)"/>'
+		. '<path d="M0 312 C 200 334, 400 300, 600 322 S 840 308, 960 330" fill="none" stroke="#2ee6c8" stroke-width="2" stroke-opacity="0.22"/>'
+		. '<text x="72" y="44" fill="#ffd27a" font-size="12" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="3">' . $kicker . '</text>'
+		. '<text x="220" y="46" fill="#e8fbff" font-size="22" font-family="system-ui,sans-serif" font-weight="700">' . $title . '</text>'
+		. '<text x="72" y="72" fill="#2ee6c8" font-size="14" font-family="system-ui,sans-serif" font-weight="700">' . $time . '</text>'
+		. implode( '', $parts )
+		. '</svg>';
+}
+
+/**
  * Add miles to one arm. Never stores who scrolled.
  *
  * @param int    $post_id Post.
@@ -685,6 +1912,1234 @@ function heat_strip_svg( array $rates ): string {
 		++$i;
 	}
 	return $svg . '</svg>';
+}
+
+/**
+ * Vertical page silhouette for the editor. Band width is the finish rate, never a person.
+ *
+ * @param array<int, int> $rates heat_rates() output.
+ */
+function drop_atlas_svg( array $rates ): string {
+	$title = esc_html__( 'Where this page goes cold', 'scroll-meter' );
+	$svg   = '<svg xmlns="http://www.w3.org/2000/svg" id="scroll-meter-drop-svg" class="sm-drop-svg" viewBox="0 0 88 248" width="88" height="248" role="img"><title>' . $title . '</title>';
+	$svg  .= '<rect x="0.5" y="0.5" width="87" height="247" rx="14" fill="#0c1220" stroke="rgba(255,255,255,0.14)"/>';
+	$svg  .= '<path d="M62 0.5 L87.5 22 L62 22 Z" fill="rgba(46,230,200,0.2)"/>';
+	$y     = 28.0;
+	foreach ( depth_steps() as $step ) {
+		$rate = isset( $rates[ $step ] ) ? (int) $rates[ $step ] : 0;
+		$w    = 12.0 + ( 54.0 * ( $rate / 100.0 ) );
+		$svg .= '<rect data-sm-drop-band="' . esc_attr( (string) $step ) . '" x="10" y="' . esc_attr( (string) round( $y, 1 ) ) . '" width="' . esc_attr( (string) round( $w, 1 ) ) . '" height="44" rx="8" fill="' . esc_attr( heat_color( $rate ) ) . '"/>';
+		$y   += 52.0;
+	}
+	return $svg . '</svg>';
+}
+
+/**
+ * Metabox atlas plus the heat story. Totals only.
+ * HTML bars, not SVG: Gutenberg's sidebar parser drops inline SVG in metaboxes.
+ *
+ * @param array<int, int> $rates heat_rates() output.
+ */
+function drop_atlas_html( array $rates ): string {
+	$label = esc_attr__( 'Where readers leave this page', 'scroll-meter' );
+	$html  = '<div id="scroll-meter-drop" class="sm-drop" aria-label="' . $label . '">';
+	$html .= '<div class="sm-drop-page">';
+	foreach ( depth_steps() as $step ) {
+		$band  = isset( $rates[ $step ] ) ? (int) $rates[ $step ] : 0;
+		$wide  = 18 + (int) round( 82 * ( $band / 100.0 ) );
+		$html .= '<span data-sm-drop-band="' . esc_attr( (string) $step ) . '" data-sm-drop-rate="' . esc_attr( (string) $band ) . '" style="width:' . esc_attr( (string) $wide ) . '%;background:' . esc_attr( heat_color( $band ) ) . '"></span>';
+	}
+	$html .= '</div>';
+	$html .= '<p id="scroll-meter-drop-note">' . esc_html( heat_story( $rates ) ) . '</p>';
+	$html .= '</div>';
+	return $html;
+}
+
+/**
+ * H2 landmarks in the writing, never a visitor. Uses the per-request heading map.
+ *
+ * @param int $post_id Post.
+ */
+function post_heading_count( int $post_id ): int {
+	return count( post_heading_map( $post_id ) );
+}
+
+/**
+ * Stable rewrite key from a drop and the writing, never a person.
+ *
+ * @param array{from: int, to: int, lost: int, ending: int, words: int, heads: int, notes: bool, next: bool, length: string} $item Brief fields.
+ */
+function brief_fix( array $item ): string {
+	$lost   = isset( $item['lost'] ) ? (int) $item['lost'] : 0;
+	$ending = isset( $item['ending'] ) ? (int) $item['ending'] : 0;
+	$from   = isset( $item['from'] ) ? (int) $item['from'] : 0;
+	$words  = isset( $item['words'] ) ? (int) $item['words'] : 0;
+	$heads  = isset( $item['heads'] ) ? (int) $item['heads'] : 0;
+	$notes  = ! empty( $item['notes'] );
+	$next   = ! empty( $item['next'] );
+	$length = isset( $item['length'] ) ? (string) $item['length'] : '';
+	if ( $lost < BRIEF_KEEP && $ending >= 50 ) {
+		return 'keep';
+	}
+	if ( 0 === $from ) {
+		return ( 'long' === $length ) ? 'split' : 'open';
+	}
+	if ( 25 === $from ) {
+		if ( $heads < 1 && $words >= 80 ) {
+			return 'headings';
+		}
+		return 'middle';
+	}
+	if ( 50 === $from ) {
+		return $notes ? 'sag' : 'notes';
+	}
+	if ( 75 === $from ) {
+		return $next ? 'close' : 'next';
+	}
+	return 'open';
+}
+
+/**
+ * Short chip for a rewrite key.
+ *
+ * @param string $fix brief_fix() output.
+ */
+function brief_label( string $fix ): string {
+	if ( 'keep' === $fix ) {
+		return __( 'Keep this', 'scroll-meter' );
+	}
+	if ( 'split' === $fix ) {
+		return __( 'Split this', 'scroll-meter' );
+	}
+	if ( 'open' === $fix ) {
+		return __( 'Fix the opening', 'scroll-meter' );
+	}
+	if ( 'headings' === $fix ) {
+		return __( 'Add headings', 'scroll-meter' );
+	}
+	if ( 'middle' === $fix ) {
+		return __( 'Raise the hook', 'scroll-meter' );
+	}
+	if ( 'notes' === $fix ) {
+		return __( 'Add a mile note', 'scroll-meter' );
+	}
+	if ( 'sag' === $fix ) {
+		return __( 'Cut the middle', 'scroll-meter' );
+	}
+	if ( 'next' === $fix ) {
+		return __( 'Pick a next post', 'scroll-meter' );
+	}
+	if ( 'close' === $fix ) {
+		return __( 'Tighten the ending', 'scroll-meter' );
+	}
+	return __( 'Rewrite this', 'scroll-meter' );
+}
+
+/**
+ * One editorial action. Totals and the writing, never a visitor.
+ *
+ * @param string $fix brief_fix() output.
+ */
+function brief_advice( string $fix ): string {
+	if ( 'keep' === $fix ) {
+		return __( 'Readers stay to the ending. Keep this shape and copy the opening into weaker posts.', 'scroll-meter' );
+	}
+	if ( 'split' === $fix ) {
+		return __( 'The opening loses readers on a long piece. Cut the first screen or split this into two posts.', 'scroll-meter' );
+	}
+	if ( 'open' === $fix ) {
+		return __( 'Readers bounce before a glance. Put the payoff in the first two sentences.', 'scroll-meter' );
+	}
+	if ( 'headings' === $fix ) {
+		return __( 'They stall after a glance. Add H2 headings so the page has landmarks.', 'scroll-meter' );
+	}
+	if ( 'middle' === $fix ) {
+		return __( 'The first quarter is a cliff. Shorten the lead or add a heading around 25%.', 'scroll-meter' );
+	}
+	if ( 'notes' === $fix ) {
+		return __( 'The middle sags. Add a mile note at 50% or move the best paragraph up.', 'scroll-meter' );
+	}
+	if ( 'sag' === $fix ) {
+		return __( 'The middle loses readers. Split that section or cut about 200 words around halfway.', 'scroll-meter' );
+	}
+	if ( 'next' === $fix ) {
+		return __( 'They almost finish. Pick a next post so the last screen has somewhere to go.', 'scroll-meter' );
+	}
+	if ( 'close' === $fix ) {
+		return __( 'The last quarter is a drop. Tighten the ending or move the conclusion up.', 'scroll-meter' );
+	}
+	return __( 'Rewrite the cold stretch named in the heat map.', 'scroll-meter' );
+}
+
+/**
+ * @param array{title?: string, lost?: int, fix?: string, advice?: string} $item Row.
+ */
+function brief_note( array $item ): string {
+	$title  = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$lost   = isset( $item['lost'] ) ? (int) $item['lost'] : 0;
+	$advice = isset( $item['advice'] ) ? (string) $item['advice'] : brief_advice( isset( $item['fix'] ) ? (string) $item['fix'] : '' );
+	$from   = isset( $item['from'] ) ? (int) $item['from'] : 0;
+	$to     = isset( $item['to'] ) ? (int) $item['to'] : 25;
+	return sprintf(
+		/* translators: 1: post title, 2: percent lost, 3: earlier checkpoint, 4: later checkpoint, 5: editorial action */
+		__( '%1$s · %2$s%% fade between %3$s and %4$s. %5$s', 'scroll-meter' ),
+		$title,
+		number_format_i18n( $lost ),
+		heat_gate_label( $from ),
+		heat_gate_label( $to ),
+		$advice
+	);
+}
+
+/**
+ * One post's rewrite card. Empty when there are not enough pings. Totals only.
+ *
+ * @param int             $post_id Post.
+ * @param string          $title   Title.
+ * @param int             $px      Stored pixels.
+ * @param int             $hits    Ping count.
+ * @param array<int, int> $depth   Depth buckets.
+ * @param string          $url     Permalink.
+ * @return array<string, mixed>
+ */
+function brief_item( int $post_id, string $title, int $px, int $hits, array $depth, string $url ): array {
+	if ( $post_id < 1 || $hits < 2 ) {
+		return array();
+	}
+	$rates          = heat_rates( $depth, $hits );
+	$drop           = heat_drop( $rates );
+	$words          = post_word_count( $post_id );
+	$edit_link      = get_edit_post_link( $post_id, 'raw' );
+	$item           = array(
+		'id'     => $post_id,
+		'title'  => $title,
+		'px'     => $px,
+		'hits'   => $hits,
+		'url'    => $url,
+		'words'  => $words,
+		'heads'  => post_heading_count( $post_id ),
+		'length' => length_from_words( $words ),
+		'notes'  => post_has_notes( $post_id ),
+		'next'   => next_stop_id( $post_id ) > 0,
+		'rates'  => $rates,
+		'from'   => (int) $drop['from'],
+		'to'     => (int) $drop['to'],
+		'lost'   => (int) $drop['lost'],
+		'ending' => depth_rate( $depth, $hits, 100 ),
+		'edit'   => is_string( $edit_link ) ? $edit_link : '',
+	);
+	$item['fix']    = brief_fix( $item );
+	$item['advice'] = brief_advice( (string) $item['fix'] );
+	$item['note']   = brief_note( $item );
+	$item['score']  = (int) $item['lost'] * (int) $item['hits'];
+	return $item;
+}
+
+/**
+ * @param int $post_id Public post or page.
+ * @return array<string, mixed>
+ */
+function brief_for_post( int $post_id ): array {
+	if ( $post_id <= 0 || ! post_is_public( $post_id ) ) {
+		return array();
+	}
+	return brief_item(
+		$post_id,
+		get_the_title( $post_id ),
+		(int) get_post_meta( $post_id, META_PX, true ),
+		(int) get_post_meta( $post_id, META_HITS, true ),
+		post_depth( $post_id ),
+		(string) get_permalink( $post_id )
+	);
+}
+
+/**
+ * Metabox rewrite note. Totals only. HTML bars stay in drop_atlas_html().
+ *
+ * @param array<string, mixed> $item brief_for_post() output.
+ */
+function brief_box_html( array $item ): string {
+	$empty = __( 'Two pings on this post and this names a rewrite. Until then, the atlas is the map.', 'scroll-meter' );
+	if ( array() === $item ) {
+		return '<div id="scroll-meter-brief-box" class="sm-brief-box" data-sm-brief-fix=""><p id="scroll-meter-brief-fix">' . esc_html( $empty ) . '</p></div>';
+	}
+	$fix   = isset( $item['fix'] ) ? (string) $item['fix'] : '';
+	$html  = '<div id="scroll-meter-brief-box" class="sm-brief-box" data-sm-brief-fix="' . esc_attr( $fix ) . '" data-sm-brief-from="' . esc_attr( (string) (int) $item['from'] ) . '" data-sm-brief-to="' . esc_attr( (string) (int) $item['to'] ) . '">';
+	$html .= '<p class="sm-brief-kicker">' . esc_html( brief_label( $fix ) ) . '</p>';
+	$html .= '<p id="scroll-meter-brief-fix">' . esc_html( (string) $item['advice'] ) . '</p>';
+	$html .= '</div>';
+	return $html;
+}
+
+/**
+ * @param list<array{fix?: string}> $rows Board.
+ */
+function brief_story( array $rows ): string {
+	$n = 0;
+	foreach ( $rows as $item ) {
+		if ( 'keep' !== ( isset( $item['fix'] ) ? (string) $item['fix'] : '' ) ) {
+			++$n;
+		}
+	}
+	if ( $n < 1 ) {
+		return __( 'No rewrite queue. Either nobody has scrolled, or the writing is holding readers.', 'scroll-meter' );
+	}
+	$top = isset( $rows[0]['title'] ) ? (string) $rows[0]['title'] : '';
+	return sprintf(
+		/* translators: 1: how many posts, 2: title of the worst drop */
+		_n( '%1$s post needs a rewrite. Start with %2$s.', '%1$s posts need a rewrite. Start with %2$s.', $n, 'scroll-meter' ),
+		number_format_i18n( $n ),
+		$top
+	);
+}
+
+/**
+ * Site-wide cold stretch from stored depth rates. Never people.
+ *
+ * @param mixed $buckets Site depth buckets.
+ * @param int   $hits    Site pings.
+ */
+function brief_mix_story( $buckets, int $hits ): string {
+	$buckets = sanitize_depth_buckets( $buckets );
+	if ( $hits < 2 ) {
+		return __( 'Site-wide depth is still a rumour. Two pings and this names the cold stretch.', 'scroll-meter' );
+	}
+	$drop = heat_drop( heat_rates( $buckets, $hits ) );
+	if ( (int) $drop['lost'] < BRIEF_KEEP ) {
+		return __( 'Site-wide, pings hold to the ending. Copy the posts that already work.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: 1: percent of pings lost, 2: earlier checkpoint, 3: later checkpoint */
+		__( 'Site-wide, %1$s%% of pings fade between %2$s and %3$s. The briefing below names the writing to fix first.', 'scroll-meter' ),
+		number_format_i18n( (int) $drop['lost'] ),
+		heat_gate_label( (int) $drop['from'] ),
+		heat_gate_label( (int) $drop['to'] )
+	);
+}
+
+/**
+ * Posts ranked by how hard they drop, with a rewrite. Derived, never stored, never visitors.
+ *
+ * @return list<array<string, mixed>>
+ */
+function brief_posts( int $limit = 8, bool $reset = false ): array {
+	static $all = null;
+	if ( $reset ) {
+		$all = null;
+		return array();
+	}
+	$limit = max( 1, min( BRIEF_MAX, $limit ) );
+	if ( is_array( $all ) ) {
+		return array_slice( $all, 0, $limit );
+	}
+	$items = array();
+	foreach ( scrolled_query_posts() as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id   = (int) $post->ID;
+		$px   = (int) get_post_meta( $id, META_PX, true );
+		$hits = (int) get_post_meta( $id, META_HITS, true );
+		$row  = brief_item( $id, get_the_title( $post ), $px, $hits, post_depth( $id ), (string) get_permalink( $post ) );
+		if ( array() === $row ) {
+			continue;
+		}
+		$items[] = $row;
+	}
+	usort(
+		$items,
+		static function ( $a, $b ) {
+			$as = isset( $a['score'] ) ? (int) $a['score'] : 0;
+			$bs = isset( $b['score'] ) ? (int) $b['score'] : 0;
+			if ( $as !== $bs ) {
+				return $bs <=> $as;
+			}
+			$al = isset( $a['lost'] ) ? (int) $a['lost'] : 0;
+			$bl = isset( $b['lost'] ) ? (int) $b['lost'] : 0;
+			if ( $al !== $bl ) {
+				return $bl <=> $al;
+			}
+			return (int) $b['hits'] <=> (int) $a['hits'];
+		}
+	);
+	$all = $items;
+	return array_slice( $all, 0, $limit );
+}
+
+/**
+ * Rewrite list. Escapes every text node. Totals only.
+ *
+ * @param list<array<string, mixed>> $rows Board.
+ */
+function brief_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = brief_posts();
+	}
+	$html = '<ul class="sm-silent sm-brief-list" id="scroll-meter-brief-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$fix   = isset( $item['fix'] ) ? (string) $item['fix'] : '';
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$lost  = isset( $item['lost'] ) ? (int) $item['lost'] : 0;
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : brief_note( $item );
+		$edit  = isset( $item['edit'] ) ? (string) $item['edit'] : '';
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-brief="%1$s" data-sm-brief-fix="%2$s" data-sm-brief-from="%3$s" data-sm-brief-to="%4$s" data-sm-brief-lost="%5$s" data-sm-brief-title="%6$s" data-sm-brief-note="%7$s" data-sm-brief-edit="%8$s"><span>%9$s</span><span>%10$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $fix ),
+			esc_attr( (string) (int) $item['from'] ),
+			esc_attr( (string) (int) $item['to'] ),
+			esc_attr( (string) $lost ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_attr( $edit ),
+			esc_html( $title ),
+			esc_html(
+				sprintf(
+					/* translators: 1: percent lost, 2: short rewrite chip */
+					__( '%1$s%% · %2$s', 'scroll-meter' ),
+					number_format_i18n( $lost ),
+					brief_label( $fix )
+				)
+			)
+		);
+	}
+	$html .= '</ul>';
+	return $html;
+}
+
+/**
+ * Heading titles on the desk. Tags come off. Length is capped so the row stays a row.
+ *
+ * @param string $raw Heading inner HTML.
+ */
+function desk_text( string $raw ): string {
+	$text = trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( $raw ) ) );
+	if ( function_exists( 'mb_substr' ) && function_exists( 'mb_strlen' ) ) {
+		if ( mb_strlen( $text ) > DESK_HEAD ) {
+			return (string) mb_substr( $text, 0, DESK_HEAD - 1 ) . '…';
+		}
+		return $text;
+	}
+	if ( strlen( $text ) > DESK_HEAD ) {
+		return substr( $text, 0, DESK_HEAD - 1 ) . '…';
+	}
+	return $text;
+}
+
+/**
+ * Whitespace tokens after stripping tags. Works for English and Persian.
+ *
+ * @param string $html Markup or plain text.
+ */
+function plain_word_count( string $html ): int {
+	$text = trim( wp_strip_all_tags( $html ) );
+	if ( '' === $text ) {
+		return 0;
+	}
+	$parts = preg_split( '/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY );
+	return is_array( $parts ) ? count( $parts ) : 0;
+}
+
+/**
+ * H2 landmarks in the writing, with a word-share percent. Cached per request. Never a visitor.
+ *
+ * @param int  $post_id Post.
+ * @param bool $reset   True to forget the cached maps.
+ * @return list<array{text: string, words: int, at: int, index: int}>
+ */
+function post_heading_map( int $post_id, bool $reset = false ): array {
+	static $cache = array();
+	if ( $reset ) {
+		$cache = array();
+		return array();
+	}
+	if ( isset( $cache[ $post_id ] ) ) {
+		return $cache[ $post_id ];
+	}
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post ) {
+		$cache[ $post_id ] = array();
+		return array();
+	}
+	$content = (string) $post->post_content;
+	$total   = post_word_count( $post_id );
+	if ( $total < 1 ) {
+		$cache[ $post_id ] = array();
+		return array();
+	}
+	$chunks = preg_split( '/(<h2\b[^>]*>.*?<\/h2>)/is', $content, -1, PREG_SPLIT_DELIM_CAPTURE );
+	if ( ! is_array( $chunks ) ) {
+		$cache[ $post_id ] = array();
+		return array();
+	}
+	$before = 0;
+	$heads  = array();
+	foreach ( $chunks as $chunk ) {
+		if ( 1 === preg_match( '/^<h2\b/i', $chunk ) ) {
+			$text = desk_text( html_entity_decode( wp_strip_all_tags( $chunk ), ENT_QUOTES, 'UTF-8' ) );
+			if ( '' !== $text && count( $heads ) < HEAD_MAX ) {
+				$heads[] = array(
+					'text'  => $text,
+					'words' => $before,
+					'at'    => (int) min( 100, round( 100 * $before / $total ) ),
+					'index' => count( $heads ),
+				);
+			}
+		}
+		$before += plain_word_count( $chunk );
+	}
+	$cache[ $post_id ] = $heads;
+	return $heads;
+}
+
+/**
+ * Heading inside the fade, or the last heading before it. Empty means the opening.
+ *
+ * @param list<array{text: string, words: int, at: int, index: int}> $heads post_heading_map() output.
+ * @param int                                                         $from  Drop start percent.
+ * @param int                                                         $to    Drop end percent.
+ * @return array{text: string, words: int, at: int, index: int}|array{}
+ */
+function desk_pick( array $heads, int $from, int $to ): array {
+	foreach ( $heads as $head ) {
+		$at = isset( $head['at'] ) ? (int) $head['at'] : 0;
+		if ( $at > $from && $at <= $to ) {
+			return $head;
+		}
+	}
+	$prev = array();
+	foreach ( $heads as $head ) {
+		$at = isset( $head['at'] ) ? (int) $head['at'] : 0;
+		if ( $at <= $from ) {
+			$prev = $head;
+		}
+	}
+	return $prev;
+}
+
+/**
+ * Chip for the named heading, or the opening.
+ *
+ * @param array{head?: string, keep?: bool} $item Desk row.
+ */
+function desk_label( array $item ): string {
+	if ( ! empty( $item['keep'] ) ) {
+		return __( 'Keep this', 'scroll-meter' );
+	}
+	$head = isset( $item['head'] ) ? (string) $item['head'] : '';
+	if ( '' === $head ) {
+		return __( 'Fix the opening', 'scroll-meter' );
+	}
+	return __( 'Rewrite after this heading', 'scroll-meter' );
+}
+
+/**
+ * One editorial action. The writing and stored rates, never a person.
+ *
+ * @param array{head?: string, keep?: bool, at?: int, from?: int, to?: int, lost?: int} $item Desk row.
+ */
+function desk_advice( array $item ): string {
+	$head = isset( $item['head'] ) ? (string) $item['head'] : '';
+	if ( ! empty( $item['keep'] ) ) {
+		if ( '' === $head ) {
+			return __( 'Readers stay to the ending. Keep this shape.', 'scroll-meter' );
+		}
+		return sprintf(
+			/* translators: %s: heading text from the writing */
+			__( 'Readers stay past “%s”. Keep this section and copy it into weaker posts.', 'scroll-meter' ),
+			$head
+		);
+	}
+	if ( '' === $head ) {
+		return __( 'Readers leave before the first heading. Put the payoff in the first two sentences.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: %s: heading text from the writing */
+		__( 'Rewrite after “%s”. That is where stored pings fade. Cut, split, or move the payoff up.', 'scroll-meter' ),
+		$head
+	);
+}
+
+/**
+ * @param array{title?: string, head?: string, lost?: int, from?: int, to?: int, advice?: string} $item Row.
+ */
+function desk_note( array $item ): string {
+	$title  = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$head   = isset( $item['head'] ) ? (string) $item['head'] : '';
+	$lost   = isset( $item['lost'] ) ? (int) $item['lost'] : 0;
+	$advice = isset( $item['advice'] ) ? (string) $item['advice'] : desk_advice( $item );
+	$place  = '' === $head ? __( 'the opening', 'scroll-meter' ) : $head;
+	if ( ! empty( $item['keep'] ) && '' === $head ) {
+		$place = __( 'the ending', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: 1: post title, 2: heading or opening, 3: percent lost, 4: editorial action */
+		__( '%1$s · after %2$s · %3$s%% fade. %4$s', 'scroll-meter' ),
+		$title,
+		$place,
+		number_format_i18n( $lost ),
+		$advice
+	);
+}
+
+/**
+ * One post's heading desk. Empty when there are not enough pings. Totals only.
+ *
+ * @param int             $post_id Post.
+ * @param string          $title   Title.
+ * @param int             $px      Stored pixels.
+ * @param int             $hits    Ping count.
+ * @param array<int, int> $depth   Depth buckets.
+ * @param string          $url     Permalink.
+ * @return array<string, mixed>
+ */
+function desk_item( int $post_id, string $title, int $px, int $hits, array $depth, string $url ): array {
+	if ( $post_id < 1 || $hits < 2 ) {
+		return array();
+	}
+	$rates     = heat_rates( $depth, $hits );
+	$drop      = heat_drop( $rates );
+	$heads     = post_heading_map( $post_id );
+	$pick      = desk_pick( $heads, (int) $drop['from'], (int) $drop['to'] );
+	$ending    = depth_rate( $depth, $hits, 100 );
+	$lost      = (int) $drop['lost'];
+	$edit_link = get_edit_post_link( $post_id, 'raw' );
+	$item      = array(
+		'id'     => $post_id,
+		'title'  => $title,
+		'px'     => $px,
+		'hits'   => $hits,
+		'url'    => $url,
+		'heads'  => $heads,
+		'head'   => isset( $pick['text'] ) ? (string) $pick['text'] : '',
+		'at'     => isset( $pick['at'] ) ? (int) $pick['at'] : 0,
+		'index'  => isset( $pick['index'] ) ? (int) $pick['index'] : -1,
+		'from'   => (int) $drop['from'],
+		'to'     => (int) $drop['to'],
+		'lost'   => $lost,
+		'ending' => $ending,
+		'keep'   => ( $lost < DESK_KEEP && $ending >= 50 ),
+		'edit'   => is_string( $edit_link ) ? $edit_link : '',
+	);
+
+	$item['advice'] = desk_advice( $item );
+	$item['note']   = desk_note( $item );
+	$item['score']  = $lost * $hits;
+	return $item;
+}
+
+/**
+ * @param int $post_id Public post or page.
+ * @return array<string, mixed>
+ */
+function desk_for_post( int $post_id ): array {
+	if ( $post_id <= 0 || ! post_is_public( $post_id ) ) {
+		return array();
+	}
+	return desk_item(
+		$post_id,
+		get_the_title( $post_id ),
+		(int) get_post_meta( $post_id, META_PX, true ),
+		(int) get_post_meta( $post_id, META_HITS, true ),
+		post_depth( $post_id ),
+		(string) get_permalink( $post_id )
+	);
+}
+
+/**
+ * Heading map in the metabox. HTML, not SVG: Gutenberg's sidebar parser drops inline SVG.
+ *
+ * @param list<array{text?: string, at?: int, index?: int}> $heads  Landmarks.
+ * @param int                                               $from   Drop start.
+ * @param int                                               $to     Drop end.
+ * @param int                                               $active Active heading index, or -1.
+ */
+function desk_map_html( array $heads, int $from, int $to, int $active = -1 ): string {
+	$from = max( 0, min( 100, $from ) );
+	$to   = max( $from, min( 100, $to ) );
+
+	$html  = '<div id="scroll-meter-desk-map" class="sm-desk-map">';
+	$html .= '<span class="sm-desk-fade" data-sm-desk-from="' . esc_attr( (string) $from ) . '" data-sm-desk-to="' . esc_attr( (string) $to ) . '" style="inset-block-start:' . esc_attr( (string) $from ) . '%;height:' . esc_attr( (string) max( 4, $to - $from ) ) . '%"></span>';
+	foreach ( $heads as $head ) {
+		$index = isset( $head['index'] ) ? (int) $head['index'] : -1;
+		$at    = isset( $head['at'] ) ? max( 0, min( 100, (int) $head['at'] ) ) : 0;
+		$text  = isset( $head['text'] ) ? (string) $head['text'] : '';
+		if ( '' === $text ) {
+			continue;
+		}
+		$on    = ( $index === $active ) ? '1' : '0';
+		$html .= '<span data-sm-desk-mark="' . esc_attr( (string) $index ) . '" data-sm-desk-at="' . esc_attr( (string) $at ) . '" data-sm-on="' . esc_attr( $on ) . '" style="inset-block-start:' . esc_attr( (string) $at ) . '%">' . esc_html( $text ) . '</span>';
+	}
+	$html .= '</div>';
+	return $html;
+}
+
+/**
+ * Metabox heading note. Totals and the writing. HTML bars stay in desk_map_html().
+ *
+ * @param array<string, mixed> $item desk_for_post() output.
+ */
+function desk_box_html( array $item ): string {
+	$empty = __( 'Two pings and a heading, and this names the cold stretch in the writing.', 'scroll-meter' );
+	if ( array() === $item ) {
+		return '<div id="scroll-meter-desk-box" class="sm-desk-box" data-sm-desk-head=""><p id="scroll-meter-desk-fix">' . esc_html( $empty ) . '</p></div>';
+	}
+	$head  = isset( $item['head'] ) ? (string) $item['head'] : '';
+	$heads = isset( $item['heads'] ) && is_array( $item['heads'] ) ? $item['heads'] : array();
+	$html  = '<div id="scroll-meter-desk-box" class="sm-desk-box" data-sm-desk-head="' . esc_attr( $head ) . '" data-sm-desk-at="' . esc_attr( (string) (int) $item['at'] ) . '" data-sm-desk-from="' . esc_attr( (string) (int) $item['from'] ) . '" data-sm-desk-to="' . esc_attr( (string) (int) $item['to'] ) . '">';
+	$html .= desk_map_html( $heads, (int) $item['from'], (int) $item['to'], (int) $item['index'] );
+	$html .= '<p class="sm-brief-kicker">' . esc_html( desk_label( $item ) ) . '</p>';
+	$html .= '<p id="scroll-meter-desk-fix">' . esc_html( (string) $item['advice'] ) . '</p>';
+	$html .= '</div>';
+	return $html;
+}
+
+/**
+ * @param list<array{keep?: bool, title?: string}> $rows Board.
+ */
+function desk_story( array $rows ): string {
+	$n = 0;
+	foreach ( $rows as $item ) {
+		if ( empty( $item['keep'] ) ) {
+			++$n;
+		}
+	}
+	if ( $n < 1 ) {
+		return __( 'No heading to rewrite. Either nobody has scrolled, or the writing is holding readers.', 'scroll-meter' );
+	}
+	$top  = '';
+	$head = '';
+	foreach ( $rows as $item ) {
+		if ( empty( $item['keep'] ) ) {
+			$top  = isset( $item['title'] ) ? (string) $item['title'] : '';
+			$head = isset( $item['head'] ) ? (string) $item['head'] : '';
+			break;
+		}
+	}
+	$place = '' === $head ? __( 'the opening', 'scroll-meter' ) : $head;
+	return sprintf(
+		/* translators: 1: how many posts, 2: post title, 3: heading or opening */
+		_n( '%1$s post names a heading to rewrite. Start %2$s after %3$s.', '%1$s posts name a heading to rewrite. Start %2$s after %3$s.', $n, 'scroll-meter' ),
+		number_format_i18n( $n ),
+		$top,
+		$place
+	);
+}
+
+/**
+ * First rewrite on the desk, skipping keep rows.
+ *
+ * @param list<array<string, mixed>> $rows Board.
+ * @return array<string, mixed>
+ */
+function desk_top_row( array $rows ): array {
+	foreach ( $rows as $item ) {
+		if ( empty( $item['keep'] ) ) {
+			return $item;
+		}
+	}
+	return $rows ? $rows[0] : array();
+}
+
+/**
+ * Posts ranked by how hard they drop, with the heading that sits in the fade. Derived, never stored.
+ *
+ * @return list<array<string, mixed>>
+ */
+function desk_posts( int $limit = 8, bool $reset = false ): array {
+	static $all = null;
+	if ( $reset ) {
+		$all = null;
+		return array();
+	}
+	$limit = max( 1, min( DESK_MAX, $limit ) );
+	if ( is_array( $all ) ) {
+		return array_slice( $all, 0, $limit );
+	}
+	$items = array();
+	foreach ( scrolled_query_posts() as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id   = (int) $post->ID;
+		$px   = (int) get_post_meta( $id, META_PX, true );
+		$hits = (int) get_post_meta( $id, META_HITS, true );
+		$row  = desk_item( $id, get_the_title( $post ), $px, $hits, post_depth( $id ), (string) get_permalink( $post ) );
+		if ( array() === $row ) {
+			continue;
+		}
+		$items[] = $row;
+	}
+	usort(
+		$items,
+		static function ( $a, $b ) {
+			$as = isset( $a['score'] ) ? (int) $a['score'] : 0;
+			$bs = isset( $b['score'] ) ? (int) $b['score'] : 0;
+			if ( $as !== $bs ) {
+				return $bs <=> $as;
+			}
+			$al = isset( $a['lost'] ) ? (int) $a['lost'] : 0;
+			$bl = isset( $b['lost'] ) ? (int) $b['lost'] : 0;
+			if ( $al !== $bl ) {
+				return $bl <=> $al;
+			}
+			return (int) $b['hits'] <=> (int) $a['hits'];
+		}
+	);
+	$all = $items;
+	return array_slice( $all, 0, $limit );
+}
+
+/**
+ * Heading list. Escapes every text node. Totals only.
+ *
+ * @param list<array<string, mixed>> $rows Board.
+ */
+function desk_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = desk_posts();
+	}
+	$html = '<ul class="sm-silent sm-brief-list" id="scroll-meter-desk-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$head  = isset( $item['head'] ) ? (string) $item['head'] : '';
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$lost  = isset( $item['lost'] ) ? (int) $item['lost'] : 0;
+		$place = '' === $head ? __( 'the opening', 'scroll-meter' ) : $head;
+		if ( ! empty( $item['keep'] ) && '' === $head ) {
+			$place = __( 'the ending', 'scroll-meter' );
+		}
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : desk_note( $item );
+		$edit  = isset( $item['edit'] ) ? (string) $item['edit'] : '';
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-desk="%1$s" data-sm-desk-head="%2$s" data-sm-desk-at="%3$s" data-sm-desk-from="%4$s" data-sm-desk-to="%5$s" data-sm-desk-lost="%6$s" data-sm-desk-title="%7$s" data-sm-desk-note="%8$s" data-sm-desk-edit="%9$s"><span>%10$s</span><span>%11$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $head ),
+			esc_attr( (string) (int) $item['at'] ),
+			esc_attr( (string) (int) $item['from'] ),
+			esc_attr( (string) (int) $item['to'] ),
+			esc_attr( (string) $lost ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_attr( $edit ),
+			esc_html( $title ),
+			esc_html(
+				sprintf(
+					/* translators: 1: heading or opening, 2: percent lost */
+					__( '%1$s · %2$s%%', 'scroll-meter' ),
+					$place,
+					number_format_i18n( $lost )
+				)
+			)
+		);
+	}
+	$html .= '</ul>';
+	return $html;
+}
+
+/**
+ * CSV cells for the heading desk. Totals and heading text, never a visitor.
+ *
+ * @param list<array<string, mixed>> $rows Board.
+ * @return list<list<string>>
+ */
+function desk_csv_rows( array $rows ): array {
+	$out = array();
+	foreach ( $rows as $item ) {
+		$out[] = array(
+			'desk',
+			isset( $item['title'] ) ? (string) $item['title'] : '',
+			(string) (int) $item['from'],
+			(string) (int) $item['lost'],
+			(string) (int) $item['hits'],
+		);
+		$out[] = array(
+			'desk-head',
+			isset( $item['title'] ) ? (string) $item['title'] : '',
+			isset( $item['head'] ) ? (string) $item['head'] : '',
+			(string) (int) $item['at'],
+			(string) (int) $item['hits'],
+		);
+	}
+	return $out;
+}
+
+/**
+ * Stored pings that fade in the steepest drop. Totals only, never a visitor.
+ *
+ * @param int $hits Ping count.
+ * @param int $lost Lost percent from heat_drop().
+ */
+function lost_pings( int $hits, int $lost ): int {
+	$hits = max( 0, $hits );
+	$lost = max( 0, min( 100, $lost ) );
+	return (int) round( $hits * $lost / 100 );
+}
+
+/**
+ * Chip for a work row: heading, opening, or keep.
+ *
+ * @param array{head?: string, keep?: bool} $item Work row.
+ */
+function work_place( array $item ): string {
+	if ( ! empty( $item['keep'] ) && '' === ( isset( $item['head'] ) ? (string) $item['head'] : '' ) ) {
+		return __( 'the ending', 'scroll-meter' );
+	}
+	$head = isset( $item['head'] ) ? (string) $item['head'] : '';
+	return '' === $head ? __( 'the opening', 'scroll-meter' ) : $head;
+}
+
+/**
+ * One editorial action with a ping count. Totals and the writing, never a person.
+ *
+ * @param array<string, mixed> $item Work row.
+ */
+function work_advice( array $item ): string {
+	$pings = isset( $item['pings'] ) ? (int) $item['pings'] : 0;
+	$head  = isset( $item['head'] ) ? (string) $item['head'] : '';
+	$fix   = isset( $item['fix'] ) ? (string) $item['fix'] : '';
+	if ( ! empty( $item['keep'] ) ) {
+		return brief_advice( 'keep' );
+	}
+	if ( '' === $head ) {
+		return sprintf(
+			/* translators: 1: how many stored pings fade, 2: rewrite advice */
+			_n( 'About %1$s stored ping fades before a heading. %2$s', 'About %1$s stored pings fade before a heading. %2$s', $pings, 'scroll-meter' ),
+			number_format_i18n( $pings ),
+			brief_advice( $fix )
+		);
+	}
+	return sprintf(
+		/* translators: 1: how many stored pings fade, 2: heading text, 3: rewrite advice */
+		_n( 'About %1$s stored ping fades after “%2$s”. %3$s', 'About %1$s stored pings fade after “%2$s”. %3$s', $pings, 'scroll-meter' ),
+		number_format_i18n( $pings ),
+		$head,
+		brief_advice( $fix )
+	);
+}
+
+/**
+ * @param array{title?: string, pings?: int, advice?: string} $item Row.
+ */
+function work_note( array $item ): string {
+	$title  = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$pings  = isset( $item['pings'] ) ? (int) $item['pings'] : 0;
+	$advice = isset( $item['advice'] ) ? (string) $item['advice'] : work_advice( $item );
+	$place  = work_place( $item );
+	return sprintf(
+		/* translators: 1: post title, 2: heading or opening, 3: how many stored pings fade, 4: editorial action */
+		_n( '%1$s · after %2$s · %3$s stored ping fades. %4$s', '%1$s · after %2$s · %3$s stored pings fade. %4$s', $pings, 'scroll-meter' ),
+		$title,
+		$place,
+		number_format_i18n( $pings ),
+		$advice
+	);
+}
+
+/**
+ * Pair a briefing with a heading desk. Empty when there are not enough pings.
+ *
+ * @param array<string, mixed> $brief brief_item() output.
+ * @param array<string, mixed> $desk  desk_item() output.
+ * @return array<string, mixed>
+ */
+function work_from_pair( array $brief, array $desk ): array {
+	if ( array() === $brief ) {
+		return array();
+	}
+	$hits  = isset( $brief['hits'] ) ? (int) $brief['hits'] : 0;
+	$lost  = isset( $brief['lost'] ) ? (int) $brief['lost'] : 0;
+	$pings = lost_pings( $hits, $lost );
+	$keep  = ( isset( $brief['fix'] ) && 'keep' === (string) $brief['fix'] ) || ! empty( $desk['keep'] );
+	$item  = array(
+		'id'    => isset( $brief['id'] ) ? (int) $brief['id'] : 0,
+		'title' => isset( $brief['title'] ) ? (string) $brief['title'] : '',
+		'px'    => isset( $brief['px'] ) ? (int) $brief['px'] : 0,
+		'hits'  => $hits,
+		'url'   => isset( $brief['url'] ) ? (string) $brief['url'] : '',
+		'from'  => isset( $brief['from'] ) ? (int) $brief['from'] : 0,
+		'to'    => isset( $brief['to'] ) ? (int) $brief['to'] : 25,
+		'lost'  => $lost,
+		'fix'   => isset( $brief['fix'] ) ? (string) $brief['fix'] : '',
+		'head'  => isset( $desk['head'] ) ? (string) $desk['head'] : '',
+		'at'    => isset( $desk['at'] ) ? (int) $desk['at'] : 0,
+		'keep'  => $keep,
+		'edit'  => isset( $brief['edit'] ) ? (string) $brief['edit'] : '',
+		'pings' => $pings,
+	);
+
+	$item['advice'] = work_advice( $item );
+	$item['note']   = work_note( $item );
+	return $item;
+}
+
+/**
+ * @param int $post_id Public post or page.
+ * @return array<string, mixed>
+ */
+function work_for_post( int $post_id ): array {
+	return work_from_pair( brief_for_post( $post_id ), desk_for_post( $post_id ) );
+}
+
+/**
+ * Kept versus faded pings. HTML bars, not SVG, so the metabox parser keeps them.
+ *
+ * @param int  $pings   Lost ping count.
+ * @param int  $hits    Ping count.
+ * @param bool $with_id True for the one stable id on a screen.
+ */
+function work_bar_html( int $pings, int $hits, bool $with_id = false ): string {
+	$hits  = max( 0, $hits );
+	$pings = max( 0, min( $hits, $pings ) );
+	$lost  = ( $hits > 0 ) ? (int) round( 100 * $pings / $hits ) : 0;
+	$kept  = 100 - $lost;
+	$id    = $with_id ? ' id="scroll-meter-work-bar"' : '';
+	$html  = '<div' . $id . ' class="sm-work-bar" data-sm-work-pings="' . esc_attr( (string) $pings ) . '" data-sm-work-hits="' . esc_attr( (string) $hits ) . '">';
+	$html .= '<span data-sm-work-kept="' . esc_attr( (string) $kept ) . '" style="width:' . esc_attr( (string) $kept ) . '%"></span>';
+	$html .= '<span data-sm-work-lost="' . esc_attr( (string) $lost ) . '" style="width:' . esc_attr( (string) $lost ) . '%"></span>';
+	$html .= '</div>';
+	return $html;
+}
+
+/**
+ * Metabox lost-ping note. Totals and the writing.
+ *
+ * @param array<string, mixed> $item work_for_post() output.
+ */
+function work_box_html( array $item ): string {
+	$empty = __( 'Two pings on this post and this names how many stored pings fade, and which heading to rewrite.', 'scroll-meter' );
+	if ( array() === $item ) {
+		return '<div id="scroll-meter-work-box" class="sm-work-box" data-sm-work-pings=""><p id="scroll-meter-work-fix">' . esc_html( $empty ) . '</p></div>';
+	}
+	$head  = isset( $item['head'] ) ? (string) $item['head'] : '';
+	$fix   = isset( $item['fix'] ) ? (string) $item['fix'] : '';
+	$pings = isset( $item['pings'] ) ? (int) $item['pings'] : 0;
+	$hits  = isset( $item['hits'] ) ? (int) $item['hits'] : 0;
+	$html  = '<div id="scroll-meter-work-box" class="sm-work-box" data-sm-work-pings="' . esc_attr( (string) $pings ) . '" data-sm-work-head="' . esc_attr( $head ) . '" data-sm-work-fix="' . esc_attr( $fix ) . '">';
+	$html .= work_bar_html( $pings, $hits, true );
+	$html .= '<p class="sm-brief-kicker">' . esc_html(
+		sprintf(
+			/* translators: %s: how many stored pings fade */
+			_n( '%s stored ping fades', '%s stored pings fade', $pings, 'scroll-meter' ),
+			number_format_i18n( $pings )
+		)
+	) . '</p>';
+	$html .= '<p id="scroll-meter-work-fix">' . esc_html( (string) $item['advice'] ) . '</p>';
+	$html .= '</div>';
+	return $html;
+}
+
+/**
+ * @param list<array{keep?: bool, title?: string, pings?: int}> $rows Board.
+ */
+function work_story( array $rows ): string {
+	$n = 0;
+	foreach ( $rows as $item ) {
+		if ( empty( $item['keep'] ) ) {
+			++$n;
+		}
+	}
+	if ( $n < 1 ) {
+		return __( 'No stored pings fade hard enough to name a rewrite. Either nobody has scrolled, or the writing is holding readers.', 'scroll-meter' );
+	}
+	$top = work_top_row( $rows );
+	if ( array() === $top ) {
+		return __( 'No stored pings fade hard enough to name a rewrite. Either nobody has scrolled, or the writing is holding readers.', 'scroll-meter' );
+	}
+	$title = isset( $top['title'] ) ? (string) $top['title'] : '';
+	$pings = isset( $top['pings'] ) ? (int) $top['pings'] : 0;
+	$place = work_place( $top );
+	return sprintf(
+		/* translators: 1: how many posts, 2: post title, 3: how many stored pings fade, 4: heading or opening */
+		_n( '%1$s post to rewrite. Start with %2$s — about %3$s stored pings fade after %4$s.', '%1$s posts to rewrite. Start with %2$s — about %3$s stored pings fade after %4$s.', $n, 'scroll-meter' ),
+		number_format_i18n( $n ),
+		$title,
+		number_format_i18n( $pings ),
+		$place
+	);
+}
+
+/**
+ * First rewrite on the queue, skipping keep rows.
+ *
+ * @param list<array<string, mixed>> $rows Board.
+ * @return array<string, mixed>
+ */
+function work_top_row( array $rows ): array {
+	foreach ( $rows as $item ) {
+		if ( empty( $item['keep'] ) ) {
+			return $item;
+		}
+	}
+	return $rows ? $rows[0] : array();
+}
+
+/**
+ * Posts ranked by how many stored pings fade, with a heading and a rewrite. Derived, never stored.
+ *
+ * @param int  $limit How many rows.
+ * @param bool $reset True to forget the cached rows.
+ * @return list<array<string, mixed>>
+ */
+function work_posts( int $limit = 8, bool $reset = false ): array {
+	static $all = null;
+	if ( $reset ) {
+		$all = null;
+		return array();
+	}
+	$limit = max( 1, min( WORK_MAX, $limit ) );
+	if ( is_array( $all ) ) {
+		return array_slice( $all, 0, $limit );
+	}
+	$desk_by = array();
+	foreach ( desk_posts( DESK_MAX ) as $desk ) {
+		$id = isset( $desk['id'] ) ? (int) $desk['id'] : 0;
+		if ( $id > 0 ) {
+			$desk_by[ $id ] = $desk;
+		}
+	}
+	$items = array();
+	foreach ( brief_posts( BRIEF_MAX ) as $brief ) {
+		$id = isset( $brief['id'] ) ? (int) $brief['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$desk = isset( $desk_by[ $id ] ) && is_array( $desk_by[ $id ] ) ? $desk_by[ $id ] : array();
+		$row  = work_from_pair( $brief, $desk );
+		if ( array() === $row ) {
+			continue;
+		}
+		$items[] = $row;
+	}
+	usort(
+		$items,
+		static function ( $a, $b ) {
+			$ak = ! empty( $a['keep'] );
+			$bk = ! empty( $b['keep'] );
+			if ( $ak !== $bk ) {
+				return $ak <=> $bk;
+			}
+			$ap = isset( $a['pings'] ) ? (int) $a['pings'] : 0;
+			$bp = isset( $b['pings'] ) ? (int) $b['pings'] : 0;
+			if ( $ap !== $bp ) {
+				return $bp <=> $ap;
+			}
+			$al = isset( $a['lost'] ) ? (int) $a['lost'] : 0;
+			$bl = isset( $b['lost'] ) ? (int) $b['lost'] : 0;
+			if ( $al !== $bl ) {
+				return $bl <=> $al;
+			}
+			return (int) $b['hits'] <=> (int) $a['hits'];
+		}
+	);
+	$all = $items;
+	return array_slice( $all, 0, $limit );
+}
+
+/**
+ * Lost-ping list. Escapes every text node. Totals only.
+ *
+ * @param list<array<string, mixed>> $rows Board.
+ */
+function work_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = work_posts();
+	}
+	$html = '<ul class="sm-silent sm-brief-list" id="scroll-meter-work-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$head  = isset( $item['head'] ) ? (string) $item['head'] : '';
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$pings = isset( $item['pings'] ) ? (int) $item['pings'] : 0;
+		$fix   = isset( $item['fix'] ) ? (string) $item['fix'] : '';
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : work_note( $item );
+		$edit  = isset( $item['edit'] ) ? (string) $item['edit'] : '';
+		$place = work_place( $item );
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-work="%1$s" data-sm-work-pings="%2$s" data-sm-work-fix="%3$s" data-sm-work-head="%4$s" data-sm-work-from="%5$s" data-sm-work-to="%6$s" data-sm-work-title="%7$s" data-sm-work-note="%8$s" data-sm-work-edit="%9$s"><span>%10$s</span><span>%11$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( (string) $pings ),
+			esc_attr( $fix ),
+			esc_attr( $head ),
+			esc_attr( (string) (int) $item['from'] ),
+			esc_attr( (string) (int) $item['to'] ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_attr( $edit ),
+			esc_html( $title ),
+			esc_html(
+				sprintf(
+					/* translators: 1: how many stored pings fade, 2: heading or opening */
+					_n( '%1$s ping · %2$s', '%1$s pings · %2$s', $pings, 'scroll-meter' ),
+					number_format_i18n( $pings ),
+					$place
+				)
+			)
+		);
+	}
+	$html .= '</ul>';
+	return $html;
+}
+
+/**
+ * CSV cells for the lost-ping queue. Totals and heading text, never a visitor.
+ *
+ * @param list<array<string, mixed>> $rows Board.
+ * @return list<list<string>>
+ */
+function work_csv_rows( array $rows ): array {
+	$out = array();
+	foreach ( $rows as $item ) {
+		$out[] = array(
+			'work',
+			isset( $item['title'] ) ? (string) $item['title'] : '',
+			(string) (int) $item['pings'],
+			(string) (int) $item['lost'],
+			(string) (int) $item['hits'],
+		);
+		$out[] = array(
+			'work-head',
+			isset( $item['title'] ) ? (string) $item['title'] : '',
+			isset( $item['head'] ) ? (string) $item['head'] : '',
+			(string) (int) $item['at'],
+			(string) (int) $item['pings'],
+		);
+		$out[] = array(
+			'work-fix',
+			isset( $item['title'] ) ? (string) $item['title'] : '',
+			isset( $item['fix'] ) ? (string) $item['fix'] : '',
+			isset( $item['advice'] ) ? (string) $item['advice'] : '',
+			(string) (int) $item['pings'],
+		);
+	}
+	return $out;
+}
+
+/**
+ * One line about how this dashboard was built. Numbers only.
+ *
+ * @param int $ms      Milliseconds.
+ * @param int $queries Query count.
+ * @param int $posts   Scanned posts.
+ */
+function load_story( int $ms, int $queries, int $posts ): string {
+	return sprintf(
+		/* translators: 1: scanned posts, 2: milliseconds, 3: query count */
+		__( 'One post scan · %1$s posts · %2$s ms · %3$s queries', 'scroll-meter' ),
+		number_format_i18n( max( 0, $posts ) ),
+		number_format_i18n( max( 0, $ms ) ),
+		number_format_i18n( max( 0, $queries ) )
+	);
 }
 
 /**
@@ -2361,20 +4816,8 @@ function stick_story( array $rows ): string {
  */
 function stick_posts( int $limit = 8 ): array {
 	$limit = max( 1, min( STICK_MAX, $limit ) );
-	$query = new \WP_Query(
-		array(
-			'post_type'              => array( 'post', 'page' ),
-			'post_status'            => 'publish',
-			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- stickiness is a small meta lookup on the admin page.
-			'orderby'                => 'meta_value_num',
-			'order'                  => 'DESC',
-			'posts_per_page'         => STICK_SCAN,
-			'no_found_rows'          => true,
-			'update_post_term_cache' => false,
-		)
-	);
 	$items = array();
-	foreach ( $query->posts as $post ) {
+	foreach ( scrolled_query_posts() as $post ) {
 		if ( ! $post instanceof \WP_Post ) {
 			continue;
 		}
@@ -2500,20 +4943,8 @@ function density_story( array $rows ): string {
  */
 function density_posts( int $limit = 8 ): array {
 	$limit = max( 1, min( DENSE_MAX, $limit ) );
-	$query = new \WP_Query(
-		array(
-			'post_type'              => array( 'post', 'page' ),
-			'post_status'            => 'publish',
-			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- density is a small meta lookup on the admin page.
-			'orderby'                => 'meta_value_num',
-			'order'                  => 'DESC',
-			'posts_per_page'         => DENSE_SCAN,
-			'no_found_rows'          => true,
-			'update_post_term_cache' => false,
-		)
-	);
 	$items = array();
-	foreach ( $query->posts as $post ) {
+	foreach ( scrolled_query_posts() as $post ) {
 		if ( ! $post instanceof \WP_Post ) {
 			continue;
 		}
@@ -2676,21 +5107,12 @@ function funnel_story( array $tally ): string {
  */
 function funnel_tally( int $scan = 40 ): array {
 	$scan  = max( 1, min( FUNNEL_SCAN, $scan ) );
-	$query = new \WP_Query(
-		array(
-			'post_type'              => array( 'post', 'page' ),
-			'post_status'            => 'publish',
-			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- funnel is a small meta lookup on the admin page.
-			'orderby'                => 'meta_value_num',
-			'order'                  => 'DESC',
-			'posts_per_page'         => $scan,
-			'no_found_rows'          => true,
-			'update_post_term_cache' => false,
-		)
-	);
 	$n     = 0;
 	$steps = empty_depth();
-	foreach ( $query->posts as $post ) {
+	foreach ( scrolled_query_posts() as $post ) {
+		if ( $n >= $scan ) {
+			break;
+		}
 		if ( ! $post instanceof \WP_Post ) {
 			continue;
 		}
@@ -2759,21 +5181,27 @@ function length_keys(): array {
 }
 
 /**
- * Whitespace tokens after stripping tags. Works for English and Persian.
+ * Whitespace tokens after stripping tags. Cached per request. Works for English and Persian.
  *
- * @param int $post_id Post.
+ * @param int  $post_id Post.
+ * @param bool $reset   True to forget the cached counts.
  */
-function post_word_count( int $post_id ): int {
+function post_word_count( int $post_id, bool $reset = false ): int {
+	static $cache = array();
+	if ( $reset ) {
+		$cache = array();
+		return 0;
+	}
+	if ( isset( $cache[ $post_id ] ) ) {
+		return $cache[ $post_id ];
+	}
 	$post = get_post( $post_id );
 	if ( ! $post instanceof \WP_Post ) {
+		$cache[ $post_id ] = 0;
 		return 0;
 	}
-	$text = trim( wp_strip_all_tags( (string) $post->post_content ) );
-	if ( '' === $text ) {
-		return 0;
-	}
-	$parts = preg_split( '/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY );
-	return is_array( $parts ) ? count( $parts ) : 0;
+	$cache[ $post_id ] = plain_word_count( (string) $post->post_content );
+	return $cache[ $post_id ];
 }
 
 /**
@@ -3173,6 +5601,7 @@ function record( int $px, int $post_id, float $depth, string $viewport = '' ): a
 		$hits = (int) get_post_meta( $post_id, META_HITS, true );
 		update_post_meta( $post_id, META_HITS, $hits + 1 );
 		update_post_meta( $post_id, META_DEPTH, bump_depth( post_depth( $post_id ), $depth ) );
+		clear_scrolled_cache();
 	}
 
 	return $row;
@@ -3191,6 +5620,80 @@ function prune_daily( array $daily ): array {
 	}
 	ksort( $daily );
 	return $daily;
+}
+
+/**
+ * Drop the per-request scan of scrolled posts. record() and wipe() call this.
+ */
+function clear_scrolled_cache(): void {
+	scrolled_query_posts( true );
+	brief_posts( 1, true );
+	desk_posts( 1, true );
+	work_posts( 1, true );
+}
+
+/**
+ * Drop word-count and heading maps. wipe() calls this so tests do not leak.
+ */
+function clear_content_cache(): void {
+	post_word_count( 0, true );
+	post_heading_map( 0, true );
+}
+
+/**
+ * Warm meta, word counts, and heading maps for the shared scrolled scan.
+ */
+function prime_scrolled_cache(): void {
+	$posts = scrolled_query_posts();
+	$ids   = array();
+	foreach ( $posts as $post ) {
+		if ( $post instanceof \WP_Post ) {
+			$ids[] = (int) $post->ID;
+		}
+	}
+	if ( $ids ) {
+		update_meta_cache( 'post', $ids );
+	}
+	foreach ( $ids as $id ) {
+		post_heading_map( $id );
+	}
+}
+
+/**
+ * One WP_Query per request for recent scrolled posts. Boards slice this.
+ *
+ * @param bool $reset True to forget the cached posts.
+ * @return list<\WP_Post>
+ */
+function scrolled_query_posts( bool $reset = false ): array {
+	static $posts = null;
+	if ( $reset ) {
+		$posts = null;
+		return array();
+	}
+	if ( is_array( $posts ) ) {
+		return $posts;
+	}
+	$scan  = max( BOARD_SIZE, TOPIC_SCAN, STICK_SCAN, DENSE_SCAN, FUNNEL_SCAN, BRIEF_SCAN, DESK_SCAN );
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- one shared lookup for the admin boards.
+			'orderby'                => 'meta_value_num',
+			'order'                  => 'DESC',
+			'posts_per_page'         => $scan,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$posts = array();
+	foreach ( $query->posts as $post ) {
+		if ( $post instanceof \WP_Post ) {
+			$posts[] = $post;
+		}
+	}
+	return $posts;
 }
 
 /**
@@ -3213,23 +5716,9 @@ function post_is_public( int $post_id ): bool {
  * @return list<array{id: int, title: string, px: int, hits: int, depth: array<int, int>, url: string}>
  */
 function leaderboard( int $limit = BOARD_SIZE ): array {
-	$query = new \WP_Query(
-		array(
-			'post_type'              => array( 'post', 'page' ),
-			'post_status'            => 'publish',
-			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- leaderboard is a small meta lookup on the admin page.
-			'orderby'                => 'meta_value_num',
-			'order'                  => 'DESC',
-			'posts_per_page'         => $limit,
-			'no_found_rows'          => true,
-			'update_post_term_cache' => false,
-		)
-	);
+	$limit = max( 1, $limit );
 	$rows  = array();
-	foreach ( $query->posts as $post ) {
-		if ( ! $post instanceof \WP_Post ) {
-			continue;
-		}
+	foreach ( scrolled_query_posts() as $post ) {
 		$px = (int) get_post_meta( $post->ID, META_PX, true );
 		if ( $px <= 0 ) {
 			continue;
@@ -3243,6 +5732,9 @@ function leaderboard( int $limit = BOARD_SIZE ): array {
 			'depth' => post_depth( (int) $post->ID ),
 			'url'   => (string) get_permalink( $post ),
 		);
+		if ( count( $rows ) >= $limit ) {
+			break;
+		}
 	}
 	return $rows;
 }
@@ -3315,10 +5807,14 @@ function finishers_posts( int $limit = 5 ): array {
 function wipe(): void {
 	delete_option( OPTION_STATE );
 	delete_option( OPTION_SETTINGS );
+	delete_option( OPTION_RIDE );
 	delete_metadata( 'post', 0, META_PX, '', true );
 	delete_metadata( 'post', 0, META_HITS, '', true );
 	delete_metadata( 'post', 0, META_DEPTH, '', true );
 	delete_metadata( 'post', 0, META_LAB, '', true );
 	delete_metadata( 'post', 0, META_NOTES, '', true );
+	delete_metadata( 'post', 0, META_NEXT, '', true );
 	clear_rate();
+	clear_scrolled_cache();
+	clear_content_cache();
 }

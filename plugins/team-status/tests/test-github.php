@@ -67,11 +67,45 @@ github_ok( false !== strpos( $seed, 'set_screen' ), 'blueprint seeds who is edit
 github_ok( false !== strpos( $seed, '_team_status_seen' ), 'blueprint seeds last seen' );
 github_ok( false !== strpos( $seed, 'set_cheer' ), 'blueprint seeds a reaction' );
 github_ok( false !== strpos( $seed, 'set_ooo' ), 'blueprint seeds out of office' );
+github_ok( false !== strpos( $seed, 'set_place' ), 'blueprint seeds working from' );
 github_ok( false !== strpos( $seed, 'set_plan' ), 'blueprint seeds a scheduled status' );
 github_ok( false !== strpos( $seed, 'seed_demo_week' ), 'blueprint seeds a week of activity' );
 github_ok( false !== strpos( $readme_txt, '== Screenshots ==' ), 'readme.txt has Screenshots' );
 github_ok( false !== strpos( $root_txt, '## Contributing' ), 'root README has Contributing' );
 github_ok( false !== strpos( $root_txt, '## Changelog' ), 'root README has Changelog' );
+github_ok( false !== strpos( $root_txt, 'leftover AI tokens' ), 'root README says leftover tokens' );
+github_ok( false === strpos( $root_txt, 'not a product' ), 'root README does not call the plugins not a product' );
+$nav_at    = strpos( $root_txt, 'href="plugins/team-status/README.md"' );
+$banner_at = strpos( $root_txt, 'docs/collection-banner.png' );
+github_ok( false !== $nav_at && false !== $banner_at && $nav_at < $banner_at, 'nav links come before the banner' );
+github_ok( false !== strpos( $root_txt, 'docs/collection-banner.png' ), 'root README uses the collection banner' );
+github_ok( false !== strpos( $root_txt, 'plugins/team-status/README.md' ), 'root README links Team Status' );
+github_ok( false !== strpos( $root_txt, 'plugins/scroll-meter/README.md' ), 'root README links Scroll Meter' );
+github_ok( false !== strpos( $root_txt, 'plugins/pocket-tools/README.md' ), 'root README links Pocket Tools' );
+github_ok( false !== strpos( $root_txt, 'plugins/promise-keeper/README.md' ), 'root README links Promise Keeper' );
+github_ok( false === strpos( $root_txt, '/home/user' ), 'root README has no machine path' );
+github_ok( false === strpos( $root_txt, '127.0.0.1' ), 'root README has no local sandbox host' );
+github_ok( false !== strpos( $root_txt, 'phpcs' ), 'root README documents phpcs' );
+github_ok( false !== strpos( $root_txt, 'actions/workflows/check.yml' ), 'root README links workflow zips' );
+github_ok( false !== strpos( $root_txt, 'Playground is a demo' ), 'root README says Playground is not an installer' );
+github_ok( false !== strpos( $root_txt, 'command palette' ), 'root README mentions Pocket Tools command palette' );
+$docs_root         = dirname( $dir, 2 ) . '/docs/';
+$collection_banner = $docs_root . 'collection-banner.png';
+github_ok( is_readable( $collection_banner ) && filesize( $collection_banner ) > 1000, 'collection banner exists' );
+foreach ( array( 'look-team-status.png', 'look-scroll-meter.png', 'look-pocket-tools.png', 'look-promise-keeper.png' ) as $look ) {
+	$full = $docs_root . $look;
+	github_ok( is_readable( $full ) && filesize( $full ) > 1000, $look . ' exists' );
+	github_ok( false !== strpos( $root_txt, 'docs/' . $look ), 'root README uses ' . $look );
+}
+$plugin_md  = $dir . '/README.md';
+$plugin_txt = '';
+if ( is_readable( $plugin_md ) ) {
+	$plugin_txt = (string) file_get_contents( $plugin_md ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local plugin README.
+}
+github_ok( '' !== $plugin_txt, 'plugin README exists' );
+github_ok( false !== strpos( $plugin_txt, 'src="docs/banner.png"' ), 'plugin README uses the local banner' );
+github_ok( false !== strpos( $plugin_txt, 'Try it live' ), 'plugin README has a Playground button' );
+github_ok( false !== strpos( $plugin_txt, '## Test results' ), 'plugin README has test results' );
 github_ok( is_readable( $banner ) && filesize( $banner ) > 1000, 'banner.png exists' );
 github_ok( is_readable( $gif ) && filesize( $gif ) > 1000 && filesize( $gif ) < 5 * 1024 * 1024, 'demo.gif under 5 MB' );
 foreach ( array( 'hub.png', 'hub-panel.png', 'hub-week.png', 'dashboard.png', 'team-page.png', 'users.png' ) as $shot ) {

@@ -55,9 +55,52 @@ Shipped on `team-status-pro`:
 - Your day strip: working hours, now, today’s plan, and OOO on a 24-hour track
 - Status filter chips on the hub Team pane and Users → Team
 - Team day: a 24-hour track for each teammate, from hours, OOO, and today’s schedule
+- Queue extra scheduled statuses behind the next one, inside the existing choice meta
+- Repeat a scheduled status every day or every week, inside the existing choice meta
+- Coming up: this week’s scheduled statuses on the hub Team pane and Users → Team
+- Working hours as compact bands on the current-week board
+- Presence card on profile and user-edit screens
+- Working from: office, home, remote, or traveling, inside the existing choice meta
+- Around the clock: one live clock per teammate timezone
+- Free now: who is online and interruptible, from live presence
+- Activity: newest status changes this week, from the existing history
+- Scenes: one-click status + duration + DND from a built-in catalogue
+- This month: out of office and scheduled statuses on a month grid
+- Comments list: who is on the parent post, from the existing screen meta
+- Working with: name a teammate you are pairing with, inside the existing choice meta
+- Today's focus: a daily line that survives status changes, inside the existing choice meta
+- Need help: ask to be interrupted, inverse of Do not disturb, inside the existing choice meta
+- Routines: save up to three one-click combos of status, duration, and DND, inside the existing choice meta
+- Back at: when a teammate returns, from duration, out of office, or daytime hours, from the existing choice meta
+- Weekday hours: a different window or a day off, on the week board, inside the existing choice meta
+- Shared hours: today’s overlapping working window for the team, from hours and weekday hours, without extra meta
+- Team calendar: download out of office and scheduled statuses as an iCalendar file, from the existing choice meta
+- Team holidays: shared days off on the week and month boards, in the calendar download, and they pause shared hours, as a site option
+- Shared this week: each day’s overlapping working window, from hours, weekday hours, out of office, and holidays, without extra meta
+- Where we work: office, home, remote, or traveling as a four-column board, from the same working-from choice, without extra meta
+- On call: a shared rotation of who is covering, on cards, the week board, and the team calendar, without extra meta
+- Who's in this week: each teammate across the seven days, from hours, weekday hours, out of office, holidays, and on-call, without extra meta
+- Focus rooms: named rooms teammates can join together, on cards and a Team pane board, as a site option
+- Squads: engineering, design, product, support, or ops, as a roster filter, inside the existing choice meta
+- Team note: a shared line on the Team pane, as a site option
+- Skills: PHP, JS, design, docs, or infra, as a roster filter, inside the existing choice meta
+- Blockers: up to three things you are stuck on, on cards and a Team pane strip, inside the existing choice meta
+- Team wall: a full-screen live board for a TV or kiosk, from the existing presence
+- Clearer Team pane: people first, then Now / Together / Around boards, without hiding a feature
+- Handover: a note for the teammate covering you while you are out, inside the existing choice meta
+- Clearer Status pane: Save next to your status, then Now / Away / Work, without hiding a control
+- Quiet after hours: a Quiet badge once working hours end, without turning on Do not disturb
+- Clearer Week pane: the week board first, then Now / Together / Around boards, without hiding a feature
+- Driving a post: claim the post you are finishing and hand it off to a teammate, inside the existing choice meta
+- Get started: a first-run guide for status, hours, and where you work, inside the existing choice meta
+- 2.0.0 wrap: plugin README, subscriber REST checks, and a theme toggle that cannot show both icons
+- 2.0.0 screenshots: hub, Team page, Users, and the demo GIF (banner stays the designed 1544×500)
+- 2.0.0 a11y: custom status label and per-weekday hours fields have names
+- 2.0.0 heartbeat: reuse the team roster inside a request after a choice or last-seen write
 
-Next, if they stay substantial and keep `./check 6` green:
+Next, if they stay substantial and keep collection verify green:
 
-- Leftover visual polish on the hub after those features
+- Team Status maintenance on main
+- Merge origin/new-plugins when it is ahead
 
 Not planned: front-end display, chat, notifications, a settings jungle, extra database tables.

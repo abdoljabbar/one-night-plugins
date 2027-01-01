@@ -14,7 +14,8 @@ test('a 15 minute status shows a countdown', async ({ browser }) => {
   await expect(clock).toHaveText(/m|h/);
   await page.reload();
   await page.click('#wp-admin-bar-team-status > a');
-  await expect(page.locator('#team-status-minutes')).toHaveValue('15');
+  // Remaining-today can sit on 15 minutes near UTC midnight, so the select prefers "today".
+  await expect(page.locator('#team-status-minutes')).toHaveValue(/^(15|today)$/);
   await context.close();
 });
 

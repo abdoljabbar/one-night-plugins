@@ -108,6 +108,89 @@ function landmarks(): array {
 }
 
 /**
+ * Landmarks for the front-end recap. Labels are translated here, then drawn with textContent.
+ *
+ * @return list<array{meters: float, kind: string, label: string}>
+ */
+function landmark_front(): array {
+	$out = array();
+	foreach ( landmarks() as $item ) {
+		$out[] = array(
+			'meters' => (float) $item['meters'],
+			'kind'   => isset( $item['kind'] ) ? (string) $item['kind'] : 'height',
+			'label'  => (string) $item['label'],
+		);
+	}
+	return $out;
+}
+
+/**
+ * One visitor's session versus a landmark. Not the site-wide joke.
+ *
+ * @param float $meters Session metres on this page.
+ * @param array{meters: float, label: string, kind?: string} $landmark Landmark.
+ */
+function session_line( float $meters, array $landmark ): string {
+	$height = (float) $landmark['meters'];
+	$label  = (string) $landmark['label'];
+	$kind   = isset( $landmark['kind'] ) ? (string) $landmark['kind'] : 'height';
+	if ( $height <= 0.0 ) {
+		return '';
+	}
+	$times = max( 0.0, $meters ) / $height;
+	if ( $times >= 1.0 ) {
+		if ( 'distance' === $kind ) {
+			return sprintf(
+				/* translators: 1: named distance, 2: how many times */
+				__( 'You scrolled %1$s %2$s×', 'scroll-meter' ),
+				$label,
+				number_format_i18n( $times, 1 )
+			);
+		}
+		return sprintf(
+			/* translators: 1: landmark name, 2: how many times */
+			__( 'You scrolled the height of the %1$s %2$s×', 'scroll-meter' ),
+			$label,
+			number_format_i18n( $times, 1 )
+		);
+	}
+	$percent = (int) round( $times * 100 );
+	if ( 'distance' === $kind ) {
+		return sprintf(
+			/* translators: 1: percent, 2: named distance */
+			__( 'You are %1$s%% of %2$s', 'scroll-meter' ),
+			number_format_i18n( $percent ),
+			$label
+		);
+	}
+	return sprintf(
+		/* translators: 1: percent, 2: landmark name */
+		__( 'You are %1$s%% of the way to the top of the %2$s', 'scroll-meter' ),
+		number_format_i18n( $percent ),
+		$label
+	);
+}
+
+/**
+ * Punchiest unlocked session joke, or an Eiffel percent.
+ *
+ * @param float $meters Session metres.
+ */
+function session_headline( float $meters ): string {
+	$line = '';
+	foreach ( landmarks() as $item ) {
+		if ( $meters >= (float) $item['meters'] ) {
+			$line = session_line( $meters, $item );
+		}
+	}
+	if ( '' !== $line ) {
+		return $line;
+	}
+	$marks = landmarks();
+	return session_line( $meters, $marks['eiffel'] );
+}
+
+/**
  * @param float $meters Site-wide total.
  * @param array{meters: float, label: string, kind?: string} $landmark Landmark.
  */
@@ -412,6 +495,103 @@ function share_card_svg( array $payload ): string {
 		. '</line>'
 		. $dots
 		. '<circle class="sm-share-dot" cx="' . $x_attr . '" cy="478" r="12" fill="#2ee6c8"/></svg>';
+}
+
+/**
+ * Ticket and next-stop titles. Tags come off. Length is capped so the pass stays a pass.
+ *
+ * @param string $raw Post title or site name.
+ */
+function ticket_text( string $raw ): string {
+	$text = trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( $raw ) ) );
+	if ( function_exists( 'mb_substr' ) ) {
+		if ( function_exists( 'mb_strlen' ) && mb_strlen( $text ) > TICKET_TEXT ) {
+			return (string) mb_substr( $text, 0, TICKET_TEXT - 1 ) . '…';
+		}
+		return $text;
+	}
+	if ( strlen( $text ) > TICKET_TEXT ) {
+		return substr( $text, 0, TICKET_TEXT - 1 ) . '…';
+	}
+	return $text;
+}
+
+/**
+ * Copy for the boarding pass. Titles are stripped, then escaped on output.
+ *
+ * @param float  $meters Visit or site metres.
+ * @param int    $index  Interest index.
+ * @param string $title  Post title.
+ * @param string $next   Next-stop title, empty for the end of the line.
+ * @param string $site   Optional site title for tests.
+ * @return array{site: string, title: string, distance: string, headline: string, index: int, label: string, next: string}
+ */
+function ticket_payload( float $meters, int $index, string $title = '', string $next = '', string $site = '' ): array {
+	if ( '' === $site ) {
+		$site = (string) get_bloginfo( 'name' );
+	}
+	$index = max( 0, min( 100, $index ) );
+	$title = ticket_text( $title );
+	$site  = ticket_text( $site );
+	if ( '' === $title ) {
+		$title = $site;
+	}
+	return array(
+		'site'     => $site,
+		'title'    => $title,
+		'distance' => format_meters( $meters ),
+		'headline' => share_headline( $meters ),
+		'index'    => $index,
+		'label'    => interest_label( $index ),
+		'next'     => ticket_text( $next ),
+	);
+}
+
+/**
+ * 960×420 boarding pass. Text is escaped; geometry is numeric.
+ *
+ * @param array{site?: string, title?: string, distance?: string, headline?: string, index?: int, label?: string, next?: string} $payload Pass copy.
+ */
+function ticket_svg( array $payload ): string {
+	$site      = esc_html( isset( $payload['site'] ) ? (string) $payload['site'] : '' );
+	$title     = esc_html( isset( $payload['title'] ) ? (string) $payload['title'] : '' );
+	$distance  = esc_html( isset( $payload['distance'] ) ? (string) $payload['distance'] : '' );
+	$headline  = esc_html( isset( $payload['headline'] ) ? (string) $payload['headline'] : '' );
+	$label     = esc_html( isset( $payload['label'] ) ? (string) $payload['label'] : '' );
+	$index     = isset( $payload['index'] ) ? (int) $payload['index'] : 0;
+	$next_raw  = isset( $payload['next'] ) ? (string) $payload['next'] : '';
+	$has_next  = '' !== $next_raw;
+	$dest      = esc_html( $has_next ? $next_raw : __( 'End of the line', 'scroll-meter' ) );
+	$kicker    = esc_html__( 'Boarding pass', 'scroll-meter' );
+	$from_l    = esc_html__( 'This page', 'scroll-meter' );
+	$to_l      = esc_html__( 'Next stop', 'scroll-meter' );
+	$brand     = esc_html__( 'Scroll Meter', 'scroll-meter' );
+	$svg_title = esc_html__( 'Scroll Meter boarding pass', 'scroll-meter' );
+	$flag      = $has_next ? '1' : '0';
+	$holes     = '';
+	for ( $i = 0; $i < 10; $i++ ) {
+		$cy     = 36 + ( $i * 38 );
+		$holes .= '<circle cx="178" cy="' . esc_attr( (string) $cy ) . '" r="7" fill="#0b1220"/>';
+	}
+	return '<svg xmlns="http://www.w3.org/2000/svg" id="scroll-meter-ticket-svg" class="sm-ticket-svg" viewBox="0 0 960 420" width="100%" role="img" data-sm-ticket-next="' . esc_attr( $flag ) . '"><title>'
+		. $svg_title
+		. '</title><defs><linearGradient id="smTicketBg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#10182a"/><stop offset="1" stop-color="#1a2744"/></linearGradient><linearGradient id="smTicketStub" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2ee6c8"/><stop offset="1" stop-color="#ffb020"/></linearGradient></defs>'
+		. '<rect width="960" height="420" rx="28" fill="url(#smTicketBg)"/>'
+		. '<path d="M0 28a28 28 0 0 1 28-28h150v420H28a28 28 0 0 1-28-28z" fill="url(#smTicketStub)"/>'
+		. '<text x="88" y="210" fill="#102018" font-size="22" font-family="system-ui,sans-serif" font-weight="800" letter-spacing="4" transform="rotate(-90 88 210)">' . $brand . '</text>'
+		. $holes
+		. '<text x="214" y="64" fill="#ffd27a" font-size="16" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="4">' . $kicker . '</text>'
+		. '<text x="214" y="118" fill="#e8fbff" font-size="28" font-family="system-ui,sans-serif" font-weight="700">' . $title . '</text>'
+		. '<text x="214" y="188" fill="#ffffff" font-size="64" font-family="system-ui,sans-serif" font-weight="800">' . $distance . '</text>'
+		. '<text x="214" y="236" fill="#9bb4c8" font-size="18" font-family="system-ui,sans-serif">' . $headline . '</text>'
+		. '<circle cx="868" cy="86" r="46" fill="none" stroke="#2ee6c8" stroke-width="3"/>'
+		. '<text x="868" y="82" fill="#2ee6c8" font-size="26" font-family="system-ui,sans-serif" font-weight="800" text-anchor="middle">' . esc_html( (string) $index ) . '</text>'
+		. '<text x="868" y="104" fill="#ffd27a" font-size="11" font-family="system-ui,sans-serif" font-weight="700" text-anchor="middle">' . $label . '</text>'
+		. '<text x="214" y="312" fill="#7f93ad" font-size="12" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="2">' . $from_l . '</text>'
+		. '<text x="214" y="342" fill="#e8fbff" font-size="18" font-family="system-ui,sans-serif" font-weight="700">' . $site . '</text>'
+		. '<text x="560" y="312" fill="#7f93ad" font-size="12" font-family="system-ui,sans-serif" font-weight="700" letter-spacing="2">' . $to_l . '</text>'
+		. '<text x="560" y="342" fill="#2ee6c8" font-size="18" font-family="system-ui,sans-serif" font-weight="700" data-sm-ticket-dest="1">' . $dest . '</text>'
+		. '</svg>';
 }
 
 /**

@@ -2,7 +2,7 @@
   "$schema": "https://playground.wordpress.net/blueprint-schema.json",
   "meta": {
     "title": "Scroll Meter",
-    "description": "How far visitors actually travelled down the page, in honest CSS pixels converted to meters.",
+    "description": "How far visitors actually travelled down the page, in honest CSS pixels converted to meters, with a rewrite queue of where stored pings fade.",
     "author": "abdoljabbar",
     "categories": [
       "analytics",
@@ -24,7 +24,7 @@
       "pluginData": {
         "resource": "git:directory",
         "url": "https://github.com/abdoljabbar/one-night-plugins",
-        "ref": "new-plugins",
+        "ref": "main",
         "refType": "branch",
         "path": "plugins/scroll-meter"
       },

@@ -228,3 +228,66 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `837b737`
+
+## بلیط پایان و ایستگاه بعدی
+
+پایان نوشته بلیط `#scroll-meter-ticket` می‌شود (دانلود محلی `SVG`/`PNG`) و ویرایشگر یک ایستگاه بعدی انتخاب می‌کند (`#scroll-meter-next-stop`، متا `_scroll_meter_next`). تابلوی `#scroll-meter-line` و نمونه روی تب Share. نسخه `4.3.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `e42cf47`
+
+## مسیر شب
+
+ادمین یک خط نام‌دار تا هشت نوشته می‌چیند (`scroll_meter_ride`). بازدیدکننده روی ایستگاه `#scroll-meter-ride` را می‌بیند، پایان این مرورگر را مهر می‌زند، و بلیط نام ایستگاه را می‌گوید. تابلوی پست‌ها و نقشهٔ Share از متر ذخیره‌شده است نه از آدم‌ها. نسخه `4.4.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `3cb5169`
+
+## آسمان شب
+
+پایان نوشته در این مرورگر ستاره روشن می‌کند (`#scroll-meter-lantern`). صورت‌فلکی محلی با دانلود `SVG`/`PNG`، و روی تب Share نقشهٔ `#scroll-meter-sky-svg` از متر ذخیره‌شدهٔ مسیر شب. نسخه `4.5.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `b3d6c02`
+
+## بندر شب
+
+آخرین ایستگاه مسیر شب بندر است. بازدیدکننده اسکله‌ها را در این مرورگر مهر می‌زند (`#scroll-meter-harbour`) و با روشن شدن همهٔ اسکله‌ها به بندر می‌رسد. پوستر محلی `SVG`/`PNG` و روی تب Share نقشهٔ `#scroll-meter-harbour-svg` از نرخ پایان ذخیره‌شده، نه از آدم‌ها. نسخه `4.6.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `1de4db8`
+
+## فری شب
+
+جدول زمانی مسیر شب. بازدیدکننده دقیقهٔ باقی‌مانده و ایستگاه مهر‌نخورده را می‌بیند (`#scroll-meter-ferry`). دقیقه‌ها از شمار واژه است (`200` واژه در دقیقه)، نه از آدم. پوستر محلی `SVG`/`PNG` و روی تب Share نقشهٔ `#scroll-meter-ferry-svg` از متر ذخیره‌شده. نسخه `4.7.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `434a93b`
+
+## گزارش بازنویسی
+
+تب Brief پست‌های اخیر را با تندترین افت ذخیره‌شده رتبه‌بندی می‌کند و یک بازنویسی نام می‌برد (`#scroll-meter-brief`). نگاه اجمالی روی Overview، متاباکس، و `CSV`. یک کوئری مشترک برای داشبورد. ویجت‌های اضافهٔ خواننده بدون مسیر شب در `#scroll-meter-dock` جمع می‌شوند. نسخه `4.8.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `8daa5dc`
+
+## میز عنوان
+
+تب Brief عنوان `h2` را در بازهٔ افت نام می‌برد (`#scroll-meter-desk`). نگاه اجمالی، نقشه در متاباکس، `CSV`، و کش شمار واژه/عنوان در هر درخواست. نوار پیشرفت خواننده داخل `#scroll-meter-atlas` است. نسخه `4.9.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `742e7d6`
+
+## جمع‌بندی نسخهٔ نهایی `5.0.0`
+
+نگاه‌های تکراری بازنویسی در یک نوار، تب Brief در یک میز، ویجت‌های خواننده در نقشه یا یک داک. تب موبایل بدون شکستن خط، پر RTL، اسکرین‌شات و `demo.gif` یک‌بار تازه شدند. قابلیت جدید نیست.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `3be3f51`
+
+## نوار سرعت و میز شب
+
+کارت‌های تکراری هفته/نقطهٔ عطف/پیش‌بینی/روز ساکت/نشان بعدی در `.sm-pace-strip`، و نمودارهای مسیر شب در `.sm-night-desk`. `id`ها ماندند. صفحهٔ خانه با گیف چهار پلاگین به‌روز شد. قابلیت جدید نیست.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `daca5ed`

@@ -62,6 +62,13 @@ units_ok( 'eiffel' === $badge_eiffel['key'], 'one metre unlocks the Eiffel badge
 $badge_done = next_badge( 50000.0 );
 units_ok( '' === $badge_done['key'], 'past the marathon has every badge' );
 
+$front = landmark_front();
+units_ok( isset( $front[0]['meters'], $front[0]['label'], $front[0]['kind'] ), 'front landmarks are a list of metres and labels' );
+$you = session_line( 33.0, $marks['eiffel'] );
+units_ok( false !== strpos( $you, '%' ) && false !== strpos( $you, 'Eiffel' ) && false !== strpos( $you, 'You' ), 'session line is a visitor joke' );
+$you_big = session_headline( 990.0 );
+units_ok( false !== strpos( $you_big, 'Milad' ) && false !== strpos( $you_big, 'You' ), 'session headline is the tallest unlocked landmark' );
+
 $head = share_headline( 990.0 );
 units_ok( false !== strpos( $head, 'Milad' ) && false !== strpos( $head, '2' ), 'share headline is the tallest unlocked landmark' );
 $head_short = share_headline( 33.0 );
@@ -81,6 +88,20 @@ units_ok( false === strpos( $svg, '<b>' ), 'share svg does not keep raw tags' );
 units_ok( false !== strpos( $svg, 'Test &lt;b&gt;Site&lt;/b&gt;' ), 'share svg escapes the site name' );
 units_ok( false !== strpos( $svg, 'data-sm-share-stop="eiffel"' ), 'share svg marks the Eiffel station' );
 units_ok( false !== strpos( $svg, 'data-sm-share-stop="marathon"' ), 'share svg marks the marathon station' );
+
+$pass = ticket_payload( 33.0, 42, 'Walk <b>On</b>', 'Next <i>Ridge</i>', 'Site <b>X</b>' );
+units_ok( 'Walk On' === $pass['title'], 'ticket title strips tags' );
+units_ok( 'Next Ridge' === $pass['next'], 'ticket next strips tags' );
+units_ok( 'Site X' === $pass['site'], 'ticket site strips tags' );
+units_ok( 42 === $pass['index'], 'ticket keeps the interest index' );
+$ticket = ticket_svg( $pass );
+units_ok( false !== strpos( $ticket, 'id="scroll-meter-ticket-svg"' ), 'ticket svg has a stable id' );
+units_ok( false === strpos( $ticket, '<b>' ) && false === strpos( $ticket, '<i>' ), 'ticket svg does not keep raw tags' );
+units_ok( false !== strpos( $ticket, 'data-sm-ticket-next="1"' ), 'ticket svg flags a next stop' );
+units_ok( false !== strpos( $ticket, 'data-sm-ticket-dest="1"' ), 'ticket svg marks the destination' );
+$end_ticket = ticket_svg( ticket_payload( 12.0, 8, 'Quiet Walk', '', 'Demo' ) );
+units_ok( false !== strpos( $end_ticket, 'data-sm-ticket-next="0"' ), 'empty next is the end of the line' );
+units_ok( 'Quiet Walk' === ticket_text( "  Quiet   Walk  " ), 'ticket text collapses space' );
 
 units_ok( abs( journey_y( 0.0 ) - 150.0 ) < 0.001, 'journey start sits on the midline' );
 units_ok( abs( journey_lane_t( 0.0 ) ) < 0.001, 'lane starts at zero' );
@@ -106,6 +127,10 @@ units_ok( 'short' === length_from_words( 12 ), 'postcard length' );
 units_ok( 'medium' === length_from_words( 120 ), 'essay length' );
 units_ok( 'long' === length_from_words( 500 ), 'novel length' );
 units_ok( '' === length_from_words( 0 ), 'empty has no length' );
+units_ok( 0 === ferry_minutes( 0 ), 'empty writing has no crossing time' );
+units_ok( 1 === ferry_minutes( 1 ), 'a glance still takes a minute' );
+units_ok( 1 === ferry_minutes( 200 ), 'two hundred words is one minute' );
+units_ok( 2 === ferry_minutes( 201 ), 'two hundred and one words is two minutes' );
 
 $failed = (int) $GLOBALS['scroll_meter_test_failures'];
 echo esc_html( $failed ? 'UNITS PHP FAILED' : 'UNITS PHP PASSED' ) . "\n";

@@ -266,6 +266,27 @@ foreach ( $done as $item ) {
 store_ok( in_array( (int) $finisher, $done_ids, true ), 'full reads land on the finisher board' );
 store_ok( ! in_array( (int) $tease, $done_ids, true ), 'shallow teaser is not a finisher' );
 
+$brief     = brief_posts();
+$brief_ids = array();
+$tease_row = array();
+foreach ( $brief as $item ) {
+	$brief_ids[] = (int) $item['id'];
+	if ( (int) $item['id'] === (int) $tease ) {
+		$tease_row = $item;
+	}
+}
+store_ok( in_array( (int) $tease, $brief_ids, true ), 'teaser lands on the briefing' );
+store_ok( isset( $tease_row['fix'] ) && 'open' === $tease_row['fix'], 'teaser briefing is fix the opening' );
+store_ok( false !== strpos( brief_advice( 'open' ), 'payoff' ), 'opening advice names the payoff' );
+store_ok( false !== strpos( brief_markup( $brief ), 'data-sm-brief="' . (string) (int) $tease . '"' ), 'brief markup marks the teaser' );
+store_ok( false === strpos( brief_markup( $brief ), '<script' ), 'brief markup has no script tags' );
+$fin_item = brief_for_post( (int) $finisher );
+store_ok( isset( $fin_item['fix'] ) && 'keep' === $fin_item['fix'], 'finished read is keep this' );
+scrolled_query_posts( true );
+$scan_a = scrolled_query_posts();
+$scan_b = scrolled_query_posts();
+store_ok( $scan_a === $scan_b && count( $scan_a ) >= 2, 'scrolled scan is request-cached' );
+
 $novel = wp_insert_post(
 	array(
 		'post_title'   => 'Meter Novel',
@@ -277,6 +298,115 @@ $novel = wp_insert_post(
 record( 900, (int) $novel, 1.0 );
 store_ok( 'long' === length_from_post( (int) $novel ), 'five hundred words is a novel' );
 store_ok( 1 === state()['lengths']['long']['ending'], 'a finished novel counts an ending' );
+
+$cliff = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Opening Cliff',
+		'post_status'  => 'publish',
+		'post_content' => str_repeat( 'Word ', 500 ),
+		'post_type'    => 'post',
+	)
+);
+record( 80, (int) $cliff, 0.1 );
+record( 80, (int) $cliff, 0.12 );
+$cliff_item = brief_for_post( (int) $cliff );
+store_ok( isset( $cliff_item['fix'] ) && 'split' === $cliff_item['fix'], 'long opening cliff suggests a split' );
+store_ok( false !== strpos( brief_box_html( $cliff_item ), 'data-sm-brief-fix="split"' ), 'metabox briefing names the split' );
+
+$ridge = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Ridge Drop',
+		'post_status'  => 'publish',
+		'post_content' => str_repeat( 'Word ', 80 ) . '<h2>The billing trap</h2>' . str_repeat( 'Word ', 120 ) . '<h2>The last appendix</h2>' . str_repeat( 'Word ', 40 ),
+		'post_type'    => 'post',
+	)
+);
+record( 90, (int) $ridge, 0.4 );
+record( 90, (int) $ridge, 0.42 );
+$ridge_map = post_heading_map( (int) $ridge );
+store_ok( 2 === count( $ridge_map ), 'two heading landmarks' );
+store_ok( isset( $ridge_map[0]['text'] ) && 'The billing trap' === $ridge_map[0]['text'], 'first heading text' );
+store_ok( isset( $ridge_map[0]['at'] ) && (int) $ridge_map[0]['at'] > 20 && (int) $ridge_map[0]['at'] <= 50, 'first heading sits in the first half' );
+$ridge_item = desk_for_post( (int) $ridge );
+store_ok( isset( $ridge_item['head'] ) && 'The billing trap' === $ridge_item['head'], 'desk names the heading in the fade' );
+store_ok( isset( $ridge_item['from'] ) && 25 === (int) $ridge_item['from'], 'desk drop starts after a glance' );
+store_ok( false !== strpos( (string) $ridge_item['advice'], 'billing trap' ), 'desk advice quotes the heading' );
+store_ok( false !== strpos( desk_box_html( $ridge_item ), 'data-sm-desk-head="The billing trap"' ), 'metabox desk names the heading' );
+store_ok( false !== strpos( desk_box_html( $ridge_item ), 'id="scroll-meter-desk-map"' ), 'metabox desk has a heading map' );
+store_ok( false !== strpos( desk_markup( array( $ridge_item ) ), 'data-sm-desk="' . (string) (int) $ridge . '"' ), 'desk markup marks the ridge' );
+store_ok( false === strpos( desk_markup( array( $ridge_item ) ), '<script' ), 'desk markup has no script tags' );
+$csv_rows = desk_csv_rows( array( $ridge_item ) );
+store_ok( isset( $csv_rows[1][0], $csv_rows[1][2] ) && 'desk-head' === $csv_rows[1][0] && 'The billing trap' === $csv_rows[1][2], 'csv names the heading' );
+$mapped = post_heading_map( (int) $ridge );
+$again  = post_heading_map( (int) $ridge );
+store_ok( $mapped === $again, 'heading map is request-cached' );
+scrolled_query_posts( true );
+$q0 = get_num_queries();
+prime_scrolled_cache();
+$q1 = get_num_queries();
+desk_posts();
+brief_posts();
+$q2 = get_num_queries();
+store_ok( ( $q2 - $q1 ) < 80, 'desk and brief reuse primed posts' );
+store_ok( ( $q1 - $q0 ) < 120, 'priming the scrolled scan stays bounded' );
+$open_desk = desk_for_post( (int) $tease );
+store_ok( isset( $open_desk['head'] ) && '' === $open_desk['head'], 'headingless teaser desk is the opening' );
+store_ok( 12 === lost_pings( 12, 100 ), 'all pings can fade' );
+store_ok( 0 === lost_pings( 8, 0 ), 'no fade is zero pings' );
+store_ok( 3 === lost_pings( 10, 33 ), 'a third of ten pings is three' );
+
+$busy = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Busy Fade',
+		'post_status'  => 'publish',
+		'post_content' => str_repeat( 'Word ', 40 ),
+		'post_type'    => 'post',
+	)
+);
+$steep = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Steep Fade',
+		'post_status'  => 'publish',
+		'post_content' => 'Hello',
+		'post_type'    => 'post',
+	)
+);
+for ( $i = 0; $i < 12; $i++ ) {
+	record( 90, (int) $busy, 0.4 );
+}
+record( 80, (int) $steep, 0.1 );
+record( 80, (int) $steep, 0.12 );
+record( 80, (int) $steep, 0.08 );
+$busy_item  = work_for_post( (int) $busy );
+$steep_item = work_for_post( (int) $steep );
+store_ok( isset( $busy_item['pings'] ) && 12 === (int) $busy_item['pings'], 'busy post names twelve faded pings' );
+store_ok( isset( $steep_item['pings'] ) && 3 === (int) $steep_item['pings'], 'steep teaser names three faded pings' );
+store_ok( isset( $busy_item['fix'] ) && '' !== (string) $busy_item['fix'], 'busy row still names a rewrite' );
+store_ok( false !== strpos( (string) $busy_item['advice'], '12' ), 'work advice names the ping count' );
+store_ok( false !== strpos( work_box_html( $busy_item ), 'id="scroll-meter-work-bar"' ), 'metabox work has a lost-ping bar' );
+store_ok( false !== strpos( work_box_html( $busy_item ), 'data-sm-work-pings="12"' ), 'metabox work marks faded pings' );
+store_ok( false === strpos( work_markup( array( $busy_item ) ), '<script' ), 'work markup has no script tags' );
+$queue     = work_posts();
+$queue_ids = array();
+foreach ( $queue as $item ) {
+	if ( empty( $item['keep'] ) ) {
+		$queue_ids[] = (int) $item['id'];
+	}
+}
+store_ok( in_array( (int) $busy, $queue_ids, true ), 'busy fade lands on the work queue' );
+store_ok( isset( $queue[0]['id'] ) && (int) $busy === (int) $queue[0]['id'], 'more faded pings outrank a steeper percent' );
+$work_again = work_posts();
+store_ok( $queue === $work_again, 'work queue is request-cached' );
+scrolled_query_posts( true );
+$q3 = get_num_queries();
+prime_scrolled_cache();
+$q4 = get_num_queries();
+work_posts();
+brief_posts();
+desk_posts();
+$q5 = get_num_queries();
+store_ok( ( $q5 - $q4 ) < 80, 'work, desk and brief reuse primed posts' );
+store_ok( ( $q4 - $q3 ) < 120, 'priming before the work queue stays bounded' );
 
 $pace_row             = empty_state();
 $pace_row['total_px'] = 0;
@@ -327,6 +457,11 @@ store_ok( false !== strpos( cal_note( $cal_days[29] ), $cal_today ), 'calendar n
 $svg = heat_strip_svg( heat_rates( empty_depth(), 0 ) );
 store_ok( false !== strpos( $svg, 'data-sm-heat-band="25"' ), 'heat svg marks the glance band' );
 store_ok( false !== strpos( $svg, 'data-sm-heat-band="100"' ), 'heat svg marks the ending band' );
+$drop_svg = drop_atlas_svg( $rates );
+store_ok( false !== strpos( $drop_svg, 'id="scroll-meter-drop-svg"' ), 'drop atlas has a stable id' );
+store_ok( false !== strpos( $drop_svg, 'data-sm-drop-band="25"' ), 'drop atlas marks the glance band' );
+store_ok( false !== strpos( $drop_svg, 'data-sm-drop-band="100"' ), 'drop atlas marks the ending band' );
+store_ok( false !== strpos( drop_atlas_html( $rates ), 'id="scroll-meter-drop-note"' ), 'drop atlas prints the heat story' );
 
 save_settings( array( 'toast' => true ) );
 store_ok( true === settings()['toast'], 'toast can turn on' );
@@ -480,6 +615,95 @@ wipe();
 store_ok( false === post_has_notes( (int) $post_id ), 'wipe deletes mile notes' );
 save_notes( (int) $post_id, array( 25 => 'The ridge is still ahead.', 100 => 'You walked the whole mile.' ) );
 
+$stop_id = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Next Valley',
+		'post_status'  => 'publish',
+		'post_content' => 'Keep walking.',
+		'post_type'    => 'post',
+	)
+);
+save_next_stop( (int) $post_id, (int) $stop_id );
+store_ok( (int) $stop_id === next_stop_id( (int) $post_id ), 'next stop stores a published post' );
+store_ok( false !== strpos( next_stop_front( (int) $post_id )['title'], 'Meter Next Valley' ), 'next stop front names the title' );
+store_ok( false !== strpos( (string) next_stop_front( (int) $post_id )['url'], 'http' ), 'next stop front has a url' );
+save_next_stop( (int) $post_id, (int) $post_id );
+store_ok( 0 === next_stop_id( (int) $post_id ), 'a post cannot point at itself' );
+save_next_stop( (int) $post_id, (int) $draft );
+store_ok( 0 === next_stop_id( (int) $post_id ), 'drafts cannot be a next stop' );
+save_next_stop( (int) $post_id, (int) $stop_id );
+$line_hit = 0;
+foreach ( line_board() as $item ) {
+	if ( (int) $item['id'] === (int) $post_id ) {
+		$line_hit = 1;
+		store_ok( (int) $stop_id === (int) $item['next_id'], 'line board names the next post' );
+		store_ok( false === strpos( (string) $item['note'], '<' ), 'line note is plain text' );
+	}
+}
+store_ok( 1 === $line_hit, 'line board lists the origin post' );
+$line_html = line_markup( line_board() );
+store_ok( false !== strpos( $line_html, 'data-sm-line="' . (string) (int) $post_id . '"' ), 'line markup marks the origin' );
+store_ok( false !== strpos( $line_html, 'Meter Next Valley' ), 'line markup names the next stop' );
+store_ok( false === strpos( $line_html, '<script' ), 'line markup does not inject a script' );
+wp_set_current_user( 0 );
+store_ok( array() === line_board(), 'guest line board is empty' );
+wp_set_current_user( (int) $jabbar->ID );
+save_next_stop( (int) $post_id, 0 );
+store_ok( 0 === next_stop_id( (int) $post_id ), 'zero clears the next stop' );
+save_next_stop( (int) $post_id, (int) $stop_id );
+
+save_ride( 'Night Ride', '<b>After dark</b>', array( (int) $post_id, (int) $stop_id, (int) $post_id, (int) $draft ) );
+store_ok( true === ride_is_live(), 'ride is live with a name and two stops' );
+store_ok( 'After dark' === ride_get()['pitch'], 'ride pitch strips tags' );
+store_ok( 2 === count( ride_get()['stops'] ), 'ride drops duplicates and drafts' );
+store_ok( 0 === ride_front( (int) $post_id )['here'], 'origin is station one' );
+store_ok( 1 === ride_front( (int) $stop_id )['here'], 'next valley is station two' );
+store_ok( -1 === ride_index( (int) $draft ), 'drafts are not on the ride' );
+$ride_html = ride_markup( ride_board() );
+store_ok( false !== strpos( $ride_html, 'data-sm-ride="' . (string) (int) $post_id . '"' ), 'ride markup marks the station' );
+store_ok( false !== strpos( $ride_html, 'Meter Store Post' ), 'ride markup names the station' );
+store_ok( false === strpos( $ride_html, '<script' ), 'ride markup does not inject a script' );
+store_ok( false !== strpos( ride_map_svg( ride_board(), 'Night Ride' ), 'id="scroll-meter-ride-svg"' ), 'ride map svg' );
+store_ok( false !== strpos( ride_map_svg( ride_board(), 'Night Ride' ), 'data-sm-ride-stop="' . (string) (int) $post_id . '"' ), 'ride map marks the station' );
+store_ok( 2 === count( sky_star_points( 2 ) ), 'sky seats two stars' );
+store_ok( false !== strpos( sky_svg( ride_board(), 'Night Ride' ), 'id="scroll-meter-sky-svg"' ), 'sky svg' );
+store_ok( false !== strpos( sky_svg( ride_board(), 'Night Ride' ), 'data-sm-sky-star="' . (string) (int) $post_id . '"' ), 'sky marks the station' );
+store_ok( false === strpos( sky_svg( ride_board(), 'Night Ride' ), '<script' ), 'sky svg does not inject a script' );
+store_ok( false === strpos( sky_note( ride_board()[0], 'Night Ride' ), '<' ), 'sky note is plain text' );
+store_ok( (int) $stop_id === harbour_id(), 'harbour is the last station' );
+store_ok( 2 === count( harbour_dock_points( 2 ) ), 'harbour seats two docks' );
+store_ok( 1 === harbour_dock_points( 2 )[1][1], 'the last dock is the lighthouse' );
+store_ok( false !== strpos( harbour_svg( ride_board(), 'Night Ride' ), 'id="scroll-meter-harbour-svg"' ), 'harbour svg' );
+store_ok( false !== strpos( harbour_svg( ride_board(), 'Night Ride' ), 'data-sm-harbour-dock="' . (string) (int) $post_id . '"' ), 'harbour marks the dock' );
+store_ok( false === strpos( harbour_svg( ride_board(), 'Night Ride' ), '<script' ), 'harbour svg does not inject a script' );
+store_ok( false === strpos( harbour_note( ride_board()[0], 'Night Ride' ), '<' ), 'harbour note is plain text' );
+store_ok( false !== strpos( harbour_meta_text( (int) $post_id ), 'Meter Next Valley' ), 'harbour meta names the last station' );
+store_ok( 0 === ferry_minutes( 0 ), 'empty writing has no ferry time' );
+store_ok( 1 === ferry_minutes( 200 ), 'two hundred words is one minute' );
+store_ok( 2 === ferry_minutes( 201 ), 'two hundred and one words is two minutes' );
+store_ok( 2 === count( ferry_berth_points( 2 ) ), 'ferry seats two berths' );
+store_ok( isset( ride_front( (int) $post_id )['stops'][0]['minutes'] ), 'ride front names minutes' );
+store_ok( ride_front( (int) $post_id )['stops'][0]['minutes'] >= 1, 'store post has a crossing time' );
+store_ok( false !== strpos( ferry_svg( ride_board(), 'Night Ride' ), 'id="scroll-meter-ferry-svg"' ), 'ferry svg' );
+store_ok( false !== strpos( ferry_svg( ride_board(), 'Night Ride' ), 'data-sm-ferry-stop="' . (string) (int) $post_id . '"' ), 'ferry marks the berth' );
+store_ok( false === strpos( ferry_svg( ride_board(), 'Night Ride' ), '<script' ), 'ferry svg does not inject a script' );
+store_ok( false === strpos( ferry_note( ride_board()[0], 'Night Ride' ), '<' ), 'ferry note is plain text' );
+store_ok( false !== strpos( ferry_meta_text( (int) $post_id ), 'min' ), 'ferry meta names the crossing' );
+store_ok( false !== strpos( ferry_markup( ferry_board() ), 'data-sm-ferry="' . (string) (int) $post_id . '"' ), 'ferry markup marks the station' );
+store_ok( false === strpos( ferry_markup( ferry_board() ), '<script' ), 'ferry markup does not inject a script' );
+wp_set_current_user( 0 );
+store_ok( array() === ride_board(), 'guest ride board is empty' );
+store_ok( '' === sky_svg(), 'guest sky svg is empty' );
+store_ok( '' === harbour_svg(), 'guest harbour svg is empty' );
+store_ok( array() === ferry_board(), 'guest ferry board is empty' );
+store_ok( '' === ferry_svg(), 'guest ferry svg is empty' );
+wp_set_current_user( (int) $jabbar->ID );
+save_ride( '', '', array() );
+store_ok( false === ride_is_live(), 'empty ride is not live' );
+save_ride( 'Night Ride', 'Three stops after dark.', array( (int) $post_id, (int) $stop_id ) );
+wipe();
+store_ok( false === ride_is_live(), 'wipe deletes the ride' );
+
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a post' );
 store_ok( (int) $demo['teaser_id'] > 0, 'playground seed published a teaser' );
@@ -487,8 +711,15 @@ store_ok( 30 === count( cal_days( $demo['state']['daily'] ) ), 'playground seed 
 store_ok( 12 === count( year_months( $demo['state']['months'] ) ), 'playground seed fills twelve months' );
 store_ok( (int) $demo['state']['total_px'] > 0, 'playground seed has distance' );
 store_ok( true === post_has_notes( (int) $demo['post_id'] ), 'playground seed has mile notes' );
+store_ok( true === settings()['progress'], 'playground turns the page map on' );
+store_ok( (int) $demo['next_id'] > 0, 'playground seed published a next stop' );
+store_ok( (int) $demo['next_id'] === next_stop_id( (int) $demo['post_id'] ), 'playground seed points at the next stop' );
+store_ok( true === ride_is_live(), 'playground seed has a night ride' );
+store_ok( 0 === ride_index( (int) $demo['post_id'] ), 'playground tall tale is station one' );
+store_ok( (int) $demo['teaser_id'] === harbour_id(), 'playground harbour is the last station' );
 wp_delete_post( (int) $demo['post_id'], true );
 wp_delete_post( (int) $demo['teaser_id'], true );
+wp_delete_post( (int) $demo['next_id'], true );
 
 if ( $tid > 0 ) {
 	wp_delete_term( $tid, 'category' );
@@ -500,7 +731,9 @@ wp_delete_post( (int) $draft, true );
 wp_delete_post( (int) $tease, true );
 wp_delete_post( (int) $finisher, true );
 wp_delete_post( (int) $novel, true );
+wp_delete_post( (int) $cliff, true );
 wp_delete_post( (int) $quiet_id, true );
+wp_delete_post( (int) $stop_id, true );
 wipe();
 
 $failed = (int) $GLOBALS['scroll_meter_test_failures'];
