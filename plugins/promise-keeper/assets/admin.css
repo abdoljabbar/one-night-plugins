@@ -118,13 +118,18 @@
 	border-color: rgba(251, 113, 133, 0.45);
 }
 
-.pk-timeline {
+.pk-timeline,
+.pk-week {
 	display: flex;
 	align-items: flex-end;
 	gap: 0.45rem;
 	min-height: 9rem;
 	padding: 0.4rem 0.2rem 0;
 	overflow-x: auto;
+}
+
+#pk-week .pk-time-bar {
+	background: linear-gradient(180deg, #4ade80, var(--pk-accent-2));
 }
 
 .pk-time {

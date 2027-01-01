@@ -232,6 +232,7 @@ function render_page(): void {
 				<p class="pk-flash" role="status"><?php esc_html_e( 'Phrase list saved.', 'promise-keeper' ); ?></p>
 			<?php endif; ?>
 			<?php render_reminder_card(); ?>
+			<?php render_week_card(); ?>
 			<section id="pk-oldest" class="pk-card pk-oldest" aria-labelledby="pk-oldest-title">
 				<h2 id="pk-oldest-title"><?php esc_html_e( 'Hall of shame', 'promise-keeper' ); ?></h2>
 				<?php if ( ! $oldest ) : ?>
@@ -523,7 +524,7 @@ function render_row( array $row, string $mode = 'open' ): void {
 		$status = 'open';
 	}
 	?>
-	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>" data-pk-month="<?php echo esc_attr( $month ); ?>" data-pk-follow="<?php echo esc_attr( (string) $follow ); ?>">
+	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>" data-pk-month="<?php echo esc_attr( $month ); ?>" data-pk-acted="<?php echo esc_attr( row_acted_day( $row ) ); ?>" data-pk-follow="<?php echo esc_attr( (string) $follow ); ?>">
 		<?php if ( 'open' === $mode ) : ?>
 			<label class="pk-pick">
 				<input type="checkbox" data-pk-pick value="1">
@@ -665,6 +666,54 @@ function render_reminder_notice(): void {
 	echo '<a class="button" href="' . esc_url( admin_url( 'admin.php?page=promise-keeper' ) ) . '">' . esc_html__( 'Open the report', 'promise-keeper' ) . '</a> ';
 	echo '<button type="button" class="button" id="pk-remind-dismiss">' . esc_html__( 'Remind me tomorrow', 'promise-keeper' ) . '</button>';
 	echo '</p></div>';
+}
+
+/**
+ * Seven-day kept strip and recent editorial actions.
+ */
+function render_week_card(): void {
+	$days      = week_kept_days();
+	$max       = timeline_max( $days );
+	$actions   = week_actions();
+	$birthdays = ancient_this_week();
+	echo '<section id="pk-week" class="pk-card" aria-labelledby="pk-week-title">';
+	echo '<h2 id="pk-week-title">' . esc_html__( 'This week', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub" id="pk-week-story">' . esc_html( week_story( $days ) ) . '</p>';
+	echo '<div class="pk-week" role="group" aria-label="' . esc_attr__( 'Kept promises by day this week', 'promise-keeper' ) . '">';
+	foreach ( $days as $day => $n ) {
+		$stamp = strtotime( (string) $day . ' 12:00:00' );
+		$label = $stamp ? (string) wp_date( 'D j', $stamp ) : (string) $day;
+		$pct   = timeline_height( (int) $n, $max );
+		echo '<button type="button" class="pk-time" data-pk-week-day="' . esc_attr( (string) $day ) . '">';
+		echo '<span class="pk-time-bar" style="height: ' . esc_attr( (string) $pct ) . '%"></span>';
+		echo '<span class="pk-time-n">' . esc_html( number_format_i18n( (int) $n ) ) . '</span>';
+		echo '<span class="pk-time-label">' . esc_html( $label ) . '</span>';
+		echo '</button>';
+	}
+	echo '</div>';
+	if ( $actions ) {
+		echo '<ul class="pk-score">';
+		foreach ( $actions as $item ) {
+			$status = isset( $item['status'] ) ? sanitize_key( (string) $item['status'] ) : 'open';
+			echo '<li data-pk-week-id="' . esc_attr( (string) (int) $item['post_id'] ) . '">';
+			echo '<a href="' . esc_url( (string) $item['edit'] ) . '">' . esc_html( (string) $item['title'] ) . '</a>';
+			echo '<span>' . esc_html( status_label( $status ) ) . '</span>';
+			echo '</li>';
+		}
+		echo '</ul>';
+	}
+	if ( $birthdays ) {
+		echo '<p class="pk-sub">' . esc_html__( 'Promises that turned a year old this week.', 'promise-keeper' ) . '</p>';
+		echo '<ul class="pk-score">';
+		foreach ( $birthdays as $item ) {
+			echo '<li data-pk-week-ancient="' . esc_attr( (string) (int) $item['post_id'] ) . '">';
+			echo '<a href="' . esc_url( (string) $item['edit'] ) . '">' . esc_html( (string) $item['title'] ) . '</a>';
+			echo '<span>' . esc_html( age_line( (int) $item['when'] ) ) . '</span>';
+			echo '</li>';
+		}
+		echo '</ul>';
+	}
+	echo '</section>';
 }
 
 /**

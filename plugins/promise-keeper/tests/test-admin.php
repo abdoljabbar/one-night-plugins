@@ -53,6 +53,7 @@ admin_ok( false !== strpos( $html, 'id="pk-freq"' ), 'phrase chips' );
 admin_ok( false !== strpos( $html, 'data-pk-phrase-filter="all"' ), 'any-phrase chip' );
 admin_ok( false !== strpos( $html, 'id="pk-oldest"' ), 'hall of shame' );
 admin_ok( false !== strpos( $html, 'id="pk-remind-card"' ), 'editorial pile' );
+admin_ok( false !== strpos( $html, 'id="pk-week"' ), 'this week' );
 admin_ok( false !== strpos( $html, 'id="pk-authors"' ), 'author scoreboard' );
 admin_ok( false !== strpos( $html, 'id="pk-serial"' ), 'repeat offenders' );
 admin_ok( false !== strpos( $html, 'id="pk-years"' ), 'year chips' );

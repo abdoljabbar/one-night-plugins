@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * @param int $post_id Post.
- * @return array<string, array{status: string, snooze: int, follow: int}>
+ * @return array<string, array{status: string, snooze: int, follow: int, acted: int}>
  */
 function post_state( int $post_id ): array {
 	$saved = get_post_meta( $post_id, META_STATE, true );
@@ -31,6 +31,7 @@ function post_state( int $post_id ): array {
 			'status' => $status,
 			'snooze' => isset( $row['snooze'] ) ? (int) $row['snooze'] : 0,
 			'follow' => isset( $row['follow'] ) ? absint( $row['follow'] ) : 0,
+			'acted'  => isset( $row['acted'] ) ? (int) $row['acted'] : 0,
 		);
 	}
 	return $out;
@@ -134,10 +135,12 @@ function apply_action( int $post_id, string $hash, string $action, int $days = 7
 		'status' => 'open',
 		'snooze' => 0,
 		'follow' => 0,
+		'acted'  => 0,
 	);
 	$row['status']  = $map[ $action ];
 	$row['snooze']  = ( 'snoozed' === $row['status'] ) ? ( $now + snooze_seconds( $days ) ) : 0;
 	$row['follow']  = isset( $row['follow'] ) ? absint( $row['follow'] ) : 0;
+	$row['acted']   = $now;
 	$state[ $hash ] = $row;
 	save_post_state( $post_id, $state );
 
@@ -149,6 +152,7 @@ function apply_action( int $post_id, string $hash, string $action, int $days = 7
 		if ( (int) $item['post_id'] === $post_id && (string) $item['hash'] === $hash ) {
 			$index[ $i ]['status'] = $row['status'];
 			$index[ $i ]['snooze'] = $row['snooze'];
+			$index[ $i ]['acted']  = $now;
 		}
 	}
 	update_option( OPTION_INDEX, $index, false );
@@ -204,6 +208,7 @@ function create_follow_up( int $post_id, string $hash ) {
 		'status' => 'open',
 		'snooze' => 0,
 		'follow' => 0,
+		'acted'  => 0,
 	);
 	$existing = isset( $row['follow'] ) ? absint( $row['follow'] ) : 0;
 	if ( $existing > 0 ) {
@@ -271,6 +276,7 @@ function create_follow_up( int $post_id, string $hash ) {
 		'status' => isset( $row['status'] ) ? (string) $row['status'] : 'open',
 		'snooze' => isset( $row['snooze'] ) ? (int) $row['snooze'] : 0,
 		'follow' => $new_id,
+		'acted'  => isset( $row['acted'] ) ? (int) $row['acted'] : 0,
 	);
 	save_post_state( $post_id, $state );
 	$index = index_rows();
@@ -685,6 +691,169 @@ function timeline_height( int $n, int $max ): int {
 }
 
 /**
+ * Seven site-timezone calendar days, oldest first, ending today.
+ *
+ * @param int $now Unix now. 0 means time().
+ * @return list<string> Y-m-d keys.
+ */
+function week_day_keys( int $now = 0 ): array {
+	$now  = $now > 0 ? $now : time();
+	$tz   = wp_timezone();
+	$noon = ( new \DateTimeImmutable( '@' . $now ) )->setTimezone( $tz )->setTime( 12, 0, 0 );
+	$out  = array();
+	for ( $i = 6; $i >= 0; $i-- ) {
+		$out[] = $noon->modify( '-' . $i . ' days' )->format( 'Y-m-d' );
+	}
+	return $out;
+}
+
+/**
+ * Start of the oldest day on the week strip.
+ *
+ * @param int $now Unix now. 0 means time().
+ */
+function week_since( int $now = 0 ): int {
+	$now   = $now > 0 ? $now : time();
+	$keys  = week_day_keys( $now );
+	$first = isset( $keys[0] ) ? (string) $keys[0] : '';
+	if ( '' === $first ) {
+		return $now - ( 7 * DAY_IN_SECONDS );
+	}
+	$start = new \DateTimeImmutable( $first . ' 00:00:00', wp_timezone() );
+	return (int) $start->getTimestamp();
+}
+
+/**
+ * Site-timezone day an action was taken.
+ *
+ * @param array<string, mixed> $row Index row.
+ */
+function row_acted_day( array $row ): string {
+	$acted = isset( $row['acted'] ) ? (int) $row['acted'] : 0;
+	if ( $acted <= 0 ) {
+		return '';
+	}
+	return (string) wp_date( 'Y-m-d', $acted );
+}
+
+/**
+ * Kept counts for each of the last seven days. Capability-checked.
+ *
+ * @param int $now Unix now. 0 means time().
+ * @return array<string, int> Y-m-d => n.
+ */
+function week_kept_days( int $now = 0 ): array {
+	$now    = $now > 0 ? $now : time();
+	$keys   = week_day_keys( $now );
+	$counts = array_fill_keys( $keys, 0 );
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : '';
+		if ( 'kept' !== $status ) {
+			continue;
+		}
+		$id = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+		if ( $id <= 0 || ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$day = row_acted_day( $row );
+		if ( isset( $counts[ $day ] ) ) {
+			++$counts[ $day ];
+		}
+	}
+	return $counts;
+}
+
+/**
+ * Recent keep / dismiss / snooze / reopen the current user can still edit.
+ *
+ * @param int $limit Max rows.
+ * @param int $now   Unix now. 0 means time().
+ * @return list<array<string, mixed>>
+ */
+function week_actions( int $limit = 8, int $now = 0 ): array {
+	$now   = $now > 0 ? $now : time();
+	$since = week_since( $now );
+	$out   = array();
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$acted = isset( $row['acted'] ) ? (int) $row['acted'] : 0;
+		if ( $acted < $since || $acted > $now ) {
+			continue;
+		}
+		$id = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+		if ( $id <= 0 || ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : '';
+		if ( ! in_array( $status, array( 'kept', 'dismissed', 'snoozed', 'open' ), true ) ) {
+			continue;
+		}
+		$out[] = $row;
+	}
+	usort(
+		$out,
+		static function ( $a, $b ) {
+			return ( (int) $b['acted'] ) <=> ( (int) $a['acted'] );
+		}
+	);
+	return array_slice( $out, 0, $limit );
+}
+
+/**
+ * One-line joke about how many promises were kept this week.
+ *
+ * @param array<string, int> $days Y-m-d => kept count.
+ */
+function week_story( array $days ): string {
+	$n = 0;
+	foreach ( $days as $count ) {
+		$n += (int) $count;
+	}
+	if ( $n < 1 ) {
+		return __( 'No promises marked kept this week. The archive is watching.', 'promise-keeper' );
+	}
+	return sprintf(
+		/* translators: %s: how many promises were kept this week */
+		_n( 'You kept %s promise this week. The archive noticed.', 'You kept %s promises this week. The archive noticed.', $n, 'promise-keeper' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Open promises that crossed a year old in the last seven days.
+ *
+ * @param int $limit Max rows.
+ * @param int $now   Unix now. 0 means time().
+ * @return list<array<string, mixed>>
+ */
+function ancient_this_week( int $limit = 4, int $now = 0 ): array {
+	$now   = $now > 0 ? $now : time();
+	$young = $now - ( 365 * DAY_IN_SECONDS );
+	$old   = $now - ( 372 * DAY_IN_SECONDS );
+	$out   = array();
+	foreach ( open_promises( 80 ) as $row ) {
+		$when = isset( $row['when'] ) ? (int) $row['when'] : 0;
+		if ( $when > $young || $when <= $old ) {
+			continue;
+		}
+		$id = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+		if ( $id <= 0 || ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$out[] = $row;
+		if ( count( $out ) >= $limit ) {
+			break;
+		}
+	}
+	return $out;
+}
+
+/**
  * Oldest open promise, or an empty array.
  *
  * @return array<string, mixed>
@@ -903,6 +1072,7 @@ function index_post( \WP_Post $post ): array {
 			'status' => 'open',
 			'snooze' => 0,
 			'follow' => 0,
+			'acted'  => 0,
 		);
 		$entry = array(
 			'post_id'     => $id,
@@ -916,6 +1086,7 @@ function index_post( \WP_Post $post ): array {
 			'status'      => $row['status'],
 			'snooze'      => $row['snooze'],
 			'follow'      => isset( $row['follow'] ) ? absint( $row['follow'] ) : 0,
+			'acted'       => isset( $row['acted'] ) ? (int) $row['acted'] : 0,
 			'author'      => $author,
 			'author_name' => $author_name,
 			'type'        => 'page' === $post->post_type ? 'page' : 'post',

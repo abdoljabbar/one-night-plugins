@@ -169,6 +169,32 @@ store_ok( 0 === open_count_for_post( (int) $follow['id'] ), 'follow-up is not in
 $kept = apply_action( $post, $hash, 'kept' );
 store_ok( ! is_wp_error( $kept ) && 'kept' === $kept['status'], 'mark kept' );
 store_ok( 0 === count( pk_mine( open_promises(), $post ) ), 'kept leaves the open list' );
+store_ok( ! empty( $kept['acted'] ) && abs( (int) $kept['acted'] - time() ) < 5, 'kept stamps acted' );
+$week_ids = array();
+foreach ( week_actions() as $item ) {
+	$week_ids[] = (int) $item['post_id'];
+}
+store_ok( in_array( $post, $week_ids, true ), 'kept lands in this week' );
+$week_days = week_kept_days();
+store_ok( 7 === count( $week_days ), 'week has seven days' );
+store_ok( array_sum( $week_days ) >= 1, 'today has a keep' );
+store_ok( false !== strpos( week_story( $week_days ), 'kept' ), 'week story mentions kept' );
+$bday_gmt = gmdate( 'Y-m-d H:i:s', time() - ( 366 * DAY_IN_SECONDS ) );
+$bday_id  = wp_insert_post(
+	array(
+		'post_title'    => 'Birthday coming soon',
+		'post_status'   => 'publish',
+		'post_content'  => 'This is coming soon, birthday edition.',
+		'post_date'     => $bday_gmt,
+		'post_date_gmt' => $bday_gmt,
+	)
+);
+store_ok( $bday_id > 0, 'published a year-old promise' );
+$bday_ids = array();
+foreach ( ancient_this_week() as $item ) {
+	$bday_ids[] = (int) $item['post_id'];
+}
+store_ok( in_array( (int) $bday_id, $bday_ids, true ), 'year-old promise is this week ancient' );
 
 apply_action( $post, $hash, 'snooze' );
 store_ok( 0 === count( pk_mine( open_promises(), $post ) ), 'snoozed stays hidden' );
@@ -241,6 +267,7 @@ store_ok( 0 === count( pk_mine( open_promises(), (int) $later ) ), 'bulk leaves 
 wp_set_current_user( 0 );
 $guest = apply_action( $post, $hash, 'dismiss' );
 store_ok( is_wp_error( $guest ), 'guest cannot act' );
+store_ok( array() === week_actions(), 'guest week is empty' );
 $guest_follow = create_follow_up( $post, $hash );
 store_ok( is_wp_error( $guest_follow ), 'guest cannot write a follow-up' );
 $guest_rest = rest_do_request( $request );
@@ -254,6 +281,7 @@ if ( ! is_wp_error( $follow ) ) {
 wp_delete_post( (int) $later, true );
 wp_delete_post( (int) $page_id, true );
 wp_delete_post( (int) $double_id, true );
+wp_delete_post( (int) $bday_id, true );
 wipe();
 
 $failed = (int) $GLOBALS['promise_keeper_test_failures'];

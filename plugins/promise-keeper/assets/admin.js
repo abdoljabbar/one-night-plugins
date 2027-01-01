@@ -76,6 +76,7 @@
   var typeFilter = 'all';
   var yearFilter = 'all';
   var monthFilter = 'all';
+  var actedFilter = 'all';
   var searchNeedle = '';
 
   function queryParam(name) {
@@ -120,6 +121,7 @@
     setParam('pk_author', authorFilter, 'all');
     setParam('pk_year', yearFilter, 'all');
     setParam('pk_month', monthFilter, 'all');
+    setParam('pk_acted', actedFilter, 'all');
     window.history.replaceState({}, '', url.toString());
   }
 
@@ -148,8 +150,9 @@
       var typeOk = 'all' === typeFilter || row.getAttribute('data-pk-type') === typeFilter;
       var yearOk = 'all' === yearFilter || row.getAttribute('data-pk-year') === yearFilter;
       var monthOk = 'all' === monthFilter || row.getAttribute('data-pk-month') === monthFilter;
+      var actedOk = 'all' === actedFilter || row.getAttribute('data-pk-acted') === actedFilter;
       var searchOk = !needle || rowHaystack(row).toLowerCase().indexOf(needle) !== -1;
-      var show = statusOk && ageOk && authorOk && phraseOk && typeOk && yearOk && monthOk && searchOk;
+      var show = statusOk && ageOk && authorOk && phraseOk && typeOk && yearOk && monthOk && actedOk && searchOk;
       row.hidden = !show;
       if (show) {
         visible += 1;
@@ -187,9 +190,25 @@
   document.querySelectorAll('[data-pk-status-filter]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       statusFilter = btn.getAttribute('data-pk-status-filter') || 'open';
+      actedFilter = 'all';
       document.querySelectorAll('[data-pk-status-filter]').forEach(function (other) {
         other.classList.toggle('is-on', other === btn);
       });
+      document.querySelectorAll('[data-pk-week-day]').forEach(function (other) {
+        other.classList.remove('is-on');
+      });
+      applyFilters();
+    });
+  });
+
+  document.querySelectorAll('[data-pk-week-day]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      actedFilter = btn.getAttribute('data-pk-week-day') || 'all';
+      statusFilter = 'kept';
+      document.querySelectorAll('[data-pk-week-day]').forEach(function (other) {
+        other.classList.toggle('is-on', other.getAttribute('data-pk-week-day') === actedFilter);
+      });
+      pickChip('data-pk-status-filter', statusFilter);
       applyFilters();
     });
   });
@@ -376,11 +395,19 @@
   if (monthFilter !== 'all' && !/^\d{4}-\d{2}$/.test(monthFilter)) {
     monthFilter = 'all';
   }
+  actedFilter = queryParam('pk_acted') || 'all';
+  if (actedFilter !== 'all' && !/^\d{4}-\d{2}-\d{2}$/.test(actedFilter)) {
+    actedFilter = 'all';
+  }
+  if (actedFilter !== 'all') {
+    statusFilter = 'kept';
+  }
   pickChip('data-pk-age-filter', ageFilter);
   pickChip('data-pk-type-filter', typeFilter);
   pickChip('data-pk-status-filter', statusFilter);
   pickChip('data-pk-year-filter', yearFilter);
   pickChip('data-pk-month-filter', monthFilter);
+  pickChip('data-pk-week-day', actedFilter);
   if (phraseFilter !== 'all') {
     pickChip('data-pk-phrase-filter', phraseFilter);
   }

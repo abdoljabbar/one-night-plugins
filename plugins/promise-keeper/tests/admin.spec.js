@@ -18,6 +18,9 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-oldest')).toContainText('The great sequel');
   await expect(page.locator('#pk-remind-card')).toBeVisible();
   await expect(page.locator('#pk-remind-card [data-pk-remind-id]').first()).toBeVisible();
+  await expect(page.locator('#pk-week')).toBeVisible();
+  await expect(page.locator('#pk-week [data-pk-week-day]')).toHaveCount(7);
+  await expect(page.locator('#pk-week [data-pk-week-id]').filter({ hasText: 'We shipped it' })).toBeVisible();
   await expect(page.locator('#pk-authors')).toBeVisible();
   await expect(page.locator('#pk-serial')).toContainText('The great sequel');
   await expect(page.locator('#pk-years')).toBeVisible();
@@ -32,6 +35,16 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await page.locator('#promise-keeper-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
   });
+  await context.close();
+});
+
+test('this week day filters kept promises', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await expect(page.locator('#pk-week [data-pk-week-id]').filter({ hasText: 'We shipped it' })).toBeVisible();
+  await page.locator('#pk-week [data-pk-week-day]').last().click();
+  await expect(page.locator('#pk-archive')).toBeVisible();
+  await expect(page.locator('#pk-archive .pk-row:not([hidden])')).toContainText('We shipped it');
   await context.close();
 });
 
