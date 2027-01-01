@@ -296,7 +296,12 @@ function render_page(): void {
 				<div>
 					<p class="pk-kicker"><?php esc_html_e( 'One Night Plugins', 'promise-keeper' ); ?></p>
 					<h1><?php esc_html_e( 'Promise Keeper', 'promise-keeper' ); ?></h1>
-					<p class="pk-lede"><?php esc_html_e( 'The archive of things you said would happen next week. Next week was ambitious.', 'promise-keeper' ); ?></p>
+					<p class="pk-lede"><?php esc_html_e( 'Scan for forgotten “coming soon” lines. Keep them, snooze them, or put the titles on the private newsroom desk. Next week was ambitious.', 'promise-keeper' ); ?></p>
+					<ol class="pk-start" id="pk-start">
+						<li><a href="#pk-scan"><?php esc_html_e( 'Scan the archive', 'promise-keeper' ); ?></a></li>
+						<li><?php esc_html_e( 'Keep, snooze, or assign from the list', 'promise-keeper' ); ?></li>
+						<li><a href="#pk-newsroom"><?php esc_html_e( 'Huddle, then go to press', 'promise-keeper' ); ?></a></li>
+					</ol>
 				</div>
 			</header>
 			<?php if ( $saved ) : ?>
@@ -375,7 +380,7 @@ function render_page(): void {
 			close_pane();
 			open_pane( 'people' );
 			?>
-			<?php render_brief_card(); ?>
+			<?php render_newsroom_card(); ?>
 			<?php render_who_card(); ?>
 			<div class="pk-split">
 				<section id="pk-authors" class="pk-card" aria-labelledby="pk-authors-title">
@@ -443,7 +448,6 @@ function render_page(): void {
 			open_pane( 'share' );
 			render_share_card( $tally );
 			render_hall_card();
-			render_press_card();
 			?>
 			<?php if ( can_manage() ) : ?>
 				<section class="pk-card" id="pk-settings" aria-labelledby="pk-settings-title">
@@ -883,6 +887,22 @@ function render_hall_card(): void {
 }
 
 /**
+ * Private huddle and morning edition on one desk. Titles only.
+ */
+function render_newsroom_card(): void {
+	echo '<section id="pk-newsroom" class="pk-newsroom" aria-labelledby="pk-newsroom-title">';
+	echo '<header class="pk-newsroom-head">';
+	echo '<p class="pk-kicker">' . esc_html__( 'Private desk', 'promise-keeper' ) . '</p>';
+	echo '<h2 id="pk-newsroom-title">' . esc_html__( 'Newsroom', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub">' . esc_html__( 'Huddle the open titles, then go to press. Both pages stay private. Titles only — never the sentence.', 'promise-keeper' ) . '</p>';
+	echo '</header>';
+	echo '<div class="pk-newsroom-grid">';
+	render_brief_card();
+	render_press_card();
+	echo '</div></section>';
+}
+
+/**
  * Private morning newspaper of titles. Never the sentence.
  */
 function render_press_card(): void {
@@ -903,7 +923,7 @@ function render_press_card(): void {
 	}
 	$lead = isset( $report['lead'] ) && is_array( $report['lead'] ) ? $report['lead'] : null;
 	echo '<section id="pk-press" class="pk-card pk-press" aria-labelledby="pk-press-title">';
-	echo '<p class="pk-kicker">' . esc_html__( 'Newsroom', 'promise-keeper' ) . '</p>';
+	echo '<p class="pk-kicker">' . esc_html__( 'Edition', 'promise-keeper' ) . '</p>';
 	echo '<h2 id="pk-press-title">' . esc_html__( 'Morning edition', 'promise-keeper' ) . '</h2>';
 	echo '<p class="pk-sub">' . esc_html__( 'Pick the front-page title. The paper fills columns of still-open work and a late-city strip of kept titles. Preview, go to press, undo. Private — titles only, never the sentence.', 'promise-keeper' ) . '</p>';
 	echo '<p class="pk-sub" id="pk-press-story">' . esc_html( (string) $report['story'] ) . '</p>';

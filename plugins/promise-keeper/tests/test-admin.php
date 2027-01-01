@@ -31,6 +31,15 @@ $sam    = get_user_by( 'login', 'sam' );
 wp_set_current_user( (int) $jabbar->ID );
 admin_ok( can_view(), 'admin can view' );
 admin_ok( can_manage(), 'admin can manage phrases' );
+$admin_fixture = wp_insert_post(
+	array(
+		'post_title'    => 'Promise Keeper Admin Fixture',
+		'post_status'   => 'publish',
+		'post_content'  => 'Stay tuned for the admin markup.',
+		'post_date'     => '2019-03-12 09:00:00',
+		'post_date_gmt' => '2019-03-12 09:00:00',
+	)
+);
 ob_start();
 render_page();
 $html = ob_get_clean();
@@ -86,6 +95,8 @@ admin_ok( false !== strpos( $html, 'id="pk-hall"' ), 'public hall card' );
 admin_ok( false !== strpos( $html, 'id="pk-hall-link"' ), 'public hall link' );
 admin_ok( false !== strpos( $html, 'id="pk-authors"' ), 'author scoreboard' );
 admin_ok( false !== strpos( $html, 'id="pk-who"' ), 'assignee board' );
+admin_ok( false !== strpos( $html, 'id="pk-start"' ), 'first-run steps' );
+admin_ok( false !== strpos( $html, 'id="pk-newsroom"' ), 'private newsroom' );
 admin_ok( false !== strpos( $html, 'id="pk-brief"' ), 'editorial huddle' );
 admin_ok( false !== strpos( $html, 'id="pk-brief-link"' ), 'huddle private link' );
 admin_ok( false !== strpos( $html, 'id="pk-press"' ), 'morning edition' );
@@ -191,6 +202,10 @@ $blueprint_json = json_decode( (string) file_get_contents( $blueprint ), true );
 admin_ok( is_array( $blueprint_json ) && isset( $blueprint_json['steps'] ), 'blueprint is json' );
 admin_ok( false !== strpos( (string) wp_json_encode( $blueprint_json ), 'seed_playground' ), 'blueprint seeds demo data' );
 
+wp_set_current_user( (int) $jabbar->ID );
+if ( $admin_fixture > 0 ) {
+	wp_delete_post( (int) $admin_fixture, true );
+}
 wp_set_current_user( 0 );
 
 $failed = (int) $GLOBALS['promise_keeper_test_failures'];

@@ -262,3 +262,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `ee779a5`
+
+## اتاق خبر ۵٫۰
+
+میز `#pk-newsroom` در تب `People` کارت‌های `huddle` و `morning edition` را کنار هم می‌گذارد؛ هر دو صفحهٔ خصوصی ماند. قدم‌های شروع روی لجر آمد. نسخه `5.0.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `95bf97f`

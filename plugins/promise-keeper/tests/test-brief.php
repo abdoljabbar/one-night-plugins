@@ -32,6 +32,7 @@ delete_user_meta( (int) $jabbar->ID, META_BRIEF );
 ob_start();
 render_page();
 $html = ob_get_clean();
+brief_ok( false !== strpos( $html, 'id="pk-newsroom"' ), 'newsroom wraps the huddle' );
 brief_ok( false !== strpos( $html, 'id="pk-brief"' ), 'brief card' );
 brief_ok( false !== strpos( $html, 'id="pk-brief-link"' ), 'brief private link' );
 brief_ok( false !== strpos( $html, 'pk_brief=1' ), 'brief link uses the query flag' );
