@@ -51,6 +51,8 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Teaser' })).toBeVisible();
   await expect(page.locator('#scroll-meter-silent')).toBeVisible();
   await expect(page.locator('#scroll-meter-silent [data-sm-silent-title="Scroll Meter Silent Piece"]')).toBeVisible();
+  await expect(page.locator('#scroll-meter-funnel')).toBeVisible();
+  await expect(page.locator('#scroll-meter-funnel [data-sm-funnel="100"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-skips [data-sm-skip="dnt"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-forecast')).toBeVisible();
   await expect(page.locator('#scroll-meter-quiet')).toBeVisible();
@@ -101,6 +103,20 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await page.locator('#scroll-meter-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
   });
+  await context.close();
+});
+
+test('a funnel rung filters posts that reached that depth without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  const rung = page.locator('#scroll-meter-funnel [data-sm-funnel="100"]');
+  await expect(rung).toBeVisible();
+  await rung.click();
+  await expect(page.locator('#scroll-meter-funnel-note')).toHaveText(/.+/);
+  await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])', { hasText: 'Scroll Meter Tall Tale' })).toBeVisible();
+  await expect(page.locator('#scroll-meter-board .sm-row:not([hidden])', { hasText: 'Scroll Meter Teaser' })).toHaveCount(0);
+  await rung.click();
+  await expect(page.locator('#scroll-meter-board .sm-row', { hasText: 'Scroll Meter Teaser' })).toBeVisible();
   await context.close();
 });
 

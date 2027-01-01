@@ -174,6 +174,7 @@
   var topicFilter = 'all';
   var writtenFilter = 'all';
   var plotFilter = 'all';
+  var funnelFilter = 'all';
   var filter = document.getElementById('scroll-meter-filter');
   var board = document.querySelector('#scroll-meter-board .sm-board');
   var empty = document.getElementById('scroll-meter-board-empty');
@@ -181,6 +182,7 @@
   var writtenNote = document.getElementById('scroll-meter-written-note');
   var plotNote = document.getElementById('scroll-meter-plot-note');
   var silentNote = document.getElementById('scroll-meter-silent-note');
+  var funnelNote = document.getElementById('scroll-meter-funnel-note');
 
   function applyBoardFilters() {
     if (!board) {
@@ -195,7 +197,9 @@
       var topicOk = 'all' === topicFilter || topics.indexOf(topicFilter) !== -1;
       var writtenOk = 'all' === writtenFilter || row.getAttribute('data-sm-written') === writtenFilter;
       var plotOk = 'all' === plotFilter || row.getAttribute('data-sm-post') === plotFilter;
-      var match = topicOk && writtenOk && plotOk && ('' === needle || title.indexOf(needle) !== -1);
+      var depths = ' ' + (row.getAttribute('data-sm-depths') || '') + ' ';
+      var funnelOk = 'all' === funnelFilter || depths.indexOf(' ' + funnelFilter + ' ') !== -1;
+      var match = topicOk && writtenOk && plotOk && funnelOk && ('' === needle || title.indexOf(needle) !== -1);
       row.hidden = !match;
       if (match) {
         shown += 1;
@@ -272,6 +276,21 @@
       }
       if (plotNote) {
         plotNote.textContent = '';
+      }
+      applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('#scroll-meter-funnel [data-sm-funnel]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('data-sm-funnel') || 'all';
+      funnelFilter = (funnelFilter === next) ? 'all' : next;
+      document.querySelectorAll('#scroll-meter-funnel [data-sm-funnel]').forEach(function (other) {
+        var on = 'all' !== funnelFilter && other.getAttribute('data-sm-funnel') === funnelFilter;
+        other.classList.toggle('is-on', on);
+      });
+      if (funnelNote) {
+        funnelNote.textContent = ( 'all' === funnelFilter ) ? '' : (btn.getAttribute('data-sm-funnel-note') || '');
       }
       applyBoardFilters();
     });

@@ -744,6 +744,22 @@
 	font-size: 0.85rem;
 }
 
+.sm-funnel {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 0.55rem;
+}
+
+.sm-funnel-bar {
+	display: block;
+	height: 8px;
+	margin-block-start: 0.4rem;
+	border-radius: 999px;
+	background: linear-gradient(90deg, #1a6b78, #2ee6c8);
+}
+
 .column-scroll_meter {
 	width: 9.5rem;
 }

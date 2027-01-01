@@ -1882,6 +1882,167 @@ function silent_markup( array $rows = array() ): string {
 }
 
 /**
+ * Depth checkpoints a post actually reached. Totals, never people.
+ *
+ * @param int $post_id Post.
+ * @return list<int>
+ */
+function post_depth_reached( int $post_id ): array {
+	$buckets = post_depth( $post_id );
+	$out     = array();
+	foreach ( depth_steps() as $step ) {
+		if ( (int) $buckets[ $step ] > 0 ) {
+			$out[] = $step;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Space-separated checkpoints for the leaderboard filter.
+ *
+ * @param int $post_id Post.
+ */
+function funnel_attr( int $post_id ): string {
+	$parts = array();
+	foreach ( post_depth_reached( $post_id ) as $step ) {
+		$parts[] = (string) (int) $step;
+	}
+	return implode( ' ', $parts );
+}
+
+/**
+ * Bar width as a percent of how many posts started the funnel.
+ *
+ * @param int $count  Posts that reached this step.
+ * @param int $starts Posts in the funnel.
+ */
+function funnel_width( int $count, int $starts ): int {
+	if ( $starts < 1 || $count < 1 ) {
+		return 8;
+	}
+	$pct = (int) round( ( $count / $starts ) * 100 );
+	if ( $pct < 8 ) {
+		return 8;
+	}
+	if ( $pct > 100 ) {
+		return 100;
+	}
+	return $pct;
+}
+
+/**
+ * @param array{step?: int, n?: int, starts?: int} $item Rung.
+ */
+function funnel_note( array $item ): string {
+	$step   = isset( $item['step'] ) ? (int) $item['step'] : 25;
+	$n      = isset( $item['n'] ) ? (int) $item['n'] : 0;
+	$starts = isset( $item['starts'] ) ? (int) $item['starts'] : 0;
+	return sprintf(
+		/* translators: 1: checkpoint label, 2: posts that reached it, 3: posts in the funnel */
+		_n( '%1$s · %2$s of %3$s travelled post got this far.', '%1$s · %2$s of %3$s travelled posts got this far.', $starts, 'scroll-meter' ),
+		depth_label( $step ),
+		number_format_i18n( $n ),
+		number_format_i18n( $starts )
+	);
+}
+
+/**
+ * @param array{n?: int} $tally Funnel.
+ */
+function funnel_story( array $tally ): string {
+	$n = isset( $tally['n'] ) ? (int) $tally['n'] : 0;
+	if ( $n < 1 ) {
+		return __( 'No scrolled writing to funnel yet. Publish, then wait.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: %s: how many posts */
+		_n( '%s travelled post in the funnel. Click a rung to filter.', '%s travelled posts in the funnel. Click a rung to filter.', $n, 'scroll-meter' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * How many recent scrolled posts reached each checkpoint. Derived, never stored.
+ *
+ * @return array{n: int, steps: array<int, int>}
+ */
+function funnel_tally( int $scan = 40 ): array {
+	$scan  = max( 1, min( FUNNEL_SCAN, $scan ) );
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'meta_key'               => META_PX, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- funnel is a small meta lookup on the admin page.
+			'orderby'                => 'meta_value_num',
+			'order'                  => 'DESC',
+			'posts_per_page'         => $scan,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$n     = 0;
+	$steps = empty_depth();
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id = (int) $post->ID;
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$px   = (int) get_post_meta( $id, META_PX, true );
+		$hits = (int) get_post_meta( $id, META_HITS, true );
+		if ( $px < 1 && $hits < 1 ) {
+			continue;
+		}
+		++$n;
+		foreach ( post_depth_reached( $id ) as $step ) {
+			$steps[ $step ] = (int) $steps[ $step ] + 1;
+		}
+	}
+	return array(
+		'n'     => $n,
+		'steps' => $steps,
+	);
+}
+
+/**
+ * Funnel rungs. Escapes every text node. Totals only.
+ *
+ * @param array{n?: int, steps?: array<int, int>} $tally Funnel.
+ */
+function funnel_markup( array $tally = array() ): string {
+	if ( array() === $tally ) {
+		$tally = funnel_tally();
+	}
+	$starts = isset( $tally['n'] ) ? (int) $tally['n'] : 0;
+	$raw    = isset( $tally['steps'] ) && is_array( $tally['steps'] ) ? $tally['steps'] : array();
+	$steps  = sanitize_depth_buckets( $raw );
+	$html   = '<ul class="sm-funnel" id="scroll-meter-funnel-list">';
+	foreach ( depth_steps() as $step ) {
+		$count = isset( $steps[ $step ] ) ? (int) $steps[ $step ] : 0;
+		$item  = array(
+			'step'   => $step,
+			'n'      => $count,
+			'starts' => $starts,
+		);
+		$note  = funnel_note( $item );
+		$width = funnel_width( $count, $starts );
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-funnel="%1$s" data-sm-funnel-note="%2$s"><div class="sm-depth-top"><strong>%3$s</strong><span>%4$s</span></div><span class="sm-funnel-bar" style="width:%5$s%%"></span></button></li>',
+			esc_attr( (string) $step ),
+			esc_attr( $note ),
+			esc_html( depth_label( $step ) ),
+			esc_html( number_format_i18n( $count ) ),
+			esc_attr( (string) $width )
+		);
+	}
+	$html .= '</ul>';
+	return $html;
+}
+
+/**
  * Word-count buckets of the writing, never of the reader.
  *
  * @return list<string>

@@ -376,6 +376,24 @@ store_ok( false !== strpos( strtolower( $quiet_html ), 'still 0 m' ) || false !=
 wp_set_current_user( 0 );
 store_ok( array() === silent_posts(), 'guest silent board is empty' );
 
+wp_set_current_user( (int) $jabbar->ID );
+record( 200, (int) $post_id, 1.0 );
+store_ok( in_array( 25, post_depth_reached( (int) $post_id ), true ), 'store post reached a glance' );
+store_ok( in_array( 100, post_depth_reached( (int) $post_id ), true ), 'store post reached the ending' );
+store_ok( false !== strpos( funnel_attr( (int) $post_id ), '100' ), 'funnel attr marks the ending' );
+store_ok( 8 === funnel_width( 0, 4 ), 'empty rung still has a floor width' );
+store_ok( 100 === funnel_width( 4, 4 ), 'full rung fills the bar' );
+$funnel = funnel_tally();
+store_ok( $funnel['n'] >= 1, 'funnel includes travelled posts' );
+store_ok( (int) $funnel['steps'][25] >= 1, 'funnel counts a glance' );
+store_ok( (int) $funnel['steps'][100] >= 1, 'funnel counts the ending' );
+$funnel_html = funnel_markup( $funnel );
+store_ok( false !== strpos( $funnel_html, 'id="scroll-meter-funnel-list"' ), 'funnel list has a stable id' );
+store_ok( false !== strpos( $funnel_html, 'data-sm-funnel="100"' ), 'funnel marks the ending' );
+store_ok( false !== strpos( funnel_note( array( 'step' => 100, 'n' => 1, 'starts' => 2 ) ), 'ending' ), 'funnel note names the ending' );
+wp_set_current_user( 0 );
+store_ok( 0 === (int) funnel_tally()['n'], 'guest funnel is empty' );
+
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a post' );
 store_ok( 30 === count( cal_days( $demo['state']['daily'] ) ), 'playground seed fills thirty days' );
