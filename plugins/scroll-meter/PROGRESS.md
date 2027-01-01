@@ -242,3 +242,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify`: `COLLECTION VERIFY PASSED`
 کامیت: `3cb5169`
+
+## آسمان شب
+
+پایان نوشته در این مرورگر ستاره روشن می‌کند (`#scroll-meter-lantern`). صورت‌فلکی محلی با دانلود `SVG`/`PNG`، و روی تب Share نقشهٔ `#scroll-meter-sky-svg` از متر ذخیره‌شدهٔ مسیر شب. نسخه `4.5.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `b3d6c02`
