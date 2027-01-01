@@ -51,6 +51,11 @@ function tools_catalog(): array {
 			'group' => 'media',
 			'cap'   => 'upload',
 		),
+		'swatch'     => array(
+			'label' => __( 'Colour sampler', 'pocket-tools' ),
+			'group' => 'media',
+			'cap'   => 'upload',
+		),
 		'reshape'    => array(
 			'label' => __( 'Crop & resize', 'pocket-tools' ),
 			'group' => 'media',

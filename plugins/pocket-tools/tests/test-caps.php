@@ -52,6 +52,7 @@ cap_ok( false !== strpos( $editor, 'id="pt-dup"' ), 'editor sees duplicate finde
 cap_ok( false !== strpos( $editor, 'id="pt-unused"' ), 'editor sees unused images' );
 cap_ok( false !== strpos( $editor, 'id="pt-where"' ), 'editor sees where used' );
 cap_ok( false !== strpos( $editor, 'id="pt-weight"' ), 'editor sees heaviest files' );
+cap_ok( false !== strpos( $editor, 'id="pt-swatch"' ), 'editor sees colour sampler' );
 cap_ok( false !== strpos( $editor, 'id="pt-reshape"' ), 'editor sees crop and resize' );
 cap_ok( false !== strpos( $editor, 'id="pt-rotate"' ), 'editor sees rotate and flip' );
 cap_ok( false !== strpos( $editor, 'id="pt-exif"' ), 'editor sees metadata strip' );

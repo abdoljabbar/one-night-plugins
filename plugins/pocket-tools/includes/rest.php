@@ -106,6 +106,31 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/swatch-list',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_swatch_list',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/swatches',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_swatches',
+			'permission_callback' => __NAMESPACE__ . '\\can_upload',
+			'args'                => array(
+				'id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/where-list',
 		array(
 			'methods'             => 'GET',
@@ -587,6 +612,29 @@ function rest_unused() {
  */
 function rest_weight() {
 	$result = heaviest_images();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_swatch_list() {
+	$result = swatch_preview();
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_swatches( \WP_REST_Request $request ) {
+	$result = sample_attachment( (int) $request->get_param( 'id' ) );
 	if ( is_wp_error( $result ) ) {
 		return $result;
 	}

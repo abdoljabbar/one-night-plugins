@@ -339,6 +339,51 @@ $weight_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/weight' );
 $weight_rest = rest_do_request( $weight_req );
 media_ok( 200 === $weight_rest->get_status(), 'editor can list heaviest files' );
 
+media_ok( function_exists( 'imagecreatetruecolor' ), 'gd can paint a swatch fixture' );
+$swatch_im = imagecreatetruecolor( 8, 8 );
+$red       = imagecolorallocate( $swatch_im, 255, 0, 0 );
+imagefill( $swatch_im, 0, 0, $red );
+ob_start();
+imagepng( $swatch_im );
+$swatch_png = ob_get_clean();
+imagedestroy( $swatch_im );
+media_ok( is_string( $swatch_png ) && '' !== $swatch_png, 'painted a solid red png' );
+$swatch_bits = wp_upload_bits( 'pt-swatch-red.png', null, $swatch_png );
+media_ok( empty( $swatch_bits['error'] ), 'uploaded the red swatch' );
+$swatch_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Pocket Tools Red Swatch',
+		'post_status'    => 'inherit',
+	),
+	$swatch_bits['file']
+);
+media_ok( $swatch_id > 0, 'swatch attachment id' );
+wp_update_attachment_metadata( (int) $swatch_id, wp_generate_attachment_metadata( (int) $swatch_id, $swatch_bits['file'] ) );
+$sampled = sample_attachment( (int) $swatch_id );
+media_ok( ! is_wp_error( $sampled ), 'sample runs' );
+media_ok( is_array( $sampled ) && ! empty( $sampled['swatches'][0]['hex'] ) && '#e00000' === $sampled['swatches'][0]['hex'], 'solid red buckets to #e00000' );
+media_ok( is_array( $sampled ) && 100 === (int) $sampled['swatches'][0]['share'], 'solid red fills the board' );
+media_ok( is_array( $sampled ) && false !== strpos( (string) $sampled['note'], 'Pocket Tools Red Swatch' ), 'swatch note names the file' );
+media_ok( is_wp_error( sample_attachment( 0 ) ), 'empty sample is rejected' );
+$swatch_listed = 0;
+$preview_swatch = swatch_preview();
+if ( is_array( $preview_swatch ) ) {
+	foreach ( $preview_swatch['items'] as $row ) {
+		if ( (int) $row['id'] === (int) $swatch_id ) {
+			$swatch_listed = 1;
+		}
+	}
+}
+media_ok( 1 === $swatch_listed, 'red swatch is on the board' );
+$swatch_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/swatches' );
+$swatch_req->set_param( 'id', (int) $swatch_id );
+$swatch_rest = rest_do_request( $swatch_req );
+media_ok( 200 === $swatch_rest->get_status(), 'editor can sample over rest' );
+$swatch_list_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/swatch-list' );
+$swatch_list_rest = rest_do_request( $swatch_list_req );
+media_ok( 200 === $swatch_list_rest->get_status(), 'editor can list sampler images' );
+
 $trashed = trash_unused_attachment( (int) $lonely );
 media_ok( ! is_wp_error( $trashed ) && ! empty( $trashed['trashed'] ), 'unused image can be trashed' );
 media_ok( 'trash' === get_post_status( (int) $lonely ), 'lonely image is in the trash' );
@@ -502,6 +547,14 @@ $guest_weight = heaviest_images();
 media_ok( is_wp_error( $guest_weight ), 'guest cannot list heaviest files' );
 $guest_weight_rest = rest_do_request( $weight_req );
 media_ok( 401 === $guest_weight_rest->get_status() || 403 === $guest_weight_rest->get_status(), 'guest cannot hit weight route' );
+$guest_swatch = sample_attachment( (int) $swatch_id );
+media_ok( is_wp_error( $guest_swatch ), 'guest cannot sample colours' );
+$guest_swatch_rest = rest_do_request( $swatch_req );
+media_ok( 401 === $guest_swatch_rest->get_status() || 403 === $guest_swatch_rest->get_status(), 'guest cannot hit swatches route' );
+$guest_swatch_list = swatch_preview();
+media_ok( is_wp_error( $guest_swatch_list ), 'guest cannot list sampler images' );
+$guest_swatch_list_rest = rest_do_request( $swatch_list_req );
+media_ok( 401 === $guest_swatch_list_rest->get_status() || 403 === $guest_swatch_list_rest->get_status(), 'guest cannot hit swatch-list route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

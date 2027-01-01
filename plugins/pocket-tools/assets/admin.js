@@ -562,6 +562,191 @@
     });
   }
 
+  var swatchId = 0;
+
+  function safeHex(value) {
+    var hex = String(value || '').toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(hex)) {
+      return '';
+    }
+    return hex;
+  }
+
+  function markSwatchRow(id) {
+    var box = $('pt-swatch-out');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-swatch-id]').forEach(function (other) {
+      if (other.getAttribute('data-pt-swatch-id') === String(id)) {
+        other.classList.add('is-on');
+      } else {
+        other.classList.remove('is-on');
+      }
+    });
+  }
+
+  function paintSwatchNote(hex) {
+    var note = $('pt-swatch-note');
+    if (!note) {
+      return;
+    }
+    var clean = safeHex(hex);
+    if (clean) {
+      note.textContent = clean;
+    }
+    document.querySelectorAll('#pt-swatch-chips [data-pt-hex]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pt-hex') === clean);
+    });
+  }
+
+  function paintSwatchChips(data) {
+    var box = $('pt-swatch-chips');
+    var note = $('pt-swatch-note');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = data.swatches || [];
+    if (!items.length) {
+      setText(note, strings.swatchEmpty || '');
+      return;
+    }
+    if (note) {
+      note.textContent = data.note || '';
+    }
+    items.forEach(function (item) {
+      var hex = safeHex(item.hex);
+      if (!hex) {
+        return;
+      }
+      var li = document.createElement('li');
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-hex', hex);
+      var chip = document.createElement('span');
+      chip.className = 'pt-swatch-chip';
+      chip.style.backgroundColor = hex;
+      btn.appendChild(chip);
+      var code = document.createElement('strong');
+      code.textContent = hex;
+      btn.appendChild(code);
+      var share = document.createElement('span');
+      share.textContent = String(parseInt(item.share, 10) || 0) + '%';
+      btn.appendChild(share);
+      btn.addEventListener('click', function () {
+        paintSwatchNote(hex);
+      });
+      li.appendChild(btn);
+      box.appendChild(li);
+    });
+  }
+
+  function loadSwatch(id) {
+    if (!id) {
+      setText($('pt-swatch-status'), strings.swatchNeed || '');
+      return;
+    }
+    swatchId = id;
+    if ($('pt-swatch-go')) {
+      $('pt-swatch-go').disabled = false;
+    }
+    markSwatchRow(id);
+    setText($('pt-swatch-note'), '…');
+    rest('/swatches', { id: id }).then(function (data) {
+      paintSwatchChips(data);
+    }).catch(function (err) {
+      setText($('pt-swatch-note'), err.message);
+    });
+  }
+
+  function renderSwatchList(data) {
+    var box = $('pt-swatch-out');
+    var status = $('pt-swatch-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = data.items || [];
+    if (!items.length) {
+      setText(status, strings.swatchNone || '');
+      return;
+    }
+    var tpl = strings.swatchCount || '%1$s recent images in the last %2$s.';
+    setText(status, tpl.replace('%1$s', String(items.length)).replace('%2$s', String(data.scanned || 0)));
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      if (item.thumb) {
+        var img = document.createElement('img');
+        img.setAttribute('src', item.thumb);
+        img.setAttribute('alt', '');
+        img.setAttribute('width', '48');
+        img.setAttribute('height', '48');
+        li.appendChild(img);
+      }
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-swatch-id', String(item.id || ''));
+      btn.textContent = item.title || ('#' + String(item.id || ''));
+      li.appendChild(btn);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.setAttribute('href', item.edit);
+        link.textContent = strings.swatchOpen || 'Open in Media';
+        li.appendChild(link);
+      }
+      box.appendChild(li);
+    });
+  }
+
+  var swatchOut = $('pt-swatch-out');
+  if (swatchOut) {
+    swatchOut.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-swatch-id]');
+      if (!btn || !swatchOut.contains(btn)) {
+        return;
+      }
+      var id = parseInt(btn.getAttribute('data-pt-swatch-id') || '0', 10);
+      loadSwatch(id);
+    });
+  }
+
+  var swatchPick = $('pt-swatch-pick');
+  if (swatchPick) {
+    swatchPick.addEventListener('click', function () {
+      pickImage(function (id) {
+        swatchId = id;
+        if ($('pt-swatch-go')) {
+          $('pt-swatch-go').disabled = false;
+        }
+        setText($('pt-swatch-status'), '#' + id);
+      });
+    });
+  }
+
+  var swatchGo = $('pt-swatch-go');
+  if (swatchGo) {
+    swatchGo.addEventListener('click', function () {
+      if (!swatchId) {
+        setText($('pt-swatch-status'), strings.swatchNeed || '');
+        return;
+      }
+      loadSwatch(swatchId);
+    });
+  }
+
+  var swatchScan = $('pt-swatch-scan');
+  if (swatchScan) {
+    swatchScan.addEventListener('click', function () {
+      setText($('pt-swatch-status'), '…');
+      rest('/swatch-list').then(function (data) {
+        renderSwatchList(data);
+      }).catch(function (err) {
+        setText($('pt-swatch-status'), err.message);
+      });
+    });
+  }
+
   var whereId = 0;
 
   function whereKindLabel(kind) {

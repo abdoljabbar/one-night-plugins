@@ -1239,3 +1239,221 @@ function heaviest_images() {
 		'scanned' => count( $ids ),
 	);
 }
+
+/**
+ * Lowercase #rrggbb from 8-bit channels.
+ *
+ * @param int $r Red.
+ * @param int $g Green.
+ * @param int $b Blue.
+ */
+function swatch_hex( int $r, int $g, int $b ): string {
+	$r = max( 0, min( 255, $r ) );
+	$g = max( 0, min( 255, $g ) );
+	$b = max( 0, min( 255, $b ) );
+	return sprintf( '#%02x%02x%02x', $r, $g, $b );
+}
+
+/**
+ * Snap a pixel into a coarse bucket so similar tones share a chip.
+ *
+ * @param int $r Red.
+ * @param int $g Green.
+ * @param int $b Blue.
+ */
+function swatch_bucket( int $r, int $g, int $b ): string {
+	$step = SWATCH_STEP;
+	$r    = (int) ( floor( $r / $step ) * $step );
+	$g    = (int) ( floor( $g / $step ) * $step );
+	$b    = (int) ( floor( $b / $step ) * $step );
+	return swatch_hex( $r, $g, $b );
+}
+
+/**
+ * Plugin-generated hex only.
+ *
+ * @param string $hex Candidate.
+ */
+function swatch_is_hex( string $hex ): bool {
+	return (bool) preg_match( '/^#[0-9a-f]{6}$/', $hex );
+}
+
+/**
+ * Open a JPEG/PNG/GIF with GD. Never uses @.
+ *
+ * @param string $path Local upload.
+ * @return resource|\GdImage|\WP_Error
+ */
+function gd_open_image( string $path ) {
+	if ( ! function_exists( 'imagecreatetruecolor' ) ) {
+		return new \WP_Error( 'pocket_tools_gd', __( 'This server cannot sample colours.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	if ( ! is_readable( $path ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$info = getimagesize( $path );
+	if ( ! is_array( $info ) || empty( $info['mime'] ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$im = false;
+	if ( 'image/jpeg' === $info['mime'] && function_exists( 'imagecreatefromjpeg' ) ) {
+		$im = imagecreatefromjpeg( $path );
+	} elseif ( 'image/png' === $info['mime'] && function_exists( 'imagecreatefrompng' ) ) {
+		$im = imagecreatefrompng( $path );
+	} elseif ( 'image/gif' === $info['mime'] && function_exists( 'imagecreatefromgif' ) ) {
+		$im = imagecreatefromgif( $path );
+	}
+	if ( false === $im ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That image could not be sampled.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	return $im;
+}
+
+/**
+ * @param string $title    Attachment title.
+ * @param array  $swatches Sampled chips.
+ */
+function swatch_note( string $title, array $swatches ): string {
+	$hexes = array();
+	foreach ( $swatches as $row ) {
+		$hex = isset( $row['hex'] ) ? (string) $row['hex'] : '';
+		if ( swatch_is_hex( $hex ) ) {
+			$hexes[] = $hex;
+		}
+	}
+	return sprintf(
+		/* translators: 1: title, 2: hex list */
+		__( '%1$s · %2$s', 'pocket-tools' ),
+		$title,
+		implode( ' ', $hexes )
+	);
+}
+
+/**
+ * Downsample an image and return the most common colour buckets. Original stays.
+ *
+ * @param int $attachment_id Attachment.
+ * @return array{id: int, title: string, thumb: string, edit: string, swatches: list<array{hex: string, n: int, share: int}>, note: string}|\WP_Error
+ */
+function sample_attachment( int $attachment_id ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that file.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	if ( ! wp_attachment_is_image( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$file = get_attached_file( $attachment_id );
+	if ( ! is_string( $file ) || ! file_exists( $file ) ) {
+		return new \WP_Error( 'pocket_tools_image', __( 'That attachment is not an image.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$im = gd_open_image( $file );
+	if ( is_wp_error( $im ) ) {
+		return $im;
+	}
+	$width  = imagesx( $im );
+	$height = imagesy( $im );
+	if ( $width < 1 || $height < 1 ) {
+		imagedestroy( $im );
+		return new \WP_Error( 'pocket_tools_image', __( 'That image could not be sampled.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$grid  = SWATCH_GRID;
+	$small = imagecreatetruecolor( $grid, $grid );
+	$fill  = imagecolorallocate( $small, 255, 255, 255 );
+	imagefilledrectangle( $small, 0, 0, $grid, $grid, $fill );
+	imagecopyresampled( $small, $im, 0, 0, 0, 0, $grid, $grid, $width, $height );
+	imagedestroy( $im );
+	$counts = array();
+	$total  = $grid * $grid;
+	for ( $y = 0; $y < $grid; $y++ ) {
+		for ( $x = 0; $x < $grid; $x++ ) {
+			$rgb = imagecolorat( $small, $x, $y );
+			$r   = ( $rgb >> 16 ) & 255;
+			$g   = ( $rgb >> 8 ) & 255;
+			$b   = $rgb & 255;
+			$key = swatch_bucket( $r, $g, $b );
+			if ( ! isset( $counts[ $key ] ) ) {
+				$counts[ $key ] = 0;
+			}
+			++$counts[ $key ];
+		}
+	}
+	imagedestroy( $small );
+	arsort( $counts );
+	$swatches = array();
+	$n        = 0;
+	foreach ( $counts as $hex => $count ) {
+		if ( $n >= SWATCH_CHIPS ) {
+			break;
+		}
+		if ( ! swatch_is_hex( (string) $hex ) ) {
+			continue;
+		}
+		$swatches[] = array(
+			'hex'   => (string) $hex,
+			'n'     => (int) $count,
+			'share' => (int) round( 100 * (int) $count / $total ),
+		);
+		++$n;
+	}
+	$title = get_the_title( $attachment_id );
+	$thumb = wp_get_attachment_image_url( $attachment_id, 'thumbnail' );
+	$edit  = get_edit_post_link( $attachment_id, 'raw' );
+	return array(
+		'id'       => $attachment_id,
+		'title'    => $title,
+		'thumb'    => is_string( $thumb ) ? $thumb : '',
+		'edit'     => is_string( $edit ) ? $edit : '',
+		'swatches' => $swatches,
+		'note'     => swatch_note( $title, $swatches ),
+	);
+}
+
+/**
+ * Recent images the current user can sample. Preview; nothing is edited.
+ *
+ * @return array{items: list<array{id: int, title: string, thumb: string, edit: string}>, scanned: int}|\WP_Error
+ */
+function swatch_preview() {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => 'attachment',
+			'post_status'            => 'inherit',
+			'post_mime_type'         => 'image',
+			'posts_per_page'         => SWATCH_SCAN,
+			'orderby'                => 'ID',
+			'order'                  => 'DESC',
+			'fields'                 => 'ids',
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$ids   = is_array( $query->posts ) ? $query->posts : array();
+	$items = array();
+	foreach ( $ids as $attachment_id ) {
+		$attachment_id = (int) $attachment_id;
+		if ( ! can_edit_attachment( $attachment_id ) ) {
+			continue;
+		}
+		$file = get_attached_file( $attachment_id );
+		if ( ! is_string( $file ) || ! file_exists( $file ) ) {
+			continue;
+		}
+		$row     = duplicate_item( $attachment_id );
+		$items[] = array(
+			'id'    => (int) $row['id'],
+			'title' => (string) $row['title'],
+			'thumb' => (string) $row['thumb'],
+			'edit'  => (string) $row['edit'],
+		);
+		if ( count( $items ) >= SWATCH_LIST ) {
+			break;
+		}
+	}
+	return array(
+		'items'   => $items,
+		'scanned' => count( $ids ),
+	);
+}
