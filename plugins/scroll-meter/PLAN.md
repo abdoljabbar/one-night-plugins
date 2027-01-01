@@ -9,13 +9,14 @@ Playfully measures how far visitors scroll, in real physical units, and jokes th
 | Folder and main file | `plugins/scroll-meter/scroll-meter.php` |
 | Namespace / text domain | `OneNight\ScrollMeter` / `scroll-meter` |
 | Who is tracked | Front-end visitors. Administrators (`manage_options`) are never tracked. Do Not Track and Global Privacy Control skip tracking. |
-| Who sees the dashboard | Users with `edit_posts`. Settings (toast, reading progress) require `manage_options`. |
-| Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Posts/Pages column. Editor metabox. Optional toast and reading progress, both off by default. Shareable SVG/PNG postcard of site-wide totals. Per-post reading heat from depth checkpoints. Animated landmark journey on the dashboard. Thirty-day pixel calendar. WordPress Playground blueprint with demo-only sample data. |
+| Who sees the dashboard | Users with `edit_posts`. Settings (toast, reading progress, article height) require `manage_options`. |
+| Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Posts/Pages column. Editor metabox. Optional toast, reading progress, and article-height note, all off by default. Shareable SVG/PNG postcard of site-wide totals. Per-post reading heat from depth checkpoints. Animated landmark journey on the dashboard. Thirty-day pixel calendar. WordPress Playground blueprint with demo-only sample data. |
 | Units | CSS reference pixel = 1/96 inch; 1 inch = 2.54 cm. No device probing. |
 | Storage | Option `scroll_meter_state` (totals, daily buckets, hour-of-day pings, CSS-width viewport buckets, post/page kinds, weekday buckets, skip counts, post-author totals, post-length buckets, interest running average, depth checkpoints). Option `scroll_meter_settings`. Post meta `_scroll_meter_px`, `_scroll_meter_hits`, `_scroll_meter_depth`. Dayparts are folded from hours, never stored separately. No custom table, no cookies, no visitor identity. |
 | Beacon | `POST /scroll-meter/v1/beacon` with a plugin nonce. Rate-limited. Caps pixels per request. |
 | Toast | Off by default. Session distance only, drawn with `textContent`. |
 | Reading progress | Off by default. Singular posts/pages only. Local CSS bar, no extra beacon. |
+| Article height | Off by default. Singular posts/pages only. Local document height in CSS meters, no extra beacon. Still draws with Do Not Track because it measures the page, not the visitor. |
 | Dependencies | None |
 
 Not in this version: session replay, visitor identity, geolocation, external analytics, WooCommerce funnels. Reading heat uses the four depth checkpoints, never a map of people.
@@ -60,5 +61,6 @@ plugins/scroll-meter/
 18. Interactive per-post reading heat: four checkpoint bands on the leaderboard, a detail card, click to switch. Totals only.
 19. Animated landmark journey on the dashboard: a winding SVG path, pins, a traveler, click a stop for the joke. Totals only.
 20. Thirty-day pixel calendar on the dashboard (site timezone, click a day). Playground blueprint plus demo-only sample data in the plugin folder.
+21. Optional article-height note on singular posts and pages (off by default, local document height, no extra beacon).
 
 Done when `plugins/scroll-meter/tests/run` passes and `./check 6` still reports Team Status green aside from the locked contract allowlist.

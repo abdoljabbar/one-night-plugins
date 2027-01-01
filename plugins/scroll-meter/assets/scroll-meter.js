@@ -59,6 +59,21 @@
     return Math.round(meters * 100) + ' cm';
   }
 
+  function paintTall() {
+    if (!cfg.tall) {
+      return;
+    }
+    var el = document.getElementById('scroll-meter-tall');
+    if (!el) {
+      el = document.createElement('aside');
+      el.id = 'scroll-meter-tall';
+      el.className = 'scroll-meter-tall';
+      document.body.appendChild(el);
+    }
+    var template = (cfg.strings && cfg.strings.tall) || 'This page is %s tall.';
+    el.textContent = template.replace('%s', formatMeters(docHeight()));
+  }
+
   function paintProgress() {
     if (!cfg.progress) {
       return;
@@ -179,6 +194,8 @@
   }
 
   paintProgress();
+  paintTall();
+  window.addEventListener('resize', paintTall);
 
   var ticking = false;
   window.addEventListener(

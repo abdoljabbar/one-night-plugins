@@ -30,7 +30,8 @@ function enqueue_front(): void {
 	$settings = settings();
 	$track    = visitor_is_trackable();
 	$progress = ! empty( $settings['progress'] ) && is_singular();
-	if ( ! $track && ! $progress ) {
+	$tall     = ! empty( $settings['tall'] ) && is_singular();
+	if ( ! $track && ! $progress && ! $tall ) {
 		return;
 	}
 
@@ -57,9 +58,11 @@ function enqueue_front(): void {
 			'track'    => $track,
 			'toast'    => $track && ! empty( $settings['toast'] ),
 			'progress' => $progress,
+			'tall'     => $tall,
 			'strings'  => array(
 				'toast'    => __( 'You scrolled %s', 'scroll-meter' ),
 				'progress' => __( 'Reading progress', 'scroll-meter' ),
+				'tall'     => __( 'This page is %s tall.', 'scroll-meter' ),
 			),
 		)
 	);

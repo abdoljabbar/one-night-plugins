@@ -39,7 +39,7 @@ function register_menu(): void {
 }
 
 /**
- * Save the toast and progress flags. Capability is checked again, not only the menu.
+ * Save the toast, progress, and height flags. Capability is checked again, not only the menu.
  */
 function handle_settings(): void {
 	if ( ! isset( $_POST['scroll_meter_save'] ) ) {
@@ -53,6 +53,7 @@ function handle_settings(): void {
 		array(
 			'toast'    => ! empty( $_POST['scroll_meter_toast'] ),
 			'progress' => ! empty( $_POST['scroll_meter_progress'] ),
+			'tall'     => ! empty( $_POST['scroll_meter_tall'] ),
 		)
 	);
 	wp_safe_redirect(
@@ -902,7 +903,7 @@ function render_page(): void {
 			<?php if ( can_manage() ) : ?>
 				<section id="scroll-meter-settings" class="sm-card" aria-labelledby="scroll-meter-settings-title">
 					<h2 id="scroll-meter-settings-title"><?php esc_html_e( 'Front-end extras', 'scroll-meter' ); ?></h2>
-					<p class="sm-sub"><?php esc_html_e( 'Optional notes on the public page. Both are off by default, and neither stores a visitor.', 'scroll-meter' ); ?></p>
+					<p class="sm-sub"><?php esc_html_e( 'Optional notes on the public page. All are off by default, and none of them store a visitor.', 'scroll-meter' ); ?></p>
 					<form method="post" action="">
 						<?php wp_nonce_field( 'scroll_meter_settings' ); ?>
 						<label class="sm-switch" for="scroll-meter-toast">
@@ -912,6 +913,10 @@ function render_page(): void {
 						<label class="sm-switch" for="scroll-meter-reading">
 							<input id="scroll-meter-reading" name="scroll_meter_progress" type="checkbox" value="1" <?php checked( $settings['progress'] ); ?>>
 							<span><?php esc_html_e( 'Show a reading progress bar on posts and pages', 'scroll-meter' ); ?></span>
+						</label>
+						<label class="sm-switch" for="scroll-meter-tall">
+							<input id="scroll-meter-tall" name="scroll_meter_tall" type="checkbox" value="1" <?php checked( $settings['tall'] ); ?>>
+							<span><?php esc_html_e( 'Show how tall this page is, in CSS meters', 'scroll-meter' ); ?></span>
 						</label>
 						<button id="scroll-meter-save" class="sm-save" type="submit" name="scroll_meter_save" value="1"><?php esc_html_e( 'Save', 'scroll-meter' ); ?></button>
 					</form>

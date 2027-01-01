@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.4.0
+Stable tag: 2.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ What it stores:
 
 * A site-wide pixel total, a ping count, daily buckets, hour-of-day ping counts, CSS-width viewport buckets (phone/tablet/desktop), post vs page totals, weekday buckets, skip counts, post-author totals, post-length buckets, and depth checkpoints (25/50/75/100)
 * Per-post pixel totals, ping counts, and depth buckets for the leaderboard, list table, and editor
-* Settings flags for an optional front-end toast and a reading progress bar (both off by default)
+* Settings flags for an optional front-end toast, a reading progress bar, and an article-height note (all off by default)
 
 What it does not store: visitor names, IPs (only a short HMAC for rate limits), cookies, fingerprints, or form fields. Post authors are counted because they wrote the page, not because they visited.
 
@@ -54,11 +54,18 @@ Only if an administrator turns it on. It is off by default.
 
 Yes, optionally, on single posts and pages. It is local UI, off by default, and does not send an extra beacon. Do Not Track still skips measurement.
 
+= Can a page say how tall it is? =
+
+Yes, optionally. It converts the document height from CSS pixels to meters on the visitor’s machine. Off by default. No extra beacon. Do Not Track still shows it, because it is the page, not the visitor.
+
 == Screenshots ==
 
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 2.5.0 =
+* Optional “this page is N meters tall” note on posts and pages. Off by default. Local document height, no extra beacon.
 
 = 2.4.0 =
 * Thirty-day pixel calendar on the dashboard. Click a day. Totals only.

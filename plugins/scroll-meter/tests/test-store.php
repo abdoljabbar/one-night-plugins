@@ -29,6 +29,7 @@ wipe();
 $defaults = settings();
 store_ok( false === $defaults['toast'], 'toast is off by default' );
 store_ok( false === $defaults['progress'], 'progress is off by default' );
+store_ok( false === $defaults['tall'], 'article height is off by default' );
 
 $empty = state();
 store_ok( 0 === $empty['total_px'], 'empty total' );
@@ -258,6 +259,10 @@ save_settings( array( 'progress' => true ) );
 store_ok( true === settings()['progress'], 'progress can turn on' );
 save_settings( array( 'progress' => false ) );
 store_ok( false === settings()['progress'], 'progress can turn off' );
+save_settings( array( 'tall' => true ) );
+store_ok( true === settings()['tall'], 'article height can turn on' );
+save_settings( array( 'tall' => false ) );
+store_ok( false === settings()['tall'], 'article height can turn off' );
 
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a post' );

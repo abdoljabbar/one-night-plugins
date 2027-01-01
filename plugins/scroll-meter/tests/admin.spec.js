@@ -52,6 +52,8 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-toast')).not.toBeChecked();
   await expect(page.locator('#scroll-meter-reading')).toBeVisible();
   await expect(page.locator('#scroll-meter-reading')).not.toBeChecked();
+  await expect(page.locator('#scroll-meter-tall')).toBeVisible();
+  await expect(page.locator('#scroll-meter-tall')).not.toBeChecked();
   await expect(page.locator('#scroll-meter-journey')).toBeVisible();
   await expect(page.locator('#scroll-meter-journey-svg')).toBeVisible();
   await expect(page.locator('#scroll-meter-journey-svg [data-sm-journey-stop="eiffel"]')).toBeVisible();
@@ -90,6 +92,7 @@ test('an editor can view the meter but not the toast setting', async ({ browser 
   await expect(page.locator('#scroll-meter-app')).toBeVisible();
   await expect(page.locator('#scroll-meter-toast')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-reading')).toHaveCount(0);
+  await expect(page.locator('#scroll-meter-tall')).toHaveCount(0);
   await context.close();
 });
 
