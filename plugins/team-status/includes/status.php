@@ -2636,6 +2636,274 @@ function remove_holiday( string $day ) {
 }
 
 /**
+ * Whether an on-call shift covers that calendar day.
+ *
+ * @param array{from?: string, to?: string} $shift Shift row.
+ * @param string                            $day   Y-m-d.
+ */
+function duty_covers_day( array $shift, string $day ): bool {
+	return isset( $shift['from'], $shift['to'] ) && $shift['from'] <= $day && $day <= $shift['to'];
+}
+
+/**
+ * On-call shifts as a site option, not user meta.
+ *
+ * @return array<int, array{user: int, from: string, to: string, name: string}>
+ */
+function duty_shifts(): array {
+	$raw = get_option( OPTION_DUTY, array() );
+	if ( ! is_array( $raw ) ) {
+		return array();
+	}
+
+	$out = array();
+	foreach ( $raw as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$user = isset( $row['user'] ) ? absint( $row['user'] ) : 0;
+		$from = isset( $row['from'] ) ? parse_day( (string) $row['from'] ) : null;
+		$to   = isset( $row['to'] ) ? parse_day( (string) $row['to'] ) : null;
+		if ( $user < 1 || ! $from || ! $to ) {
+			continue;
+		}
+		$key         = $user . '|' . $from->format( 'Y-m-d' );
+		$out[ $key ] = array(
+			'user' => $user,
+			'from' => $from->format( 'Y-m-d' ),
+			'to'   => $to->format( 'Y-m-d' ),
+			'name' => teammate_name( $user ),
+		);
+	}
+
+	uasort(
+		$out,
+		static function ( array $a, array $b ): int {
+			if ( $a['from'] === $b['from'] ) {
+				return $a['user'] <=> $b['user'];
+			}
+			return $a['from'] <=> $b['from'];
+		}
+	);
+
+	return array_values( $out );
+}
+
+/**
+ * Whether that teammate is on call that calendar day. Empty day means today.
+ *
+ * @param int    $user_id User ID.
+ * @param string $day     Y-m-d or empty.
+ */
+function is_on_duty( int $user_id, string $day = '' ): bool {
+	if ( '' === $day ) {
+		$day = site_day();
+	}
+	foreach ( duty_shifts() as $shift ) {
+		if ( $user_id === (int) $shift['user'] && duty_covers_day( $shift, $day ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
+ * On-call must be someone on the team.
+ *
+ * @param int $user_id Proposed teammate.
+ * @return int|\WP_Error
+ */
+function parse_duty_user( int $user_id ) {
+	if ( $user_id < 1 ) {
+		return new \WP_Error(
+			'team_status_bad_duty',
+			__( 'Choose someone on the team.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+	foreach ( team() as $person ) {
+		if ( $user_id === (int) $person['id'] ) {
+			return $user_id;
+		}
+	}
+
+	return new \WP_Error(
+		'team_status_bad_duty',
+		__( 'Choose someone on the team.', 'team-status' ),
+		array( 'status' => 400 )
+	);
+}
+
+/**
+ * Add or replace an on-call shift. Kept off _team_status_choice.
+ *
+ * @param int    $user_id User ID.
+ * @param string $from    First day Y-m-d.
+ * @param string $to      Last day Y-m-d.
+ * @return true|\WP_Error
+ */
+function add_duty( int $user_id, string $from, string $to ) {
+	$parsed = parse_duty_user( $user_id );
+	if ( is_wp_error( $parsed ) ) {
+		return $parsed;
+	}
+
+	$start = parse_day( $from );
+	$end   = parse_day( $to );
+	if ( ! $start || ! $end ) {
+		return new \WP_Error(
+			'team_status_bad_duty',
+			__( 'Choose a valid date range.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+	if ( $end->getTimestamp() < $start->getTimestamp() ) {
+		return new \WP_Error(
+			'team_status_bad_duty',
+			__( 'The last day cannot be before the first day.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+	if ( $start->diff( $end )->days > 366 ) {
+		return new \WP_Error(
+			'team_status_bad_duty',
+			__( 'On-call cannot span more than a year.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$today = parse_day( site_day() );
+	if ( ! $today ) {
+		return new \WP_Error(
+			'team_status_bad_duty',
+			__( 'Choose a valid date range.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$min = $today->modify( '-2 years' );
+	$max = $today->modify( '+2 years' );
+	if ( $start < $min || $end > $max ) {
+		return new \WP_Error(
+			'team_status_bad_duty',
+			__( 'Choose dates within two years.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$from_key = $start->format( 'Y-m-d' );
+	$to_key   = $end->format( 'Y-m-d' );
+	$rows     = duty_shifts();
+	$next     = array();
+	$replaced = false;
+	foreach ( $rows as $row ) {
+		if ( $parsed === (int) $row['user'] && $from_key === (string) $row['from'] ) {
+			$replaced = true;
+			$next[]   = array(
+				'user' => $parsed,
+				'from' => $from_key,
+				'to'   => $to_key,
+			);
+			continue;
+		}
+		if ( $parsed === (int) $row['user'] && $from_key <= (string) $row['to'] && (string) $row['from'] <= $to_key ) {
+			return new \WP_Error(
+				'team_status_bad_duty',
+				__( 'That person is already on call then.', 'team-status' ),
+				array( 'status' => 400 )
+			);
+		}
+		$next[] = array(
+			'user' => (int) $row['user'],
+			'from' => (string) $row['from'],
+			'to'   => (string) $row['to'],
+		);
+	}
+
+	if ( ! $replaced ) {
+		if ( count( $next ) >= DUTY_MAX ) {
+			return new \WP_Error(
+				'team_status_bad_duty',
+				__( 'Too many on-call shifts.', 'team-status' ),
+				array( 'status' => 400 )
+			);
+		}
+		$next[] = array(
+			'user' => $parsed,
+			'from' => $from_key,
+			'to'   => $to_key,
+		);
+	}
+
+	update_option( OPTION_DUTY, $next, false );
+
+	return true;
+}
+
+/**
+ * Remove an on-call shift by teammate and first day.
+ *
+ * @param int    $user_id User ID.
+ * @param string $from    First day Y-m-d.
+ * @return true|\WP_Error
+ */
+function remove_duty( int $user_id, string $from ) {
+	$start = parse_day( $from );
+	if ( $user_id < 1 || ! $start ) {
+		return new \WP_Error(
+			'team_status_bad_duty',
+			__( 'Choose a valid date range.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$key  = $start->format( 'Y-m-d' );
+	$next = array();
+	foreach ( duty_shifts() as $row ) {
+		if ( $user_id === (int) $row['user'] && $key === (string) $row['from'] ) {
+			continue;
+		}
+		$next[] = array(
+			'user' => (int) $row['user'],
+			'from' => (string) $row['from'],
+			'to'   => (string) $row['to'],
+		);
+	}
+	update_option( OPTION_DUTY, $next, false );
+
+	return true;
+}
+
+/**
+ * Drop on-call shifts whose last day has already passed.
+ */
+function apply_due_duty(): void {
+	$today = site_day();
+	$next  = array();
+	$had   = false;
+	foreach ( duty_shifts() as $row ) {
+		$had = true;
+		if ( (string) $row['to'] < $today ) {
+			continue;
+		}
+		$next[] = array(
+			'user' => (int) $row['user'],
+			'from' => (string) $row['from'],
+			'to'   => (string) $row['to'],
+		);
+	}
+	if ( ! $had ) {
+		return;
+	}
+	if ( array() === $next ) {
+		delete_option( OPTION_DUTY );
+		return;
+	}
+	update_option( OPTION_DUTY, $next, false );
+}
+
+/**
  * Today's focus line. Empty when unset or left from a previous day.
  *
  * @param int $user_id User ID.

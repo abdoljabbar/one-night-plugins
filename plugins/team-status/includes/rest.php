@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, GET /calendar, plan, queue, cheer, theme, ooo, place, pair, standup, help, scene, routine, hours-days, holidays and POST /status under team-status/v1.
+ * Register GET /team, GET /history, GET /calendar, plan, queue, cheer, theme, ooo, place, pair, standup, help, scene, routine, hours-days, holidays, duty and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -372,6 +372,50 @@ function register_routes(): void {
 
 	register_rest_route(
 		'team-status/v1',
+		'/duty',
+		array(
+			array(
+				'methods'             => 'POST',
+				'callback'            => __NAMESPACE__ . '\\rest_post_duty',
+				'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+				'args'                => array(
+					'user' => array(
+						'required' => true,
+						'type'     => 'integer',
+					),
+					'from' => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+					'to'   => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+				),
+			),
+			array(
+				'methods'             => 'DELETE',
+				'callback'            => __NAMESPACE__ . '\\rest_delete_duty',
+				'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+				'args'                => array(
+					'user' => array(
+						'required' => true,
+						'type'     => 'integer',
+					),
+					'from' => array(
+						'required'          => true,
+						'type'              => 'string',
+						'sanitize_callback' => 'sanitize_text_field',
+					),
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
 		'/hours-days',
 		array(
 			'methods'             => 'POST',
@@ -511,6 +555,7 @@ function rest_get_team() {
 	apply_due_plans();
 	apply_due_ooos();
 	apply_due_standups();
+	apply_due_duty();
 	return team();
 }
 
@@ -532,6 +577,7 @@ function rest_get_calendar() {
 	apply_due_plans();
 	apply_due_ooos();
 	apply_due_standups();
+	apply_due_duty();
 	return array(
 		'ics' => calendar_ics(),
 	);
@@ -572,6 +618,47 @@ function rest_delete_holiday( \WP_REST_Request $request ) {
 		'holidays' => holidays(),
 		'overlap'  => (object) team_overlap(),
 		'meet'     => team_week_overlap(),
+	);
+}
+
+/**
+ * Add an on-call shift. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_duty( \WP_REST_Request $request ) {
+	$saved = add_duty(
+		(int) $request->get_param( 'user' ),
+		(string) $request->get_param( 'from' ),
+		(string) $request->get_param( 'to' )
+	);
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'duty' => duty_shifts(),
+	);
+}
+
+/**
+ * Remove an on-call shift. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_delete_duty( \WP_REST_Request $request ) {
+	$saved = remove_duty(
+		(int) $request->get_param( 'user' ),
+		(string) $request->get_param( 'from' )
+	);
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'duty' => duty_shifts(),
 	);
 }
 

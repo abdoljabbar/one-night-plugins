@@ -26,6 +26,8 @@ function calendar_ok( bool $ok, string $msg ): void {
 
 delete_metadata( 'user', 0, '_team_status_choice', '', true );
 delete_metadata( 'user', 0, '_team_status_seen', '', true );
+delete_option( OPTION_HOLIDAYS );
+delete_option( OPTION_DUTY );
 
 $maya   = (int) get_user_by( 'login', 'maya' )->ID;
 $jabbar = (int) get_user_by( 'login', 'jabbar' )->ID;
@@ -81,6 +83,8 @@ calendar_ok( '1' === $count, 'still a single choice meta key' );
 
 delete_metadata( 'user', 0, '_team_status_choice', '', true );
 delete_metadata( 'user', 0, '_team_status_seen', '', true );
+delete_option( OPTION_HOLIDAYS );
+delete_option( OPTION_DUTY );
 
 $failed = (int) $GLOBALS['team_status_test_failures'];
 echo esc_html( $failed ? 'CALENDAR PHP FAILED' : 'CALENDAR PHP PASSED' ) . "\n";

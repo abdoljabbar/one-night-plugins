@@ -240,6 +240,23 @@
 	}
 	var lastHolidays = asHolidays(settings.holidays);
 	var holidayHoldUntil = 0;
+	function asDutyRows(list) {
+		var next = [];
+		(Array.isArray(list) ? list : []).forEach(function (row) {
+			if (!row || !row.user || !row.from || !row.to) {
+				return;
+			}
+			next.push({
+				user: Number(row.user),
+				from: String(row.from),
+				to: String(row.to),
+				name: String(row.name || '')
+			});
+		});
+		return next;
+	}
+	var lastDuty = asDutyRows(settings.duty);
+	var dutyHoldUntil = 0;
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -1057,6 +1074,120 @@
 		paintHolidays();
 	}
 
+	function dutyCoversDay(row, day) {
+		return Boolean(row && row.from && row.to && row.from <= day && day <= row.to);
+	}
+
+	function personOnDuty(id) {
+		var today = settings.siteToday || '';
+		return lastDuty.some(function (row) {
+			return String(row.user) === String(id) && dutyCoversDay(row, today);
+		});
+	}
+
+	function fillDutyBadges() {
+		document.querySelectorAll('.ts-card[data-team-user], .ts-user-pill[data-team-user]').forEach(function (node) {
+			var on = personOnDuty(node.getAttribute('data-team-user'));
+			node.classList.toggle('ts-duty-card', on);
+			node.setAttribute('data-ts-duty', on ? '1' : '0');
+			var badge = node.querySelector('.ts-duty-badge');
+			if (badge) {
+				badge.hidden = !on;
+				if (on) {
+					badge.textContent = settings.dutyLabel || 'On call';
+				}
+			}
+		});
+		if (hub) {
+			hub.classList.toggle('ts-hub-duty', personOnDuty(settings.currentId || 0));
+		}
+	}
+
+	function paintDutyMarks() {
+		document.querySelectorAll('.ts-week-day[data-ts-day], .ts-month-day[data-ts-day]').forEach(function (col) {
+			var day = col.getAttribute('data-ts-day') || '';
+			var on = lastDuty.some(function (row) {
+				return dutyCoversDay(row, day);
+			});
+			if (on) {
+				col.classList.add('is-duty');
+			} else {
+				col.classList.remove('is-duty');
+			}
+			var mark = col.querySelector('.ts-week-duty, .ts-month-duty');
+			if (!mark) {
+				return;
+			}
+			if (on) {
+				mark.removeAttribute('hidden');
+			} else {
+				mark.setAttribute('hidden', '');
+			}
+		});
+	}
+
+	function paintDuty() {
+		paintDutyMarks();
+		fillDutyBadges();
+		var wraps = document.querySelectorAll('.ts-duty');
+		if (!wraps.length) {
+			return;
+		}
+		wraps.forEach(function (wrap) {
+			var list = wrap.querySelector('.ts-duty-list');
+			var empty = wrap.querySelector('.ts-duty-empty');
+			var today = settings.siteToday || '';
+			if (!list) {
+				return;
+			}
+			while (list.firstChild) {
+				list.removeChild(list.firstChild);
+			}
+			lastDuty.forEach(function (row) {
+				var li = document.createElement('li');
+				var chrome = personChrome({ id: row.user, name: row.name });
+				var avatar = document.createElement('span');
+				var presence = document.createElement('span');
+				var btn = document.createElement('button');
+				var when = row.from === row.to ? row.from : row.from + '–' + row.to;
+				li.className = 'ts-duty-chip' + (dutyCoversDay(row, today) ? ' is-now' : '');
+				li.setAttribute('data-team-user', String(row.user || ''));
+				li.setAttribute('data-ts-from', row.from);
+				avatar.className = 'ts-avatar';
+				avatar.setAttribute('aria-hidden', 'true');
+				avatar.style.setProperty('--ts-hue', String(chrome.hue));
+				avatar.appendChild(document.createTextNode(chrome.initials));
+				presence.className = 'ts-presence';
+				avatar.appendChild(presence);
+				li.appendChild(avatar);
+				appendText(li, 'ts-duty-name', row.name || '');
+				appendText(li, 'ts-duty-when', when);
+				btn.type = 'button';
+				btn.className = 'ts-duty-clear';
+				btn.setAttribute('data-team-user', String(row.user || ''));
+				btn.setAttribute('data-ts-from', row.from);
+				btn.textContent = settings.dutyRemove || 'Remove';
+				li.appendChild(btn);
+				list.appendChild(li);
+			});
+			list.hidden = lastDuty.length < 1;
+			if (empty) {
+				empty.hidden = lastDuty.length > 0;
+				if (lastDuty.length < 1) {
+					empty.textContent = settings.dutyEmpty || '';
+				}
+			}
+		});
+	}
+
+	function applyDuty(list, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < dutyHoldUntil) {
+			return;
+		}
+		lastDuty = asDutyRows(list);
+		paintDuty();
+	}
+
 	function paintWeek(events) {
 		document.querySelectorAll('.ts-week').forEach(function (board) {
 			board.querySelectorAll('.ts-week-events').forEach(function (list) {
@@ -1084,6 +1215,7 @@
 			paintWeekPlans(planWeek, board);
 			paintWeekHours(board);
 		});
+		paintDutyMarks();
 		paintFeed(events);
 	}
 
@@ -1633,6 +1765,7 @@
 		if (asking) {
 			row.classList.add('ts-help-card');
 		}
+		row.setAttribute('data-ts-duty', personOnDuty(person.id) ? '1' : '0');
 		if (settings.currentId && Number(person.id) === Number(settings.currentId)) {
 			row.classList.add('ts-you');
 		}
@@ -1675,6 +1808,11 @@
 		badge.hidden = !flag.dnd;
 		var helpBadge = appendText(meta, 'ts-help-badge', settings.helpLabel || 'Help');
 		helpBadge.hidden = !personNeedsHelp(person.id);
+		var dutyBadge = appendText(meta, 'ts-duty-badge', settings.dutyLabel || 'On call');
+		dutyBadge.hidden = !personOnDuty(person.id);
+		if (personOnDuty(person.id)) {
+			row.classList.add('ts-duty-card');
+		}
 		var oooBadge = appendText(meta, 'ts-ooo-badge', settings.oooLabel || 'OOO');
 		oooBadge.hidden = !away;
 		var placeBadge = appendText(meta, 'ts-place-badge', '');
@@ -2144,6 +2282,7 @@
 		paintOverlap();
 		paintMeet();
 		paintHolidays();
+		paintDuty();
 		paintHelp();
 		paintBacks();
 		paintPairs();
@@ -2183,6 +2322,15 @@
 			var helpBadge = pill.querySelector('.ts-help-badge');
 			if (helpBadge) {
 				helpBadge.hidden = !asking;
+			}
+			var onDuty = personOnDuty(id);
+			pill.setAttribute('data-ts-duty', onDuty ? '1' : '0');
+			var dutyBadge = pill.querySelector('.ts-duty-badge');
+			if (dutyBadge) {
+				dutyBadge.hidden = !onDuty;
+				if (onDuty) {
+					dutyBadge.textContent = settings.dutyLabel || 'On call';
+				}
 			}
 			fillUserSeen(pill);
 			var wrap = pill.closest('.ts-user-status');
@@ -2249,6 +2397,9 @@
 				}
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'holidays')) {
 					applyHolidays(response.team_status.holidays, true);
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'duty')) {
+					applyDuty(response.team_status.duty, true);
 				}
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
@@ -2554,6 +2705,7 @@
 			var asking = personNeedsHelp(settings.currentId || 0);
 			hub.classList.toggle('ts-hub-help', asking);
 			hub.classList.toggle('ts-hub-dnd', Boolean(dnd) && !asking);
+			hub.classList.toggle('ts-hub-duty', personOnDuty(settings.currentId || 0));
 		}
 	}
 
@@ -5134,6 +5286,103 @@
 	});
 	paintHolidays();
 
+	function postDuty(user, from, to) {
+		if (!settings.dutyUrl || !user || !from || !to) {
+			return;
+		}
+		dutyHoldUntil = Date.now() + 8000;
+		fetch(settings.dutyUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ user: Number(user), from: from, to: to })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					return { ok: response.ok, data: data };
+				});
+			})
+			.then(function (result) {
+				var message = document.getElementById('team-status-message');
+				if (!result.ok || !result.data || !result.data.duty) {
+					if (message) {
+						message.textContent = settings.dutyFailed || 'Could not save the on-call shift.';
+					}
+					return;
+				}
+				applyDuty(result.data.duty);
+				if (message) {
+					message.textContent = settings.dutySaved || 'On-call saved.';
+				}
+			})
+			.catch(function () {
+				var message = document.getElementById('team-status-message');
+				if (message) {
+					message.textContent = settings.dutyFailed || 'Could not save the on-call shift.';
+				}
+			});
+	}
+
+	function removeDuty(user, from) {
+		if (!settings.dutyUrl || !user || !from) {
+			return;
+		}
+		dutyHoldUntil = Date.now() + 8000;
+		fetch(settings.dutyUrl + '?user=' + encodeURIComponent(user) + '&from=' + encodeURIComponent(from), {
+			method: 'DELETE',
+			credentials: 'same-origin',
+			headers: { 'X-WP-Nonce': settings.nonce }
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					return { ok: response.ok, data: data };
+				});
+			})
+			.then(function (result) {
+				var message = document.getElementById('team-status-message');
+				if (!result.ok || !result.data || !result.data.duty) {
+					if (message) {
+						message.textContent = settings.dutyFailed || 'Could not save the on-call shift.';
+					}
+					return;
+				}
+				applyDuty(result.data.duty);
+				if (message) {
+					message.textContent = settings.dutyCleared || 'On-call removed.';
+				}
+			})
+			.catch(function () {
+				var message = document.getElementById('team-status-message');
+				if (message) {
+					message.textContent = settings.dutyFailed || 'Could not save the on-call shift.';
+				}
+			});
+	}
+
+	document.querySelectorAll('.ts-duty').forEach(function (wrap) {
+		wrap.addEventListener('click', function (event) {
+			var btn = event.target.closest ? event.target.closest('.ts-duty-clear') : null;
+			if (!btn || !wrap.contains(btn)) {
+				return;
+			}
+			event.preventDefault();
+			removeDuty(btn.getAttribute('data-team-user') || '', btn.getAttribute('data-ts-from') || '');
+		});
+		var add = wrap.querySelector('.ts-duty-add');
+		var userInput = wrap.querySelector('.ts-duty-user');
+		var fromInput = wrap.querySelector('.ts-duty-from');
+		var toInput = wrap.querySelector('.ts-duty-to');
+		if (add) {
+			add.addEventListener('click', function () {
+				postDuty(userInput ? userInput.value : '', fromInput ? fromInput.value : '', toInput ? toInput.value : '');
+			});
+		}
+	});
+	paintDuty();
+
 	(function bindBlockEditor() {
 		if (!window.wp || !wp.plugins || !wp.editPost || !wp.element || !wp.plugins.registerPlugin) {
 			return;
@@ -5194,6 +5443,10 @@
 			if (personNeedsHelp(person.id)) {
 				className += ' ts-help-card';
 				metaKids.push(el('span', { key: 'help', className: 'ts-help-badge' }, settings.helpLabel || 'Help'));
+			}
+			if (personOnDuty(person.id)) {
+				className += ' ts-duty-card';
+				metaKids.push(el('span', { key: 'duty', className: 'ts-duty-badge' }, settings.dutyLabel || 'On call'));
 			}
 			if (ooo[String(person.id)]) {
 				className += ' ts-ooo';

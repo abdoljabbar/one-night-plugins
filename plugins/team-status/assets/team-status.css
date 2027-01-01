@@ -302,7 +302,11 @@
 .ts-holidays-list[hidden],
 .ts-holidays-empty[hidden],
 .ts-week-holiday[hidden],
-.ts-month-holiday[hidden] {
+.ts-month-holiday[hidden],
+.ts-duty-list[hidden],
+.ts-duty-empty[hidden],
+.ts-week-duty[hidden],
+.ts-month-duty[hidden] {
 	display: none;
 }
 
@@ -392,6 +396,144 @@
 	border-radius: 999px;
 	background: rgba(245, 158, 11, 0.28);
 	color: #fde68a;
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.04em;
+}
+
+.ts-duty {
+	margin: 0 0 0.85rem;
+	padding: 0.7rem 0.75rem 0.75rem;
+	border-radius: 14px;
+	background: rgba(255, 255, 255, 0.04);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ts-duty-heading {
+	margin: 0 0 0.45rem;
+	color: var(--ts-panel-muted);
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ts-duty-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.4rem;
+	margin: 0 0 0.55rem;
+	padding: 0;
+	list-style: none;
+}
+
+.ts-duty-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	margin: 0;
+	padding: 0.28rem 0.45rem 0.28rem 0.55rem;
+	border-radius: 999px;
+	background: rgba(244, 63, 94, 0.16);
+	border: 1px solid rgba(244, 63, 94, 0.28);
+}
+
+.ts-duty-chip.is-now {
+	background: rgba(244, 63, 94, 0.28);
+}
+
+.ts-duty-chip .ts-avatar {
+	inline-size: 1.45rem;
+	block-size: 1.45rem;
+	font-size: 9px;
+}
+
+.ts-duty-chip .ts-presence {
+	inline-size: 0.4rem;
+	block-size: 0.4rem;
+}
+
+.ts-duty-name {
+	font-size: 12px;
+	font-weight: 700;
+}
+
+.ts-duty-when {
+	font-size: 11px;
+	font-variant-numeric: tabular-nums;
+	color: var(--ts-panel-muted);
+}
+
+.ts-duty-clear {
+	margin: 0;
+	padding: 0.15rem 0.4rem;
+	border: 0;
+	border-radius: 999px;
+	background: rgba(255, 255, 255, 0.12);
+	color: inherit;
+	font-size: 11px;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.ts-duty-clear:hover,
+.ts-duty-clear:focus-visible {
+	background: rgba(255, 255, 255, 0.2);
+}
+
+.ts-duty-empty {
+	margin: 0 0 0.5rem;
+	color: var(--ts-panel-muted);
+	font-size: 13px;
+}
+
+.ts-duty-form {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+	align-items: center;
+}
+
+.ts-duty-user,
+.ts-duty-from,
+.ts-duty-to {
+	min-inline-size: 8.5rem;
+	padding: 0.35rem 0.5rem;
+	border-radius: 10px;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	background: rgba(15, 23, 42, 0.35);
+	color: inherit;
+}
+
+.ts-duty-add {
+	margin: 0;
+	padding: 0.4rem 0.7rem;
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	border-radius: 12px;
+	background: rgba(255, 255, 255, 0.08);
+	color: inherit;
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.ts-duty-add:hover,
+.ts-duty-add:focus-visible {
+	background: rgba(255, 255, 255, 0.16);
+}
+
+.ts-week-day.is-duty,
+.ts-month-day.is-duty {
+	border-color: color-mix(in srgb, #e11d48 55%, transparent);
+}
+
+.ts-week-duty,
+.ts-month-duty {
+	display: inline-block;
+	margin: 0 0 0.4rem;
+	padding: 0.08rem 0.4rem;
+	border-radius: 999px;
+	background: rgba(225, 29, 72, 0.28);
+	color: #fecdd3;
 	font-size: 10px;
 	font-weight: 800;
 	letter-spacing: 0.04em;
@@ -3362,6 +3504,7 @@ body.admin-color-modern #team-status-widget-sort {
 
 .ts-dnd-badge[hidden],
 .ts-help-badge[hidden],
+.ts-duty-badge[hidden],
 .ts-ooo-badge[hidden],
 .ts-place-badge[hidden],
 .ts-pair-badge[hidden] {
@@ -3373,6 +3516,16 @@ body.admin-color-modern #team-status-widget-sort {
 	border-radius: 999px;
 	background: rgba(249, 115, 22, 0.22);
 	color: #fed7aa;
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.06em;
+}
+
+.ts-duty-badge {
+	padding: 0.05rem 0.4rem;
+	border-radius: 999px;
+	background: rgba(225, 29, 72, 0.22);
+	color: #fecdd3;
 	font-size: 10px;
 	font-weight: 800;
 	letter-spacing: 0.06em;
@@ -3434,6 +3587,14 @@ body.admin-color-modern #team-status-widget-sort {
 	color: #9f1239;
 }
 
+#team_status_widget .ts-duty-badge,
+.ts-page .ts-duty-badge,
+.ts-profile .ts-duty-badge,
+.ts-user-pill .ts-duty-badge {
+	background: #ffe4e6;
+	color: #9f1239;
+}
+
 #team_status_widget .ts-help-badge,
 .ts-page .ts-help-badge,
 .ts-profile .ts-help-badge,
@@ -3475,6 +3636,11 @@ body.admin-color-modern #team-status-widget-sort {
 	background: #f97316;
 	box-shadow: 0 0 0 2px var(--ts-bar), 0 0 8px rgba(249, 115, 22, 0.8);
 	animation: none;
+}
+
+#wpadminbar #wp-admin-bar-team-status .ts-hub-duty .ts-hub-dot {
+	background: #e11d48;
+	box-shadow: 0 0 0 2px var(--ts-bar), 0 0 8px rgba(225, 29, 72, 0.8);
 }
 
 .ts-page .ts-online-pill {
@@ -3589,6 +3755,50 @@ body.admin-color-modern #team-status-widget-sort {
 	color: #64748b;
 }
 
+.ts-page .ts-duty {
+	background: #fff;
+	border-color: #e2e8f0;
+}
+
+.ts-page .ts-duty-heading {
+	color: #9f1239;
+}
+
+.ts-page .ts-duty-empty,
+.ts-page .ts-duty-when {
+	color: #64748b;
+}
+
+.ts-page .ts-duty-chip {
+	background: #fff1f2;
+	border-color: #fda4af;
+	color: #9f1239;
+}
+
+.ts-page .ts-duty-clear {
+	background: #ffe4e6;
+	color: #9f1239;
+}
+
+.ts-page .ts-duty-user,
+.ts-page .ts-duty-from,
+.ts-page .ts-duty-to {
+	border-color: #e2e8f0;
+	background: #fff;
+	color: #0f172a;
+}
+
+.ts-page .ts-duty-add {
+	background: #fff;
+	border-color: #e2e8f0;
+	color: #0f172a;
+}
+
+.ts-page .ts-duty-add:hover,
+.ts-page .ts-duty-add:focus-visible {
+	background: #f8fafc;
+}
+
 .ts-page .ts-meet {
 	background: #fff;
 	border-color: #e2e8f0;
@@ -3671,6 +3881,17 @@ body.admin-color-modern #team-status-widget-sort {
 .ts-page .ts-month-holiday {
 	background: #fef3c7;
 	color: #92400e;
+}
+
+.ts-page .ts-week-day.is-duty,
+.ts-page .ts-month-day.is-duty {
+	border-color: #fda4af;
+}
+
+.ts-page .ts-week-duty,
+.ts-page .ts-month-duty {
+	background: #ffe4e6;
+	color: #9f1239;
 }
 
 .ts-page .ts-week-day {
@@ -4383,6 +4604,41 @@ body.admin-color-modern .ts-user-pill {
 	color: #64748b;
 }
 
+#team-status-panel[data-ts-theme='light'] .ts-duty,
+#team-status-panel[data-ts-theme='light'] .ts-duty-user,
+#team-status-panel[data-ts-theme='light'] .ts-duty-from,
+#team-status-panel[data-ts-theme='light'] .ts-duty-to,
+#team-status-panel[data-ts-theme='light'] .ts-duty-add {
+	background: #fff;
+	border-color: rgba(15, 23, 42, 0.12);
+	color: #0f172a;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-duty-heading {
+	color: #9f1239;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-duty-empty,
+#team-status-panel[data-ts-theme='light'] .ts-duty-when {
+	color: #64748b;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-duty-chip {
+	background: #fff1f2;
+	border-color: #fda4af;
+	color: #9f1239;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-duty-clear {
+	background: #ffe4e6;
+	color: #9f1239;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-duty-add:hover,
+#team-status-panel[data-ts-theme='light'] .ts-duty-add:focus-visible {
+	background: #f8fafc;
+}
+
 #team-status-panel[data-ts-theme='light'] .ts-meet {
 	background: #fff;
 	border-color: rgba(15, 23, 42, 0.12);
@@ -4444,6 +4700,17 @@ body.admin-color-modern .ts-user-pill {
 #team-status-panel[data-ts-theme='light'] .ts-month-holiday {
 	background: #fef3c7;
 	color: #92400e;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-week-day.is-duty,
+#team-status-panel[data-ts-theme='light'] .ts-month-day.is-duty {
+	border-color: #fda4af;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-week-duty,
+#team-status-panel[data-ts-theme='light'] .ts-month-duty {
+	background: #ffe4e6;
+	color: #9f1239;
 }
 
 #team-status-panel[data-ts-theme='light'] .ts-week-day,

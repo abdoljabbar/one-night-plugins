@@ -110,6 +110,9 @@ function add_admin_bar( $wp_admin_bar ): void {
 	} elseif ( is_dnd( get_current_user_id() ) ) {
 		$hub_class .= ' ts-hub-dnd';
 	}
+	if ( is_on_duty( get_current_user_id() ) ) {
+		$hub_class .= ' ts-hub-duty';
+	}
 	$title = '<span class="' . esc_attr( $hub_class ) . '">'
 		. '<span class="ts-hub-mark">'
 		. hub_icon_svg()
@@ -143,6 +146,7 @@ function render_person_card( array $person ): void {
 	$dnd          = $person['online'] && is_dnd( (int) $person['id'] );
 	$ooo          = is_ooo( (int) $person['id'] );
 	$help         = needs_help( (int) $person['id'] );
+	$duty         = is_on_duty( (int) $person['id'] );
 	$place_text   = place_text( (int) $person['id'] );
 	$pair_text    = pair_text( (int) $person['id'] );
 	$standup_text = current_standup( (int) $person['id'] );
@@ -158,6 +162,9 @@ function render_person_card( array $person ): void {
 	if ( $help ) {
 		$extra .= ' ts-help-card';
 	}
+	if ( $duty ) {
+		$extra .= ' ts-duty-card';
+	}
 	if ( $is_you ) {
 		$extra .= ' ts-you';
 	}
@@ -171,6 +178,7 @@ function render_person_card( array $person ): void {
 		data-ts-dnd="<?php echo $dnd ? '1' : '0'; ?>"
 		data-ts-ooo="<?php echo $ooo ? '1' : '0'; ?>"
 		data-ts-help="<?php echo $help ? '1' : '0'; ?>"
+		data-ts-duty="<?php echo $duty ? '1' : '0'; ?>"
 	>
 		<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $person['id'] ) ); ?>" aria-hidden="true">
 			<?php echo esc_html( initials( $person['name'] ) ); ?>
@@ -199,6 +207,7 @@ function render_person_card( array $person ): void {
 				<span class="team-status-label"><?php echo esc_html( $person['label'] ); ?></span>
 				<span class="ts-dnd-badge" <?php echo $dnd ? '' : 'hidden'; ?>><?php esc_html_e( 'DND', 'team-status' ); ?></span>
 				<span class="ts-help-badge" <?php echo $help ? '' : 'hidden'; ?>><?php esc_html_e( 'Help', 'team-status' ); ?></span>
+				<span class="ts-duty-badge" <?php echo $duty ? '' : 'hidden'; ?>><?php esc_html_e( 'On call', 'team-status' ); ?></span>
 				<span class="ts-ooo-badge" <?php echo $ooo ? '' : 'hidden'; ?>><?php esc_html_e( 'OOO', 'team-status' ); ?></span>
 				<span class="ts-place-badge" <?php echo '' !== $place_text ? '' : 'hidden'; ?>><?php echo esc_html( $place_text ); ?></span>
 				<span class="ts-pair-badge" <?php echo '' !== $pair_text ? '' : 'hidden'; ?>><?php echo esc_html( $pair_text ); ?></span>
@@ -660,6 +669,61 @@ function render_help( string $wrap_id ): void {
 }
 
 /**
+ * On-call rotation. Hub Team pane and Team page use distinct ids.
+ *
+ * @param string $wrap_id Element id for the strip.
+ * @param string $user_id Select id, unique per surface.
+ * @param string $from_id First-day input id, unique per surface.
+ * @param string $to_id   Last-day input id, unique per surface.
+ * @param string $add_id  Add button id, unique per surface.
+ */
+function render_duty( string $wrap_id, string $user_id, string $from_id, string $to_id, string $add_id ): void {
+	$rows       = duty_shifts();
+	$heading_id = $wrap_id . '-label';
+	$has        = array() !== $rows;
+	$today      = site_day();
+	?>
+	<aside class="ts-duty" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-duty-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'On call', 'team-status' ); ?></h3>
+		<ul class="ts-duty-list"<?php echo $has ? '' : ' hidden'; ?>>
+			<?php foreach ( $rows as $row ) : ?>
+				<?php
+				$now = duty_covers_day( $row, $today );
+				?>
+				<li class="ts-duty-chip<?php echo $now ? ' is-now' : ''; ?>" data-team-user="<?php echo esc_attr( (string) $row['user'] ); ?>" data-ts-from="<?php echo esc_attr( (string) $row['from'] ); ?>">
+					<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $row['user'] ) ); ?>" aria-hidden="true">
+						<?php echo esc_html( initials( $row['name'] ) ); ?>
+						<span class="ts-presence"></span>
+					</span>
+					<span class="ts-duty-name"><?php echo esc_html( $row['name'] ); ?></span>
+					<span class="ts-duty-when"><?php echo esc_html( (string) $row['from'] === (string) $row['to'] ? $row['from'] : $row['from'] . '–' . $row['to'] ); ?></span>
+					<button type="button" class="ts-duty-clear" data-team-user="<?php echo esc_attr( (string) $row['user'] ); ?>" data-ts-from="<?php echo esc_attr( (string) $row['from'] ); ?>">
+						<?php esc_html_e( 'Remove', 'team-status' ); ?>
+					</button>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p class="ts-duty-empty"<?php echo $has ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody is on call.', 'team-status' ); ?></p>
+		<div class="ts-duty-form">
+			<label class="screen-reader-text" for="<?php echo esc_attr( $user_id ); ?>"><?php esc_html_e( 'On-call teammate', 'team-status' ); ?></label>
+			<select class="ts-duty-user" id="<?php echo esc_attr( $user_id ); ?>">
+				<?php foreach ( team() as $mate ) : ?>
+					<option value="<?php echo esc_attr( (string) $mate['id'] ); ?>"><?php echo esc_html( $mate['name'] ); ?></option>
+				<?php endforeach; ?>
+			</select>
+			<label class="screen-reader-text" for="<?php echo esc_attr( $from_id ); ?>"><?php esc_html_e( 'First day', 'team-status' ); ?></label>
+			<input type="date" class="ts-duty-from" id="<?php echo esc_attr( $from_id ); ?>" />
+			<label class="screen-reader-text" for="<?php echo esc_attr( $to_id ); ?>"><?php esc_html_e( 'Last day', 'team-status' ); ?></label>
+			<input type="date" class="ts-duty-to" id="<?php echo esc_attr( $to_id ); ?>" />
+			<button type="button" class="ts-duty-add" id="<?php echo esc_attr( $add_id ); ?>">
+				<?php esc_html_e( 'Add on-call', 'team-status' ); ?>
+			</button>
+		</div>
+	</aside>
+	<?php
+}
+
+/**
  * Who is coming back, from duration, out of office, or daytime hours.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -1006,6 +1070,7 @@ function render_week_board( string $board_id ): void {
 		$by_day[ $day ][] = $event;
 	}
 	$hours_rows = team_week_hours();
+	$duty_rows  = duty_shifts();
 	?>
 	<div class="ts-week" id="<?php echo esc_attr( $board_id ); ?>">
 		<div class="ts-week-days">
@@ -1014,12 +1079,22 @@ function render_week_board( string $board_id ): void {
 				$stamp      = ( new \DateTimeImmutable( $day . ' 12:00:00', $tz ) )->getTimestamp();
 				$is_today   = $day === $today;
 				$is_holiday = is_holiday( $day );
+				$is_duty    = false;
 				$classes    = 'ts-week-day';
+				foreach ( $duty_rows as $shift ) {
+					if ( duty_covers_day( $shift, $day ) ) {
+						$is_duty = true;
+						break;
+					}
+				}
 				if ( $is_today ) {
 					$classes .= ' is-today';
 				}
 				if ( $is_holiday ) {
 					$classes .= ' is-holiday';
+				}
+				if ( $is_duty ) {
+					$classes .= ' is-duty';
 				}
 				?>
 				<div class="<?php echo esc_attr( $classes ); ?>" data-ts-day="<?php echo esc_attr( $day ); ?>">
@@ -1028,6 +1103,7 @@ function render_week_board( string $board_id ): void {
 						<span class="ts-week-num"><?php echo esc_html( wp_date( 'j', $stamp ) ); ?></span>
 					</p>
 					<span class="ts-week-holiday"<?php echo $is_holiday ? '' : ' hidden'; ?>><?php esc_html_e( 'Holiday', 'team-status' ); ?></span>
+					<span class="ts-week-duty"<?php echo $is_duty ? '' : ' hidden'; ?>><?php esc_html_e( 'On call', 'team-status' ); ?></span>
 					<ol class="ts-week-hours-list" aria-label="<?php echo esc_attr__( 'Working hours', 'team-status' ); ?>">
 						<?php foreach ( $hours_rows as $hours_row ) : ?>
 							<?php
@@ -1121,6 +1197,7 @@ function render_month_board( string $wrap_id ): void {
 	$today      = ( new \DateTimeImmutable( 'today', $tz ) )->format( 'Y-m-d' );
 	$ooo_rows   = team_month_ooo();
 	$plan_rows  = team_month_plans();
+	$duty_rows  = duty_shifts();
 	$heading_id = $wrap_id . '-label';
 	?>
 	<aside class="ts-month" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
@@ -1141,7 +1218,14 @@ function render_month_board( string $wrap_id ): void {
 				$stamp      = ( new \DateTimeImmutable( $day . ' 12:00:00', $tz ) )->getTimestamp();
 				$in_month   = ! empty( $cell['in'] );
 				$is_holiday = is_holiday( $day );
+				$is_duty    = false;
 				$classes    = 'ts-month-day';
+				foreach ( $duty_rows as $shift ) {
+					if ( duty_covers_day( $shift, $day ) ) {
+						$is_duty = true;
+						break;
+					}
+				}
 				if ( $in_month ) {
 					$classes .= ' is-in';
 				} else {
@@ -1153,10 +1237,14 @@ function render_month_board( string $wrap_id ): void {
 				if ( $is_holiday ) {
 					$classes .= ' is-holiday';
 				}
+				if ( $is_duty ) {
+					$classes .= ' is-duty';
+				}
 				?>
 				<div class="<?php echo esc_attr( $classes ); ?>" data-ts-day="<?php echo esc_attr( $day ); ?>">
 					<p class="ts-month-num"><?php echo esc_html( wp_date( 'j', $stamp ) ); ?></p>
 					<span class="ts-month-holiday"<?php echo $is_holiday ? '' : ' hidden'; ?>><?php esc_html_e( 'Holiday', 'team-status' ); ?></span>
+					<span class="ts-month-duty"<?php echo $is_duty ? '' : ' hidden'; ?>><?php esc_html_e( 'On call', 'team-status' ); ?></span>
 					<ol class="ts-month-ooo-list" aria-label="<?php echo esc_attr__( 'Out of office', 'team-status' ); ?>">
 						<?php foreach ( $ooo_rows as $row ) : ?>
 							<?php if ( ooo_covers_day( $row, $day ) ) : ?>
@@ -1708,6 +1796,7 @@ function render_panel(): void {
 			<?php render_free( 'team-status-hub-free' ); ?>
 			<?php render_overlap( 'team-status-hub-overlap' ); ?>
 			<?php render_help( 'team-status-hub-help' ); ?>
+			<?php render_duty( 'team-status-hub-duty', 'team-status-hub-duty-user', 'team-status-hub-duty-from', 'team-status-hub-duty-to', 'team-status-hub-duty-add' ); ?>
 			<?php render_backs( 'team-status-hub-back' ); ?>
 			<?php render_pairs( 'team-status-hub-pairs' ); ?>
 			<?php render_standups( 'team-status-hub-standup' ); ?>
@@ -1831,6 +1920,7 @@ function users_column_content( $output, $column_name, $user_id ) {
 	$dnd        = $online && is_dnd( $user_id );
 	$ooo        = is_ooo( $user_id );
 	$help       = needs_help( $user_id );
+	$duty       = is_on_duty( $user_id );
 	$seen_text  = $online ? '' : seen_label( last_seen_stamp( $user_id ) );
 	$cover_text = cover_label_for( $user_id );
 	$place_text = place_text( $user_id );
@@ -1838,7 +1928,7 @@ function users_column_content( $output, $column_name, $user_id ) {
 	$back_text  = person_back( $user_id )['label'];
 
 	return sprintf(
-		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s" data-ts-help="%19$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-help-badge"%20$s>%21$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-pair-badge"%17$s>%18$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span><span class="ts-user-back"%22$s>%23$s</span></span>',
+		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s" data-ts-help="%19$s" data-ts-duty="%24$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-help-badge"%20$s>%21$s</span><span class="ts-duty-badge"%25$s>%26$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-pair-badge"%17$s>%18$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span><span class="ts-user-back"%22$s>%23$s</span></span>',
 		esc_attr( (string) $user_id ),
 		$online ? '1' : '0',
 		$dnd ? '1' : '0',
@@ -1861,7 +1951,10 @@ function users_column_content( $output, $column_name, $user_id ) {
 		$help ? '' : ' hidden',
 		esc_html__( 'Help', 'team-status' ),
 		'' !== $back_text ? '' : ' hidden',
-		esc_html( $back_text )
+		esc_html( $back_text ),
+		$duty ? '1' : '0',
+		$duty ? '' : ' hidden',
+		esc_html__( 'On call', 'team-status' )
 	);
 }
 
@@ -1956,7 +2049,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.69.0';
+	$version = '1.70.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2137,6 +2230,14 @@ function enqueue_assets( $hook = '' ): void {
 			'holidayEmpty'    => __( 'No team holidays.', 'team-status' ),
 			'meet'            => team_week_overlap(),
 			'meetEmpty'       => __( 'No shared hours this week.', 'team-status' ),
+			'dutyUrl'         => rest_url( 'team-status/v1/duty' ),
+			'duty'            => duty_shifts(),
+			'dutySaved'       => __( 'On-call saved.', 'team-status' ),
+			'dutyCleared'     => __( 'On-call removed.', 'team-status' ),
+			'dutyFailed'      => __( 'Could not save the on-call shift.', 'team-status' ),
+			'dutyRemove'      => __( 'Remove', 'team-status' ),
+			'dutyEmpty'       => __( 'Nobody is on call.', 'team-status' ),
+			'dutyLabel'       => __( 'On call', 'team-status' ),
 		)
 	);
 }
@@ -2186,6 +2287,7 @@ function render_team_page(): void {
 		<?php render_free( 'team-status-page-free' ); ?>
 		<?php render_overlap( 'team-status-page-overlap' ); ?>
 		<?php render_help( 'team-status-page-help' ); ?>
+		<?php render_duty( 'team-status-page-duty', 'team-status-page-duty-user', 'team-status-page-duty-from', 'team-status-page-duty-to', 'team-status-page-duty-add' ); ?>
 		<?php render_backs( 'team-status-page-back' ); ?>
 		<?php render_pairs( 'team-status-page-pairs' ); ?>
 		<?php render_standups( 'team-status-page-standup' ); ?>

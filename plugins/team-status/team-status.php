@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Team Status
  * Description:       See who is online in wp-admin and what they are up to.
- * Version:           1.69.0
+ * Version:           1.70.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -27,6 +27,8 @@ const QUEUE_MAX       = 3;
 const ROUTINE_MAX     = 3;
 const OPTION_HOLIDAYS = 'team_status_holidays';
 const HOLIDAY_MAX     = 40;
+const OPTION_DUTY     = 'team_status_duty';
+const DUTY_MAX        = 20;
 
 require_once __DIR__ . '/includes/status.php';
 require_once __DIR__ . '/includes/presence.php';

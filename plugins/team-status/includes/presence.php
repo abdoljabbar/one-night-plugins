@@ -1126,11 +1126,31 @@ function calendar_events(): array {
 		);
 	}
 
+	foreach ( duty_shifts() as $shift ) {
+		$from = parse_day( (string) $shift['from'] );
+		$to   = parse_day( (string) $shift['to'] );
+		if ( ! $from || ! $to ) {
+			continue;
+		}
+		$events[] = ical_event(
+			'duty-' . (int) $shift['user'] . '-' . $from->format( 'Ymd' ) . '@team-status',
+			$stamp,
+			'DTSTART;VALUE=DATE:' . $from->format( 'Ymd' ),
+			'DTEND;VALUE=DATE:' . $to->modify( '+1 day' )->format( 'Ymd' ),
+			sprintf(
+				/* translators: %s: teammate name */
+				__( '%s: On call', 'team-status' ),
+				(string) $shift['name']
+			),
+			''
+		);
+	}
+
 	return $events;
 }
 
 /**
- * iCalendar document of the team’s out-of-office, holidays, and scheduled statuses.
+ * iCalendar document of the team’s out-of-office, holidays, on-call, and scheduled statuses.
  */
 function calendar_ics(): string {
 	$lines = array(
@@ -1340,6 +1360,7 @@ function heartbeat_received( $response, $data ) {
 	apply_due_plans();
 	apply_due_ooos();
 	apply_due_standups();
+	apply_due_duty();
 	$payload = $data['team_status'];
 	if ( is_array( $payload ) && array_key_exists( 'post', $payload ) ) {
 		set_screen( get_current_user_id(), absint( $payload['post'] ) );
@@ -1373,6 +1394,7 @@ function heartbeat_received( $response, $data ) {
 		'overlap'    => (object) team_overlap(),
 		'holidays'   => holidays(),
 		'meet'       => team_week_overlap(),
+		'duty'       => duty_shifts(),
 	);
 	return $response;
 }
