@@ -159,6 +159,18 @@
     });
   });
 
+  var yearNote = document.getElementById('scroll-meter-year-note');
+  document.querySelectorAll('#scroll-meter-year [data-sm-year-month]').forEach(function (bar) {
+    bar.addEventListener('click', function () {
+      if (yearNote) {
+        yearNote.textContent = bar.getAttribute('data-sm-year-note') || '';
+      }
+      document.querySelectorAll('#scroll-meter-year [data-sm-year-month]').forEach(function (other) {
+        other.classList.toggle('is-on', other === bar);
+      });
+    });
+  });
+
   var filter = document.getElementById('scroll-meter-filter');
   var board = document.querySelector('#scroll-meter-board .sm-board');
   var empty = document.getElementById('scroll-meter-board-empty');

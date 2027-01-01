@@ -615,6 +615,17 @@ function render_page(): void {
 				<p class="sm-cal-note" id="scroll-meter-cal-note"><?php echo esc_html( is_array( $cal_now ) ? cal_note( $cal_now ) : '' ); ?></p>
 			</section>
 
+			<?php
+			$year_cells = year_months( isset( $row['months'] ) ? $row['months'] : array() );
+			$year_now   = end( $year_cells );
+			?>
+			<section id="scroll-meter-year" class="sm-card" aria-labelledby="scroll-meter-year-title">
+				<h2 id="scroll-meter-year-title"><?php esc_html_e( 'Last twelve months', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-year-story"><?php echo esc_html( year_story( $year_cells ) ); ?></p>
+				<?php echo year_markup( isset( $row['months'] ) ? $row['months'] : array() ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- year_markup() escapes every text node. ?>
+				<p class="sm-cal-note" id="scroll-meter-year-note"><?php echo esc_html( is_array( $year_now ) ? year_note( $year_now ) : '' ); ?></p>
+			</section>
+
 			<section id="scroll-meter-pace" class="sm-card" data-sm-streak="<?php echo esc_attr( (string) $streak ); ?>" aria-labelledby="scroll-meter-pace-title">
 				<h2 id="scroll-meter-pace-title"><?php esc_html_e( 'How they actually read', 'scroll-meter' ); ?></h2>
 				<ul class="sm-depth-list">

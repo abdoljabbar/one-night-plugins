@@ -1002,6 +1002,173 @@ function cal_markup( array $daily ): string {
 }
 
 /**
+ * Site-timezone year-month, Y-m.
+ */
+function current_month(): string {
+	return (string) wp_date( 'Y-m' );
+}
+
+/**
+ * Oldest-first year-month keys, ending with this month.
+ *
+ * @param int $window How many months, including this one.
+ * @param int $now    Unix now. 0 means time().
+ * @return list<string>
+ */
+function month_keys( int $window = 12, int $now = 0 ): array {
+	if ( $window < 1 ) {
+		$window = 1;
+	}
+	if ( $window > MONTH_KEEP ) {
+		$window = MONTH_KEEP;
+	}
+	$now    = $now > 0 ? $now : time();
+	$cursor = ( new \DateTimeImmutable( '@' . $now ) )->setTimezone( wp_timezone() )->modify( 'first day of this month' )->setTime( 12, 0, 0 );
+	$out    = array();
+	for ( $i = $window - 1; $i >= 0; $i-- ) {
+		$out[] = $cursor->modify( '-' . $i . ' months' )->format( 'Y-m' );
+	}
+	return $out;
+}
+
+/**
+ * @param mixed $saved Raw option.
+ * @return array<string, int>
+ */
+function sanitize_months( $saved ): array {
+	$out = array();
+	if ( ! is_array( $saved ) ) {
+		return $out;
+	}
+	foreach ( $saved as $month => $px ) {
+		if ( ! is_string( $month ) || ! preg_match( '/^\d{4}-\d{2}$/', $month ) ) {
+			continue;
+		}
+		$out[ $month ] = max( 0, (int) $px );
+	}
+	ksort( $out );
+	return $out;
+}
+
+/**
+ * Keep only the last MONTH_KEEP calendar months.
+ *
+ * @param array<string, int> $months Month => pixels.
+ * @return array<string, int>
+ */
+function prune_months( array $months ): array {
+	$keep = array_fill_keys( month_keys( MONTH_KEEP ), true );
+	$out  = array();
+	foreach ( $months as $month => $px ) {
+		if ( isset( $keep[ $month ] ) ) {
+			$out[ $month ] = max( 0, (int) $px );
+		}
+	}
+	ksort( $out );
+	return $out;
+}
+
+/**
+ * Last twelve site-timezone months, oldest first. Totals only.
+ *
+ * @param array<string, int> $months Month => pixels.
+ * @param int                $window Months to look back, including this one.
+ * @return list<array{month: string, px: int, label: string}>
+ */
+function year_months( array $months, int $window = 12 ): array {
+	$out = array();
+	foreach ( month_keys( $window ) as $key ) {
+		$when  = new \DateTimeImmutable( $key . '-01 12:00:00', wp_timezone() );
+		$out[] = array(
+			'month' => $key,
+			'px'    => isset( $months[ $key ] ) ? max( 0, (int) $months[ $key ] ) : 0,
+			'label' => (string) wp_date( 'M', $when->getTimestamp() ),
+		);
+	}
+	return $out;
+}
+
+/**
+ * @param list<array{px: int}> $months Year cells.
+ */
+function year_max( array $months ): int {
+	$max = 0;
+	foreach ( $months as $cell ) {
+		$px = (int) $cell['px'];
+		if ( $px > $max ) {
+			$max = $px;
+		}
+	}
+	return $max;
+}
+
+/**
+ * @param array{month: string, px: int} $cell One month.
+ */
+function year_note( array $cell ): string {
+	$month = (string) $cell['month'];
+	$px    = (int) $cell['px'];
+	if ( $px <= 0 ) {
+		return sprintf(
+			/* translators: %s: Y-m */
+			__( '%s was quiet. No pixels.', 'scroll-meter' ),
+			$month
+		);
+	}
+	return sprintf(
+		/* translators: 1: Y-m, 2: formatted meters */
+		__( '%1$s · %2$s', 'scroll-meter' ),
+		$month,
+		format_meters( px_to_meters( (float) $px ) )
+	);
+}
+
+/**
+ * @param list<array{px: int}> $months Year cells.
+ */
+function year_story( array $months ): string {
+	$busy = 0;
+	foreach ( $months as $cell ) {
+		if ( (int) $cell['px'] > 0 ) {
+			++$busy;
+		}
+	}
+	return sprintf(
+		/* translators: %s: number of months with pixels */
+		_n( '%s busy month in the last year. Click a bar.', '%s busy months in the last year. Click a bar.', $busy, 'scroll-meter' ),
+		number_format_i18n( $busy )
+	);
+}
+
+/**
+ * Twelve-month strip. Escapes every text node.
+ *
+ * @param array<string, int> $months Month => pixels.
+ */
+function year_markup( array $months ): string {
+	$cells = year_months( $months );
+	$max   = year_max( $cells );
+	$now   = current_month();
+	$html  = '<div class="sm-year" role="group" aria-label="' . esc_attr__( 'Pixels by month this year', 'scroll-meter' ) . '">';
+	foreach ( $cells as $cell ) {
+		$n     = (int) $cell['px'];
+		$pct   = ( $max > 0 && $n > 0 ) ? max( 8, (int) round( ( $n / $max ) * 100 ) ) : 0;
+		$on    = ( $cell['month'] === $now ) ? ' is-on' : '';
+		$note  = year_note( $cell );
+		$html .= sprintf(
+			'<button type="button" class="sm-year-cell%s" data-sm-year-month="%s" data-sm-year-note="%s"><span class="sm-year-bar" aria-hidden="true"><span class="sm-year-fill" style="height:%s%%"></span></span><span class="sm-year-label">%s</span></button>',
+			$on,
+			esc_attr( $cell['month'] ),
+			esc_attr( $note ),
+			esc_attr( (string) $pct ),
+			esc_html( (string) $cell['label'] )
+		);
+	}
+	$html .= '</div>';
+	return $html;
+}
+
+/**
  * Bounce = pings that never reached a glance. Ending uses the 98% checkpoint.
  *
  * @param array<int, int> $depth Checkpoints.
@@ -1354,6 +1521,7 @@ function empty_state(): array {
 		'hits'         => 0,
 		'since'        => time(),
 		'daily'        => array(),
+		'months'       => array(),
 		'interest_sum' => 0,
 		'interest_n'   => 0,
 		'depth'        => empty_depth(),
@@ -1420,12 +1588,17 @@ function state(): array {
 	if ( isset( $saved['lengths'] ) ) {
 		$lengths = sanitize_lengths( $saved['lengths'] );
 	}
+	$months = array();
+	if ( isset( $saved['months'] ) ) {
+		$months = sanitize_months( $saved['months'] );
+	}
 
 	return array(
 		'total_px'     => isset( $saved['total_px'] ) ? max( 0, (int) $saved['total_px'] ) : 0,
 		'hits'         => isset( $saved['hits'] ) ? max( 0, (int) $saved['hits'] ) : 0,
 		'since'        => $since,
 		'daily'        => $daily,
+		'months'       => $months,
 		'interest_sum' => isset( $saved['interest_sum'] ) ? max( 0, (int) $saved['interest_sum'] ) : 0,
 		'interest_n'   => isset( $saved['interest_n'] ) ? max( 0, (int) $saved['interest_n'] ) : 0,
 		'depth'        => $depth,
@@ -1523,13 +1696,17 @@ function clear_rate(): void {
  * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>, skips: array<string, int>, authors: array<int, array{px: int, hits: int, name: string}>, lengths: array<string, array{px: int, hits: int, ending: int}>}
  */
 function record( int $px, int $post_id, float $depth, string $viewport = '' ): array {
-	$px              = max( 0, $px );
-	$row             = state();
-	$today           = wp_date( 'Y-m-d' );
-	$daily           = $row['daily'];
-	$current         = isset( $daily[ $today ] ) ? (int) $daily[ $today ] : 0;
-	$daily[ $today ] = $current + $px;
-	$daily           = prune_daily( $daily );
+	$px               = max( 0, $px );
+	$row              = state();
+	$today            = wp_date( 'Y-m-d' );
+	$daily            = $row['daily'];
+	$current          = isset( $daily[ $today ] ) ? (int) $daily[ $today ] : 0;
+	$daily[ $today ]  = $current + $px;
+	$daily            = prune_daily( $daily );
+	$month            = current_month();
+	$months           = sanitize_months( isset( $row['months'] ) ? $row['months'] : array() );
+	$months[ $month ] = ( isset( $months[ $month ] ) ? (int) $months[ $month ] : 0 ) + $px;
+	$months           = prune_months( $months );
 
 	$index          = interest_index( px_to_meters( (float) $px ), $depth );
 	$hour           = current_hour();
@@ -1557,6 +1734,7 @@ function record( int $px, int $post_id, float $depth, string $viewport = '' ): a
 	$row['total_px']     = $row['total_px'] + $px;
 	$row['hits']         = $row['hits'] + 1;
 	$row['daily']        = $daily;
+	$row['months']       = $months;
 	$row['interest_sum'] = $row['interest_sum'] + $index;
 	$row['interest_n']   = $row['interest_n'] + 1;
 	$row['depth']        = bump_depth( $row['depth'], $depth );

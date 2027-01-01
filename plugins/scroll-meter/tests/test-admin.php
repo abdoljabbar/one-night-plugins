@@ -70,6 +70,9 @@ admin_ok( false !== strpos( $html, 'id="scroll-meter-forecast"' ), 'pace forecas
 admin_ok( false !== strpos( $html, 'id="scroll-meter-quiet"' ), 'quiet days' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-cal"' ), 'thirty-day calendar' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-cal-note"' ), 'calendar note' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-year"' ), 'year strip' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-year-note"' ), 'year note' );
+admin_ok( false !== strpos( $html, 'data-sm-year-month' ), 'year bars' );
 admin_ok( false !== strpos( $html, 'data-sm-cal-day' ), 'calendar cells' );
 admin_ok( false !== strpos( $html, 'data-sm-quiet-days' ), 'quiet days count' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-next-badge"' ), 'next badge' );

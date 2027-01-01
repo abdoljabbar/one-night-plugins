@@ -116,10 +116,22 @@ function seed_playground(): array {
 		);
 	}
 
-	$row['total_px']     = $total;
-	$row['hits']         = $hits;
-	$row['since']        = time() - ( 29 * DAY_IN_SECONDS );
-	$row['daily']        = $daily;
+	$row['total_px'] = $total;
+	$row['hits']     = $hits;
+	$row['since']    = time() - ( 29 * DAY_IN_SECONDS );
+	$row['daily']    = $daily;
+	$months          = array();
+	foreach ( $daily as $day => $px ) {
+		$key            = substr( (string) $day, 0, 7 );
+		$months[ $key ] = ( isset( $months[ $key ] ) ? (int) $months[ $key ] : 0 ) + (int) $px;
+	}
+	foreach ( month_keys( 12 ) as $i => $key ) {
+		if ( isset( $months[ $key ] ) ) {
+			continue;
+		}
+		$months[ $key ] = ( 0 === $i % 4 ) ? 0 : ( 22000 * ( ( $i % 5 ) + 1 ) );
+	}
+	$row['months']       = prune_months( $months );
 	$row['interest_sum'] = $hits * 62;
 	$row['interest_n']   = $hits;
 	$row['depth']        = array(

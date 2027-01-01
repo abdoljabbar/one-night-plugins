@@ -35,6 +35,7 @@ $empty = state();
 store_ok( 0 === $empty['total_px'], 'empty total' );
 store_ok( 0 === site_interest( $empty ), 'empty interest' );
 store_ok( 0 === $empty['skips']['dnt'] && array() === $empty['authors'], 'empty skips and authors' );
+store_ok( array() === $empty['months'], 'empty months' );
 
 $jabbar = get_user_by( 'login', 'jabbar' );
 $aid    = $jabbar instanceof \WP_User ? (int) $jabbar->ID : 0;
@@ -62,6 +63,29 @@ store_ok( 1000 === $row['total_px'], 'recorded pixels' );
 store_ok( 1 === $row['hits'], 'one hit' );
 $today = wp_date( 'Y-m-d' );
 store_ok( isset( $row['daily'][ $today ] ) && 1000 === $row['daily'][ $today ], 'today bucket' );
+$month = current_month();
+store_ok( isset( $row['months'][ $month ] ) && 1000 === $row['months'][ $month ], 'this month bucket' );
+store_ok( array() === sanitize_months( array( 'nope' => 9 ) ), 'junk months are dropped' );
+$keys = month_keys( 12 );
+store_ok( 12 === count( $keys ), 'year strip has twelve keys' );
+store_ok( $month === $keys[11], 'year strip ends on this month' );
+$old = prune_months( array( '1999-01' => 50, $month => 7 ) );
+store_ok( ! isset( $old['1999-01'] ) && 7 === (int) $old[ $month ], 'ancient months are pruned' );
+$year = year_months( array( $month => 1000 ) );
+store_ok( 12 === count( $year ), 'year months pads empty slots' );
+store_ok( false !== strpos( year_markup( array( $month => 1000 ) ), 'data-sm-year-month="' . $month . '"' ), 'year markup marks this month' );
+store_ok(
+	false !== strpos(
+		year_note(
+			array(
+				'month' => $month,
+				'px'    => 0,
+			)
+		),
+		'quiet'
+	),
+	'empty month note is quiet'
+);
 store_ok( 1 === $row['hours'][ current_hour() ], 'hour bucket ticked' );
 $hours = empty_hours();
 $hours[21] = 9;
@@ -267,6 +291,7 @@ store_ok( false === settings()['tall'], 'article height can turn off' );
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a post' );
 store_ok( 30 === count( cal_days( $demo['state']['daily'] ) ), 'playground seed fills thirty days' );
+store_ok( 12 === count( year_months( $demo['state']['months'] ) ), 'playground seed fills twelve months' );
 store_ok( (int) $demo['state']['total_px'] > 0, 'playground seed has distance' );
 wp_delete_post( (int) $demo['post_id'], true );
 

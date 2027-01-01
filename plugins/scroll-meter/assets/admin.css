@@ -329,6 +329,55 @@
 	font-weight: 650;
 }
 
+.sm-year {
+	display: grid;
+	grid-template-columns: repeat(12, minmax(0, 1fr));
+	gap: 0.35rem;
+	margin: 0.85rem 0 0;
+}
+
+.sm-year-cell {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+
+.sm-year-bar {
+	display: flex;
+	align-items: flex-end;
+	width: 100%;
+	height: 76px;
+	border-radius: 10px;
+	background: rgba(255, 255, 255, 0.05);
+	overflow: hidden;
+}
+
+.sm-year-fill {
+	display: block;
+	width: 100%;
+	min-height: 0;
+	background: linear-gradient(180deg, #5ef0d4, #1aa38c);
+}
+
+.sm-year-cell.is-on .sm-year-bar {
+	outline: 2px solid var(--sm-accent-2);
+	outline-offset: 1px;
+}
+
+.sm-year-label {
+	color: var(--sm-muted);
+	font-size: 0.68rem;
+	font-weight: 700;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+}
+
 .sm-next-line {
 	margin: 0 0 0.75rem;
 	color: #fff;

@@ -31,6 +31,10 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-cal [data-sm-cal-day]')).toHaveCount(30);
   await page.locator('#scroll-meter-cal [data-sm-cal-day]').first().click();
   await expect(page.locator('#scroll-meter-cal-note')).toHaveText(/.+/);
+  await expect(page.locator('#scroll-meter-year')).toBeVisible();
+  await expect(page.locator('#scroll-meter-year [data-sm-year-month]')).toHaveCount(12);
+  await page.locator('#scroll-meter-year [data-sm-year-month]').first().click();
+  await expect(page.locator('#scroll-meter-year-note')).toHaveText(/.+/);
   await expect(page.locator('#scroll-meter-next-badge')).toBeVisible();
   await expect(page.locator('#scroll-meter-next-badge')).toHaveAttribute('data-sm-next-badge', /kilo|milad|everest|marathon/);
   await expect(page.locator('#scroll-meter-lengths [data-sm-length="short"]')).toBeVisible();
