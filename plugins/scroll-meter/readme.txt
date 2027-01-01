@@ -4,7 +4,7 @@ Tags: analytics, scroll, dashboard, privacy, fun
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.8.0
+Stable tag: 2.9.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -20,7 +20,7 @@ What it stores:
 
 * A site-wide pixel total, a ping count, daily buckets, monthly buckets, hour-of-day ping counts, CSS-width viewport buckets (phone/tablet/desktop), post vs page totals, weekday buckets, skip counts, post-author totals, post-length buckets, and depth checkpoints (25/50/75/100). The dashboard category board and writing-age board are derived on the fly and never stored.
 * Per-post pixel totals, ping counts, and depth buckets for the leaderboard, list table, and editor
-* Settings flags for an optional front-end toast, a reading progress bar, and an article-height note (all off by default)
+* Settings flags for an optional front-end toast, a reading progress bar, an article-height note, and a post-mileage badge (all off by default)
 
 What it does not store: visitor names, IPs (only a short HMAC for rate limits), cookies, fingerprints, or form fields. Post authors are counted because they wrote the page, not because they visited.
 
@@ -58,11 +58,18 @@ Yes, optionally, on single posts and pages. It is local UI, off by default, and 
 
 Yes, optionally. It converts the document height from CSS pixels to meters on the visitor’s machine. Off by default. No extra beacon. Do Not Track still shows it, because it is the page, not the visitor.
 
+= Can a post show how far it has already been travelled? =
+
+Yes, optionally. It prints the stored pixel total for that post. Off by default. No extra beacon. Do Not Track still shows it, because it is the archive, not the visitor.
+
 == Screenshots ==
 
 1. The dark glass dashboard with distance, the interest index, landmarks, and a daily chart.
 
 == Changelog ==
+
+= 2.9.0 =
+* Optional post-mileage badge on posts and pages. Off by default. Stored totals only, no extra beacon.
 
 = 2.8.0 =
 * Writing-age board on the dashboard. Click week / month / year / archive to filter the leaderboard. Totals only, never stored.

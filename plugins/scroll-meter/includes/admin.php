@@ -39,7 +39,7 @@ function register_menu(): void {
 }
 
 /**
- * Save the toast, progress, and height flags. Capability is checked again, not only the menu.
+ * Save the toast, progress, height, and mileage flags. Capability is checked again, not only the menu.
  */
 function handle_settings(): void {
 	if ( ! isset( $_POST['scroll_meter_save'] ) ) {
@@ -54,6 +54,7 @@ function handle_settings(): void {
 			'toast'    => ! empty( $_POST['scroll_meter_toast'] ),
 			'progress' => ! empty( $_POST['scroll_meter_progress'] ),
 			'tall'     => ! empty( $_POST['scroll_meter_tall'] ),
+			'badge'    => ! empty( $_POST['scroll_meter_badge'] ),
 		)
 	);
 	wp_safe_redirect(
@@ -972,6 +973,10 @@ function render_page(): void {
 						<label class="sm-switch" for="scroll-meter-tall">
 							<input id="scroll-meter-tall" name="scroll_meter_tall" type="checkbox" value="1" <?php checked( $settings['tall'] ); ?>>
 							<span><?php esc_html_e( 'Show how tall this page is, in CSS meters', 'scroll-meter' ); ?></span>
+						</label>
+						<label class="sm-switch" for="scroll-meter-badge">
+							<input id="scroll-meter-badge" name="scroll_meter_badge" type="checkbox" value="1" <?php checked( $settings['badge'] ); ?>>
+							<span><?php esc_html_e( 'Show how far this post has already been travelled. Totals only.', 'scroll-meter' ); ?></span>
 						</label>
 						<button id="scroll-meter-save" class="sm-save" type="submit" name="scroll_meter_save" value="1"><?php esc_html_e( 'Save', 'scroll-meter' ); ?></button>
 					</form>

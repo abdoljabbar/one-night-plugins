@@ -31,6 +31,17 @@ function enqueue_front(): void {
 	$track    = visitor_is_trackable();
 	$progress = ! empty( $settings['progress'] ) && is_singular();
 	$tall     = ! empty( $settings['tall'] ) && is_singular();
+	$badge    = ! empty( $settings['badge'] ) && is_singular();
+	if ( ! $track && ! $progress && ! $tall && ! $badge ) {
+		return;
+	}
+
+	wp_enqueue_style(
+		'scroll-meter',
+		plugins_url( 'assets/scroll-meter.css', PLUGIN_FILE ),
+		array(),
+		VERSION
+	);
 	if ( ! $track && ! $progress && ! $tall ) {
 		return;
 	}
@@ -41,12 +52,6 @@ function enqueue_front(): void {
 		array(),
 		VERSION,
 		true
-	);
-	wp_enqueue_style(
-		'scroll-meter',
-		plugins_url( 'assets/scroll-meter.css', PLUGIN_FILE ),
-		array(),
-		VERSION
 	);
 	wp_localize_script(
 		'scroll-meter',
@@ -66,4 +71,58 @@ function enqueue_front(): void {
 			),
 		)
 	);
+}
+
+/**
+ * Totals-only joke for how far this page has already been travelled.
+ *
+ * @param int $px   Stored CSS pixels.
+ * @param int $hits Stored pings.
+ */
+function mileage_story( int $px, int $hits ): string {
+	if ( $px < 1 ) {
+		return __( 'This page has not been travelled yet. The sofa is winning.', 'scroll-meter' );
+	}
+	$hits = max( 0, $hits );
+	return sprintf(
+		/* translators: 1: formatted distance, 2: ping count */
+		_n( 'Readers have travelled %1$s here, in %2$s visit.', 'Readers have travelled %1$s here, in %2$s visits.', $hits, 'scroll-meter' ),
+		format_px( (float) $px ),
+		number_format_i18n( $hits )
+	);
+}
+
+/**
+ * Escaped aside. Totals only — never a visitor, never a sentence from the post.
+ *
+ * @param int $px   Stored CSS pixels.
+ * @param int $hits Stored pings.
+ */
+function mileage_html( int $px, int $hits ): string {
+	return '<aside id="scroll-meter-miles" class="scroll-meter-miles" role="note">' . esc_html( mileage_story( $px, $hits ) ) . '</aside>';
+}
+
+/**
+ * Append the mileage badge. Stored totals only, no extra beacon.
+ *
+ * @param mixed $content Post content.
+ * @return mixed
+ */
+function filter_mileage_note( $content ) {
+	if ( ! is_string( $content ) ) {
+		return $content;
+	}
+	if ( empty( settings()['badge'] ) ) {
+		return $content;
+	}
+	if ( ! is_singular( array( 'post', 'page' ) ) || ! in_the_loop() || ! is_main_query() ) {
+		return $content;
+	}
+	$post = get_post();
+	if ( ! $post instanceof \WP_Post ) {
+		return $content;
+	}
+	$px   = (int) get_post_meta( (int) $post->ID, META_PX, true );
+	$hits = (int) get_post_meta( (int) $post->ID, META_HITS, true );
+	return $content . mileage_html( $px, $hits );
 }

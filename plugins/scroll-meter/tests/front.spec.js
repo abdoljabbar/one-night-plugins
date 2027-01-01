@@ -18,6 +18,7 @@ test('guests get the tracker and no toast by default', async ({ browser }) => {
   await expect(page.locator('#scroll-meter-toast')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-progress')).toHaveCount(0);
   await expect(page.locator('#scroll-meter-tall')).toHaveCount(0);
+  await expect(page.locator('#scroll-meter-miles')).toHaveCount(0);
   await page.evaluate(() => window.scrollTo(0, 2400));
   await page.waitForTimeout(500);
   await expect(page.locator('#scroll-meter-toast')).toHaveCount(0);
@@ -84,6 +85,30 @@ test('turning reading progress on draws a bar, even with Do Not Track', async ({
   const reset = await login(browser, 'jabbar');
   await reset.page.goto('/wp-admin/admin.php?page=scroll-meter');
   await reset.page.uncheck('#scroll-meter-reading');
+  await reset.page.click('#scroll-meter-save');
+  await expect(reset.page.locator('.sm-flash')).toBeVisible();
+  await reset.context.close();
+});
+
+test('turning post mileage on names stored totals, even with Do Not Track', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await page.check('#scroll-meter-badge');
+  await page.click('#scroll-meter-save');
+  await expect(page.locator('.sm-flash')).toBeVisible();
+  await context.close();
+
+  const guest = await browser.newContext({ extraHTTPHeaders: { DNT: '1' } });
+  const view = await guest.newPage();
+  await view.goto(await tallPostUrl(view), { waitUntil: 'domcontentloaded' });
+  await expect(view.locator('#scroll-meter-js')).toHaveCount(0);
+  await expect(view.locator('#scroll-meter-miles')).toBeVisible();
+  await expect(view.locator('#scroll-meter-miles')).toHaveText(/cm| m|km|sofa/i);
+  await guest.close();
+
+  const reset = await login(browser, 'jabbar');
+  await reset.page.goto('/wp-admin/admin.php?page=scroll-meter');
+  await reset.page.uncheck('#scroll-meter-badge');
   await reset.page.click('#scroll-meter-save');
   await expect(reset.page.locator('.sm-flash')).toBeVisible();
   await reset.context.close();

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Scroll Meter
  * Description:       Measures how far visitors scroll, in real meters, and jokes about how interested they must be.
- * Version:           2.8.0
+ * Version:           2.9.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\ScrollMeter;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE     = __FILE__;
-const VERSION         = '2.8.0';
+const VERSION         = '2.9.0';
 const OPTION_STATE    = 'scroll_meter_state';
 const OPTION_SETTINGS = 'scroll_meter_settings';
 const META_PX         = '_scroll_meter_px';
@@ -52,6 +52,7 @@ function load_textdomain(): void {
 add_action( 'init', __NAMESPACE__ . '\\load_textdomain' );
 add_action( 'rest_api_init', __NAMESPACE__ . '\\register_routes' );
 add_action( 'wp_enqueue_scripts', __NAMESPACE__ . '\\enqueue_front' );
+add_filter( 'the_content', __NAMESPACE__ . '\\filter_mileage_note' );
 add_action( 'admin_menu', __NAMESPACE__ . '\\register_menu' );
 add_action( 'admin_init', __NAMESPACE__ . '\\handle_settings' );
 add_action( 'admin_init', __NAMESPACE__ . '\\handle_csv' );

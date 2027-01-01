@@ -9,14 +9,15 @@ Playfully measures how far visitors scroll, in real physical units, and jokes th
 | Folder and main file | `plugins/scroll-meter/scroll-meter.php` |
 | Namespace / text domain | `OneNight\ScrollMeter` / `scroll-meter` |
 | Who is tracked | Front-end visitors. Administrators (`manage_options`) are never tracked. Do Not Track and Global Privacy Control skip tracking. |
-| Who sees the dashboard | Users with `edit_posts`. Settings (toast, reading progress, article height) require `manage_options`. |
-| Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Posts/Pages column. Editor metabox. Optional toast, reading progress, and article-height note, all off by default. Shareable SVG/PNG postcard of site-wide totals. Per-post reading heat from depth checkpoints. Animated landmark journey on the dashboard. Thirty-day pixel calendar. Twelve-month year strip. Category board derived from public post terms. Writing-age board derived from `post_date`. WordPress Playground blueprint with demo-only sample data. |
+| Who sees the dashboard | Users with `edit_posts`. Settings (toast, reading progress, article height, post mileage) require `manage_options`. |
+| Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Posts/Pages column. Editor metabox. Optional toast, reading progress, article-height note, and post-mileage badge, all off by default. Shareable SVG/PNG postcard of site-wide totals. Per-post reading heat from depth checkpoints. Animated landmark journey on the dashboard. Thirty-day pixel calendar. Twelve-month year strip. Category board derived from public post terms. Writing-age board derived from `post_date`. WordPress Playground blueprint with demo-only sample data. |
 | Units | CSS reference pixel = 1/96 inch; 1 inch = 2.54 cm. No device probing. |
-| Storage | Option `scroll_meter_state` (totals, daily buckets, monthly buckets, hour-of-day pings, CSS-width viewport buckets, post/page kinds, weekday buckets, skip counts, post-author totals, post-length buckets, interest running average, depth checkpoints). Option `scroll_meter_settings`. Post meta `_scroll_meter_px`, `_scroll_meter_hits`, `_scroll_meter_depth`. Dayparts are folded from hours, never stored separately. Category totals and writing-age buckets are derived on the dashboard, never stored. No custom table, no cookies, no visitor identity. |
+| Storage | Option `scroll_meter_state` (totals, daily buckets, monthly buckets, hour-of-day pings, CSS-width viewport buckets, post/page kinds, weekday buckets, skip counts, post-author totals, post-length buckets, interest running average, depth checkpoints). Option `scroll_meter_settings`. Post meta `_scroll_meter_px`, `_scroll_meter_hits`, `_scroll_meter_depth`. Dayparts are folded from hours, never stored separately. Category totals and writing-age buckets are derived on the dashboard, never stored. The post-mileage badge reads existing post meta. No custom table, no cookies, no visitor identity. |
 | Beacon | `POST /scroll-meter/v1/beacon` with a plugin nonce. Rate-limited. Caps pixels per request. |
 | Toast | Off by default. Session distance only, drawn with `textContent`. |
 | Reading progress | Off by default. Singular posts/pages only. Local CSS bar, no extra beacon. |
 | Article height | Off by default. Singular posts/pages only. Local document height in CSS meters, no extra beacon. Still draws with Do Not Track because it measures the page, not the visitor. |
+| Post mileage | Off by default. Singular posts/pages only. PHP aside of stored `_scroll_meter_px` totals, no extra beacon, no extra script. Still draws with Do Not Track because it is the archive, not the visitor. |
 | Dependencies | None |
 
 Not in this version: session replay, visitor identity, geolocation, external analytics, WooCommerce funnels. Reading heat uses the four depth checkpoints, never a map of people.
@@ -65,5 +66,6 @@ plugins/scroll-meter/
 22. Twelve-month year strip on the dashboard (site timezone, click a month). Monthly buckets outlive the thirty-day daily prune.
 23. Category board: last forty scrolled posts, public categories only, click to filter the leaderboard. Totals only. Never stored.
 24. Writing-age board: last forty scrolled posts and pages, bucketed by `post_date` (week / month / year / older). Click to filter the leaderboard. Totals only. Never stored.
+25. Optional post-mileage badge on singular posts and pages (off by default). Stored totals only, no extra beacon.
 
 Done when `plugins/scroll-meter/tests/run` passes and `./check 6` still reports Team Status green aside from the locked contract allowlist.

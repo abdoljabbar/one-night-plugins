@@ -91,6 +91,7 @@ admin_ok( false !== strpos( $html, 'data-sm-depth="100"' ), 'ending checkpoint' 
 admin_ok( false !== strpos( $html, 'id="scroll-meter-toast"' ), 'toast setting for admin' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-reading"' ), 'progress setting for admin' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-tall"' ), 'article height setting for admin' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-badge"' ), 'mileage setting for admin' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-share"' ), 'share card' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-journey"' ), 'journey card' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-journey-svg"' ), 'journey svg' );
@@ -131,6 +132,7 @@ admin_ok( false !== strpos( $editor, 'id="scroll-meter-app"' ), 'editor can view
 admin_ok( false === strpos( $editor, 'id="scroll-meter-toast"' ), 'editor has no toast setting' );
 admin_ok( false === strpos( $editor, 'id="scroll-meter-reading"' ), 'editor has no progress setting' );
 admin_ok( false === strpos( $editor, 'id="scroll-meter-tall"' ), 'editor has no article height setting' );
+admin_ok( false === strpos( $editor, 'id="scroll-meter-badge"' ), 'editor has no mileage setting' );
 
 $uninstall = dirname( __DIR__ ) . '/uninstall.php';
 admin_ok( is_readable( $uninstall ), 'uninstall.php exists' );
