@@ -4,7 +4,7 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 4.4.0
+Stable tag: 4.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -44,6 +44,7 @@ Server tools:
 * Pin to a post: preview, set a library image as the featured image, undo restores the previous one
 * Place in a post: preview the figure as text, append it to the content, undo restores the previous content
 * Swap the picture: preview the new figure as text, replace the first image in the post, undo restores the previous content
+* Content auditor: missing in-content alt, empty links, empty excerpts, and a missing featured image. Preview selected local fixes, apply them, undo. Never fetches URLs.
 * QR codes from a bundled encoder (no external API)
 * Slug tester using `sanitize_title`
 * WP-Cron viewer for administrators
@@ -83,6 +84,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 4.5.0 =
+* Content auditor: scan recent posts for missing alternative text, empty links, empty excerpts, and a missing featured image. Preview selected local fixes, apply them, undo restores the previous content.
 
 = 4.4.0 =
 * Twin studio: compare duplicate originals side by side, preview unused extras, move them to trash, undo restores them. One copy always stays.

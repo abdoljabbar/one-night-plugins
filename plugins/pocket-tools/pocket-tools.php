@@ -1,8 +1,8 @@
 <?php
 /**
  * Plugin Name:       Pocket Tools
- * Description:       A small toolbox in wp-admin: compress, batch compress, WebP, copy as JPEG, grayscale copy, crop and resize, rotate and flip, metadata strip, duplicate finder, a visual twin studio, unused media cleanup, missing-file finder, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, JPEG quality ladder, alt text, QR, charts, sideload, paste an image, replace a library file, a multi-step image recipe with preview and undo, pin an image to a post, place an image in a post, swap the picture in a post, site pulse, line diff, revision compare, timestamps, URLs, permalinks, KSES, email, a command palette, and a few text utilities.
- * Version:           4.4.0
+ * Description:       A small toolbox in wp-admin: compress, batch compress, WebP, copy as JPEG, grayscale copy, crop and resize, rotate and flip, metadata strip, duplicate finder, a visual twin studio, unused media cleanup, missing-file finder, where-used lookup, heaviest files, colour sampler, generated sizes inspector, rebuild intermediates, JPEG quality ladder, alt text, a content-link and SEO auditor, QR, charts, sideload, paste an image, replace a library file, a multi-step image recipe with preview and undo, pin an image to a post, place an image in a post, swap the picture in a post, site pulse, line diff, revision compare, timestamps, URLs, permalinks, KSES, email, a command palette, and a few text utilities.
+ * Version:           4.5.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,13 +17,15 @@ namespace OneNight\PocketTools;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE  = __FILE__;
-const VERSION      = '4.4.0';
+const VERSION      = '4.5.0';
 const REST_NS      = 'pocket-tools/v1';
 const SIDELOAD_MAX = 2097152;
 const BATCH_MAX    = 8;
 const DUP_SCAN     = 40;
 const DUP_GROUPS   = 8;
 const TWIN_MAX     = 8;
+const AUDIT_SCAN   = 40;
+const AUDIT_LIST   = 12;
 const UNUSED_SCAN  = 40;
 const UNUSED_MAX   = 8;
 const MISSING_SCAN = 40;
@@ -55,10 +57,12 @@ const META_PIN     = '_pocket_tools_pin';
 const META_PLACE   = '_pocket_tools_place';
 const META_SWAP    = '_pocket_tools_swap';
 const META_TWINS   = 'pocket_tools_twins';
+const META_AUDIT   = '_pocket_tools_audit';
 
 require_once __DIR__ . '/includes/ssrf.php';
 require_once __DIR__ . '/includes/qr.php';
 require_once __DIR__ . '/includes/media.php';
+require_once __DIR__ . '/includes/audit.php';
 require_once __DIR__ . '/includes/cron.php';
 require_once __DIR__ . '/includes/pulse.php';
 require_once __DIR__ . '/includes/diff.php';

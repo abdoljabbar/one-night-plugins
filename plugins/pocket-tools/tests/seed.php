@@ -837,4 +837,41 @@ if ( $jabbar ) {
 	delete_user_meta( (int) $jabbar->ID, META_TWINS );
 }
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . ' ' . (int) $pin_post . ' ' . (int) $place_post . ' ' . (int) $swap_shot . ' ' . (int) $swap_post . ' ' . (int) $twin_keep . ' ' . (int) $twin_extra . "\n";
+$audit_title = 'Pocket Tools Audit Target';
+$old_audit   = get_posts(
+	array(
+		'post_type'      => 'post',
+		'post_status'    => 'any',
+		'posts_per_page' => 20,
+		's'              => $audit_title,
+	)
+);
+foreach ( $old_audit as $old ) {
+	if ( 0 === strpos( get_the_title( $old ), $audit_title ) ) {
+		delete_post_meta( (int) $old->ID, META_AUDIT );
+		wp_delete_post( (int) $old->ID, true );
+	}
+}
+$audit_src = wp_get_attachment_url( (int) $twin_keep );
+if ( ! is_string( $audit_src ) || '' === $audit_src ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$audit_post = wp_insert_post(
+	array(
+		'post_title'   => $audit_title,
+		'post_status'  => 'publish',
+		'post_excerpt' => '',
+		'post_name'    => 'pocket-tools-audit-target',
+		'post_content' => '<p>A quiet paragraph for the excerpt.</p><p><a href="#">empty pointer</a></p><p><img class="alignnone size-full wp-image-' . (int) $twin_keep . '" src="' . esc_url( $audit_src ) . '" /></p>',
+	)
+);
+if ( $audit_post <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+delete_post_thumbnail( (int) $audit_post );
+delete_post_meta( (int) $audit_post, '_thumbnail_id' );
+delete_post_meta( (int) $audit_post, META_AUDIT );
+
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . ' ' . (int) $jpeg_id . ' ' . (int) $gray_id . ' ' . (int) $replace_id . ' ' . (int) $recipe_id . ' ' . (int) $rev_post . ' ' . (int) $pin_post . ' ' . (int) $place_post . ' ' . (int) $swap_shot . ' ' . (int) $swap_post . ' ' . (int) $twin_keep . ' ' . (int) $twin_extra . ' ' . (int) $audit_post . "\n";

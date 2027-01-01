@@ -186,6 +186,11 @@ function tools_catalog(): array {
 			'group' => 'text',
 			'cap'   => 'upload',
 		),
+		'audit'      => array(
+			'label' => __( 'Content auditor', 'pocket-tools' ),
+			'group' => 'text',
+			'cap'   => 'upload',
+		),
 		'diff'       => array(
 			'label' => __( 'Line diff', 'pocket-tools' ),
 			'group' => 'text',

@@ -616,6 +616,222 @@
 
   syncTwinsButtons();
 
+  var auditPost = 0;
+  var auditCodes = [];
+  var auditReady = false;
+  var auditSaved = 0;
+
+  function selectedAuditCodes() {
+    return auditCodes.slice();
+  }
+
+  function syncAuditButtons() {
+    var has = auditPost > 0 && auditCodes.length > 0;
+    var preview = $('pt-audit-preview');
+    var go = $('pt-audit-go');
+    var undo = $('pt-audit-undo');
+    if (preview) {
+      preview.disabled = !has;
+    }
+    if (go) {
+      go.disabled = !auditReady || !has;
+    }
+    if (undo) {
+      undo.disabled = auditSaved <= 0;
+    }
+  }
+
+  function markAuditSelection() {
+    document.querySelectorAll('#pt-audit-out [data-pt-audit-id]').forEach(function (btn) {
+      var id = parseInt(btn.getAttribute('data-pt-audit-id') || '0', 10);
+      if (id === auditPost) {
+        btn.classList.add('is-on');
+      } else {
+        btn.classList.remove('is-on');
+      }
+      btn.querySelectorAll('[data-pt-audit-code]').forEach(function (chip) {
+        var code = chip.getAttribute('data-pt-audit-code') || '';
+        if (id === auditPost && auditCodes.indexOf(code) !== -1) {
+          chip.classList.add('is-on');
+        } else {
+          chip.classList.remove('is-on');
+        }
+      });
+    });
+  }
+
+  function bindAuditPost(btn) {
+    btn.addEventListener('click', function (e) {
+      var id = parseInt(btn.getAttribute('data-pt-audit-id') || '0', 10);
+      if (!id) {
+        return;
+      }
+      var all = (btn.getAttribute('data-pt-audit-codes') || '').split(',').filter(Boolean);
+      var chip = e.target.closest('[data-pt-audit-code]');
+      var code = chip ? (chip.getAttribute('data-pt-audit-code') || '') : '';
+      if (chip && id === auditPost && code) {
+        var at = auditCodes.indexOf(code);
+        if (at === -1) {
+          auditCodes.push(code);
+        } else {
+          auditCodes.splice(at, 1);
+        }
+      } else {
+        auditPost = id;
+        auditCodes = all.slice();
+      }
+      auditReady = false;
+      markAuditSelection();
+      syncAuditButtons();
+    });
+  }
+
+  function renderAudit(data) {
+    var box = $('pt-audit-out');
+    var status = $('pt-audit-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = (data && data.items) || [];
+    var scanned = data && data.scanned ? data.scanned : 0;
+    if (!items.length) {
+      setText(status, strings.auditNone || '');
+      markAuditSelection();
+      syncAuditButtons();
+      return;
+    }
+    setText(status, (strings.auditCount || '%1$s posts with issues in the last %2$s.')
+      .replace('%1$s', String(items.length))
+      .replace('%2$s', String(scanned)));
+    items.forEach(function (item) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pt-audit-post';
+      btn.setAttribute('data-pt-audit-id', String(item.id || 0));
+      var codes = [];
+      var issues = item.issues || [];
+      issues.forEach(function (issue) {
+        if (issue && issue.code) {
+          codes.push(issue.code);
+        }
+      });
+      btn.setAttribute('data-pt-audit-codes', codes.join(','));
+      var title = document.createElement('strong');
+      title.textContent = item.title || ('#' + item.id);
+      btn.appendChild(title);
+      var n = document.createElement('span');
+      n.className = 'pt-audit-n';
+      n.textContent = String(item.n || issues.length);
+      btn.appendChild(n);
+      var chips = document.createElement('span');
+      chips.className = 'pt-audit-chips';
+      issues.forEach(function (issue) {
+        var chip = document.createElement('span');
+        chip.className = 'pt-audit-chip';
+        chip.setAttribute('data-pt-audit-code', issue.code || '');
+        chip.textContent = issue.label || issue.code || '';
+        chips.appendChild(chip);
+      });
+      btn.appendChild(chips);
+      box.appendChild(btn);
+      bindAuditPost(btn);
+    });
+    markAuditSelection();
+    syncAuditButtons();
+  }
+
+  document.querySelectorAll('#pt-audit-out [data-pt-audit-id]').forEach(bindAuditPost);
+
+  var auditScan = $('pt-audit-scan');
+  if (auditScan) {
+    auditScan.addEventListener('click', function () {
+      setText($('pt-audit-status'), '…');
+      rest('/audit-posts').then(function (data) {
+        renderAudit(data);
+      }).catch(function (err) {
+        setText($('pt-audit-status'), err.message);
+      });
+    });
+  }
+  var auditPreview = $('pt-audit-preview');
+  if (auditPreview) {
+    auditPreview.addEventListener('click', function () {
+      if (!auditPost || !auditCodes.length) {
+        setText($('pt-audit-note'), strings.auditNeed || '');
+        return;
+      }
+      setText($('pt-audit-note'), '…');
+      rest('/audit-preview', { post: auditPost, codes: auditCodes }).then(function (data) {
+        setText($('pt-audit-note'), data.note || '');
+        var copy = $('pt-audit-copy');
+        if (copy) {
+          copy.hidden = false;
+          copy.textContent = data.copy || '';
+        }
+        auditReady = true;
+        syncAuditButtons();
+      }).catch(function (err) {
+        auditReady = false;
+        syncAuditButtons();
+        setText($('pt-audit-note'), err.message);
+      });
+    });
+  }
+  var auditGo = $('pt-audit-go');
+  if (auditGo) {
+    auditGo.addEventListener('click', function () {
+      if (!auditPost || !auditCodes.length || !auditReady) {
+        setText($('pt-audit-note'), strings.auditNeed || '');
+        return;
+      }
+      setText($('pt-audit-note'), '…');
+      rest('/audit', { post: auditPost, codes: auditCodes }).then(function (data) {
+        setText($('pt-audit-note'), data.note || '');
+        var copy = $('pt-audit-copy');
+        if (copy) {
+          copy.hidden = true;
+        }
+        auditSaved = auditPost;
+        auditReady = false;
+        rest('/audit-posts').then(function (fresh) {
+          renderAudit(fresh);
+        }).catch(function () {
+          syncAuditButtons();
+        });
+      }).catch(function (err) {
+        setText($('pt-audit-note'), err.message);
+      });
+    });
+  }
+  var auditUndo = $('pt-audit-undo');
+  if (auditUndo) {
+    auditUndo.addEventListener('click', function () {
+      if (auditSaved <= 0) {
+        return;
+      }
+      setText($('pt-audit-note'), '…');
+      rest('/audit-undo', { post: auditSaved }).then(function (data) {
+        setText($('pt-audit-note'), data.note || '');
+        var copy = $('pt-audit-copy');
+        if (copy) {
+          copy.hidden = true;
+        }
+        auditSaved = 0;
+        auditReady = false;
+        rest('/audit-posts').then(function (fresh) {
+          renderAudit(fresh);
+        }).catch(function () {
+          syncAuditButtons();
+        });
+      }).catch(function (err) {
+        setText($('pt-audit-note'), err.message);
+      });
+    });
+  }
+
+  syncAuditButtons();
+
   function bindUnusedTrash(btn) {
     btn.addEventListener('click', function () {
       var id = parseInt(btn.getAttribute('data-pt-unused-trash') || '0', 10);

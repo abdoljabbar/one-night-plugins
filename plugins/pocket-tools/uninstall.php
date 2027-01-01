@@ -12,3 +12,4 @@ delete_metadata( 'user', 0, 'pocket_tools_twins', '', true );
 delete_metadata( 'post', 0, '_pocket_tools_pin', '', true );
 delete_metadata( 'post', 0, '_pocket_tools_place', '', true );
 delete_metadata( 'post', 0, '_pocket_tools_swap', '', true );
+delete_metadata( 'post', 0, '_pocket_tools_audit', '', true );
