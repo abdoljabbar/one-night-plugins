@@ -8,7 +8,7 @@
   <img src="https://img.shields.io/badge/WordPress-6.4%2B-21759b" alt="WordPress 6.4+">
   <img src="https://img.shields.io/badge/PHP-7.4%2B-777bb4" alt="PHP 7.4+">
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
-  <img src="https://img.shields.io/badge/version-4.0.0-fb7185" alt="4.0.0">
+  <img src="https://img.shields.io/badge/version-4.1.0-fb7185" alt="4.1.0">
 </p>
 
 Finds forgotten “coming soon” promises in published posts and pages, then reminds you how long ago you made them. English phrases and their Persian cousins sit in one editable list. The report is a little mean on purpose.
@@ -37,7 +37,7 @@ Finds forgotten “coming soon” promises in published posts and pages, then re
 - Ledger dashboard: a debt-clock hero above the tabs, sticky navigation that stays above the cards, polished empty frames, and reduced-motion
 - Tabbed report (Overview, Calendars, People, Share) so every board stays reachable; the list and filters sit under the tabs
 - Keep, dismiss, reopen, bulk actions, snooze for 1/7/30 days or until a picked morning
-- Follow-up drafts, a thirty-day plan calendar, and keep-in-public stamps with preview and undo (never quotes the original sentence)
+- Follow-up drafts, a thirty-day plan calendar, keep-in-public stamps, and point-to-the-answer pointers with preview and undo (never quotes the original sentence)
 - Hall of shame, author scoreboard, assigned editors, waiting drafts, lag and keep-speed boards, scatter, category board
 - Optional public kept/owed notices (off by default), editorial reminders, a shareable SVG/PNG postcard, CSV, and an admin-bar ancient count
 

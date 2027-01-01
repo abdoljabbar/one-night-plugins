@@ -44,3 +44,38 @@
 .pk-fulfil-copy {
 	unicode-bidi: plaintext;
 }
+
+.pk-point-note {
+	box-sizing: border-box;
+	margin: 1.25rem 0 0;
+	padding: 0.85rem 1rem;
+	color: #fff5f7;
+	background: linear-gradient(135deg, #181822, #0d1016);
+	border: 1px solid rgba(125, 211, 252, 0.35);
+	border-radius: 16px;
+	font-size: 0.95rem;
+	line-height: 1.45;
+}
+
+.pk-point-kicker {
+	margin: 0 0 0.25rem;
+	font-size: 0.75rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: #7dd3fc;
+}
+
+.pk-point-when,
+.pk-point-copy {
+	margin: 0.2rem 0 0;
+}
+
+.pk-point-link {
+	color: #e0f2fe;
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+
+.pk-point-copy {
+	unicode-bidi: plaintext;
+}

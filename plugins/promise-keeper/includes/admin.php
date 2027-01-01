@@ -99,6 +99,8 @@ function enqueue_admin( string $hook ): void {
 				'planDone'   => __( 'Follow-up scheduled.', 'promise-keeper' ),
 				'fulfilNeed' => __( 'Choose a promise and write what shipped first.', 'promise-keeper' ),
 				'fulfilUndo' => __( 'Undo public keep', 'promise-keeper' ),
+				'pointNeed'  => __( 'Choose a promise and the post that kept it.', 'promise-keeper' ),
+				'pointUndo'  => __( 'Undo pointer', 'promise-keeper' ),
 			),
 		)
 	);
@@ -308,6 +310,7 @@ function render_page(): void {
 			</section>
 			<?php
 			render_fulfil_card();
+			render_point_card();
 			close_pane();
 			open_pane( 'time' );
 			render_plan_card();
@@ -869,6 +872,56 @@ function render_fulfil_card(): void {
 			sprintf(
 				/* translators: %s: post title */
 				__( 'Undo public keep of %s', 'promise-keeper' ),
+				(string) $row['title']
+			)
+		);
+		echo '</button></li>';
+	}
+	echo '</ul></section>';
+}
+
+/**
+ * Point an open promise at a published answer. Preview, keep, undo.
+ */
+function render_point_card(): void {
+	$open  = point_open_rows();
+	$posts = point_posts();
+	$done  = point_undo_rows();
+	echo '<section id="pk-point" class="pk-card" aria-labelledby="pk-point-title">';
+	echo '<h2 id="pk-point-title">' . esc_html__( 'Point to the answer', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub">' . esc_html__( 'The sequel already lives in another post. Preview the pointer, keep the promise, undo to reopen. Titles only — never the original sentence.', 'promise-keeper' ) . '</p>';
+	if ( $open ) {
+		echo '<ul id="pk-point-open" class="pk-score">';
+		foreach ( $open as $row ) {
+			echo '<li><button type="button" class="pk-score-btn" data-pk-point-post="' . esc_attr( (string) (int) $row['post_id'] ) . '" data-pk-point-hash="' . esc_attr( (string) $row['hash'] ) . '">' . esc_html( (string) $row['title'] ) . '</button></li>';
+		}
+		echo '</ul>';
+	} else {
+		echo '<p class="pk-empty">' . esc_html__( 'Nothing open to point at an answer.', 'promise-keeper' ) . '</p>';
+	}
+	if ( $posts ) {
+		echo '<ul id="pk-point-posts" class="pk-score">';
+		foreach ( $posts as $row ) {
+			echo '<li><button type="button" class="pk-score-btn" data-pk-point-answer="' . esc_attr( (string) (int) $row['id'] ) . '">' . esc_html( (string) $row['title'] ) . '</button></li>';
+		}
+		echo '</ul>';
+	} else {
+		echo '<p class="pk-empty">' . esc_html__( 'No published post you can edit.', 'promise-keeper' ) . '</p>';
+	}
+	echo '<div class="pk-toolbar">';
+	echo '<button type="button" class="pk-btn" id="pk-point-preview" disabled>' . esc_html__( 'Preview pointer', 'promise-keeper' ) . '</button> ';
+	echo '<button type="button" class="pk-btn pk-btn-accent" id="pk-point-go" disabled>' . esc_html__( 'Keep by pointing', 'promise-keeper' ) . '</button>';
+	echo '</div>';
+	echo '<p id="pk-point-kicker" class="pk-kicker" hidden></p>';
+	echo '<p id="pk-point-copy" class="pk-out" hidden></p>';
+	echo '<p id="pk-point-note" class="pk-status" role="status"></p>';
+	echo '<ul id="pk-point-done" class="pk-score">';
+	foreach ( $done as $row ) {
+		echo '<li><button type="button" class="pk-score-btn" data-pk-point-undo data-pk-point-post="' . esc_attr( (string) (int) $row['post_id'] ) . '" data-pk-point-hash="' . esc_attr( (string) $row['hash'] ) . '">';
+		echo esc_html(
+			sprintf(
+				/* translators: %s: post title */
+				__( 'Undo pointer on %s', 'promise-keeper' ),
 				(string) $row['title']
 			)
 		);

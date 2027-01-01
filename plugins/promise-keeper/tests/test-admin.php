@@ -64,6 +64,9 @@ admin_ok( false !== strpos( $html, 'data-pk-phrase-filter="all"' ), 'any-phrase 
 admin_ok( false !== strpos( $html, 'id="pk-oldest"' ), 'hall of shame' );
 admin_ok( false !== strpos( $html, 'id="pk-fulfil"' ), 'public keep card' );
 admin_ok( false !== strpos( $html, 'id="pk-fulfil-text"' ), 'public keep textarea' );
+admin_ok( false !== strpos( $html, 'id="pk-point"' ), 'point to the answer card' );
+admin_ok( false !== strpos( $html, 'id="pk-point-preview"' ), 'point preview button' );
+admin_ok( false !== strpos( $html, 'id="pk-point-go"' ), 'point keep button' );
 admin_ok( false !== strpos( $html, 'id="pk-remind-card"' ), 'editorial pile' );
 admin_ok( false !== strpos( $html, 'id="pk-week"' ), 'this week' );
 admin_ok( false !== strpos( $html, 'id="pk-debt"' ), 'debt clock' );
@@ -152,6 +155,7 @@ $src = (string) file_get_contents( $uninstall ); // phpcs:ignore WordPress.WP.Al
 admin_ok( false !== strpos( $src, 'promise_keeper_index' ), 'uninstall deletes index' );
 admin_ok( false !== strpos( $src, '_promise_keeper_follow' ), 'uninstall deletes follow-up meta' );
 admin_ok( false !== strpos( $src, '_promise_keeper_fulfil' ), 'uninstall deletes public-keep meta' );
+admin_ok( false !== strpos( $src, '_promise_keeper_point' ), 'uninstall deletes pointer meta' );
 admin_ok( false !== strpos( $src, '_promise_keeper_remind' ), 'uninstall deletes reminder meta' );
 admin_ok( false !== strpos( $src, 'promise_keeper_settings' ), 'uninstall deletes settings' );
 

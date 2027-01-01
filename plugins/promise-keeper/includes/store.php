@@ -3244,6 +3244,7 @@ function wipe(): void {
 	delete_metadata( 'post', 0, META_STATE, '', true );
 	delete_metadata( 'post', 0, META_FOLLOW, '', true );
 	delete_metadata( 'post', 0, META_FULFIL, '', true );
+	delete_metadata( 'post', 0, META_POINT, '', true );
 }
 
 /**
@@ -3663,6 +3664,391 @@ function fulfil_markup( int $post_id ): string {
 		}
 		$html .= '<p class="pk-fulfil-copy">' . esc_html( (string) $entry['text'] ) . '</p>';
 		$html .= '</aside>';
+	}
+	return $html;
+}
+
+/**
+ * Stored answer pointers on one post. Hash => answer id and time.
+ *
+ * @param int $post_id Origin post.
+ * @return array<string, array{answer: int, at: int}>
+ */
+function point_map( int $post_id ): array {
+	if ( $post_id <= 0 ) {
+		return array();
+	}
+	$raw = get_post_meta( $post_id, META_POINT, true );
+	if ( ! is_array( $raw ) ) {
+		return array();
+	}
+	$out = array();
+	foreach ( $raw as $hash => $row ) {
+		$hash = sanitize_text_field( (string) $hash );
+		if ( '' === $hash || ! is_array( $row ) ) {
+			continue;
+		}
+		$answer = isset( $row['answer'] ) ? absint( $row['answer'] ) : 0;
+		if ( $answer <= 0 ) {
+			continue;
+		}
+		$out[ $hash ] = array(
+			'answer' => $answer,
+			'at'     => isset( $row['at'] ) ? (int) $row['at'] : 0,
+		);
+	}
+	return $out;
+}
+
+/**
+ * @param int    $post_id Origin.
+ * @param string $hash    Finding hash.
+ * @param array  $entry   answer + at.
+ */
+function point_write( int $post_id, string $hash, array $entry ): void {
+	$map          = point_map( $post_id );
+	$map[ $hash ] = $entry;
+	update_post_meta( $post_id, META_POINT, $map );
+}
+
+/**
+ * @param int    $post_id Origin.
+ * @param string $hash    Finding hash.
+ */
+function point_drop( int $post_id, string $hash ): void {
+	$map = point_map( $post_id );
+	unset( $map[ $hash ] );
+	if ( array() === $map ) {
+		delete_post_meta( $post_id, META_POINT );
+		return;
+	}
+	update_post_meta( $post_id, META_POINT, $map );
+}
+
+/**
+ * Open promises the current user can point from. Titles only.
+ *
+ * @return list<array{post_id: int, hash: string, title: string}>
+ */
+function point_open_rows(): array {
+	$out = array();
+	if ( ! can_view() ) {
+		return $out;
+	}
+	foreach ( open_promises( 40 ) as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$post_id = (int) $row['post_id'];
+		$hash    = isset( $row['hash'] ) ? sanitize_text_field( (string) $row['hash'] ) : '';
+		if ( $post_id <= 0 || '' === $hash ) {
+			continue;
+		}
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			continue;
+		}
+		$out[] = array(
+			'post_id' => $post_id,
+			'hash'    => $hash,
+			'title'   => get_the_title( $post_id ),
+		);
+		if ( count( $out ) >= POINT_LIST ) {
+			break;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Published posts and pages the current user can point at. Titles only.
+ *
+ * @param int $exclude Origin post to skip.
+ * @return list<array{id: int, title: string}>
+ */
+function point_posts( int $exclude = 0 ): array {
+	$out = array();
+	if ( ! can_view() ) {
+		return $out;
+	}
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'posts_per_page'         => POINT_SCAN,
+			'orderby'                => 'date',
+			'order'                  => 'DESC',
+			'ignore_sticky_posts'    => true,
+			'no_found_rows'          => true,
+			'update_post_meta_cache' => false,
+			'update_post_term_cache' => false,
+		)
+	);
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id = (int) $post->ID;
+		if ( $id <= 0 || $id === $exclude ) {
+			continue;
+		}
+		if ( ! current_user_can( 'edit_post', $id ) ) {
+			continue;
+		}
+		$out[] = array(
+			'id'    => $id,
+			'title' => get_the_title( $id ),
+		);
+		if ( count( $out ) >= POINT_LIST ) {
+			break;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Pointers the current user can take off again. Titles only.
+ *
+ * @return list<array{post_id: int, hash: string, title: string}>
+ */
+function point_undo_rows(): array {
+	$out = array();
+	if ( ! can_view() ) {
+		return $out;
+	}
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$post_id = (int) $row['post_id'];
+		$hash    = isset( $row['hash'] ) ? sanitize_text_field( (string) $row['hash'] ) : '';
+		$status  = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
+		if ( $post_id <= 0 || '' === $hash || 'kept' !== $status ) {
+			continue;
+		}
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			continue;
+		}
+		$map = point_map( $post_id );
+		if ( ! isset( $map[ $hash ] ) ) {
+			continue;
+		}
+		$out[] = array(
+			'post_id' => $post_id,
+			'hash'    => $hash,
+			'title'   => get_the_title( $post_id ),
+		);
+		if ( count( $out ) >= POINT_LIST ) {
+			break;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Caps, types, and titles for a pointer. Writes nothing. Never returns the sentence.
+ *
+ * @param int    $post_id   Origin.
+ * @param string $hash      Finding hash.
+ * @param int    $answer_id Published answer.
+ * @return array{post_id: int, hash: string, answer: int, title: string, answerTitle: string, same: int}|\WP_Error
+ */
+function point_prepare( int $post_id, string $hash, int $answer_id ) {
+	if ( ! current_user_can( 'edit_post', $post_id ) || ! current_user_can( 'edit_post', $answer_id ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$hash   = sanitize_text_field( $hash );
+	$origin = get_post( $post_id );
+	$answer = get_post( $answer_id );
+	if ( ! $origin instanceof \WP_Post || ! $answer instanceof \WP_Post ) {
+		return new \WP_Error( 'promise_keeper_point', __( 'That post was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	if ( ! in_array( $origin->post_type, array( 'post', 'page' ), true ) || ! in_array( $answer->post_type, array( 'post', 'page' ), true ) ) {
+		return new \WP_Error( 'promise_keeper_point', __( 'Point a post or page at another post or page.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	if ( 'publish' !== $answer->post_status ) {
+		return new \WP_Error( 'promise_keeper_point', __( 'Only a published post can keep a promise.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	if ( $post_id === $answer_id ) {
+		return new \WP_Error( 'promise_keeper_point', __( 'Point at a different post.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	$row = finding_for( $post_id, $hash );
+	if ( array() === $row ) {
+		return new \WP_Error( 'promise_keeper_point', __( 'That promise was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	$map  = point_map( $post_id );
+	$same = ( isset( $map[ $hash ] ) && (int) $map[ $hash ]['answer'] === $answer_id ) ? 1 : 0;
+	return array(
+		'post_id'     => $post_id,
+		'hash'        => $hash,
+		'answer'      => $answer_id,
+		'title'       => get_the_title( $post_id ),
+		'answerTitle' => get_the_title( $answer_id ),
+		'same'        => $same,
+	);
+}
+
+/**
+ * Dry-run of a pointer. Nothing is stored. Never returns the promise sentence.
+ *
+ * @param int    $post_id   Origin.
+ * @param string $hash      Finding hash.
+ * @param int    $answer_id Published answer.
+ * @return array{post_id: int, hash: string, answer: int, title: string, answerTitle: string, kicker: string, same: int, saved: int, note: string}|\WP_Error
+ */
+function point_preview( int $post_id, string $hash, int $answer_id ) {
+	$ready = point_prepare( $post_id, $hash, $answer_id );
+	if ( is_wp_error( $ready ) ) {
+		return $ready;
+	}
+	$row    = finding_for( $post_id, (string) $ready['hash'] );
+	$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
+	$map    = point_map( $post_id );
+	$hash   = (string) $ready['hash'];
+	if ( isset( $map[ $hash ] ) && 1 !== (int) $ready['same'] ) {
+		return new \WP_Error( 'promise_keeper_point', __( 'That promise already points at another post.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	if ( 'open' !== $status && 1 !== (int) $ready['same'] ) {
+		return new \WP_Error( 'promise_keeper_point', __( 'Only an open promise can point at an answer.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	$kicker = __( 'Kept in another post', 'promise-keeper' );
+	if ( 1 === (int) $ready['same'] ) {
+		$note = sprintf(
+			/* translators: 1: origin title, 2: answer title */
+			__( '%1$s already points at %2$s.', 'promise-keeper' ),
+			(string) $ready['title'],
+			(string) $ready['answerTitle']
+		);
+	} else {
+		$note = sprintf(
+			/* translators: 1: origin title, 2: answer title */
+			__( 'Would keep %1$s by pointing at %2$s. The original sentence stays off the page.', 'promise-keeper' ),
+			(string) $ready['title'],
+			(string) $ready['answerTitle']
+		);
+	}
+	return array(
+		'post_id'     => (int) $ready['post_id'],
+		'hash'        => $hash,
+		'answer'      => (int) $ready['answer'],
+		'title'       => (string) $ready['title'],
+		'answerTitle' => (string) $ready['answerTitle'],
+		'kicker'      => $kicker,
+		'same'        => (int) $ready['same'],
+		'saved'       => 0,
+		'note'        => $note,
+	);
+}
+
+/**
+ * Mark the promise kept by pointing at a published answer. Never quotes the sentence.
+ *
+ * @param int    $post_id   Origin.
+ * @param string $hash      Finding hash.
+ * @param int    $answer_id Published answer.
+ * @return array{post_id: int, hash: string, answer: int, title: string, answerTitle: string, kicker: string, same: int, saved: int, note: string}|\WP_Error
+ */
+function point_keep( int $post_id, string $hash, int $answer_id ) {
+	$preview = point_preview( $post_id, $hash, $answer_id );
+	if ( is_wp_error( $preview ) ) {
+		return $preview;
+	}
+	if ( 1 === (int) $preview['same'] ) {
+		return new \WP_Error( 'promise_keeper_point', __( 'That promise already points at this post.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	$acted = apply_action( $post_id, (string) $preview['hash'], 'kept' );
+	if ( is_wp_error( $acted ) ) {
+		return $acted;
+	}
+	point_write(
+		$post_id,
+		(string) $preview['hash'],
+		array(
+			'answer' => (int) $preview['answer'],
+			'at'     => time(),
+		)
+	);
+	$preview['saved'] = 1;
+	$preview['same']  = 1;
+	$preview['note']  = sprintf(
+		/* translators: 1: origin title, 2: answer title */
+		__( 'Kept %1$s by pointing at %2$s.', 'promise-keeper' ),
+		(string) $preview['title'],
+		(string) $preview['answerTitle']
+	);
+	return $preview;
+}
+
+/**
+ * Take the pointer off and reopen the promise.
+ *
+ * @param int    $post_id Origin.
+ * @param string $hash    Finding hash.
+ * @return array{post_id: int, hash: string, title: string, note: string, saved: int}|\WP_Error
+ */
+function point_undo( int $post_id, string $hash ) {
+	if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$hash = sanitize_text_field( $hash );
+	$map  = point_map( $post_id );
+	if ( ! isset( $map[ $hash ] ) ) {
+		return new \WP_Error( 'promise_keeper_point', __( 'That post has no answer pointer to undo.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	point_drop( $post_id, $hash );
+	$opened = apply_action( $post_id, $hash, 'reopen' );
+	if ( is_wp_error( $opened ) ) {
+		return $opened;
+	}
+	return array(
+		'post_id' => $post_id,
+		'hash'    => $hash,
+		'title'   => get_the_title( $post_id ),
+		'saved'   => 0,
+		'note'    => sprintf(
+			/* translators: %s: origin title */
+			__( 'Moved the pointer off %s. The promise is open again.', 'promise-keeper' ),
+			get_the_title( $post_id )
+		),
+	);
+}
+
+/**
+ * Front pointer for kept findings. Escapes every text node. Never quotes the promise sentence.
+ *
+ * @param int $post_id Origin.
+ */
+function point_markup( int $post_id ): string {
+	if ( $post_id <= 0 ) {
+		return '';
+	}
+	$map   = point_map( $post_id );
+	$state = post_state( $post_id );
+	$html  = '';
+	foreach ( $map as $hash => $entry ) {
+		$status = isset( $state[ $hash ]['status'] ) ? sanitize_key( (string) $state[ $hash ]['status'] ) : '';
+		if ( 'kept' !== $status ) {
+			continue;
+		}
+		$answer_id = (int) $entry['answer'];
+		$answer    = $answer_id > 0 ? get_post( $answer_id ) : null;
+		if ( ! $answer instanceof \WP_Post ) {
+			continue;
+		}
+		$when  = isset( $entry['at'] ) ? (int) $entry['at'] : 0;
+		$title = get_the_title( $answer_id );
+		$url   = get_permalink( $answer_id );
+		$html .= '<aside class="pk-point-note" data-pk-point="' . esc_attr( $hash ) . '">';
+		$html .= '<p class="pk-point-kicker">' . esc_html__( 'Kept in another post', 'promise-keeper' ) . '</p>';
+		if ( $when > 0 ) {
+			$html .= '<p class="pk-point-when">' . esc_html( (string) wp_date( get_option( 'date_format' ), $when ) ) . '</p>';
+		}
+		$html .= '<p class="pk-point-copy">';
+		if ( is_string( $url ) && '' !== $url ) {
+			$html .= '<a class="pk-point-link" href="' . esc_url( $url ) . '">' . esc_html( $title ) . '</a>';
+		} else {
+			$html .= esc_html( $title );
+		}
+		$html .= '</p></aside>';
 	}
 	return $html;
 }
