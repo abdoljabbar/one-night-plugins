@@ -1477,6 +1477,7 @@ function heartbeat_received( $response, $data ) {
 		'duty'       => duty_shifts(),
 		'avail'      => team_avail(),
 		'rooms'      => team_rooms(),
+		'bulletin'   => (object) bulletin(),
 	);
 	return $response;
 }

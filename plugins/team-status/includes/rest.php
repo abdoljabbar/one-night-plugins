@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, GET /calendar, plan, queue, cheer, theme, ooo, place, squad, pair, standup, help, scene, routine, hours-days, holidays, duty, room and POST /status under team-status/v1.
+ * Register GET /team, GET /history, GET /calendar, plan, queue, cheer, theme, ooo, place, squad, pair, standup, help, scene, routine, hours-days, holidays, duty, room, bulletin and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -464,6 +464,23 @@ function register_routes(): void {
 
 	register_rest_route(
 		'team-status/v1',
+		'/bulletin',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_bulletin',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'text' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
 		'/hours-days',
 		array(
 			'methods'             => 'POST',
@@ -745,6 +762,23 @@ function rest_delete_room( \WP_REST_Request $request ) {
 
 	return array(
 		'rooms' => team_rooms(),
+	);
+}
+
+/**
+ * Save or clear the shared team note. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_bulletin( \WP_REST_Request $request ) {
+	$saved = set_bulletin( get_current_user_id(), (string) $request->get_param( 'text' ) );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'bulletin' => (object) bulletin(),
 	);
 }
 

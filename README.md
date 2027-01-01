@@ -149,6 +149,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.74.0** — Team note: a shared line on the Team pane, as a site option
 - **1.73.0** — Squads: engineering, design, product, support, or ops, as a roster filter
 - **1.72.0** — Focus rooms: named rooms teammates can join together, on cards and a Team pane board
 - **1.71.0** — Who’s in this week: each teammate across the seven days, from hours, out of office, holidays, and on-call

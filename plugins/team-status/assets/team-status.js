@@ -296,6 +296,18 @@
 	}
 	var lastRooms = asRoomRows(settings.rooms);
 	var roomHoldUntil = 0;
+	function asBulletin(row) {
+		if (!row || typeof row !== 'object' || Array.isArray(row) || !row.text) {
+			return { text: '', name: '', by: 0 };
+		}
+		return {
+			text: String(row.text),
+			name: String(row.name || ''),
+			by: Number(row.by || 0)
+		};
+	}
+	var lastBulletin = asBulletin(settings.bulletin);
+	var bulletinHoldUntil = 0;
 	function asAvailRows(list) {
 		var kinds = { holiday: true, ooo: true, off: true, work: true, open: true };
 		var next = [];
@@ -1372,6 +1384,48 @@
 		}
 		lastRooms = asRoomRows(list);
 		paintRooms();
+	}
+
+	function paintBulletin() {
+		var wraps = document.querySelectorAll('.ts-bulletin');
+		if (!wraps.length) {
+			return;
+		}
+		var has = Boolean(lastBulletin.text);
+		wraps.forEach(function (wrap) {
+			var body = wrap.querySelector('.ts-bulletin-body');
+			var text = wrap.querySelector('.ts-bulletin-text');
+			var by = wrap.querySelector('.ts-bulletin-by');
+			var empty = wrap.querySelector('.ts-bulletin-empty');
+			if (text) {
+				text.textContent = lastBulletin.text || '';
+			}
+			if (by) {
+				by.textContent = lastBulletin.name || '';
+				by.hidden = !lastBulletin.name;
+			}
+			if (body) {
+				body.hidden = !has;
+			}
+			if (empty) {
+				empty.hidden = has;
+				if (!has) {
+					empty.textContent = settings.bulletinEmpty || '';
+				}
+			}
+		});
+		var field = document.getElementById('team-status-bulletin');
+		if (field && document.activeElement !== field) {
+			field.value = lastBulletin.text || '';
+		}
+	}
+
+	function applyBulletin(row, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < bulletinHoldUntil) {
+			return;
+		}
+		lastBulletin = asBulletin(row);
+		paintBulletin();
 	}
 
 	function paintAvail() {
@@ -2569,6 +2623,7 @@
 		paintBacks();
 		paintPairs();
 		paintRooms();
+		paintBulletin();
 		paintStandups();
 	}
 
@@ -2692,6 +2747,9 @@
 				}
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'rooms')) {
 					applyRooms(response.team_status.rooms, true);
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'bulletin')) {
+					applyBulletin(response.team_status.bulletin, true);
 				}
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
@@ -5430,6 +5488,9 @@
 		if (standupInput) {
 			postStandup(standupInput.value);
 		}
+		if (bulletinInput) {
+			postBulletin(bulletinInput.value);
+		}
 
 		var rawMinutes = minutesInput.value;
 		var minutes = 0;
@@ -5931,6 +5992,74 @@
 		});
 	}
 	paintRooms();
+	paintBulletin();
+
+	function postBulletin(text) {
+		if (!settings.bulletinUrl) {
+			return;
+		}
+		var line = String(text || '').trim();
+		lastBulletin = {
+			text: line,
+			name: line ? lastBulletin.name || '' : '',
+			by: line ? Number(settings.currentId || 0) : 0
+		};
+		if (line && !lastBulletin.name) {
+			lastBulletin.name = settings.youLabel || '';
+		}
+		bulletinHoldUntil = Date.now() + 8000;
+		paintBulletin();
+		fetch(settings.bulletinUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ text: line })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					if (response.ok) {
+						bulletinHoldUntil = Date.now() + 8000;
+						applyBulletin(data && data.bulletin ? data.bulletin : lastBulletin);
+						if (message) {
+							message.textContent = line ? settings.bulletinSaved || '' : settings.bulletinCleared || '';
+						}
+					} else if (message) {
+						message.textContent = settings.failed;
+					}
+				});
+			})
+			.catch(function () {
+				if (message) {
+					message.textContent = settings.failed;
+				}
+			});
+	}
+
+	var bulletinInput = document.getElementById('team-status-bulletin');
+	var bulletinClear = document.getElementById('team-status-bulletin-clear');
+	if (bulletinInput) {
+		bulletinInput.addEventListener('keydown', function (event) {
+			if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) {
+				return;
+			}
+			event.preventDefault();
+			postBulletin(bulletinInput.value);
+		});
+		bulletinInput.addEventListener('change', function () {
+			postBulletin(bulletinInput.value);
+		});
+	}
+	if (bulletinClear) {
+		bulletinClear.addEventListener('click', function () {
+			if (bulletinInput) {
+				bulletinInput.value = '';
+			}
+			postBulletin('');
+		});
+	}
 
 	(function bindBlockEditor() {
 		if (!window.wp || !wp.plugins || !wp.editPost || !wp.element || !wp.plugins.registerPlugin) {

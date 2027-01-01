@@ -3297,6 +3297,77 @@ function leave_room( int $user_id, string $name = '' ) {
 }
 
 /**
+ * Shared team note. Site option, not user meta. Empty array when unset.
+ *
+ * @return array{text?: string, by?: int, name?: string, at?: int}
+ */
+function bulletin(): array {
+	$raw = get_option( OPTION_BULLETIN, array() );
+	if ( ! is_array( $raw ) || empty( $raw['text'] ) ) {
+		return array();
+	}
+
+	$text = clip_text( (string) $raw['text'], BULLETIN_MAX );
+	if ( '' === $text ) {
+		return array();
+	}
+
+	$by   = isset( $raw['by'] ) ? absint( $raw['by'] ) : 0;
+	$name = '';
+	foreach ( team() as $person ) {
+		if ( $by === (int) $person['id'] ) {
+			$name = (string) $person['name'];
+			break;
+		}
+	}
+	if ( '' === $name && $by > 0 ) {
+		$user = get_userdata( $by );
+		if ( $user ) {
+			$name = (string) $user->display_name;
+		}
+	}
+
+	return array(
+		'text' => $text,
+		'by'   => $by,
+		'name' => $name,
+		'at'   => isset( $raw['at'] ) ? absint( $raw['at'] ) : 0,
+	);
+}
+
+/**
+ * Persist or clear the shared team note. Empty text deletes the option.
+ *
+ * @param int    $user_id Author.
+ * @param string $text    Plain text, max BULLETIN_MAX.
+ * @return true|\WP_Error
+ */
+function set_bulletin( int $user_id, string $text ) {
+	$parsed = parse_room_user( $user_id );
+	if ( is_wp_error( $parsed ) ) {
+		return $parsed;
+	}
+
+	$text = clip_text( $text, BULLETIN_MAX );
+	if ( '' === $text ) {
+		delete_option( OPTION_BULLETIN );
+		return true;
+	}
+
+	update_option(
+		OPTION_BULLETIN,
+		array(
+			'text' => $text,
+			'by'   => $parsed,
+			'at'   => time(),
+		),
+		false
+	);
+
+	return true;
+}
+
+/**
  * Today's focus line. Empty when unset or left from a previous day.
  *
  * @param int $user_id User ID.

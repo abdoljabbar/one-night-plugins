@@ -984,6 +984,29 @@ function render_where( string $wrap_id ): void {
 }
 
 /**
+ * Shared team note. Hub Team pane and Team page use distinct ids.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_bulletin( string $wrap_id ): void {
+	$row        = bulletin();
+	$has        = array() !== $row;
+	$heading_id = $wrap_id . '-label';
+	$text       = $has && isset( $row['text'] ) ? (string) $row['text'] : '';
+	$who        = $has && isset( $row['name'] ) ? (string) $row['name'] : '';
+	?>
+	<aside class="ts-bulletin" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-bulletin-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Team note', 'team-status' ); ?></h3>
+		<p class="ts-bulletin-body"<?php echo $has ? '' : ' hidden'; ?>>
+			<span class="ts-bulletin-text"><?php echo esc_html( $text ); ?></span>
+			<span class="ts-bulletin-by"<?php echo '' !== $who ? '' : ' hidden'; ?>><?php echo esc_html( $who ); ?></span>
+		</p>
+		<p class="ts-bulletin-empty"<?php echo $has ? ' hidden' : ''; ?>><?php esc_html_e( 'No team note yet.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
  * Today's focus lines. Hub Team pane and Team page share the markup.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -1939,6 +1962,18 @@ function render_panel(): void {
 					placeholder="<?php esc_attr_e( 'What are you shipping today?', 'team-status' ); ?>"
 				/>
 			</p>
+			<?php $posted = bulletin(); ?>
+			<p class="ts-field ts-bulletin-field">
+				<label for="team-status-bulletin"><?php esc_html_e( 'Team note', 'team-status' ); ?></label>
+				<input
+					type="text"
+					id="team-status-bulletin"
+					maxlength="120"
+					value="<?php echo esc_attr( isset( $posted['text'] ) ? (string) $posted['text'] : '' ); ?>"
+					placeholder="<?php esc_attr_e( 'Ship the beta, office closed…', 'team-status' ); ?>"
+				/>
+				<button type="button" id="team-status-bulletin-clear"><?php esc_html_e( 'Clear', 'team-status' ); ?></button>
+			</p>
 			<p class="ts-actions">
 				<button type="button" id="team-status-save"><?php esc_html_e( 'Save', 'team-status' ); ?></button>
 				<button type="button" id="team-status-copy" aria-label="<?php esc_attr_e( 'Copy status', 'team-status' ); ?>">
@@ -1987,6 +2022,7 @@ function render_panel(): void {
 					<option value="role"><?php esc_html_e( 'Role', 'team-status' ); ?></option>
 				</select>
 			</div>
+			<?php render_bulletin( 'team-status-hub-bulletin' ); ?>
 			<?php render_status_chips( 'team-status-hub-chips' ); ?>
 			<?php render_squad_chips( 'team-status-hub-squads' ); ?>
 			<?php render_free( 'team-status-hub-free' ); ?>
@@ -2253,7 +2289,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.73.0';
+	$version = '1.74.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2460,6 +2496,13 @@ function enqueue_assets( $hook = '' ): void {
 			'roomEmpty'       => __( 'Nobody is in a room.', 'team-status' ),
 			/* translators: %s: room name */
 			'roomIn'          => __( 'In %s', 'team-status' ),
+			'bulletinUrl'     => rest_url( 'team-status/v1/bulletin' ),
+			'bulletin'        => (object) bulletin(),
+			'bulletinSaved'   => __( 'Team note saved.', 'team-status' ),
+			'bulletinCleared' => __( 'Team note cleared.', 'team-status' ),
+			'bulletinEmpty'   => __( 'No team note yet.', 'team-status' ),
+			/* translators: %s: teammate name */
+			'bulletinBy'      => __( 'Posted by %s', 'team-status' ),
 		)
 	);
 }
@@ -2505,6 +2548,7 @@ function render_team_page(): void {
 				<option value="role"><?php esc_html_e( 'Role', 'team-status' ); ?></option>
 			</select>
 		</div>
+		<?php render_bulletin( 'team-status-page-bulletin' ); ?>
 		<?php render_status_chips( 'team-status-page-chips' ); ?>
 		<?php render_squad_chips( 'team-status-page-squads' ); ?>
 		<?php render_free( 'team-status-page-free' ); ?>
