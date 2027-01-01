@@ -21,7 +21,7 @@
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
 </p>
 
-Four WordPress plugins, vibe-coded in a hurry to burn leftover AI tokens. They are not serious products. They still have tests, Playground demos, and opinions.
+🌙☕🤖 We had some leftover AI tokens and one night to kill. We started vibe-coding for fun… and somehow ended up with four WordPress plugins! 🎉 No grand plans, just a silly experiment we loved a little too much. Grab a coffee and try them!
 
 ## ✨ The plugins
 
@@ -45,7 +45,7 @@ Four WordPress plugins, vibe-coded in a hurry to burn leftover AI tokens. They a
   <tr>
     <td align="center" valign="top" width="50%">
       <h3>🧰 <a href="plugins/pocket-tools/README.md">Pocket Tools</a></h3>
-      <p>A dark drawer of media and text jobs that should have been one plugin, not twelve.</p>
+      <p>A dark drawer of media and text jobs, plus a command palette, that should have been one plugin, not twelve.</p>
       <img src="plugins/pocket-tools/docs/demo.gif" alt="Pocket Tools bench, Make tab, and text tools" width="100%">
       <p><a href="plugins/pocket-tools/README.md">Plugin page</a></p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/pocket-tools/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Pocket Tools live"></a></p>
@@ -56,6 +56,31 @@ Four WordPress plugins, vibe-coded in a hurry to burn leftover AI tokens. They a
       <img src="plugins/promise-keeper/docs/demo.gif" alt="Promise Keeper ledger, debt clock, and share postcard" width="100%">
       <p><a href="plugins/promise-keeper/README.md">Plugin page</a></p>
       <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/promise-keeper/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Promise Keeper live"></a></p>
+    </td>
+  </tr>
+</table>
+
+## 👀 Look inside
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <a href="plugins/team-status/README.md"><img src="docs/look-team-status.png" alt="Team Status hub: six statuses and a live team list" width="100%"></a>
+      <p><strong>🟢 Team Status</strong> — a glass hub in the admin bar</p>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <a href="plugins/scroll-meter/README.md"><img src="docs/look-scroll-meter.png" alt="Scroll Meter dashboard with metres scrolled and a Scroll Interest Index" width="100%"></a>
+      <p><strong>📏 Scroll Meter</strong> — metres, not pageviews</p>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <a href="plugins/pocket-tools/README.md"><img src="docs/look-pocket-tools.png" alt="Pocket Tools compress and WebP cards in wp-admin" width="100%"></a>
+      <p><strong>🧰 Pocket Tools</strong> — a toolbox under Tools</p>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <a href="plugins/promise-keeper/README.md"><img src="docs/look-promise-keeper.png" alt="Promise Keeper debt clock and editorial pile" width="100%"></a>
+      <p><strong>🧾 Promise Keeper</strong> — you said next week</p>
     </td>
   </tr>
 </table>
@@ -91,7 +116,7 @@ GitHub Actions also runs PHP syntax, phpcs, and builds a zip for each plugin.
 - 🌙 One leftover-token night that refused to stay one night
 - 🧪 PHP 7.4, WordPress 6.4+, tests until green
 - 🚫 No npm, Composer, or build step inside a plugin
-- 🤖 Vibe-coded on purpose. Still not a product launch.
+- 🤖 Vibe-coded on purpose. Extra coffee. Four plugins.
 
 ## 📦 Install
 
@@ -99,13 +124,13 @@ GitHub Actions also runs PHP syntax, phpcs, and builds a zip for each plugin.
 2. In WordPress: Plugins → Add New → Upload Plugin, or unzip into `wp-content/plugins`.
 3. Activate it.
 
-Want a demo, not an install? Hit **Try it live**. Playground is a sandbox, not an installer.
+Want a demo, not an install? Hit **Try it live**. Playground is a demo, not an installer.
 
 You can also copy a folder from `plugins/` in this repository into `wp-content/plugins`.
 
 ## 📜 License
 
-GPLv2 or later. PRs that keep the GitHub Check workflow green are welcome. Do not change the locked contract files, and do not move the `contract` tag.
+GPLv2 or later.
 
 ## Compare
 
@@ -116,12 +141,16 @@ GPLv2 or later. PRs that keep the GitHub Check workflow green are welcome. Do no
 | Stores | Two user meta keys | Site and post totals | User meta favorites | Options and post meta |
 | Page | [`plugins/team-status/README.md`](plugins/team-status/README.md) | [`plugins/scroll-meter/README.md`](plugins/scroll-meter/README.md) | [`plugins/pocket-tools/README.md`](plugins/pocket-tools/README.md) | [`plugins/promise-keeper/README.md`](plugins/promise-keeper/README.md) |
 
+## Contributing
+
+PRs that keep the GitHub Check workflow green are welcome. Do not change the locked contract files (`AGENTS.md`, `PLAN.md`, `check`, `sandbox`, `acceptance/`, `tools/`, `.gitignore`). Do not move the `contract` tag.
+
 ## Changelog
 
 Each plugin keeps its own history in `plugins/<slug>/readme.txt`. Recent:
 
-- **Collection** — playful GitHub home with a live GIF on every plugin card
+- **Collection** — leftover-token night, a live GIF on every plugin card
 - **Team Status 2.0.0** — plugin page, subscriber REST checks, a single theme icon, refreshed screenshots
 - **Scroll Meter 5.0.0** — a rewrite queue of how many stored pings fade, one rewrite strip instead of three stacked glances, and a quieter page map with stored mileage inside it
-- **Pocket Tools 4.7.0** — stitch unlinked posts onto a hub with preview and undo
+- **Pocket Tools 4.8.0** — leftover transients emptied from a site pantry
 - **Promise Keeper 4.7.0** — a private morning edition of titles, plus the huddle, hall, and kanban with preview and undo
