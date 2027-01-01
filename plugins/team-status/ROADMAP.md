@@ -66,6 +66,7 @@ Shipped on `team-status-pro`:
 - Activity: newest status changes this week, from the existing history
 - Scenes: one-click status + duration + DND from a built-in catalogue
 - This month: out of office and scheduled statuses on a month grid
+- Comments list: who is on the parent post, from the existing screen meta
 
 Next, if they stay substantial and keep `./check 6` green:
 

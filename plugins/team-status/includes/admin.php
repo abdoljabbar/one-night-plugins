@@ -1411,10 +1411,11 @@ function posts_here_columns( $columns ) {
 /**
  * Who is on this post right now. Uses screen inside META_CHOICE; hides people the viewer cannot read.
  *
- * @param string $column  Column id.
- * @param int    $post_id Row post ID.
+ * @param string $column      Column id.
+ * @param int    $post_id     Row post ID.
+ * @param string $extra_class Extra class on the slot, for comments vs posts.
  */
-function posts_here_column_content( $column, $post_id ): void {
+function posts_here_column_content( $column, $post_id, $extra_class = '' ): void {
 	if ( 'team_status_here' !== $column || ! current_user_can( 'edit_posts' ) ) {
 		return;
 	}
@@ -1432,7 +1433,12 @@ function posts_here_column_content( $column, $post_id ): void {
 		$found[] = $person;
 	}
 
-	echo '<span class="ts-post-editors" data-ts-post="' . esc_attr( (string) $post_id ) . '"';
+	$class = 'ts-post-editors';
+	if ( is_string( $extra_class ) && '' !== $extra_class ) {
+		$class .= ' ' . sanitize_html_class( $extra_class );
+	}
+
+	echo '<span class="' . esc_attr( $class ) . '" data-ts-post="' . esc_attr( (string) $post_id ) . '"';
 	if ( array() === $found ) {
 		echo ' hidden';
 	}
@@ -1449,6 +1455,21 @@ function posts_here_column_content( $column, $post_id ): void {
 }
 
 /**
+ * Who is on the parent post of this comment. Same screen meta as the posts list.
+ *
+ * @param string $column     Column id.
+ * @param int    $comment_id Comment ID.
+ */
+function comments_here_column_content( $column, $comment_id ): void {
+	$row = get_comment( (int) $comment_id );
+	if ( ! $row ) {
+		return;
+	}
+
+	posts_here_column_content( $column, (int) $row->comment_post_ID, 'ts-comment-editors' );
+}
+
+/**
  * Scripts and styles only for participants, and only in wp-admin.
  */
 function enqueue_assets( $hook = '' ): void {
@@ -1456,7 +1477,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.57.0';
+	$version = '1.58.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1739,5 +1760,7 @@ add_filter( 'manage_posts_columns', __NAMESPACE__ . '\\posts_here_columns' );
 add_action( 'manage_posts_custom_column', __NAMESPACE__ . '\\posts_here_column_content', 10, 2 );
 add_filter( 'manage_pages_columns', __NAMESPACE__ . '\\posts_here_columns' );
 add_action( 'manage_pages_custom_column', __NAMESPACE__ . '\\posts_here_column_content', 10, 2 );
+add_filter( 'manage_edit-comments_columns', __NAMESPACE__ . '\\posts_here_columns' );
+add_action( 'manage_comments_custom_column', __NAMESPACE__ . '\\comments_here_column_content', 10, 2 );
 add_action( 'show_user_profile', __NAMESPACE__ . '\\render_profile_status' );
 add_action( 'edit_user_profile', __NAMESPACE__ . '\\render_profile_status' );
