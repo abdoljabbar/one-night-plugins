@@ -479,3 +479,9 @@
 `GET /team-status/v1/calendar` فایل `ICS` را از `OOO` و برنامه‌ها می‌سازد؛ دکمه‌های `#team-status-hub-ics` و `#team-status-ics` دانلود می‌کنند و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `a1fb7ff`
+
+## تعطیلات تیم
+
+`#team-status-hub-holidays` تاریخ‌های مشترک را در option سایت نگه می‌دارد؛ بورد هفته و ماه و فایل `ICS` علامت می‌زنند، ساعات مشترک آن روز خالی است، و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `38347af`
