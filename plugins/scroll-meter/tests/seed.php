@@ -9,9 +9,26 @@ namespace OneNight\ScrollMeter;
 
 defined( 'ABSPATH' ) || exit;
 
-$old = (int) get_option( 'scroll_meter_seed_id', 0 );
-if ( $old > 0 ) {
-	wp_delete_post( $old, true );
+$old = get_option( 'scroll_meter_seed_id', 0 );
+if ( is_array( $old ) ) {
+	foreach ( $old as $pid ) {
+		wp_delete_post( (int) $pid, true );
+	}
+} elseif ( (int) $old > 0 ) {
+	wp_delete_post( (int) $old, true );
+}
+foreach ( array( 'Scroll Meter Tall Tale', 'Scroll Meter About' ) as $title ) {
+	$found = get_posts(
+		array(
+			'post_type'   => array( 'post', 'page' ),
+			'post_status' => 'any',
+			'title'       => $title,
+			'numberposts' => 20,
+		)
+	);
+	foreach ( $found as $post ) {
+		wp_delete_post( (int) $post->ID, true );
+	}
 }
 
 $content = '<p>' . esc_html( str_repeat( 'Scroll past this line. ', 40 ) ) . '</p>';
@@ -34,8 +51,18 @@ if ( $post_id <= 0 ) {
 	exit( 1 );
 }
 
+$page_id = wp_insert_post(
+	array(
+		'post_title'   => 'Scroll Meter About',
+		'post_status'  => 'publish',
+		'post_content' => '<p>' . esc_html( str_repeat( 'A shorter page. ', 30 ) ) . '</p>',
+		'post_name'    => 'scroll-meter-about',
+		'post_type'    => 'page',
+	)
+);
+
 wipe();
-update_option( 'scroll_meter_seed_id', (int) $post_id, false );
+update_option( 'scroll_meter_seed_id', array( (int) $post_id, (int) $page_id ), false );
 
 record( 1500000, (int) $post_id, 0.92 );
 record( 80000, (int) $post_id, 0.2 );
@@ -43,6 +70,9 @@ record( 80000, (int) $post_id, 0.3 );
 record( 80000, (int) $post_id, 0.6 );
 record( 80000, (int) $post_id, 0.8 );
 record( 80000, (int) $post_id, 1.0 );
+if ( $page_id > 0 ) {
+	record( 220000, (int) $page_id, 0.55 );
+}
 
 $row = state();
 for ( $i = 1; $i <= 14; $i++ ) {

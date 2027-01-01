@@ -69,6 +69,7 @@ store_ok( 100 === $week['this'] && 50 === $week['last'], 'week windows split' );
 store_ok( 100 === $week['delta'], 'week delta is plus one hundred' );
 store_ok( false !== strpos( csv_line( array( 'a', 'b,c' ) ), '"b,c"' ), 'csv quotes commas' );
 store_ok( 1000 === (int) get_post_meta( $post_id, META_PX, true ), 'post meta pixels' );
+store_ok( 1000 === $row['kinds']['post']['px'] && 1 === $row['kinds']['post']['hits'], 'post kind bucket' );
 store_ok( 1 === $row['depth'][25] && 0 === $row['depth'][50], 'site depth glance only' );
 store_ok( 1 === post_depth( (int) $post_id )[25] && 0 === post_depth( (int) $post_id )[100], 'post depth glance only' );
 store_ok( 100 === depth_rate( $row['depth'], 1, 25 ), 'glance rate is 100 on one ping' );
@@ -88,6 +89,42 @@ $phoned = state();
 store_ok( 400 === $phoned['viewports']['phone']['px'] && 1 === $phoned['viewports']['phone']['hits'], 'phone bucket recorded' );
 store_ok( 0 === $phoned['viewports']['desktop']['px'], 'desktop stays empty without a width' );
 
+$page_id = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Store Page',
+		'post_status'  => 'publish',
+		'post_content' => 'Hello',
+		'post_type'    => 'page',
+	)
+);
+record( 200, (int) $page_id, 0.5 );
+store_ok( 200 === state()['kinds']['page']['px'], 'page kind bucket' );
+
+record( 80, (int) $post_id, 0.1 );
+$mix = engagement_mix( state()['depth'], (int) state()['hits'] );
+store_ok( $mix['bounce'] >= 1, 'a shallow ping is a bounce' );
+store_ok( $mix['ending'] >= 1, 'a full read still counts as an ending' );
+
+$streak_days = array(
+	wp_date( 'Y-m-d' )                                => 10,
+	wp_date( 'Y-m-d', time() - DAY_IN_SECONDS )       => 10,
+	wp_date( 'Y-m-d', time() - ( 2 * DAY_IN_SECONDS ) ) => 10,
+	wp_date( 'Y-m-d', time() - ( 4 * DAY_IN_SECONDS ) ) => 10,
+);
+store_ok( 3 === scroll_streak( $streak_days ), 'streak stops at a gap' );
+$quiet_today = array(
+	wp_date( 'Y-m-d', time() - DAY_IN_SECONDS )         => 4,
+	wp_date( 'Y-m-d', time() - ( 2 * DAY_IN_SECONDS ) ) => 4,
+);
+store_ok( 2 === scroll_streak( $quiet_today ), 'empty today still counts yesterday' );
+$peak_day = busiest_day(
+	array(
+		'2020-01-01' => 5,
+		'2020-01-02' => 9,
+	)
+);
+store_ok( '2020-01-02' === $peak_day['day'] && 9 === $peak_day['px'], 'busiest day is the max' );
+
 $draft = wp_insert_post(
 	array(
 		'post_title'   => 'Draft',
@@ -99,7 +136,7 @@ record( 500, (int) $draft, 0.2 );
 store_ok( '' === get_post_meta( $draft, META_PX, true ) || 0 === (int) get_post_meta( $draft, META_PX, true ), 'drafts stay off the board' );
 
 $board = leaderboard();
-store_ok( 1 === count( $board ), 'one public post on the board' );
+store_ok( count( $board ) >= 2, 'post and page on the board' );
 store_ok( (int) $post_id === $board[0]['id'], 'leader is the published post' );
 
 save_settings( array( 'toast' => true ) );
@@ -108,6 +145,7 @@ save_settings( array( 'toast' => false ) );
 store_ok( false === settings()['toast'], 'toast can turn off' );
 
 wp_delete_post( (int) $post_id, true );
+wp_delete_post( (int) $page_id, true );
 wp_delete_post( (int) $draft, true );
 wipe();
 

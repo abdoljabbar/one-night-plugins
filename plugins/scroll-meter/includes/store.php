@@ -351,7 +351,146 @@ function viewport_share( array $viewports, string $key ): int {
 }
 
 /**
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>}
+ * Post / page / other pixel buckets. No extra identity.
+ *
+ * @return list<string>
+ */
+function kind_keys(): array {
+	return array( 'post', 'page', 'other' );
+}
+
+/**
+ * @return array<string, array{px: int, hits: int}>
+ */
+function empty_kinds(): array {
+	$out = array();
+	foreach ( kind_keys() as $key ) {
+		$out[ $key ] = array(
+			'px'   => 0,
+			'hits' => 0,
+		);
+	}
+	return $out;
+}
+
+/**
+ * @param mixed $saved Raw option.
+ * @return array<string, array{px: int, hits: int}>
+ */
+function sanitize_kinds( $saved ): array {
+	$base = empty_kinds();
+	if ( ! is_array( $saved ) ) {
+		return $base;
+	}
+	foreach ( array_keys( $base ) as $key ) {
+		if ( ! isset( $saved[ $key ] ) || ! is_array( $saved[ $key ] ) ) {
+			continue;
+		}
+		$base[ $key ]['px']   = isset( $saved[ $key ]['px'] ) ? max( 0, (int) $saved[ $key ]['px'] ) : 0;
+		$base[ $key ]['hits'] = isset( $saved[ $key ]['hits'] ) ? max( 0, (int) $saved[ $key ]['hits'] ) : 0;
+	}
+	return $base;
+}
+
+/**
+ * @param int $post_id Post ID or 0.
+ */
+function kind_from_post( int $post_id ): string {
+	if ( $post_id <= 0 ) {
+		return 'other';
+	}
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return 'other';
+	}
+	if ( 'post' === $post->post_type ) {
+		return 'post';
+	}
+	if ( 'page' === $post->post_type ) {
+		return 'page';
+	}
+	return 'other';
+}
+
+/**
+ * @param string $key post, page, other.
+ */
+function kind_label( string $key ): string {
+	if ( 'post' === $key ) {
+		return __( 'Posts', 'scroll-meter' );
+	}
+	if ( 'page' === $key ) {
+		return __( 'Pages', 'scroll-meter' );
+	}
+	return __( 'Elsewhere', 'scroll-meter' );
+}
+
+/**
+ * Consecutive days with any scrolling, ending today (or yesterday if today is still quiet).
+ *
+ * @param array<string, int> $daily Day => pixels.
+ */
+function scroll_streak( array $daily ): int {
+	$start = 0;
+	$today = wp_date( 'Y-m-d' );
+	if ( ! isset( $daily[ $today ] ) || (int) $daily[ $today ] <= 0 ) {
+		$start = 1;
+	}
+	$n = 0;
+	for ( $i = $start; $i < DAILY_KEEP; $i++ ) {
+		$key = wp_date( 'Y-m-d', time() - ( $i * DAY_IN_SECONDS ) );
+		$px  = isset( $daily[ $key ] ) ? (int) $daily[ $key ] : 0;
+		if ( $px <= 0 ) {
+			break;
+		}
+		++$n;
+	}
+	return $n;
+}
+
+/**
+ * Day with the most pixels. Ties keep the later date.
+ *
+ * @param array<string, int> $daily Day => pixels.
+ * @return array{day: string, px: int}
+ */
+function busiest_day( array $daily ): array {
+	$best = '';
+	$max  = 0;
+	foreach ( $daily as $day => $px ) {
+		$px = (int) $px;
+		if ( $px >= $max ) {
+			$max  = $px;
+			$best = (string) $day;
+		}
+	}
+	return array(
+		'day' => $best,
+		'px'  => $max,
+	);
+}
+
+/**
+ * Bounce = pings that never reached a glance. Ending uses the 98% checkpoint.
+ *
+ * @param array<int, int> $depth Checkpoints.
+ * @param int             $hits  Ping count.
+ * @return array{bounce: int, glance: int, ending: int}
+ */
+function engagement_mix( array $depth, int $hits ): array {
+	$depth  = sanitize_depth_buckets( $depth );
+	$hits   = max( 0, $hits );
+	$glance = min( $hits, (int) $depth[25] );
+	$ending = min( $hits, (int) $depth[100] );
+	return array(
+		'bounce' => max( 0, $hits - $glance ),
+		'glance' => $glance,
+		'ending' => $ending,
+	);
+}
+
+/**
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>}
  */
 function empty_state(): array {
 	return array(
@@ -364,11 +503,12 @@ function empty_state(): array {
 		'depth'        => empty_depth(),
 		'hours'        => empty_hours(),
 		'viewports'    => empty_viewports(),
+		'kinds'        => empty_kinds(),
 	);
 }
 
 /**
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>}
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>}
  */
 function state(): array {
 	$saved = get_option( OPTION_STATE, array() );
@@ -400,6 +540,10 @@ function state(): array {
 	if ( isset( $saved['viewports'] ) ) {
 		$viewports = sanitize_viewports( $saved['viewports'] );
 	}
+	$kinds = empty_kinds();
+	if ( isset( $saved['kinds'] ) ) {
+		$kinds = sanitize_kinds( $saved['kinds'] );
+	}
 
 	return array(
 		'total_px'     => isset( $saved['total_px'] ) ? max( 0, (int) $saved['total_px'] ) : 0,
@@ -411,6 +555,7 @@ function state(): array {
 		'depth'        => $depth,
 		'hours'        => $hours,
 		'viewports'    => $viewports,
+		'kinds'        => $kinds,
 	);
 }
 
@@ -495,7 +640,7 @@ function clear_rate(): void {
  * @param int    $post_id  Post ID or 0.
  * @param float  $depth    Max depth 0–1.
  * @param string $viewport phone, tablet, desktop, or empty.
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>}
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>}
  */
 function record( int $px, int $post_id, float $depth, string $viewport = '' ): array {
 	$px              = max( 0, $px );
@@ -516,6 +661,12 @@ function record( int $px, int $post_id, float $depth, string $viewport = '' ): a
 		$viewports[ $viewport ]['px']   += $px;
 		$viewports[ $viewport ]['hits'] += 1;
 	}
+	$kinds = sanitize_kinds( $row['kinds'] );
+	$kind  = kind_from_post( $post_id );
+	if ( isset( $kinds[ $kind ] ) ) {
+		$kinds[ $kind ]['px']   += $px;
+		$kinds[ $kind ]['hits'] += 1;
+	}
 
 	$row['total_px']     = $row['total_px'] + $px;
 	$row['hits']         = $row['hits'] + 1;
@@ -525,6 +676,7 @@ function record( int $px, int $post_id, float $depth, string $viewport = '' ): a
 	$row['depth']        = bump_depth( $row['depth'], $depth );
 	$row['hours']        = sanitize_hours( $hours );
 	$row['viewports']    = $viewports;
+	$row['kinds']        = $kinds;
 	update_option( OPTION_STATE, $row, false );
 
 	if ( $post_id > 0 && post_is_public( $post_id ) ) {

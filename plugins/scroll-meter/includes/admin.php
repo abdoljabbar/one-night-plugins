@@ -132,6 +132,17 @@ function handle_csv(): void {
 			)
 		);
 	}
+	foreach ( sanitize_kinds( $row['kinds'] ) as $kind => $item ) {
+		echo csv_line( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
+			array(
+				'kind',
+				(string) $kind,
+				(string) (int) $item['px'],
+				(string) px_to_meters( (float) $item['px'] ),
+				(string) (int) $item['hits'],
+			)
+		);
+	}
 	exit;
 }
 
@@ -292,6 +303,10 @@ function render_page(): void {
 	$peak      = peak_hour( $row['hours'] );
 	$next      = next_landmark( $meters );
 	$viewports = sanitize_viewports( $row['viewports'] );
+	$kinds     = sanitize_kinds( $row['kinds'] );
+	$streak    = scroll_streak( $row['daily'] );
+	$busy      = busiest_day( $row['daily'] );
+	$mix       = engagement_mix( $row['depth'], (int) $row['hits'] );
 	$settings  = settings();
 	$saved     = isset( $_GET['scroll_meter_saved'] ) && '1' === $_GET['scroll_meter_saved']; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display-only flag after a verified POST redirect.
 	?>
@@ -419,6 +434,60 @@ function render_page(): void {
 					echo landmark_track( $meters, $goal ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only.
 					?>
 				<?php endif; ?>
+			</section>
+
+			<section id="scroll-meter-pace" class="sm-card" data-sm-streak="<?php echo esc_attr( (string) $streak ); ?>" aria-labelledby="scroll-meter-pace-title">
+				<h2 id="scroll-meter-pace-title"><?php esc_html_e( 'How they actually read', 'scroll-meter' ); ?></h2>
+				<ul class="sm-depth-list">
+					<?php foreach ( array( 'post', 'page' ) as $kind ) : ?>
+						<li data-sm-kind="<?php echo esc_attr( $kind ); ?>">
+							<div class="sm-depth-top">
+								<strong><?php echo esc_html( kind_label( $kind ) ); ?></strong>
+								<span><?php echo esc_html( format_px( (float) $kinds[ $kind ]['px'] ) ); ?></span>
+							</div>
+							<?php echo landmark_track( (float) $kinds[ $kind ]['px'], max( 1.0, (float) $row['total_px'] ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only. ?>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+				<p class="sm-pace-line" id="scroll-meter-streak">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: %s: number of consecutive days */
+							_n( '%s-day streak of any scrolling', '%s-day streak of any scrolling', $streak, 'scroll-meter' ),
+							number_format_i18n( $streak )
+						)
+					);
+					?>
+				</p>
+				<?php if ( $busy['day'] ) : ?>
+					<p class="sm-sub" id="scroll-meter-busy" data-sm-busy="<?php echo esc_attr( $busy['day'] ); ?>">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: date, 2: distance */
+								__( 'Busiest day: %1$s (%2$s).', 'scroll-meter' ),
+								$busy['day'],
+								format_px( (float) $busy['px'] )
+							)
+						);
+						?>
+					</p>
+				<?php endif; ?>
+				<ul class="sm-depth-list">
+					<li data-sm-mix="bounce">
+						<div class="sm-depth-top">
+							<strong><?php esc_html_e( 'Bounced before a glance', 'scroll-meter' ); ?></strong>
+							<span><?php echo esc_html( number_format_i18n( $mix['bounce'] ) ); ?></span>
+						</div>
+					</li>
+					<li data-sm-mix="ending">
+						<div class="sm-depth-top">
+							<strong><?php esc_html_e( 'Reached the ending', 'scroll-meter' ); ?></strong>
+							<span><?php echo esc_html( number_format_i18n( $mix['ending'] ) ); ?></span>
+						</div>
+					</li>
+				</ul>
 			</section>
 
 			<section id="scroll-meter-viewports" class="sm-card" aria-labelledby="scroll-meter-viewports-title">

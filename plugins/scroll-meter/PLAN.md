@@ -12,7 +12,7 @@ Playfully measures how far visitors scroll, in real physical units, and jokes th
 | Who sees the dashboard | Users with `edit_posts`. Settings (toast) require `manage_options`. |
 | Where it appears | Front-end beacon (REST). wp-admin page **Scroll Meter**. Dashboard widget. Posts/Pages column. Editor metabox. Optional toast, off by default. |
 | Units | CSS reference pixel = 1/96 inch; 1 inch = 2.54 cm. No device probing. |
-| Storage | Option `scroll_meter_state` (totals, daily buckets, hour-of-day pings, CSS-width viewport buckets, interest running average, depth checkpoints). Option `scroll_meter_settings`. Post meta `_scroll_meter_px`, `_scroll_meter_hits`, `_scroll_meter_depth`. No custom table, no cookies, no personal data. |
+| Storage | Option `scroll_meter_state` (totals, daily buckets, hour-of-day pings, CSS-width viewport buckets, post/page kinds, interest running average, depth checkpoints). Option `scroll_meter_settings`. Post meta `_scroll_meter_px`, `_scroll_meter_hits`, `_scroll_meter_depth`. No custom table, no cookies, no personal data. |
 | Beacon | `POST /scroll-meter/v1/beacon` with a plugin nonce. Rate-limited. Caps pixels per request. |
 | Toast | Off by default. Session distance only, drawn with `textContent`. |
 | Dependencies | None |
@@ -48,5 +48,6 @@ plugins/scroll-meter/
 7. Depth histogram (25/50/75/100, ending at 98%), Posts/Pages column, editor metabox.
 8. Week-over-week comparison, hour-of-day chart, CSV export, admin-bar total.
 9. CSS innerWidth viewport buckets (phone/tablet/desktop, no UA) and remaining distance to the next landmark.
+10. Post vs page split, consecutive-day streak, busiest day, bounce vs ending mix.
 
 Done when `plugins/scroll-meter/tests/run` passes and `./check 6` still reports Team Status green aside from the locked contract allowlist.
