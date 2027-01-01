@@ -351,6 +351,79 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/retire-preview',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_retire_preview',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'note'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_fulfil_note',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/retire',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_retire',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'note'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_fulfil_note',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/retire-undo',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_retire_undo',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/reminders-dismiss',
 		array(
 			'methods'             => 'POST',
@@ -602,6 +675,59 @@ function rest_point( \WP_REST_Request $request ) {
  */
 function rest_point_undo( \WP_REST_Request $request ) {
 	$result = point_undo(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * Dry-run a sentence retirement. Nothing is stored.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_retire_preview( \WP_REST_Request $request ) {
+	$result = retire_preview(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' ),
+		$request->get_param( 'note' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * Replace the promise in the post and mark it kept.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_retire( \WP_REST_Request $request ) {
+	$result = retire_keep(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' ),
+		$request->get_param( 'note' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * Restore the previous content and reopen the promise.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_retire_undo( \WP_REST_Request $request ) {
+	$result = retire_undo(
 		(int) $request->get_param( 'post_id' ),
 		(string) $request->get_param( 'hash' )
 	);

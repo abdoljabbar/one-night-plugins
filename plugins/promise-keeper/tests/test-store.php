@@ -674,6 +674,75 @@ store_ok( 200 === $point_posts_rest->get_status(), 'editor can list pointer answ
 $point_undo_rest = rest_do_request( $point_undo_req );
 store_ok( 200 === $point_undo_rest->get_status(), 'editor can undo a pointer over rest' );
 
+$retire_id = wp_insert_post(
+	array(
+		'post_title'   => 'Retire sentence fixture',
+		'post_status'  => 'publish',
+		'post_content' => 'Stay tuned for the retired keep.',
+	)
+);
+store_ok( $retire_id > 0, 'published a retire fixture' );
+$after_retire = 0;
+do {
+	$batch        = scan_batch( $after_retire );
+	$after_retire = (int) $batch['after'];
+} while ( empty( $batch['done'] ) );
+$retire_mine = pk_mine( open_promises(), (int) $retire_id );
+store_ok( count( $retire_mine ) >= 1, 'retire fixture is open' );
+$hash_retire = (string) $retire_mine[0]['hash'];
+store_ok( is_wp_error( retire_preview( (int) $retire_id, $hash_retire, '' ) ), 'empty retire wording is rejected' );
+$retire_dry = retire_preview( (int) $retire_id, $hash_retire, 'The handbook shipped on Friday.' );
+store_ok( ! is_wp_error( $retire_dry ), 'retire preview works' );
+store_ok( is_array( $retire_dry ) && 0 === (int) $retire_dry['saved'], 'retire preview is not saved' );
+store_ok( is_array( $retire_dry ) && 0 === (int) $retire_dry['same'], 'retire preview is not already retired' );
+store_ok( is_array( $retire_dry ) && false !== strpos( (string) $retire_dry['note'], 'Would replace' ), 'retire preview names the dry-run' );
+store_ok( is_array( $retire_dry ) && false === strpos( strtolower( (string) $retire_dry['note'] ), 'stay tuned' ), 'retire preview note does not quote' );
+store_ok( is_array( $retire_dry ) && false === strpos( strtolower( (string) $retire_dry['text'] ), 'stay tuned' ), 'retire preview copy does not quote' );
+store_ok( is_array( $retire_dry ) && false === strpos( strtolower( (string) $retire_dry['kicker'] ), 'stay tuned' ), 'retire preview kicker does not quote' );
+store_ok( count( pk_mine( open_promises(), (int) $retire_id ) ) >= 1, 'retire preview leaves the promise open' );
+$fresh_preview = get_post( (int) $retire_id );
+store_ok( $fresh_preview instanceof \WP_Post && false !== strpos( (string) $fresh_preview->post_content, 'Stay tuned' ), 'retire preview does not patch the post' );
+$retired = retire_keep( (int) $retire_id, $hash_retire, 'The handbook shipped on Friday.' );
+store_ok( ! is_wp_error( $retired ), 'retire save works' );
+store_ok( is_array( $retired ) && 1 === (int) $retired['saved'], 'retire save is marked saved' );
+store_ok( is_array( $retired ) && false === strpos( strtolower( (string) $retired['note'] ), 'stay tuned' ), 'retire save note does not quote' );
+store_ok( 0 === count( pk_mine( open_promises(), (int) $retire_id ) ), 'retire leaves the open list' );
+$retired_post = get_post( (int) $retire_id );
+store_ok( $retired_post instanceof \WP_Post && false !== strpos( (string) $retired_post->post_content, 'The handbook shipped on Friday.' ), 'retire writes the kept wording' );
+store_ok( $retired_post instanceof \WP_Post && false === strpos( strtolower( (string) $retired_post->post_content ), 'stay tuned' ), 'retire removes the promise wording' );
+store_ok( isset( retire_map( (int) $retire_id )[ $hash_retire ] ), 'retire stores undo meta' );
+store_ok( is_wp_error( retire_keep( (int) $retire_id, $hash_retire, 'The handbook shipped on Friday.' ) ), 'already retired is rejected' );
+$retire_titles = array();
+foreach ( retire_undo_rows() as $item ) {
+	$retire_titles[] = (string) $item['title'];
+}
+store_ok( in_array( 'Retire sentence fixture', $retire_titles, true ), 'retire undo list names the post' );
+$retire_preview_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/retire-preview' );
+$retire_preview_req->set_param( 'post_id', (int) $retire_id );
+$retire_preview_req->set_param( 'hash', $hash_retire );
+$retire_preview_req->set_param( 'note', 'The handbook shipped on Friday.' );
+$retire_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/retire' );
+$retire_req->set_param( 'post_id', (int) $retire_id );
+$retire_req->set_param( 'hash', $hash_retire );
+$retire_req->set_param( 'note', 'The handbook shipped on Friday.' );
+$retire_undo_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/retire-undo' );
+$retire_undo_req->set_param( 'post_id', (int) $retire_id );
+$retire_undo_req->set_param( 'hash', $hash_retire );
+$undone_retire = retire_undo( (int) $retire_id, $hash_retire );
+store_ok( ! is_wp_error( $undone_retire ), 'retire undo works' );
+store_ok( count( pk_mine( open_promises(), (int) $retire_id ) ) >= 1, 'retire undo reopens the promise' );
+$restored = get_post( (int) $retire_id );
+store_ok( $restored instanceof \WP_Post && false !== strpos( (string) $restored->post_content, 'Stay tuned' ), 'retire undo restores the previous content' );
+store_ok( $restored instanceof \WP_Post && false === strpos( (string) $restored->post_content, 'The handbook shipped on Friday.' ), 'retire undo removes the kept wording' );
+store_ok( array() === retire_map( (int) $retire_id ), 'retire undo deletes meta' );
+store_ok( is_array( $undone_retire ) && false === strpos( strtolower( (string) $undone_retire['note'] ), 'stay tuned' ), 'retire undo note does not quote' );
+$retire_preview_rest = rest_do_request( $retire_preview_req );
+store_ok( 200 === $retire_preview_rest->get_status(), 'editor can preview a retirement over rest' );
+$retire_rest = rest_do_request( $retire_req );
+store_ok( 200 === $retire_rest->get_status(), 'editor can retire over rest' );
+$retire_undo_rest = rest_do_request( $retire_undo_req );
+store_ok( 200 === $retire_undo_rest->get_status(), 'editor can undo a retirement over rest' );
+
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a promise' );
 wp_delete_post( (int) $demo['post_id'], true );
@@ -733,6 +802,19 @@ $guest_point_open_rest = rest_do_request( $point_open_req );
 store_ok( 401 === $guest_point_open_rest->get_status() || 403 === $guest_point_open_rest->get_status(), 'guest cannot hit point-open route' );
 $guest_point_posts_rest = rest_do_request( $point_posts_req );
 store_ok( 401 === $guest_point_posts_rest->get_status() || 403 === $guest_point_posts_rest->get_status(), 'guest cannot hit point-posts route' );
+$guest_retire = retire_preview( (int) $retire_id, $hash_retire, 'The handbook shipped on Friday.' );
+store_ok( is_wp_error( $guest_retire ), 'guest cannot preview a retirement' );
+$guest_retire_keep = retire_keep( (int) $retire_id, $hash_retire, 'The handbook shipped on Friday.' );
+store_ok( is_wp_error( $guest_retire_keep ), 'guest cannot save a retirement' );
+$guest_retire_undo = retire_undo( (int) $retire_id, $hash_retire );
+store_ok( is_wp_error( $guest_retire_undo ), 'guest cannot undo a retirement' );
+store_ok( array() === retire_undo_rows(), 'guest retire undo list is empty' );
+$guest_retire_rest = rest_do_request( $retire_preview_req );
+store_ok( 401 === $guest_retire_rest->get_status() || 403 === $guest_retire_rest->get_status(), 'guest cannot hit retire-preview route' );
+$guest_retire_save_rest = rest_do_request( $retire_req );
+store_ok( 401 === $guest_retire_save_rest->get_status() || 403 === $guest_retire_save_rest->get_status(), 'guest cannot hit retire route' );
+$guest_retire_undo_rest = rest_do_request( $retire_undo_req );
+store_ok( 401 === $guest_retire_undo_rest->get_status() || 403 === $guest_retire_undo_rest->get_status(), 'guest cannot hit retire-undo route' );
 $guest_assign = assign_promise( $post, $hash, (int) $maya->ID );
 store_ok( is_wp_error( $guest_assign ), 'guest cannot assign' );
 $guest_assign_rest = rest_do_request( $assign_req );
@@ -755,6 +837,7 @@ wp_delete_post( (int) $later, true );
 wp_delete_post( (int) $fulfil_id, true );
 wp_delete_post( (int) $point_src, true );
 wp_delete_post( (int) $point_ans, true );
+wp_delete_post( (int) $retire_id, true );
 wp_delete_post( (int) $page_id, true );
 wp_delete_post( (int) $double_id, true );
 wp_delete_post( (int) $bday_id, true );

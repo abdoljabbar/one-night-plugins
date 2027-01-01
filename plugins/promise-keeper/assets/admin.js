@@ -1055,6 +1055,14 @@
         }
       }
     });
+    document.querySelectorAll('#pk-retire-list [data-pk-retire-hash="' + hash + '"]').forEach(function (btn) {
+      if (btn.getAttribute('data-pk-retire-post') === String(postId)) {
+        var li = btn.closest('li');
+        if (li) {
+          li.hidden = true;
+        }
+      }
+    });
   }
 
   function addFulfilUndo(postId, hash, title) {
@@ -1330,4 +1338,149 @@
   }
 
   syncPointButtons();
+
+  var retirePost = 0;
+  var retireHash = '';
+  var retireReady = false;
+
+  function syncRetireButtons() {
+    var preview = document.getElementById('pk-retire-preview');
+    var go = document.getElementById('pk-retire-go');
+    if (preview) {
+      preview.disabled = !(retirePost && retireHash);
+    }
+    if (go) {
+      go.disabled = !retireReady;
+    }
+  }
+
+  function markRetireRow(hash) {
+    document.querySelectorAll('#pk-retire-list [data-pk-retire-hash]').forEach(function (btn) {
+      btn.classList.toggle('is-on', btn.getAttribute('data-pk-retire-hash') === hash);
+    });
+  }
+
+  function addRetireUndo(postId, hash, title) {
+    var box = document.getElementById('pk-retire-done');
+    if (!box) {
+      return;
+    }
+    var li = document.createElement('li');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pk-score-btn';
+    btn.setAttribute('data-pk-retire-undo', '');
+    btn.setAttribute('data-pk-retire-post', String(postId));
+    btn.setAttribute('data-pk-retire-hash', hash);
+    btn.textContent = (strings.retireUndo || 'Undo retirement') + ' · ' + (title || '');
+    li.appendChild(btn);
+    box.appendChild(li);
+  }
+
+  document.querySelectorAll('#pk-retire-list [data-pk-retire-hash]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      retirePost = parseInt(btn.getAttribute('data-pk-retire-post') || '0', 10) || 0;
+      retireHash = btn.getAttribute('data-pk-retire-hash') || '';
+      retireReady = false;
+      markRetireRow(retireHash);
+      syncRetireButtons();
+    });
+  });
+
+  var retireText = document.getElementById('pk-retire-text');
+  if (retireText) {
+    retireText.addEventListener('input', function () {
+      retireReady = false;
+      syncRetireButtons();
+    });
+  }
+
+  var retirePreview = document.getElementById('pk-retire-preview');
+  if (retirePreview) {
+    retirePreview.addEventListener('click', function () {
+      var text = document.getElementById('pk-retire-text');
+      var note = text ? (text.value || '').trim() : '';
+      if (!retirePost || !retireHash || !note) {
+        setText(document.getElementById('pk-retire-note'), strings.retireNeed || '');
+        return;
+      }
+      setText(document.getElementById('pk-retire-note'), '…');
+      rest('/retire-preview', { post_id: retirePost, hash: retireHash, note: note }).then(function (data) {
+        setText(document.getElementById('pk-retire-note'), data.note || '');
+        setText(document.getElementById('pk-retire-kicker'), data.kicker || '');
+        setText(document.getElementById('pk-retire-copy'), data.text || '');
+        var kicker = document.getElementById('pk-retire-kicker');
+        var copy = document.getElementById('pk-retire-copy');
+        if (kicker) {
+          kicker.hidden = !(data.kicker || '');
+        }
+        if (copy) {
+          copy.hidden = !(data.text || '');
+        }
+        retireReady = !data.same;
+        syncRetireButtons();
+      }).catch(function (err) {
+        retireReady = false;
+        setText(document.getElementById('pk-retire-note'), err.message);
+        syncRetireButtons();
+      });
+    });
+  }
+
+  var retireGo = document.getElementById('pk-retire-go');
+  if (retireGo) {
+    retireGo.addEventListener('click', function () {
+      var text = document.getElementById('pk-retire-text');
+      var note = text ? (text.value || '').trim() : '';
+      if (!retirePost || !retireHash || !note || !retireReady) {
+        setText(document.getElementById('pk-retire-note'), strings.retireNeed || '');
+        return;
+      }
+      setText(document.getElementById('pk-retire-note'), '…');
+      rest('/retire', { post_id: retirePost, hash: retireHash, note: note }).then(function (data) {
+        setText(document.getElementById('pk-retire-note'), data.note || '');
+        hideOpenRow(retirePost, retireHash);
+        addRetireUndo(retirePost, retireHash, data.title || '');
+        retireReady = false;
+        syncRetireButtons();
+      }).catch(function (err) {
+        setText(document.getElementById('pk-retire-note'), err.message);
+      });
+    });
+  }
+
+  var retireDone = document.getElementById('pk-retire-done');
+  if (retireDone) {
+    retireDone.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pk-retire-undo]');
+      if (!btn || !retireDone.contains(btn)) {
+        return;
+      }
+      var postId = parseInt(btn.getAttribute('data-pk-retire-post') || '0', 10) || 0;
+      var hash = btn.getAttribute('data-pk-retire-hash') || '';
+      if (!postId || !hash) {
+        return;
+      }
+      setText(document.getElementById('pk-retire-note'), '…');
+      rest('/retire-undo', { post_id: postId, hash: hash }).then(function (data) {
+        setText(document.getElementById('pk-retire-note'), data.note || '');
+        var li = btn.closest('li');
+        if (li) {
+          li.hidden = true;
+        }
+        var kicker = document.getElementById('pk-retire-kicker');
+        var copy = document.getElementById('pk-retire-copy');
+        if (kicker) {
+          kicker.hidden = true;
+        }
+        if (copy) {
+          copy.hidden = true;
+        }
+      }).catch(function (err) {
+        setText(document.getElementById('pk-retire-note'), err.message);
+      });
+    });
+  }
+
+  syncRetireButtons();
 })();

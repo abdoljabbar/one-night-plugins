@@ -3245,6 +3245,7 @@ function wipe(): void {
 	delete_metadata( 'post', 0, META_FOLLOW, '', true );
 	delete_metadata( 'post', 0, META_FULFIL, '', true );
 	delete_metadata( 'post', 0, META_POINT, '', true );
+	delete_metadata( 'post', 0, META_RETIRE, '', true );
 }
 
 /**
@@ -4051,4 +4052,362 @@ function point_markup( int $post_id ): string {
 		$html .= '</p></aside>';
 	}
 	return $html;
+}
+
+/**
+ * Stored sentence retirements on one post. Hash => previous content and hash.
+ *
+ * @param int $post_id Post.
+ * @return array<string, array{prev: string, hash: string, text: string}>
+ */
+function retire_map( int $post_id ): array {
+	if ( $post_id <= 0 ) {
+		return array();
+	}
+	$raw = get_post_meta( $post_id, META_RETIRE, true );
+	if ( ! is_array( $raw ) ) {
+		return array();
+	}
+	$out = array();
+	foreach ( $raw as $hash => $row ) {
+		$hash = sanitize_text_field( (string) $hash );
+		if ( '' === $hash || ! is_array( $row ) ) {
+			continue;
+		}
+		$text = isset( $row['text'] ) ? sanitize_fulfil_note( $row['text'] ) : '';
+		if ( '' === $text || ! array_key_exists( 'prev', $row ) ) {
+			continue;
+		}
+		$out[ $hash ] = array(
+			'prev' => (string) $row['prev'],
+			'hash' => isset( $row['hash'] ) ? (string) $row['hash'] : '',
+			'text' => $text,
+		);
+	}
+	return $out;
+}
+
+/**
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ * @param array  $entry   prev + hash + text.
+ */
+function retire_write( int $post_id, string $hash, array $entry ): void {
+	$map          = retire_map( $post_id );
+	$map[ $hash ] = $entry;
+	update_post_meta( $post_id, META_RETIRE, $map );
+}
+
+/**
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ */
+function retire_drop( int $post_id, string $hash ): void {
+	$map = retire_map( $post_id );
+	unset( $map[ $hash ] );
+	if ( array() === $map ) {
+		delete_post_meta( $post_id, META_RETIRE );
+		return;
+	}
+	update_post_meta( $post_id, META_RETIRE, $map );
+}
+
+/**
+ * Replace the first needle with escaped kept wording.
+ *
+ * @param string $html   Post content.
+ * @param string $needle Sentence or phrase in the HTML.
+ * @param string $text   Replacement, already sanitized.
+ */
+function retire_once( string $html, string $needle, string $text ): string {
+	if ( '' === $needle ) {
+		return '';
+	}
+	$pos = strpos( $html, $needle );
+	if ( false === $pos ) {
+		return '';
+	}
+	return substr( $html, 0, $pos ) . esc_html( $text ) . substr( $html, $pos + strlen( $needle ) );
+}
+
+/**
+ * Retirements the current user can take off again. Titles only.
+ *
+ * @return list<array{post_id: int, hash: string, title: string}>
+ */
+function retire_undo_rows(): array {
+	$out = array();
+	if ( ! can_view() ) {
+		return $out;
+	}
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$post_id = (int) $row['post_id'];
+		$hash    = isset( $row['hash'] ) ? sanitize_text_field( (string) $row['hash'] ) : '';
+		if ( $post_id <= 0 || '' === $hash ) {
+			continue;
+		}
+		if ( ! current_user_can( 'edit_post', $post_id ) ) {
+			continue;
+		}
+		$map = retire_map( $post_id );
+		if ( ! isset( $map[ $hash ] ) ) {
+			continue;
+		}
+		$out[] = array(
+			'post_id' => $post_id,
+			'hash'    => $hash,
+			'title'   => get_the_title( $post_id ),
+		);
+		if ( count( $out ) >= RETIRE_LIST ) {
+			break;
+		}
+	}
+	if ( $out ) {
+		return $out;
+	}
+	foreach ( get_posts(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'posts_per_page'         => RETIRE_LIST,
+			'orderby'                => 'modified',
+			'order'                  => 'DESC',
+			'meta_key'               => META_RETIRE, // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- bounded list of recent retired posts.
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	) as $post ) {
+		if ( ! $post instanceof \WP_Post || ! current_user_can( 'edit_post', (int) $post->ID ) ) {
+			continue;
+		}
+		foreach ( retire_map( (int) $post->ID ) as $hash => $entry ) {
+			unset( $entry );
+			$out[] = array(
+				'post_id' => (int) $post->ID,
+				'hash'    => (string) $hash,
+				'title'   => get_the_title( $post ),
+			);
+			if ( count( $out ) >= RETIRE_LIST ) {
+				return $out;
+			}
+		}
+	}
+	return $out;
+}
+
+/**
+ * Dry-run of a sentence retirement. Nothing is stored. Never returns the original sentence.
+ *
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ * @param mixed  $note    Kept wording.
+ * @return array{post_id: int, hash: string, title: string, kicker: string, text: string, same: int, saved: int, note: string}|\WP_Error
+ */
+function retire_preview( int $post_id, string $hash, $note ) {
+	if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$hash = sanitize_text_field( $hash );
+	$text = sanitize_fulfil_note( $note );
+	if ( '' === $text ) {
+		return new \WP_Error( 'promise_keeper_retire', __( 'Write the kept wording first.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	$row  = finding_for( $post_id, $hash );
+	$map  = retire_map( $post_id );
+	$same = isset( $map[ $hash ] ) ? 1 : 0;
+	if ( array() === $row ) {
+		if ( 1 !== $same ) {
+			return new \WP_Error( 'promise_keeper_retire', __( 'That promise was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+		}
+		$post = get_post( $post_id );
+		if ( ! $post instanceof \WP_Post ) {
+			return new \WP_Error( 'promise_keeper_retire', __( 'That post was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+		}
+		$title = get_the_title( $post_id );
+		return array(
+			'post_id' => $post_id,
+			'hash'    => $hash,
+			'title'   => $title,
+			'kicker'  => __( 'Retire the promise', 'promise-keeper' ),
+			'text'    => $text,
+			'same'    => 1,
+			'saved'   => 0,
+			'note'    => sprintf(
+				/* translators: %s: post title */
+				__( '%s already has a retired sentence.', 'promise-keeper' ),
+				$title
+			),
+		);
+	}
+	$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
+	if ( 'open' !== $status && 1 !== $same ) {
+		return new \WP_Error( 'promise_keeper_retire', __( 'Only an open promise can retire its sentence.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return new \WP_Error( 'promise_keeper_retire', __( 'That post was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	$sentence = isset( $row['sentence'] ) ? (string) $row['sentence'] : '';
+	$phrase   = isset( $row['phrase'] ) ? (string) $row['phrase'] : '';
+	$html     = (string) $post->post_content;
+	$needle   = '';
+	if ( '' !== $sentence && false !== strpos( $html, $sentence ) ) {
+		$needle = $sentence;
+	} elseif ( '' !== $phrase && false !== strpos( $html, $phrase ) ) {
+		$needle = $phrase;
+	}
+	if ( '' === $needle && 1 !== $same ) {
+		return new \WP_Error( 'promise_keeper_retire', __( 'The promise is not in the post HTML as plain text.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	$title  = get_the_title( $post_id );
+	$kicker = __( 'Retire the promise', 'promise-keeper' );
+	if ( 1 === $same ) {
+		$line = sprintf(
+			/* translators: %s: post title */
+			__( '%s already has a retired sentence.', 'promise-keeper' ),
+			$title
+		);
+	} else {
+		$line = sprintf(
+			/* translators: %s: post title */
+			__( 'Would replace the promise on %s with this wording. The original sentence stays off this card.', 'promise-keeper' ),
+			$title
+		);
+	}
+	return array(
+		'post_id' => $post_id,
+		'hash'    => $hash,
+		'title'   => $title,
+		'kicker'  => $kicker,
+		'text'    => $text,
+		'same'    => $same,
+		'saved'   => 0,
+		'note'    => $line,
+	);
+}
+
+/**
+ * Replace the promise in the post and mark it kept. Never quotes the original sentence.
+ *
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ * @param mixed  $note    Kept wording.
+ * @return array{post_id: int, hash: string, title: string, kicker: string, text: string, same: int, saved: int, note: string}|\WP_Error
+ */
+function retire_keep( int $post_id, string $hash, $note ) {
+	$preview = retire_preview( $post_id, $hash, $note );
+	if ( is_wp_error( $preview ) ) {
+		return $preview;
+	}
+	if ( 1 === (int) $preview['same'] ) {
+		return new \WP_Error( 'promise_keeper_retire', __( 'That promise already has a retired sentence.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	$post = get_post( $post_id );
+	$row  = finding_for( $post_id, (string) $preview['hash'] );
+	if ( ! $post instanceof \WP_Post || array() === $row ) {
+		return new \WP_Error( 'promise_keeper_retire', __( 'That promise was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	$html     = (string) $post->post_content;
+	$sentence = isset( $row['sentence'] ) ? (string) $row['sentence'] : '';
+	$phrase   = isset( $row['phrase'] ) ? (string) $row['phrase'] : '';
+	$needle   = ( '' !== $sentence && false !== strpos( $html, $sentence ) ) ? $sentence : $phrase;
+	$next     = retire_once( $html, $needle, (string) $preview['text'] );
+	if ( '' === $next ) {
+		return new \WP_Error( 'promise_keeper_retire', __( 'The promise is not in the post HTML as plain text.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	$saved = wp_update_post(
+		wp_slash(
+			array(
+				'ID'           => $post_id,
+				'post_content' => $next,
+			)
+		),
+		true
+	);
+	if ( is_wp_error( $saved ) || (int) $saved < 1 ) {
+		return new \WP_Error( 'promise_keeper_retire', __( 'WordPress would not retire that sentence.', 'promise-keeper' ), array( 'status' => 500 ) );
+	}
+	$fresh = get_post( $post_id );
+	$body  = $fresh instanceof \WP_Post ? (string) $fresh->post_content : '';
+	if ( false !== strpos( $body, $needle ) || false === strpos( $body, (string) $preview['text'] ) ) {
+		return new \WP_Error( 'promise_keeper_retire', __( 'WordPress would not keep that wording.', 'promise-keeper' ), array( 'status' => 500 ) );
+	}
+	$acted = apply_action( $post_id, (string) $preview['hash'], 'kept' );
+	if ( is_wp_error( $acted ) ) {
+		return $acted;
+	}
+	retire_write(
+		$post_id,
+		(string) $preview['hash'],
+		array(
+			'prev' => $html,
+			'hash' => md5( $body ),
+			'text' => (string) $preview['text'],
+		)
+	);
+	$preview['saved'] = 1;
+	$preview['same']  = 1;
+	$preview['note']  = sprintf(
+		/* translators: %s: post title */
+		__( 'Retired the promise on %s.', 'promise-keeper' ),
+		(string) $preview['title']
+	);
+	return $preview;
+}
+
+/**
+ * Restore the previous content and reopen the promise.
+ *
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ * @return array{post_id: int, hash: string, title: string, note: string, saved: int}|\WP_Error
+ */
+function retire_undo( int $post_id, string $hash ) {
+	if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$hash = sanitize_text_field( $hash );
+	$map  = retire_map( $post_id );
+	if ( ! isset( $map[ $hash ] ) ) {
+		return new \WP_Error( 'promise_keeper_retire', __( 'That post has no retired sentence to undo.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return new \WP_Error( 'promise_keeper_retire', __( 'That post was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	$expect = (string) $map[ $hash ]['hash'];
+	if ( '' === $expect || md5( (string) $post->post_content ) !== $expect ) {
+		return new \WP_Error( 'promise_keeper_retire', __( 'The post changed since this retirement.', 'promise-keeper' ), array( 'status' => 409 ) );
+	}
+	$ok = wp_update_post(
+		wp_slash(
+			array(
+				'ID'           => $post_id,
+				'post_content' => (string) $map[ $hash ]['prev'],
+			)
+		),
+		true
+	);
+	if ( is_wp_error( $ok ) || (int) $ok < 1 ) {
+		return new \WP_Error( 'promise_keeper_retire', __( 'WordPress would not move that retirement.', 'promise-keeper' ), array( 'status' => 500 ) );
+	}
+	retire_drop( $post_id, $hash );
+	$opened = apply_action( $post_id, $hash, 'reopen' );
+	if ( is_wp_error( $opened ) ) {
+		return $opened;
+	}
+	return array(
+		'post_id' => $post_id,
+		'hash'    => $hash,
+		'title'   => get_the_title( $post_id ),
+		'saved'   => 0,
+		'note'    => sprintf(
+			/* translators: %s: post title */
+			__( 'Moved the retirement off %s. The promise is open again.', 'promise-keeper' ),
+			get_the_title( $post_id )
+		),
+	);
 }

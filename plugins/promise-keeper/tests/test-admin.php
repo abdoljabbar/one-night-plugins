@@ -67,6 +67,10 @@ admin_ok( false !== strpos( $html, 'id="pk-fulfil-text"' ), 'public keep textare
 admin_ok( false !== strpos( $html, 'id="pk-point"' ), 'point to the answer card' );
 admin_ok( false !== strpos( $html, 'id="pk-point-preview"' ), 'point preview button' );
 admin_ok( false !== strpos( $html, 'id="pk-point-go"' ), 'point keep button' );
+admin_ok( false !== strpos( $html, 'id="pk-retire"' ), 'retire the sentence card' );
+admin_ok( false !== strpos( $html, 'id="pk-retire-text"' ), 'retire wording textarea' );
+admin_ok( false !== strpos( $html, 'id="pk-retire-preview"' ), 'retire preview button' );
+admin_ok( false !== strpos( $html, 'id="pk-retire-go"' ), 'retire keep button' );
 admin_ok( false !== strpos( $html, 'id="pk-remind-card"' ), 'editorial pile' );
 admin_ok( false !== strpos( $html, 'id="pk-week"' ), 'this week' );
 admin_ok( false !== strpos( $html, 'id="pk-debt"' ), 'debt clock' );
@@ -156,6 +160,7 @@ admin_ok( false !== strpos( $src, 'promise_keeper_index' ), 'uninstall deletes i
 admin_ok( false !== strpos( $src, '_promise_keeper_follow' ), 'uninstall deletes follow-up meta' );
 admin_ok( false !== strpos( $src, '_promise_keeper_fulfil' ), 'uninstall deletes public-keep meta' );
 admin_ok( false !== strpos( $src, '_promise_keeper_point' ), 'uninstall deletes pointer meta' );
+admin_ok( false !== strpos( $src, '_promise_keeper_retire' ), 'uninstall deletes retire meta' );
 admin_ok( false !== strpos( $src, '_promise_keeper_remind' ), 'uninstall deletes reminder meta' );
 admin_ok( false !== strpos( $src, 'promise_keeper_settings' ), 'uninstall deletes settings' );
 
