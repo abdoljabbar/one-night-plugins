@@ -9,12 +9,12 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 | Folder and main file | `plugins/pocket-tools/pocket-tools.php` |
 | Namespace / text domain | `OneNight\PocketTools` / `pocket-tools` |
 | Where | Tools → Pocket Tools |
-| Who sees the page | `upload_files`. Cron list also needs `manage_options`. Sideload and alt clinic need `upload_files`. Saving alt also needs `edit_post` on the attachment. |
+| Who sees the page | `upload_files`. Cron list also needs `manage_options`. Sideload and alt clinic need `upload_files`. Saving alt also needs `edit_post` on the attachment. Favorites are per user. |
 | Server tools | Image compress, WebP, batch compress/WebP, duplicate image finder, sideload, QR matrix, slug, cron, alt clinic, site pulse, line diff, timestamp lab, URL lab, permalink lab, KSES lab, email lab |
-| Browser tools | Colour, regex, Base64, hash, JSON, CSV chart |
+| Browser tools | Colour, regex, Base64, hash, JSON, CSV chart, command palette |
 | Sideload | `wp_safe_remote_get`, public http(s) only, 2 MB, image/PDF MIME, no credentials in the URL |
 | QR | Bundled byte-mode encoder, versions 1–6, EC level M, no external API |
-| Storage | None. Uninstall deletes nothing. Media the user saves stays in the library. |
+| Storage | User meta `pocket_tools_favs` for the command-palette stars. Uninstall deletes that key. Media the user saves stays in the library. |
 | Dependencies | None |
 
 ## Phases
@@ -35,3 +35,4 @@ A toolbox page in wp-admin with small, practical cards. Each tool is isolated, c
 14. Email lab: is_email, sanitize_email, antispambot as text, never mail.
 15. Batch compress / WebP: up to eight images, originals stay, each still needs edit_post.
 16. Duplicate images: MD5 of original files among the last forty, preview only, nothing deleted.
+17. Command palette and favorites: jump to a tool, star a card, filter Favorites. Per-user meta, capability-checked.

@@ -88,7 +88,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\ScrollMeter`, text domain `scroll-m
   <img src="plugins/pocket-tools/docs/dashboard.png" alt="Pocket Tools cards for media, QR, chart, colour, and cron" width="720">
 </p>
 
-A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with a capability check and a nonce. Nothing is stored except the media you choose to keep.
+A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with a capability check and a nonce. Media you save stays in the library. Favorite tools live in your user meta.
 
 - Compress, WebP, or batch-compress/WebP up to eight images through `WP_Image_Editor` (originals stay)
 - Duplicate image finder: same original bytes among recent library files, preview only
@@ -96,7 +96,7 @@ A dark toolbox under **Tools → Pocket Tools**. Each card is its own tool, with
 - QR codes from a bundled encoder — no external API
 - CSV → SVG chart, with SVG and PNG download
 - Sideload a public http(s) URL into the Media Library (`wp_safe_remote_get`, size/MIME limits, private hosts refused)
-- Colour, slug, regex, Base64, SHA-256, JSON, a line-level diff, a timestamp lab, a URL lab, a permalink lab, a KSES lab, an email lab, a read-only cron list, and a Site pulse of autoload weight
+- Colour, slug, regex, Base64, SHA-256, JSON, a line-level diff, a timestamp lab, a URL lab, a permalink lab, a KSES lab, an email lab, a command palette with favorites, a read-only cron list, and a Site pulse of autoload weight
 
 ```
 ./sandbox wp plugin activate pocket-tools

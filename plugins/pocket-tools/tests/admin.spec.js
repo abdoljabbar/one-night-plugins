@@ -22,6 +22,8 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-rewrite')).toBeVisible();
   await expect(page.locator('#pt-kses')).toBeVisible();
   await expect(page.locator('#pt-email')).toBeVisible();
+  await expect(page.locator('#pt-palette-open')).toBeVisible();
+  await expect(page.locator('[data-pt-filter="fav"]')).toBeVisible();
   await page.fill('#pt-qr-text', 'https://one-night.example/pocket');
   await page.click('#pt-qr-go');
   await expect(page.locator('#pt-qr-out svg')).toBeVisible();
@@ -168,6 +170,24 @@ test('line diff marks added and removed lines', async ({ browser }) => {
   await expect(page.locator('#pt-diff-out [data-pt-diff="del"]')).toContainText('beta');
   await expect(page.locator('#pt-diff-out [data-pt-diff="add"]')).toContainText('xray');
   await expect(page.locator('#pt-diff-stats')).toContainText(/added/i);
+  await context.close();
+});
+
+test('the command palette jumps to a tool and favorites persist', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await page.click('#pt-palette-open');
+  await expect(page.locator('#pt-palette')).toBeVisible();
+  await page.fill('#pt-palette-q', 'json');
+  await expect(page.locator('[data-pt-jump="json"]')).toBeVisible();
+  await page.click('[data-pt-jump="json"]');
+  await expect(page.locator('#pt-palette')).toBeHidden();
+  await expect(page.locator('[data-pt-tool="json"]')).toBeVisible();
+  await page.click('[data-pt-tool="json"] [data-pt-star]');
+  await expect(page.locator('[data-pt-tool="json"]')).toHaveAttribute('data-pt-fav', '1');
+  await page.click('[data-pt-filter="fav"]');
+  await expect(page.locator('[data-pt-tool="json"]')).toBeVisible();
+  await expect(page.locator('[data-pt-tool="compress"]')).toBeHidden();
   await context.close();
 });
 

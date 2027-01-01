@@ -32,6 +32,11 @@
 	margin-block-end: 1.1rem;
 }
 
+#pt-palette-open {
+	margin-inline-start: auto;
+	align-self: center;
+}
+
 .pt-head h1 {
 	margin: 0.15rem 0 0.35rem;
 	color: #fff;
@@ -84,10 +89,104 @@
 }
 
 .pt-card {
-	padding: 1rem 1.05rem 1.1rem;
+	position: relative;
+	padding: 1rem 2.4rem 1.1rem 1.05rem;
 	border-radius: 18px;
 	border: 1px solid var(--pt-line);
 	background: rgba(255, 255, 255, 0.04);
+}
+
+.pt-card.is-jump {
+	outline: 2px solid var(--pt-accent);
+	outline-offset: 2px;
+}
+
+.pt-star {
+	position: absolute;
+	top: 0.65rem;
+	inset-inline-end: 0.7rem;
+	appearance: none;
+	border: 0;
+	background: transparent;
+	color: var(--pt-muted);
+	cursor: pointer;
+	font-size: 1.1rem;
+	line-height: 1;
+	padding: 0.15rem;
+}
+
+.pt-star.is-on {
+	color: var(--pt-accent);
+}
+
+.pt-star:focus-visible {
+	outline: 2px solid var(--pt-accent);
+	outline-offset: 2px;
+}
+
+.pt-palette {
+	position: fixed;
+	inset: 0;
+	z-index: 100000;
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	padding: 12vh 1rem 1rem;
+	background: rgba(8, 6, 14, 0.62);
+}
+
+.pt-palette[hidden] {
+	display: none !important;
+}
+
+.pt-palette-panel {
+	width: min(560px, 100%);
+	padding: 1rem 1.05rem 1.1rem;
+	border-radius: 18px;
+	border: 1px solid var(--pt-line);
+	background:
+		radial-gradient(circle at 100% 0, rgba(245, 166, 35, 0.16), transparent 42%),
+		#1a1428;
+	box-shadow: 0 24px 60px rgba(8, 6, 14, 0.45);
+}
+
+.pt-palette-panel ul {
+	list-style: none;
+	margin: 0.7rem 0 0;
+	padding: 0;
+	max-height: 50vh;
+	overflow: auto;
+}
+
+.pt-palette-panel li {
+	margin: 0 0 0.3rem;
+}
+
+.pt-palette-panel [data-pt-jump] {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.6rem;
+	width: 100%;
+	appearance: none;
+	border: 1px solid transparent;
+	border-radius: 10px;
+	padding: 0.5rem 0.7rem;
+	background: rgba(255, 255, 255, 0.04);
+	color: var(--pt-ink);
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.pt-palette-panel [data-pt-jump].is-on,
+.pt-palette-panel [data-pt-jump]:hover {
+	background: rgba(245, 166, 35, 0.16);
+	border-color: rgba(245, 166, 35, 0.35);
+}
+
+.pt-palette-star {
+	color: var(--pt-accent);
 }
 
 .pt-card[hidden] {

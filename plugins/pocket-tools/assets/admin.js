@@ -1017,16 +1017,230 @@
 
   document.querySelectorAll('.pt-alt-row').forEach(bindAltRow);
 
+  var tools = cfg.tools || [];
+  var favs = Array.isArray(cfg.favorites) ? cfg.favorites.slice() : [];
+
+  function isFav(slug) {
+    return favs.indexOf(slug) !== -1;
+  }
+
+  function currentFilter() {
+    var on = document.querySelector('[data-pt-filter].is-on');
+    return on ? on.getAttribute('data-pt-filter') : 'all';
+  }
+
+  function applyFilter() {
+    var group = currentFilter();
+    document.querySelectorAll('[data-pt-tool]').forEach(function (card) {
+      var match = 'all' === group
+        || ('fav' === group && '1' === card.getAttribute('data-pt-fav'))
+        || card.getAttribute('data-pt-group') === group;
+      card.hidden = !match;
+    });
+  }
+
+  function paintFavs() {
+    document.querySelectorAll('[data-pt-tool]').forEach(function (card) {
+      var slug = card.getAttribute('data-pt-tool');
+      card.setAttribute('data-pt-fav', isFav(slug) ? '1' : '0');
+      var star = card.querySelector('[data-pt-star]');
+      if (star) {
+        star.classList.toggle('is-on', isFav(slug));
+        star.setAttribute('aria-pressed', isFav(slug) ? 'true' : 'false');
+      }
+    });
+    applyFilter();
+  }
+
+  document.querySelectorAll('[data-pt-tool]').forEach(function (card) {
+    var slug = card.getAttribute('data-pt-tool');
+    if (card.querySelector('[data-pt-star]')) {
+      return;
+    }
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pt-star';
+    btn.setAttribute('data-pt-star', slug);
+    btn.setAttribute('aria-pressed', 'false');
+    btn.setAttribute('aria-label', strings.star || 'Favorite');
+    btn.textContent = '★';
+    btn.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      var next = favs.slice();
+      var i = next.indexOf(slug);
+      if (i === -1) {
+        next.push(slug);
+      } else {
+        next.splice(i, 1);
+      }
+      rest('/favorites', { tools: next }).then(function (data) {
+        favs = Array.isArray(data.tools) ? data.tools : next;
+        paintFavs();
+      });
+    });
+    card.insertBefore(btn, card.firstChild);
+  });
+  paintFavs();
+
   document.querySelectorAll('[data-pt-filter]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      var group = btn.getAttribute('data-pt-filter');
       document.querySelectorAll('[data-pt-filter]').forEach(function (other) {
         other.classList.toggle('is-on', other === btn);
       });
-      document.querySelectorAll('[data-pt-tool]').forEach(function (card) {
-        var match = 'all' === group || card.getAttribute('data-pt-group') === group;
-        card.hidden = !match;
-      });
+      applyFilter();
     });
+  });
+
+  var palette = $('pt-palette');
+  var paletteQ = $('pt-palette-q');
+  var paletteList = $('pt-palette-list');
+  var paletteOpen = $('pt-palette-open');
+  var palettePick = 0;
+
+  function paletteItems() {
+    var needle = paletteQ && paletteQ.value ? paletteQ.value.toLowerCase() : '';
+    var rows = tools.slice().sort(function (a, b) {
+      var af = isFav(a.id) ? 0 : 1;
+      var bf = isFav(b.id) ? 0 : 1;
+      if (af !== bf) {
+        return af - bf;
+      }
+      return String(a.label).localeCompare(String(b.label));
+    });
+    if (!needle) {
+      return rows;
+    }
+    return rows.filter(function (item) {
+      return (item.label || '').toLowerCase().indexOf(needle) !== -1
+        || (item.id || '').toLowerCase().indexOf(needle) !== -1;
+    });
+  }
+
+  function renderPalette() {
+    if (!paletteList) {
+      return;
+    }
+    var rows = paletteItems();
+    paletteList.textContent = '';
+    if (palettePick >= rows.length) {
+      palettePick = Math.max(0, rows.length - 1);
+    }
+    if (!rows.length) {
+      var empty = document.createElement('li');
+      empty.textContent = strings.paletteEmpty || '';
+      paletteList.appendChild(empty);
+      return;
+    }
+    rows.forEach(function (item, i) {
+      var li = document.createElement('li');
+      var jump = document.createElement('button');
+      jump.type = 'button';
+      jump.setAttribute('data-pt-jump', item.id);
+      if (i === palettePick) {
+        jump.className = 'is-on';
+      }
+      var label = document.createElement('span');
+      label.textContent = item.label || item.id;
+      jump.appendChild(label);
+      if (isFav(item.id)) {
+        var mark = document.createElement('span');
+        mark.className = 'pt-palette-star';
+        mark.textContent = '★';
+        jump.appendChild(mark);
+      }
+      jump.addEventListener('click', function () {
+        jumpTo(item.id);
+      });
+      li.appendChild(jump);
+      paletteList.appendChild(li);
+    });
+  }
+
+  function openPalette() {
+    if (!palette) {
+      return;
+    }
+    palette.hidden = false;
+    palettePick = 0;
+    renderPalette();
+    if (paletteQ) {
+      paletteQ.focus();
+      paletteQ.select();
+    }
+  }
+
+  function closePalette() {
+    if (palette) {
+      palette.hidden = true;
+    }
+  }
+
+  function jumpTo(slug) {
+    var all = document.querySelector('[data-pt-filter="all"]');
+    if (all) {
+      all.click();
+    }
+    var card = document.querySelector('[data-pt-tool="' + slug + '"]');
+    if (card) {
+      card.hidden = false;
+      if (card.scrollIntoView) {
+        card.scrollIntoView({ block: 'center' });
+      }
+      card.classList.add('is-jump');
+      setTimeout(function () {
+        card.classList.remove('is-jump');
+      }, 1200);
+    }
+    closePalette();
+  }
+
+  if (paletteOpen) {
+    paletteOpen.addEventListener('click', openPalette);
+  }
+  if (palette) {
+    palette.addEventListener('click', function (e) {
+      if (e.target === palette) {
+        closePalette();
+      }
+    });
+  }
+  if (paletteQ) {
+    paletteQ.addEventListener('input', function () {
+      palettePick = 0;
+      renderPalette();
+    });
+    paletteQ.addEventListener('keydown', function (e) {
+      var rows = paletteItems();
+      if ('ArrowDown' === e.key) {
+        e.preventDefault();
+        palettePick = Math.min(rows.length - 1, palettePick + 1);
+        renderPalette();
+      } else if ('ArrowUp' === e.key) {
+        e.preventDefault();
+        palettePick = Math.max(0, palettePick - 1);
+        renderPalette();
+      } else if ('Enter' === e.key) {
+        e.preventDefault();
+        if (rows[palettePick]) {
+          jumpTo(rows[palettePick].id);
+        }
+      } else if ('Escape' === e.key) {
+        e.preventDefault();
+        closePalette();
+      }
+    });
+  }
+  document.addEventListener('keydown', function (e) {
+    if ((e.metaKey || e.ctrlKey) && ('k' === e.key || 'K' === e.key)) {
+      e.preventDefault();
+      if (palette && !palette.hidden) {
+        closePalette();
+      } else {
+        openPalette();
+      }
+    } else if ('Escape' === e.key && palette && !palette.hidden) {
+      closePalette();
+    }
   });
 })();

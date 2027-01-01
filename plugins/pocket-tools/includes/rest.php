@@ -278,6 +278,28 @@ function register_routes(): void {
 			),
 		)
 	);
+	register_rest_route(
+		REST_NS,
+		'/favorites',
+		array(
+			array(
+				'methods'             => 'GET',
+				'callback'            => __NAMESPACE__ . '\\rest_favorites_get',
+				'permission_callback' => __NAMESPACE__ . '\\can_view_page',
+			),
+			array(
+				'methods'             => 'POST',
+				'callback'            => __NAMESPACE__ . '\\rest_favorites_set',
+				'permission_callback' => __NAMESPACE__ . '\\can_view_page',
+				'args'                => array(
+					'tools' => array(
+						'required'          => true,
+						'sanitize_callback' => __NAMESPACE__ . '\\sanitize_tool_slugs',
+					),
+				),
+			),
+		)
+	);
 }
 
 /**
@@ -488,4 +510,24 @@ function rest_alt( \WP_REST_Request $request ) {
 		return $result;
 	}
 	return rest_ensure_response( $result );
+}
+
+/**
+ * @return \WP_REST_Response
+ */
+function rest_favorites_get() {
+	return rest_ensure_response( array( 'tools' => favorites() ) );
+}
+
+/**
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response
+ */
+function rest_favorites_set( \WP_REST_Request $request ) {
+	$tools = $request->get_param( 'tools' );
+	return rest_ensure_response(
+		array(
+			'tools' => save_favorites( is_array( $tools ) ? $tools : array() ),
+		)
+	);
 }

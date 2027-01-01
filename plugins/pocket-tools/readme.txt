@@ -4,15 +4,15 @@ Tags: tools, media, qr, webp, utilities
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 2.0.0
+Stable tag: 2.1.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-A toolbox in wp-admin: compress images, convert to WebP, generate QR codes, chart a CSV, sideload a public file, and a few text utilities.
+A toolbox in wp-admin: compress images, convert to WebP, generate QR codes, chart a CSV, sideload a public file, jump with a command palette, and a few text utilities.
 
 == Description ==
 
-Pocket Tools lives under **Tools → Pocket Tools**. Each card is a separate tool with its own capability check and nonce. Nothing is stored except the media you choose to keep.
+Pocket Tools lives under **Tools → Pocket Tools**. Each card is a separate tool with its own capability check and nonce. Media you save stays in the library. Favorite tools are stored in your user meta.
 
 Server tools:
 
@@ -41,6 +41,7 @@ Browser tools (never leave the page):
 * SHA-256
 * JSON formatter
 * CSV → SVG chart, with SVG/PNG download
+* Command palette (Ctrl/Cmd+K) and per-user favorite stars
 
 == Installation ==
 
@@ -59,6 +60,9 @@ No. Loopback, private, and link-local hosts are rejected before the request. The
 A byte-mode encoder bundled in the plugin. Versions 1–6, error correction M.
 
 == Changelog ==
+
+= 2.1.0 =
+* Command palette to jump to a tool. Favorite stars live in user meta. Uninstall deletes that list.
 
 = 2.0.0 =
 * Duplicate images: find identical files among the last forty images you can edit. Preview only.

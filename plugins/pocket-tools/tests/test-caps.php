@@ -49,6 +49,9 @@ cap_ok( false !== strpos( $editor, 'id="pt-kses"' ), 'editor sees kses lab' );
 cap_ok( false !== strpos( $editor, 'id="pt-email"' ), 'editor sees email lab' );
 cap_ok( false !== strpos( $editor, 'id="pt-batch"' ), 'editor sees batch images' );
 cap_ok( false !== strpos( $editor, 'id="pt-dup"' ), 'editor sees duplicate finder' );
+cap_ok( false !== strpos( $editor, 'id="pt-palette"' ), 'editor sees command palette' );
+cap_ok( false !== strpos( $editor, 'id="pt-palette-open"' ), 'editor sees jump button' );
+cap_ok( false !== strpos( $editor, 'data-pt-filter="fav"' ), 'editor sees favorites chip' );
 cap_ok( false === strpos( $editor, 'id="pt-cron"' ), 'editor has no cron card' );
 cap_ok( false === strpos( $editor, 'id="pt-pulse"' ), 'editor has no pulse card' );
 

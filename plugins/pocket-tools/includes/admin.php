@@ -50,63 +50,67 @@ function enqueue_admin( string $hook ): void {
 		'pocket-tools-admin',
 		'pocketTools',
 		array(
-			'rest'    => esc_url_raw( rest_url( REST_NS ) ),
-			'nonce'   => wp_create_nonce( 'wp_rest' ),
-			'canCron' => can_manage(),
-			'strings' => array(
-				'copied'     => __( 'Copied', 'pocket-tools' ),
-				'failed'     => __( 'That did not work.', 'pocket-tools' ),
-				'pick'       => __( 'Choose image', 'pocket-tools' ),
-				'done'       => __( 'Saved to the Media Library', 'pocket-tools' ),
-				'emptyQr'    => __( 'Type something to encode.', 'pocket-tools' ),
-				'saveAlt'    => __( 'Save alt', 'pocket-tools' ),
-				'saved'      => __( 'Saved', 'pocket-tools' ),
-				'noAlt'      => __( 'Every recent image already has alternative text. Nice.', 'pocket-tools' ),
-				'altNeed'    => __( 'Write a short description first.', 'pocket-tools' ),
-				'openMedia'  => __( 'Open in Media', 'pocket-tools' ),
-				'altCount'   => __( '%1$s of the last %2$s images are missing alternative text.', 'pocket-tools' ),
-				'diffStats'  => __( '%1$s added, %2$s removed, %3$s unchanged.', 'pocket-tools' ),
-				'diffTrunc'  => __( 'Stopped at 400 lines so the compare stays snappy.', 'pocket-tools' ),
-				'clockUnix'  => __( 'Unix', 'pocket-tools' ),
-				'clockLocal' => __( 'Site time', 'pocket-tools' ),
-				'clockUtc'   => __( 'UTC', 'pocket-tools' ),
-				'clockRfc'   => __( 'RFC 3339', 'pocket-tools' ),
-				'clockRel'   => __( 'Relative', 'pocket-tools' ),
-				'clockTz'    => __( 'Timezone', 'pocket-tools' ),
-				'urlScheme'  => __( 'Scheme', 'pocket-tools' ),
-				'urlHost'    => __( 'Host', 'pocket-tools' ),
-				'urlPort'    => __( 'Port', 'pocket-tools' ),
-				'urlPath'    => __( 'Path', 'pocket-tools' ),
-				'urlQuery'   => __( 'Query', 'pocket-tools' ),
-				'urlFrag'    => __( 'Fragment', 'pocket-tools' ),
-				'urlPairs'   => __( 'Pairs', 'pocket-tools' ),
-				'rewPath'    => __( 'Path', 'pocket-tools' ),
-				'rewQuery'   => __( 'Query', 'pocket-tools' ),
-				'rewRule'    => __( 'Rule', 'pocket-tools' ),
-				'rewMatch'   => __( 'Rewrite', 'pocket-tools' ),
-				'rewPost'    => __( 'Post', 'pocket-tools' ),
-				'rewVars'    => __( 'Vars', 'pocket-tools' ),
-				'rewNone'    => __( 'No public post for that path.', 'pocket-tools' ),
-				'ksesKept'   => __( 'Kept', 'pocket-tools' ),
-				'ksesTags'   => __( 'Tags', 'pocket-tools' ),
-				'ksesDrop'   => __( 'Dropped', 'pocket-tools' ),
-				'ksesBytes'  => __( 'Bytes', 'pocket-tools' ),
-				'ksesNone'   => __( 'Nothing dropped.', 'pocket-tools' ),
-				'emailOk'    => __( 'Valid', 'pocket-tools' ),
-				'emailNo'    => __( 'Not an email', 'pocket-tools' ),
-				'emailSan'   => __( 'Sanitized', 'pocket-tools' ),
-				'emailLocal' => __( 'Local', 'pocket-tools' ),
-				'emailHost'  => __( 'Host', 'pocket-tools' ),
-				'emailSpam'  => __( 'antispambot', 'pocket-tools' ),
-				'batchPick'  => __( 'Choose images', 'pocket-tools' ),
-				'batchNone'  => __( 'Choose at least one image first.', 'pocket-tools' ),
-				'batchOk'    => __( 'Saved', 'pocket-tools' ),
-				'batchFail'  => __( 'Failed', 'pocket-tools' ),
-				'batchCount' => __( '%1$s saved, %2$s failed.', 'pocket-tools' ),
-				'dupNone'    => __( 'No duplicate files in the last forty images.', 'pocket-tools' ),
-				'dupCount'   => __( '%1$s duplicate groups in the last %2$s images.', 'pocket-tools' ),
-				'dupBytes'   => __( '%s each', 'pocket-tools' ),
-				'dupOpen'    => __( 'Open in Media', 'pocket-tools' ),
+			'rest'      => esc_url_raw( rest_url( REST_NS ) ),
+			'nonce'     => wp_create_nonce( 'wp_rest' ),
+			'canCron'   => can_manage(),
+			'tools'     => tools_payload(),
+			'favorites' => favorites(),
+			'strings'   => array(
+				'copied'       => __( 'Copied', 'pocket-tools' ),
+				'failed'       => __( 'That did not work.', 'pocket-tools' ),
+				'pick'         => __( 'Choose image', 'pocket-tools' ),
+				'done'         => __( 'Saved to the Media Library', 'pocket-tools' ),
+				'emptyQr'      => __( 'Type something to encode.', 'pocket-tools' ),
+				'saveAlt'      => __( 'Save alt', 'pocket-tools' ),
+				'saved'        => __( 'Saved', 'pocket-tools' ),
+				'noAlt'        => __( 'Every recent image already has alternative text. Nice.', 'pocket-tools' ),
+				'altNeed'      => __( 'Write a short description first.', 'pocket-tools' ),
+				'openMedia'    => __( 'Open in Media', 'pocket-tools' ),
+				'altCount'     => __( '%1$s of the last %2$s images are missing alternative text.', 'pocket-tools' ),
+				'diffStats'    => __( '%1$s added, %2$s removed, %3$s unchanged.', 'pocket-tools' ),
+				'diffTrunc'    => __( 'Stopped at 400 lines so the compare stays snappy.', 'pocket-tools' ),
+				'clockUnix'    => __( 'Unix', 'pocket-tools' ),
+				'clockLocal'   => __( 'Site time', 'pocket-tools' ),
+				'clockUtc'     => __( 'UTC', 'pocket-tools' ),
+				'clockRfc'     => __( 'RFC 3339', 'pocket-tools' ),
+				'clockRel'     => __( 'Relative', 'pocket-tools' ),
+				'clockTz'      => __( 'Timezone', 'pocket-tools' ),
+				'urlScheme'    => __( 'Scheme', 'pocket-tools' ),
+				'urlHost'      => __( 'Host', 'pocket-tools' ),
+				'urlPort'      => __( 'Port', 'pocket-tools' ),
+				'urlPath'      => __( 'Path', 'pocket-tools' ),
+				'urlQuery'     => __( 'Query', 'pocket-tools' ),
+				'urlFrag'      => __( 'Fragment', 'pocket-tools' ),
+				'urlPairs'     => __( 'Pairs', 'pocket-tools' ),
+				'rewPath'      => __( 'Path', 'pocket-tools' ),
+				'rewQuery'     => __( 'Query', 'pocket-tools' ),
+				'rewRule'      => __( 'Rule', 'pocket-tools' ),
+				'rewMatch'     => __( 'Rewrite', 'pocket-tools' ),
+				'rewPost'      => __( 'Post', 'pocket-tools' ),
+				'rewVars'      => __( 'Vars', 'pocket-tools' ),
+				'rewNone'      => __( 'No public post for that path.', 'pocket-tools' ),
+				'ksesKept'     => __( 'Kept', 'pocket-tools' ),
+				'ksesTags'     => __( 'Tags', 'pocket-tools' ),
+				'ksesDrop'     => __( 'Dropped', 'pocket-tools' ),
+				'ksesBytes'    => __( 'Bytes', 'pocket-tools' ),
+				'ksesNone'     => __( 'Nothing dropped.', 'pocket-tools' ),
+				'emailOk'      => __( 'Valid', 'pocket-tools' ),
+				'emailNo'      => __( 'Not an email', 'pocket-tools' ),
+				'emailSan'     => __( 'Sanitized', 'pocket-tools' ),
+				'emailLocal'   => __( 'Local', 'pocket-tools' ),
+				'emailHost'    => __( 'Host', 'pocket-tools' ),
+				'emailSpam'    => __( 'antispambot', 'pocket-tools' ),
+				'batchPick'    => __( 'Choose images', 'pocket-tools' ),
+				'batchNone'    => __( 'Choose at least one image first.', 'pocket-tools' ),
+				'batchOk'      => __( 'Saved', 'pocket-tools' ),
+				'batchFail'    => __( 'Failed', 'pocket-tools' ),
+				'batchCount'   => __( '%1$s saved, %2$s failed.', 'pocket-tools' ),
+				'dupNone'      => __( 'No duplicate files in the last forty images.', 'pocket-tools' ),
+				'dupCount'     => __( '%1$s duplicate groups in the last %2$s images.', 'pocket-tools' ),
+				'dupBytes'     => __( '%s each', 'pocket-tools' ),
+				'dupOpen'      => __( 'Open in Media', 'pocket-tools' ),
+				'star'         => __( 'Favorite this tool', 'pocket-tools' ),
+				'paletteEmpty' => __( 'No tool matches that.', 'pocket-tools' ),
 			),
 		)
 	);
@@ -129,9 +133,11 @@ function render_page(): void {
 					<h1><?php esc_html_e( 'Pocket Tools', 'pocket-tools' ); ?></h1>
 					<p class="pt-lede"><?php esc_html_e( 'Small tools that stay on this site. No accounts, no outbound APIs, no extra tables.', 'pocket-tools' ); ?></p>
 				</div>
+				<button type="button" class="pt-btn" id="pt-palette-open"><?php esc_html_e( 'Jump to a tool', 'pocket-tools' ); ?></button>
 			</header>
 			<nav class="pt-tabs" aria-label="<?php esc_attr_e( 'Tool groups', 'pocket-tools' ); ?>">
 				<button type="button" class="is-on" data-pt-filter="all"><?php esc_html_e( 'All', 'pocket-tools' ); ?></button>
+				<button type="button" data-pt-filter="fav"><?php esc_html_e( 'Favorites', 'pocket-tools' ); ?></button>
 				<button type="button" data-pt-filter="media"><?php esc_html_e( 'Media', 'pocket-tools' ); ?></button>
 				<button type="button" data-pt-filter="text"><?php esc_html_e( 'Text', 'pocket-tools' ); ?></button>
 				<button type="button" data-pt-filter="fun"><?php esc_html_e( 'Make', 'pocket-tools' ); ?></button>
@@ -164,6 +170,16 @@ function render_page(): void {
 					<?php render_pulse_card(); ?>
 					<?php render_cron_card(); ?>
 				<?php endif; ?>
+			</div>
+			<div id="pt-palette" class="pt-palette" hidden>
+				<div class="pt-palette-panel" role="dialog" aria-modal="true" aria-labelledby="pt-palette-title">
+					<p id="pt-palette-title" class="pt-kicker"><?php esc_html_e( 'Jump to a tool', 'pocket-tools' ); ?></p>
+					<label>
+						<span class="screen-reader-text"><?php esc_html_e( 'Search tools', 'pocket-tools' ); ?></span>
+						<input id="pt-palette-q" type="search" autocomplete="off" placeholder="<?php esc_attr_e( 'Type a tool name', 'pocket-tools' ); ?>">
+					</label>
+					<ul id="pt-palette-list"></ul>
+				</div>
 			</div>
 		</div>
 	</div>
