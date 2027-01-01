@@ -87,6 +87,10 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-plan')).toBeVisible();
   await expect(page.locator('#pk-plan [data-pk-plan-day]')).toHaveCount(30);
   await expect(page.locator('#pk-plan-note')).toBeVisible();
+  await expect(page.locator('#pk-board')).toBeVisible();
+  await expect(page.locator('#pk-board [data-pk-board-lane="open"]')).toBeVisible();
+  await expect(page.locator('#pk-board [data-pk-board-lane="snoozed"]')).toBeVisible();
+  await expect(page.locator('#pk-board [data-pk-board-lane="kept"]')).toBeVisible();
   await expect(page.locator('[data-pk-plan-go]').first()).toBeVisible();
   await expect(page.locator('[data-pk-plan-on]').first()).toBeVisible();
   await expect(page.locator('#pk-wake')).toBeVisible();
@@ -751,6 +755,34 @@ test('link the answer previews, patches the post, and undoes without quoting', a
   await expect(article).toContainText(/Stay tuned/i);
   await expect(article.locator('a.pk-link-answer')).toHaveCount(0);
   await front.close();
+  await context.close();
+});
+
+test('the kanban previews a lane move then restores it', async ({ browser }) => {
+  test.setTimeout(120000);
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  await openPkTab(page, 'time');
+  await expect(page.locator('#pk-board')).toBeVisible();
+  const card = page.locator('#pk-board [data-pk-board-card]', { hasText: 'Promise Keeper Board Source' });
+  await expect(card).toBeVisible();
+  await card.click();
+  await expect(card).toHaveClass(/is-on/);
+  await page.locator('#pk-board [data-pk-board-lane="snoozed"] h3').click();
+  await page.click('#pk-board-preview');
+  await expect(page.locator('#pk-board-note')).toHaveText(/Preview:/i);
+  await expect(page.locator('#pk-board-note')).toContainText('Promise Keeper Board Source');
+  await expect(page.locator('#pk-board-note')).not.toHaveText(/Stay tuned/i);
+  await expect(page.locator('#pk-board-copy')).toHaveText('Promise Keeper Board Source');
+  await expect(page.locator('#pk-board-go')).toBeEnabled();
+  await page.click('#pk-board-go');
+  await expect(page.locator('#pk-board-note')).toHaveText(/Moved/i);
+  await expect(page.locator('#pk-board [data-pk-board-lane="snoozed"] [data-pk-board-card]', { hasText: 'Promise Keeper Board Source' })).toBeVisible();
+  await expect(page.locator('#pk-board [data-pk-board-lane="open"] [data-pk-board-card]', { hasText: 'Promise Keeper Board Source' })).toHaveCount(0);
+  await expect(page.locator('#pk-board-undo')).toBeEnabled();
+  await page.click('#pk-board-undo');
+  await expect(page.locator('#pk-board-note')).toHaveText(/back to/i);
+  await expect(page.locator('#pk-board [data-pk-board-lane="open"] [data-pk-board-card]', { hasText: 'Promise Keeper Board Source' })).toBeVisible();
   await context.close();
 });
 

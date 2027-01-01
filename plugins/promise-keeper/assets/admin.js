@@ -147,6 +147,23 @@
     });
   }
 
+  function restGet(path) {
+    return fetch((cfg.rest || '').replace(/\/$/, '') + path, {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: {
+        'X-WP-Nonce': cfg.nonce || ''
+      }
+    }).then(function (res) {
+      return res.json().then(function (data) {
+        if (!res.ok) {
+          throw new Error((data && data.message) || strings.failed || 'Error');
+        }
+        return data;
+      });
+    });
+  }
+
   var remind = document.getElementById('pk-remind');
   var remindBtn = document.getElementById('pk-remind-dismiss');
   if (remindBtn) {
@@ -1641,4 +1658,233 @@
   }
 
   syncLinkButtons();
+
+  var boardPost = 0;
+  var boardHash = '';
+  var boardFrom = '';
+  var boardLane = '';
+  var boardReady = false;
+  var boardSaved = 0;
+
+  function syncBoardButtons() {
+    var has = boardPost > 0 && boardHash && boardLane && boardLane !== boardFrom;
+    var preview = document.getElementById('pk-board-preview');
+    var go = document.getElementById('pk-board-go');
+    var undo = document.getElementById('pk-board-undo');
+    if (preview) {
+      preview.disabled = !has;
+    }
+    if (go) {
+      go.disabled = !boardReady || !has;
+    }
+    if (undo) {
+      undo.disabled = boardSaved <= 0;
+    }
+  }
+
+  function markBoardCard() {
+    document.querySelectorAll('#pk-board [data-pk-board-card]').forEach(function (btn) {
+      var on = btn.getAttribute('data-pk-board-post') === String(boardPost) && btn.getAttribute('data-pk-board-hash') === boardHash;
+      btn.classList.toggle('is-on', on);
+    });
+    document.querySelectorAll('#pk-board [data-pk-board-lane]').forEach(function (lane) {
+      lane.classList.toggle('is-drop', lane.getAttribute('data-pk-board-lane') === boardLane);
+    });
+  }
+
+  function bindBoardCard(btn) {
+    btn.addEventListener('click', function () {
+      boardPost = parseInt(btn.getAttribute('data-pk-board-post') || '0', 10) || 0;
+      boardHash = btn.getAttribute('data-pk-board-hash') || '';
+      boardFrom = btn.getAttribute('data-pk-board-from') || '';
+      boardReady = false;
+      if (boardLane === boardFrom) {
+        boardLane = '';
+      }
+      markBoardCard();
+      syncBoardButtons();
+    });
+    btn.addEventListener('dragstart', function (ev) {
+      boardPost = parseInt(btn.getAttribute('data-pk-board-post') || '0', 10) || 0;
+      boardHash = btn.getAttribute('data-pk-board-hash') || '';
+      boardFrom = btn.getAttribute('data-pk-board-from') || '';
+      boardReady = false;
+      if (ev.dataTransfer) {
+        ev.dataTransfer.setData('text/plain', String(boardPost) + '\n' + boardHash);
+        ev.dataTransfer.effectAllowed = 'move';
+      }
+      markBoardCard();
+      syncBoardButtons();
+    });
+  }
+
+  function bindBoardLane(lane) {
+    lane.addEventListener('click', function (ev) {
+      if (ev.target.closest('[data-pk-board-card]')) {
+        return;
+      }
+      var next = lane.getAttribute('data-pk-board-lane') || '';
+      if (!next || next === boardFrom) {
+        return;
+      }
+      boardLane = next;
+      boardReady = false;
+      markBoardCard();
+      syncBoardButtons();
+    });
+    lane.addEventListener('dragover', function (ev) {
+      ev.preventDefault();
+      if (ev.dataTransfer) {
+        ev.dataTransfer.dropEffect = 'move';
+      }
+    });
+    lane.addEventListener('drop', function (ev) {
+      ev.preventDefault();
+      var next = lane.getAttribute('data-pk-board-lane') || '';
+      if (!next || next === boardFrom) {
+        return;
+      }
+      boardLane = next;
+      boardReady = false;
+      markBoardCard();
+      syncBoardButtons();
+    });
+  }
+
+  function renderBoard(data) {
+    var box = document.getElementById('pk-board-lanes');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    (data.lanes || []).forEach(function (lane) {
+      var section = document.createElement('section');
+      section.className = 'pk-board-lane';
+      section.setAttribute('data-pk-board-lane', lane.key || '');
+      var heading = document.createElement('h3');
+      heading.textContent = lane.label || '';
+      section.appendChild(heading);
+      var stack = document.createElement('div');
+      stack.className = 'pk-board-stack';
+      (lane.items || []).forEach(function (item) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pk-board-card';
+        btn.draggable = true;
+        btn.setAttribute('data-pk-board-card', '');
+        btn.setAttribute('data-pk-board-post', String(item.id || ''));
+        btn.setAttribute('data-pk-board-hash', item.hash || '');
+        btn.setAttribute('data-pk-board-from', item.lane || '');
+        var name = document.createElement('strong');
+        name.textContent = item.title || ('#' + String(item.id || ''));
+        btn.appendChild(name);
+        var age = document.createElement('span');
+        age.textContent = item.age || '';
+        btn.appendChild(age);
+        bindBoardCard(btn);
+        stack.appendChild(btn);
+      });
+      section.appendChild(stack);
+      bindBoardLane(section);
+      box.appendChild(section);
+    });
+    markBoardCard();
+    syncBoardButtons();
+  }
+
+  document.querySelectorAll('#pk-board [data-pk-board-card]').forEach(bindBoardCard);
+  document.querySelectorAll('#pk-board [data-pk-board-lane]').forEach(bindBoardLane);
+
+  var boardScan = document.getElementById('pk-board-scan');
+  if (boardScan) {
+    boardScan.addEventListener('click', function () {
+      setText(document.getElementById('pk-board-note'), '…');
+      restGet('/board').then(function (data) {
+        setText(document.getElementById('pk-board-note'), '');
+        renderBoard(data);
+      }).catch(function (err) {
+        setText(document.getElementById('pk-board-note'), err.message);
+      });
+    });
+  }
+
+  var boardPreview = document.getElementById('pk-board-preview');
+  if (boardPreview) {
+    boardPreview.addEventListener('click', function () {
+      if (!boardPost || !boardHash || !boardLane || boardLane === boardFrom) {
+        setText(document.getElementById('pk-board-note'), strings.boardNeed || '');
+        return;
+      }
+      setText(document.getElementById('pk-board-note'), '…');
+      rest('/board-preview', { post_id: boardPost, hash: boardHash, lane: boardLane }).then(function (data) {
+        setText(document.getElementById('pk-board-note'), data.note || '');
+        var copy = document.getElementById('pk-board-copy');
+        if (copy) {
+          copy.hidden = false;
+          copy.textContent = data.copy || '';
+        }
+        boardReady = true;
+        syncBoardButtons();
+      }).catch(function (err) {
+        boardReady = false;
+        setText(document.getElementById('pk-board-note'), err.message);
+        syncBoardButtons();
+      });
+    });
+  }
+
+  var boardGo = document.getElementById('pk-board-go');
+  if (boardGo) {
+    boardGo.addEventListener('click', function () {
+      if (!boardPost || !boardHash || !boardLane || !boardReady || boardLane === boardFrom) {
+        setText(document.getElementById('pk-board-note'), strings.boardNeed || '');
+        return;
+      }
+      setText(document.getElementById('pk-board-note'), '…');
+      rest('/board', { post_id: boardPost, hash: boardHash, lane: boardLane }).then(function (data) {
+        setText(document.getElementById('pk-board-note'), data.note || '');
+        var copy = document.getElementById('pk-board-copy');
+        if (copy) {
+          copy.hidden = false;
+          copy.textContent = data.title || '';
+        }
+        boardSaved = 1;
+        boardReady = false;
+        boardFrom = data.to || boardLane;
+        boardLane = '';
+        hideOpenRow(boardPost, boardHash);
+        renderBoard({ lanes: data.lanes || [] });
+      }).catch(function (err) {
+        setText(document.getElementById('pk-board-note'), err.message);
+      });
+    });
+  }
+
+  var boardUndo = document.getElementById('pk-board-undo');
+  if (boardUndo) {
+    boardUndo.addEventListener('click', function () {
+      if (boardSaved <= 0) {
+        return;
+      }
+      setText(document.getElementById('pk-board-note'), '…');
+      rest('/board-undo', { n: boardSaved }).then(function (data) {
+        setText(document.getElementById('pk-board-note'), data.note || '');
+        var copy = document.getElementById('pk-board-copy');
+        if (copy) {
+          copy.hidden = true;
+        }
+        boardSaved = 0;
+        boardReady = false;
+        boardPost = 0;
+        boardHash = '';
+        boardFrom = '';
+        boardLane = '';
+        renderBoard({ lanes: data.lanes || [] });
+      }).catch(function (err) {
+        setText(document.getElementById('pk-board-note'), err.message);
+      });
+    });
+  }
+
+  syncBoardButtons();
 })();

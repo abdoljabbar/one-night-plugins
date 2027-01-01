@@ -3247,6 +3247,7 @@ function wipe(): void {
 	delete_metadata( 'post', 0, META_POINT, '', true );
 	delete_metadata( 'post', 0, META_RETIRE, '', true );
 	delete_metadata( 'post', 0, META_LINK, '', true );
+	delete_metadata( 'user', 0, META_BOARD, '', true );
 }
 
 /**
@@ -4822,5 +4823,378 @@ function link_undo( int $post_id, string $hash ) {
 			__( 'Moved the answer link off %s. The promise is open again.', 'promise-keeper' ),
 			get_the_title( $post_id )
 		),
+	);
+}
+
+/**
+ * Lanes the kanban understands. Dismissed stays off the board.
+ *
+ * @return array<string, string>
+ */
+function board_lane_labels(): array {
+	return array(
+		'open'    => __( 'Open', 'promise-keeper' ),
+		'snoozed' => __( 'Snoozed', 'promise-keeper' ),
+		'kept'    => __( 'Kept', 'promise-keeper' ),
+	);
+}
+
+/**
+ * @param string $lane Raw lane.
+ */
+function sanitize_board_lane( string $lane ): string {
+	$lane = sanitize_key( $lane );
+	return isset( board_lane_labels()[ $lane ] ) ? $lane : '';
+}
+
+/**
+ * Current board lane for an index row. Expired snoozes sit in Open.
+ *
+ * @param array<string, mixed> $row Index row.
+ */
+function board_lane_of( array $row ): string {
+	$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
+	$snooze = isset( $row['snooze'] ) ? (int) $row['snooze'] : 0;
+	if ( 'kept' === $status ) {
+		return 'kept';
+	}
+	if ( 'dismissed' === $status ) {
+		return 'dismissed';
+	}
+	if ( 'snoozed' === $status && $snooze > time() ) {
+		return 'snoozed';
+	}
+	return 'open';
+}
+
+/**
+ * Title-only card. Never the sentence.
+ *
+ * @param array<string, mixed> $row Index row.
+ * @return array{id: int, hash: string, title: string, lane: string, age: string, edit: string}|null
+ */
+function board_card( array $row ) {
+	$post_id = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+	$hash    = isset( $row['hash'] ) ? sanitize_text_field( (string) $row['hash'] ) : '';
+	if ( $post_id <= 0 || '' === $hash || ! current_user_can( 'edit_post', $post_id ) ) {
+		return null;
+	}
+	$lane = board_lane_of( $row );
+	if ( ! isset( board_lane_labels()[ $lane ] ) ) {
+		return null;
+	}
+	$title = isset( $row['title'] ) ? (string) $row['title'] : get_the_title( $post_id );
+	$edit  = get_edit_post_link( $post_id, 'raw' );
+	return array(
+		'id'    => $post_id,
+		'hash'  => $hash,
+		'title' => $title,
+		'lane'  => $lane,
+		'age'   => age_line( isset( $row['when'] ) ? (int) $row['when'] : 0 ),
+		'edit'  => is_string( $edit ) ? $edit : '',
+	);
+}
+
+/**
+ * Open (newest first), snoozed, and kept lanes. Titles only.
+ *
+ * @return array{lanes: list<array{key: string, label: string, items: list<array{id: int, hash: string, title: string, lane: string, age: string, edit: string}>}>}|\WP_Error
+ */
+function board_lanes() {
+	if ( ! can_view() ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot see those promises.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$buckets = array(
+		'open'    => array(),
+		'snoozed' => array(),
+		'kept'    => array(),
+	);
+	$open    = array();
+	$snoozed = array();
+	$kept    = array();
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$card = board_card( $row );
+		if ( null === $card ) {
+			continue;
+		}
+		if ( 'open' === $card['lane'] ) {
+			$open[] = array(
+				'card' => $card,
+				'when' => isset( $row['when'] ) ? (int) $row['when'] : 0,
+			);
+		} elseif ( 'snoozed' === $card['lane'] ) {
+			$snoozed[] = array(
+				'card' => $card,
+				'when' => isset( $row['snooze'] ) ? (int) $row['snooze'] : 0,
+			);
+		} elseif ( 'kept' === $card['lane'] ) {
+			$kept[] = array(
+				'card' => $card,
+				'when' => isset( $row['acted'] ) ? (int) $row['acted'] : ( isset( $row['when'] ) ? (int) $row['when'] : 0 ),
+			);
+		}
+	}
+	usort(
+		$open,
+		static function ( $a, $b ) {
+			return ( (int) $b['when'] ) <=> ( (int) $a['when'] );
+		}
+	);
+	usort(
+		$snoozed,
+		static function ( $a, $b ) {
+			return ( (int) $a['when'] ) <=> ( (int) $b['when'] );
+		}
+	);
+	usort(
+		$kept,
+		static function ( $a, $b ) {
+			return ( (int) $b['when'] ) <=> ( (int) $a['when'] );
+		}
+	);
+	foreach ( array_slice( $open, 0, BOARD_MAX ) as $pack ) {
+		$buckets['open'][] = $pack['card'];
+	}
+	foreach ( array_slice( $snoozed, 0, BOARD_MAX ) as $pack ) {
+		$buckets['snoozed'][] = $pack['card'];
+	}
+	foreach ( array_slice( $kept, 0, BOARD_MAX ) as $pack ) {
+		$buckets['kept'][] = $pack['card'];
+	}
+	$lanes = array();
+	foreach ( board_lane_labels() as $key => $label ) {
+		$lanes[] = array(
+			'key'   => $key,
+			'label' => $label,
+			'items' => $buckets[ $key ],
+		);
+	}
+	return array(
+		'lanes' => $lanes,
+	);
+}
+
+/**
+ * Index row for one finding, or an error.
+ *
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ * @return array<string, mixed>|\WP_Error
+ */
+function board_row( int $post_id, string $hash ) {
+	$hash = sanitize_text_field( $hash );
+	if ( $post_id <= 0 || '' === $hash ) {
+		return new \WP_Error( 'promise_keeper_board', __( 'Pick a promise on the board.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		if ( (int) $row['post_id'] === $post_id && (string) $row['hash'] === $hash ) {
+			return $row;
+		}
+	}
+	return new \WP_Error( 'promise_keeper_board', __( 'That promise is not on the board.', 'promise-keeper' ), array( 'status' => 404 ) );
+}
+
+/**
+ * Dry-run a lane change. Titles only — never the sentence.
+ *
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ * @param string $lane    open, snoozed, or kept.
+ * @return array{post_id: int, hash: string, title: string, from: string, to: string, copy: string, note: string}|\WP_Error
+ */
+function board_preview( int $post_id, string $hash, string $lane ) {
+	if ( ! can_view() ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot see those promises.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$lane = sanitize_board_lane( $lane );
+	if ( '' === $lane ) {
+		return new \WP_Error( 'promise_keeper_board', __( 'Pick an open, snoozed, or kept lane.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	$row = board_row( $post_id, $hash );
+	if ( is_wp_error( $row ) ) {
+		return $row;
+	}
+	$from = board_lane_of( $row );
+	if ( ! isset( board_lane_labels()[ $from ] ) ) {
+		return new \WP_Error( 'promise_keeper_board', __( 'Dismissed promises stay off the board.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	$title = isset( $row['title'] ) ? (string) $row['title'] : get_the_title( $post_id );
+	if ( $from === $lane ) {
+		return new \WP_Error( 'promise_keeper_board', __( 'That promise is already in that lane.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	$labels = board_lane_labels();
+	return array(
+		'post_id' => $post_id,
+		'hash'    => sanitize_text_field( $hash ),
+		'title'   => $title,
+		'from'    => $from,
+		'to'      => $lane,
+		'copy'    => $title,
+		'note'    => sprintf(
+			/* translators: 1: post title, 2: destination lane */
+			__( 'Preview: would move %1$s to %2$s.', 'promise-keeper' ),
+			$title,
+			$labels[ $lane ]
+		),
+	);
+}
+
+/**
+ * Snapshot used to undo a kanban move.
+ *
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ * @return array{status: string, snooze: int, follow: int, acted: int, who: int}
+ */
+function board_prev_state( int $post_id, string $hash ): array {
+	$state = post_state( $post_id );
+	if ( isset( $state[ $hash ] ) && is_array( $state[ $hash ] ) ) {
+		return $state[ $hash ];
+	}
+	return array(
+		'status' => 'open',
+		'snooze' => 0,
+		'follow' => 0,
+		'acted'  => 0,
+		'who'    => 0,
+	);
+}
+
+/**
+ * Write a restored status back onto the site-wide index.
+ *
+ * @param int                                          $post_id Post.
+ * @param string                                       $hash    Finding hash.
+ * @param array{status: string, snooze: int, acted: int, who: int} $row State.
+ */
+function board_index_write( int $post_id, string $hash, array $row ): void {
+	$index = index_rows();
+	foreach ( $index as $i => $item ) {
+		if ( ! is_array( $item ) ) {
+			continue;
+		}
+		if ( (int) $item['post_id'] === $post_id && (string) $item['hash'] === $hash ) {
+			$index[ $i ]['status'] = $row['status'];
+			$index[ $i ]['snooze'] = $row['snooze'];
+			$index[ $i ]['acted']  = $row['acted'];
+			$index[ $i ]['who']    = $row['who'];
+		}
+	}
+	update_option( OPTION_INDEX, $index, false );
+}
+
+/**
+ * Move a promise to another lane. Undo pointer lives in user meta.
+ *
+ * @param int    $post_id Post.
+ * @param string $hash    Finding hash.
+ * @param string $lane    open, snoozed, or kept.
+ * @return array{post_id: int, hash: string, title: string, from: string, to: string, note: string, lanes: list<array{key: string, label: string, items: list<array{id: int, hash: string, title: string, lane: string, age: string, edit: string}>}>}|\WP_Error
+ */
+function board_move( int $post_id, string $hash, string $lane ) {
+	$prep = board_preview( $post_id, $hash, $lane );
+	if ( is_wp_error( $prep ) ) {
+		return $prep;
+	}
+	$hash = sanitize_text_field( $hash );
+	$prev = board_prev_state( $post_id, $hash );
+	$map  = array(
+		'open'    => 'reopen',
+		'snoozed' => 'snooze',
+		'kept'    => 'kept',
+	);
+	$did  = apply_action( $post_id, $hash, $map[ $lane ], 7, '' );
+	if ( is_wp_error( $did ) ) {
+		return $did;
+	}
+	update_user_meta(
+		get_current_user_id(),
+		META_BOARD,
+		array(
+			'post'  => $post_id,
+			'hash'  => $hash,
+			'title' => $prep['title'],
+			'from'  => $prep['from'],
+			'to'    => $prep['to'],
+			'prev'  => $prev,
+		)
+	);
+	$fresh = board_lanes();
+	$lanes = is_wp_error( $fresh ) ? array() : $fresh['lanes'];
+	$label = board_lane_labels()[ $lane ];
+	return array(
+		'post_id' => $post_id,
+		'hash'    => $hash,
+		'title'   => $prep['title'],
+		'from'    => $prep['from'],
+		'to'      => $prep['to'],
+		'note'    => sprintf(
+			/* translators: 1: post title, 2: destination lane */
+			__( 'Moved %1$s to %2$s.', 'promise-keeper' ),
+			$prep['title'],
+			$label
+		),
+		'lanes'   => $lanes,
+	);
+}
+
+/**
+ * Restore the previous lane for this user's last kanban move.
+ *
+ * @return array{post_id: int, hash: string, title: string, note: string, lanes: list<array{key: string, label: string, items: list<array{id: int, hash: string, title: string, lane: string, age: string, edit: string}>}>}|\WP_Error
+ */
+function board_undo() {
+	if ( ! can_view() ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot see those promises.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$uid   = get_current_user_id();
+	$saved = get_user_meta( $uid, META_BOARD, true );
+	if ( ! is_array( $saved ) || empty( $saved['post'] ) || empty( $saved['hash'] ) || empty( $saved['prev'] ) || ! is_array( $saved['prev'] ) ) {
+		return new \WP_Error( 'promise_keeper_board', __( 'No board move to undo.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	$post_id = (int) $saved['post'];
+	$hash    = sanitize_text_field( (string) $saved['hash'] );
+	if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$prev           = board_prev_state( $post_id, $hash );
+	$prev['status'] = isset( $saved['prev']['status'] ) ? sanitize_key( (string) $saved['prev']['status'] ) : 'open';
+	if ( ! in_array( $prev['status'], array( 'open', 'kept', 'dismissed', 'snoozed' ), true ) ) {
+		$prev['status'] = 'open';
+	}
+	$prev['snooze'] = isset( $saved['prev']['snooze'] ) ? (int) $saved['prev']['snooze'] : 0;
+	$prev['follow'] = isset( $saved['prev']['follow'] ) ? absint( $saved['prev']['follow'] ) : 0;
+	$prev['acted']  = isset( $saved['prev']['acted'] ) ? (int) $saved['prev']['acted'] : 0;
+	$prev['who']    = isset( $saved['prev']['who'] ) ? absint( $saved['prev']['who'] ) : 0;
+	$state          = post_state( $post_id );
+	$state[ $hash ] = $prev;
+	save_post_state( $post_id, $state );
+	board_index_write( $post_id, $hash, $prev );
+	delete_user_meta( $uid, META_BOARD );
+	$title = isset( $saved['title'] ) ? (string) $saved['title'] : get_the_title( $post_id );
+	$fresh = board_lanes();
+	$lanes = is_wp_error( $fresh ) ? array() : $fresh['lanes'];
+	$from  = isset( $saved['from'] ) ? sanitize_board_lane( (string) $saved['from'] ) : 'open';
+	$label = ( '' !== $from ) ? board_lane_labels()[ $from ] : board_lane_labels()['open'];
+	return array(
+		'post_id' => $post_id,
+		'hash'    => $hash,
+		'title'   => $title,
+		'note'    => sprintf(
+			/* translators: 1: post title, 2: restored lane */
+			__( 'Moved %1$s back to %2$s.', 'promise-keeper' ),
+			$title,
+			$label
+		),
+		'lanes'   => $lanes,
 	);
 }
