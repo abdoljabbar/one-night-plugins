@@ -248,6 +248,31 @@
     });
   }
 
+  document.querySelectorAll('[data-pk-follow-up]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var row = btn.closest('.pk-row');
+      if (!row) {
+        return;
+      }
+      rest('/follow-up', {
+        post_id: parseInt(row.getAttribute('data-pk-post'), 10),
+        hash: row.getAttribute('data-pk-hash')
+      }).then(function (data) {
+        var link = document.createElement('a');
+        link.className = 'pk-btn pk-btn-accent';
+        link.setAttribute('data-pk-follow-link', '');
+        link.setAttribute('href', data.edit || '');
+        link.textContent = strings.followEdit || 'Edit follow-up';
+        btn.replaceWith(link);
+        row.setAttribute('data-pk-follow', String(data.id || ''));
+      }).catch(function (err) {
+        if (status) {
+          status.textContent = err.message || strings.followFail || '';
+        }
+      });
+    });
+  });
+
   document.querySelectorAll('[data-pk-do]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var row = btn.closest('.pk-row');

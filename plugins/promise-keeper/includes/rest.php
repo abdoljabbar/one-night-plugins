@@ -86,6 +86,27 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/follow-up',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_follow_up',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/post',
 		array(
 			'methods'             => 'GET',
@@ -164,6 +185,23 @@ function rest_bulk( \WP_REST_Request $request ) {
 		}
 	}
 	return rest_ensure_response( bulk_actions( $items, $action, (int) $request->get_param( 'days' ) ) );
+}
+
+/**
+ * Open a follow-up draft for one finding.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_follow_up( \WP_REST_Request $request ) {
+	$result = create_follow_up(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
 }
 
 /**

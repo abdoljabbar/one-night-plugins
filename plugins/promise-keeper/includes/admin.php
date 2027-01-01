@@ -83,10 +83,12 @@ function enqueue_admin( string $hook ): void {
 				'rest'    => esc_url_raw( rest_url( REST_NS ) ),
 				'nonce'   => wp_create_nonce( 'wp_rest' ),
 				'strings' => array(
-					'scanning' => __( 'Scanning…', 'promise-keeper' ),
-					'done'     => __( 'Scan finished.', 'promise-keeper' ),
-					'failed'   => __( 'The scan stumbled.', 'promise-keeper' ),
-					'none'     => __( 'Select a promise first.', 'promise-keeper' ),
+					'scanning'   => __( 'Scanning…', 'promise-keeper' ),
+					'done'       => __( 'Scan finished.', 'promise-keeper' ),
+					'failed'     => __( 'The scan stumbled.', 'promise-keeper' ),
+					'none'       => __( 'Select a promise first.', 'promise-keeper' ),
+					'followEdit' => __( 'Edit follow-up', 'promise-keeper' ),
+					'followFail' => __( 'Could not open a follow-up.', 'promise-keeper' ),
 				),
 			)
 		);
@@ -481,19 +483,25 @@ function status_label( string $status ): string {
  * @param string               $mode open or archive.
  */
 function render_row( array $row, string $mode = 'open' ): void {
-	$post_id = (int) $row['post_id'];
-	$hash    = (string) $row['hash'];
-	$author  = row_author( $row );
-	$bucket  = age_bucket( (int) $row['when'] );
-	$status  = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
-	$phrase  = isset( $row['phrase'] ) ? (string) $row['phrase'] : '';
-	$kind    = row_type( $row );
-	$month   = row_month( $row );
+	$post_id     = (int) $row['post_id'];
+	$hash        = (string) $row['hash'];
+	$author      = row_author( $row );
+	$bucket      = age_bucket( (int) $row['when'] );
+	$status      = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
+	$phrase      = isset( $row['phrase'] ) ? (string) $row['phrase'] : '';
+	$kind        = row_type( $row );
+	$month       = row_month( $row );
+	$follow      = isset( $row['follow'] ) ? absint( $row['follow'] ) : 0;
+	$follow_post = ( $follow > 0 ) ? get_post( $follow ) : null;
+	if ( $follow_post instanceof \WP_Post && 'trash' === $follow_post->post_status ) {
+		$follow_post = null;
+		$follow      = 0;
+	}
 	if ( ! in_array( $status, array( 'open', 'kept', 'dismissed', 'snoozed' ), true ) ) {
 		$status = 'open';
 	}
 	?>
-	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>" data-pk-month="<?php echo esc_attr( $month ); ?>">
+	<li class="pk-row<?php echo 'open' === $mode ? ' pk-row-open' : ''; ?>" data-pk-hash="<?php echo esc_attr( $hash ); ?>" data-pk-post="<?php echo esc_attr( (string) $post_id ); ?>" data-pk-age="<?php echo esc_attr( $bucket ); ?>" data-pk-author="<?php echo esc_attr( (string) $author['id'] ); ?>" data-pk-status="<?php echo esc_attr( $status ); ?>" data-pk-phrase="<?php echo esc_attr( $phrase ); ?>" data-pk-type="<?php echo esc_attr( $kind ); ?>" data-pk-year="<?php echo esc_attr( (string) row_year( $row ) ); ?>" data-pk-month="<?php echo esc_attr( $month ); ?>" data-pk-follow="<?php echo esc_attr( (string) $follow ); ?>">
 		<?php if ( 'open' === $mode ) : ?>
 			<label class="pk-pick">
 				<input type="checkbox" data-pk-pick value="1">
@@ -522,6 +530,17 @@ function render_row( array $row, string $mode = 'open' ): void {
 					?>
 				</p>
 			<?php endif; ?>
+			<?php if ( $follow_post instanceof \WP_Post ) : ?>
+				<p class="pk-follow-note">
+					<?php
+					echo esc_html(
+						'publish' === $follow_post->post_status
+							? __( 'Follow-up published.', 'promise-keeper' )
+							: __( 'Follow-up draft waiting.', 'promise-keeper' )
+					);
+					?>
+				</p>
+			<?php endif; ?>
 			<p class="pk-sentence"><?php echo highlight( (string) $row['sentence'], (string) $row['phrase'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- highlight() escapes then wraps <mark>. ?></p>
 		</div>
 		<div class="pk-actions">
@@ -537,6 +556,11 @@ function render_row( array $row, string $mode = 'open' ): void {
 				</label>
 				<button type="button" class="pk-btn" data-pk-do="snooze"><?php esc_html_e( 'Snooze', 'promise-keeper' ); ?></button>
 				<button type="button" class="pk-btn" data-pk-do="dismiss"><?php esc_html_e( 'Dismiss', 'promise-keeper' ); ?></button>
+				<?php if ( $follow_post instanceof \WP_Post ) : ?>
+					<a class="pk-btn pk-btn-accent" data-pk-follow-link href="<?php echo esc_url( (string) get_edit_post_link( $follow_post->ID, 'raw' ) ); ?>"><?php esc_html_e( 'Edit follow-up', 'promise-keeper' ); ?></a>
+				<?php else : ?>
+					<button type="button" class="pk-btn pk-btn-accent" data-pk-follow-up><?php esc_html_e( 'Write follow-up', 'promise-keeper' ); ?></button>
+				<?php endif; ?>
 			<?php elseif ( 'archive' === $mode ) : ?>
 				<button type="button" class="pk-btn" data-pk-do="reopen"><?php esc_html_e( 'Reopen', 'promise-keeper' ); ?></button>
 			<?php endif; ?>

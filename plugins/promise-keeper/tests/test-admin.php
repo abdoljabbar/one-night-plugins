@@ -58,6 +58,25 @@ admin_ok( false !== strpos( $html, 'data-pk-year-filter="all"' ), 'any-year chip
 admin_ok( false !== strpos( $html, 'id="pk-waking"' ), 'waking snoozes' );
 admin_ok( false !== strpos( $html, 'data-pk-type-filter="page"' ), 'page type chip' );
 admin_ok( false !== strpos( $html, 'id="pk-phrases"' ), 'phrase list' );
+ob_start();
+render_row(
+	array(
+		'post_id'  => 1,
+		'hash'     => 'abc',
+		'title'    => 'Demo',
+		'edit'     => 'http://example.com',
+		'url'      => 'http://example.com',
+		'when'     => time(),
+		'status'   => 'open',
+		'phrase'   => 'coming soon',
+		'sentence' => 'This is coming soon.',
+		'type'     => 'post',
+		'author'   => 0,
+	),
+	'open'
+);
+$row_html = ob_get_clean();
+admin_ok( false !== strpos( $row_html, 'data-pk-follow-up' ), 'open row can start a follow-up' );
 
 $columns = posts_columns( array( 'title' => 'Title' ) );
 admin_ok( isset( $columns['promise_keeper'] ), 'posts column registered' );
@@ -78,6 +97,7 @@ $uninstall = dirname( __DIR__ ) . '/uninstall.php';
 admin_ok( is_readable( $uninstall ), 'uninstall exists' );
 $src = (string) file_get_contents( $uninstall ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local file.
 admin_ok( false !== strpos( $src, 'promise_keeper_index' ), 'uninstall deletes index' );
+admin_ok( false !== strpos( $src, '_promise_keeper_follow' ), 'uninstall deletes follow-up meta' );
 
 wp_set_current_user( 0 );
 

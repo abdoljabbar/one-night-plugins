@@ -124,6 +124,32 @@ store_ok( (int) $fresh_id !== (int) $oldest['post_id'] && (int) $page_id !== (in
 $hash = $mine[0]['hash'];
 $post = (int) $id;
 
+$fresh_mine = pk_mine( open_promises(), (int) $fresh_id );
+store_ok( count( $fresh_mine ) >= 1, 'fresh open for follow-up' );
+$hash_fresh = $fresh_mine[0]['hash'];
+$follow     = create_follow_up( (int) $fresh_id, $hash_fresh );
+store_ok( ! is_wp_error( $follow ) && (int) $follow['id'] > 0, 'follow-up draft' );
+$draft = get_post( (int) $follow['id'] );
+store_ok( $draft instanceof \WP_Post && 'draft' === $draft->post_status, 'follow-up is a draft' );
+store_ok( count( pk_mine( open_promises(), (int) $fresh_id ) ) >= 1, 'draft does not keep the promise' );
+$again = create_follow_up( (int) $fresh_id, $hash_fresh );
+store_ok( ! is_wp_error( $again ) && (int) $again['id'] === (int) $follow['id'], 'second follow-up reuses the draft' );
+$request = new \WP_REST_Request( 'POST', '/promise-keeper/v1/follow-up' );
+$request->set_param( 'post_id', (int) $fresh_id );
+$request->set_param( 'hash', $hash_fresh );
+$rest_follow = rest_do_request( $request );
+store_ok( 200 === $rest_follow->get_status(), 'editor can open follow-up over rest' );
+store_ok( (int) $rest_follow->get_data()['id'] === (int) $follow['id'], 'rest returns the same draft' );
+wp_update_post(
+	array(
+		'ID'          => (int) $follow['id'],
+		'post_status' => 'publish',
+	)
+);
+store_ok( 0 === count( pk_mine( open_promises(), (int) $fresh_id ) ), 'publishing follow-up marks kept' );
+store_ok( count( pk_mine( promises_by_status( 'kept' ), (int) $fresh_id ) ) >= 1, 'kept after follow-up' );
+store_ok( 0 === open_count_for_post( (int) $follow['id'] ), 'follow-up is not indexed as a new promise' );
+
 $kept = apply_action( $post, $hash, 'kept' );
 store_ok( ! is_wp_error( $kept ) && 'kept' === $kept['status'], 'mark kept' );
 store_ok( 0 === count( pk_mine( open_promises(), $post ) ), 'kept leaves the open list' );
@@ -199,9 +225,16 @@ store_ok( 0 === count( pk_mine( open_promises(), (int) $later ) ), 'bulk leaves 
 wp_set_current_user( 0 );
 $guest = apply_action( $post, $hash, 'dismiss' );
 store_ok( is_wp_error( $guest ), 'guest cannot act' );
+$guest_follow = create_follow_up( $post, $hash );
+store_ok( is_wp_error( $guest_follow ), 'guest cannot write a follow-up' );
+$guest_rest = rest_do_request( $request );
+store_ok( 401 === $guest_rest->get_status() || 403 === $guest_rest->get_status(), 'guest cannot hit follow-up route' );
 
 wp_delete_post( (int) $id, true );
 wp_delete_post( (int) $fresh_id, true );
+if ( ! is_wp_error( $follow ) ) {
+	wp_delete_post( (int) $follow['id'], true );
+}
 wp_delete_post( (int) $later, true );
 wp_delete_post( (int) $page_id, true );
 wp_delete_post( (int) $double_id, true );

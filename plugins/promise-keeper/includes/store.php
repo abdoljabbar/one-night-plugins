@@ -11,7 +11,7 @@ defined( 'ABSPATH' ) || exit;
 
 /**
  * @param int $post_id Post.
- * @return array<string, array{status: string, snooze: int}>
+ * @return array<string, array{status: string, snooze: int, follow: int}>
  */
 function post_state( int $post_id ): array {
 	$saved = get_post_meta( $post_id, META_STATE, true );
@@ -30,6 +30,7 @@ function post_state( int $post_id ): array {
 		$out[ $hash ] = array(
 			'status' => $status,
 			'snooze' => isset( $row['snooze'] ) ? (int) $row['snooze'] : 0,
+			'follow' => isset( $row['follow'] ) ? absint( $row['follow'] ) : 0,
 		);
 	}
 	return $out;
@@ -37,7 +38,7 @@ function post_state( int $post_id ): array {
 
 /**
  * @param int                                          $post_id Post.
- * @param array<string, array{status: string, snooze: int}> $state State.
+ * @param array<string, array{status: string, snooze: int, follow: int}> $state State.
  */
 function save_post_state( int $post_id, array $state ): void {
 	update_post_meta( $post_id, META_STATE, $state );
@@ -132,9 +133,11 @@ function apply_action( int $post_id, string $hash, string $action, int $days = 7
 	$row            = isset( $state[ $hash ] ) ? $state[ $hash ] : array(
 		'status' => 'open',
 		'snooze' => 0,
+		'follow' => 0,
 	);
 	$row['status']  = $map[ $action ];
 	$row['snooze']  = ( 'snoozed' === $row['status'] ) ? ( $now + snooze_seconds( $days ) ) : 0;
+	$row['follow']  = isset( $row['follow'] ) ? absint( $row['follow'] ) : 0;
 	$state[ $hash ] = $row;
 	save_post_state( $post_id, $state );
 
@@ -150,6 +153,166 @@ function apply_action( int $post_id, string $hash, string $action, int $days = 7
 	}
 	update_option( OPTION_INDEX, $index, false );
 	return $row;
+}
+
+/**
+ * Public shape of a follow-up post.
+ *
+ * @param int $id Follow-up post ID.
+ * @return array{id: int, edit: string, status: string, title: string}
+ */
+function follow_payload( int $id ): array {
+	$post = get_post( $id );
+	$edit = ( $post instanceof \WP_Post ) ? (string) get_edit_post_link( $id, 'raw' ) : '';
+	return array(
+		'id'     => $id,
+		'edit'   => $edit,
+		'status' => ( $post instanceof \WP_Post ) ? (string) $post->post_status : '',
+		'title'  => ( $post instanceof \WP_Post ) ? get_the_title( $post ) : '',
+	);
+}
+
+/**
+ * Open a draft that answers one promise. Publishing it later marks the promise kept.
+ *
+ * @param int    $post_id Original post.
+ * @param string $hash    Finding hash.
+ * @return array{id: int, edit: string, status: string, title: string}|\WP_Error
+ */
+function create_follow_up( int $post_id, string $hash ) {
+	if ( ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return new \WP_Error( 'promise_keeper_post', __( 'Post not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	if ( ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
+		return new \WP_Error( 'promise_keeper_follow', __( 'Follow-ups are only for posts and pages.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	$origin_meta = get_post_meta( $post_id, META_FOLLOW, true );
+	if ( is_array( $origin_meta ) && ! empty( $origin_meta['post_id'] ) ) {
+		return new \WP_Error( 'promise_keeper_follow', __( 'That post is already a follow-up.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	$create_cap = ( 'page' === $post->post_type ) ? 'edit_pages' : 'edit_posts';
+	if ( ! current_user_can( $create_cap ) ) {
+		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot create that follow-up.', 'promise-keeper' ), array( 'status' => 403 ) );
+	}
+	$hash     = sanitize_text_field( $hash );
+	$state    = post_state( $post_id );
+	$row      = isset( $state[ $hash ] ) ? $state[ $hash ] : array(
+		'status' => 'open',
+		'snooze' => 0,
+		'follow' => 0,
+	);
+	$existing = isset( $row['follow'] ) ? absint( $row['follow'] ) : 0;
+	if ( $existing > 0 ) {
+		$alive = get_post( $existing );
+		if ( $alive instanceof \WP_Post && 'trash' !== $alive->post_status ) {
+			return follow_payload( $existing );
+		}
+	}
+	$sentence = '';
+	foreach ( index_rows() as $item ) {
+		if ( ! is_array( $item ) ) {
+			continue;
+		}
+		if ( (int) $item['post_id'] === $post_id && (string) $item['hash'] === $hash ) {
+			$sentence = isset( $item['sentence'] ) ? (string) $item['sentence'] : '';
+			break;
+		}
+	}
+	if ( '' === $sentence ) {
+		foreach ( find_promises( (string) $post->post_content, phrases() ) as $hit ) {
+			if ( (string) $hit['hash'] === $hash ) {
+				$sentence = (string) $hit['sentence'];
+				break;
+			}
+		}
+	}
+	if ( '' === $sentence ) {
+		return new \WP_Error( 'promise_keeper_follow', __( 'That promise was not found.', 'promise-keeper' ), array( 'status' => 404 ) );
+	}
+	$title = sprintf(
+		/* translators: %s: original post title */
+		__( 'Follow-up: %s', 'promise-keeper' ),
+		get_the_title( $post )
+	);
+	$content  = '<p>' . esc_html__( 'This draft answers a promise on the original post. Publishing it marks that promise kept.', 'promise-keeper' ) . '</p>';
+	$content .= '<blockquote><p>' . esc_html( $sentence ) . '</p></blockquote>';
+	$content .= '<p><a href="' . esc_url( (string) get_permalink( $post ) ) . '">' . esc_html( get_the_title( $post ) ) . '</a></p>';
+	$new_id   = wp_insert_post(
+		array(
+			'post_type'    => $post->post_type,
+			'post_status'  => 'draft',
+			'post_title'   => $title,
+			'post_content' => $content,
+			'post_author'  => get_current_user_id(),
+		),
+		true
+	);
+	if ( is_wp_error( $new_id ) ) {
+		return $new_id;
+	}
+	$new_id = (int) $new_id;
+	if ( $new_id <= 0 ) {
+		return new \WP_Error( 'promise_keeper_follow', __( 'Could not open a follow-up draft.', 'promise-keeper' ), array( 'status' => 500 ) );
+	}
+	update_post_meta(
+		$new_id,
+		META_FOLLOW,
+		array(
+			'post_id' => $post_id,
+			'hash'    => $hash,
+		)
+	);
+	$row['follow']  = $new_id;
+	$state[ $hash ] = array(
+		'status' => isset( $row['status'] ) ? (string) $row['status'] : 'open',
+		'snooze' => isset( $row['snooze'] ) ? (int) $row['snooze'] : 0,
+		'follow' => $new_id,
+	);
+	save_post_state( $post_id, $state );
+	$index = index_rows();
+	foreach ( $index as $i => $item ) {
+		if ( ! is_array( $item ) ) {
+			continue;
+		}
+		if ( (int) $item['post_id'] === $post_id && (string) $item['hash'] === $hash ) {
+			$index[ $i ]['follow'] = $new_id;
+		}
+	}
+	update_option( OPTION_INDEX, $index, false );
+	return follow_payload( $new_id );
+}
+
+/**
+ * Publishing a follow-up keeps the promise it was written for.
+ *
+ * @param string   $new_status New status.
+ * @param string   $old_status Old status.
+ * @param \WP_Post $post       Post.
+ */
+function keep_on_follow_publish( $new_status, $old_status, $post ): void {
+	if ( 'publish' !== $new_status || 'publish' === $old_status ) {
+		return;
+	}
+	if ( ! $post instanceof \WP_Post || wp_is_post_revision( $post ) ) {
+		return;
+	}
+	$meta = get_post_meta( (int) $post->ID, META_FOLLOW, true );
+	if ( ! is_array( $meta ) || empty( $meta['post_id'] ) || empty( $meta['hash'] ) ) {
+		return;
+	}
+	$origin = absint( $meta['post_id'] );
+	$hash   = sanitize_text_field( (string) $meta['hash'] );
+	if ( $origin <= 0 || '' === $hash ) {
+		return;
+	}
+	if ( ! current_user_can( 'edit_post', $origin ) ) {
+		return;
+	}
+	apply_action( $origin, $hash, 'kept' );
 }
 
 /**
@@ -624,6 +787,10 @@ function index_post( \WP_Post $post ): array {
 	if ( 'publish' !== $post->post_status ) {
 		return array();
 	}
+	$follow_of = get_post_meta( $id, META_FOLLOW, true );
+	if ( is_array( $follow_of ) && ! empty( $follow_of['post_id'] ) ) {
+		return array();
+	}
 	$hits        = find_promises( (string) $post->post_content, phrases() );
 	$state       = post_state( $id );
 	$when        = (int) get_post_time( 'U', true, $post );
@@ -635,6 +802,7 @@ function index_post( \WP_Post $post ): array {
 		$row   = isset( $state[ $hash ] ) ? $state[ $hash ] : array(
 			'status' => 'open',
 			'snooze' => 0,
+			'follow' => 0,
 		);
 		$entry = array(
 			'post_id'     => $id,
@@ -647,6 +815,7 @@ function index_post( \WP_Post $post ): array {
 			'when'        => $when,
 			'status'      => $row['status'],
 			'snooze'      => $row['snooze'],
+			'follow'      => isset( $row['follow'] ) ? absint( $row['follow'] ) : 0,
 			'author'      => $author,
 			'author_name' => $author_name,
 			'type'        => 'page' === $post->post_type ? 'page' : 'post',
@@ -743,4 +912,5 @@ function wipe(): void {
 	delete_option( OPTION_PHRASES );
 	delete_option( OPTION_INDEX );
 	delete_metadata( 'post', 0, META_STATE, '', true );
+	delete_metadata( 'post', 0, META_FOLLOW, '', true );
 }

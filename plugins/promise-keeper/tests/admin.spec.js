@@ -13,6 +13,7 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-search')).toBeVisible();
   await expect(page.locator('#pk-csv')).toHaveAttribute('href', /promise_keeper_csv/);
   await expect(page.locator('[data-pk-snooze-days]').first()).toBeVisible();
+  await expect(page.locator('[data-pk-follow-up]').first()).toBeVisible();
   await expect(page.locator('#pk-phrases')).toBeVisible();
   await expect(page.locator('#pk-oldest')).toContainText('The great sequel');
   await expect(page.locator('#pk-authors')).toBeVisible();
@@ -27,6 +28,17 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await page.locator('#promise-keeper-app').screenshot({
     path: path.join(__dirname, '../docs/dashboard.png'),
   });
+  await context.close();
+});
+
+test('write follow-up turns into an edit link', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const row = page.locator('#pk-list .pk-row').first();
+  await expect(row.locator('[data-pk-follow-up]')).toBeVisible();
+  await row.locator('[data-pk-follow-up]').click();
+  await expect(row.locator('[data-pk-follow-link]')).toBeVisible();
+  await expect(row.locator('[data-pk-follow-link]')).toHaveAttribute('href', /post\.php/);
   await context.close();
 });
 
