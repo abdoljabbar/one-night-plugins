@@ -527,3 +527,9 @@
 نوار `#team-status-hub-bulletin` یک خط مشترک را در option سایت نگه می‌دارد؛ شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `0cc323f`
+
+## مهارت‌ها
+
+چیپ‌های `#team-status-hub-skills` مهارت را داخل `_team_status_choice` نگه می‌دارند؛ کارت‌ها نشان `.ts-skill-badge` می‌گیرند و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `8e7a990`
