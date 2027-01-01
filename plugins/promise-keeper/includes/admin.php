@@ -664,6 +664,10 @@ function render_row( array $row, string $mode = 'open' ): void {
 						<option value="30"><?php esc_html_e( '1 month', 'promise-keeper' ); ?></option>
 					</select>
 				</label>
+				<label class="pk-until">
+					<span class="screen-reader-text"><?php esc_html_e( 'Snooze until a day', 'promise-keeper' ); ?></span>
+					<input type="date" data-pk-until min="<?php echo esc_attr( snooze_min_day() ); ?>" max="<?php echo esc_attr( snooze_max_day() ); ?>">
+				</label>
 				<button type="button" class="pk-btn" data-pk-do="snooze"><?php esc_html_e( 'Snooze', 'promise-keeper' ); ?></button>
 				<button type="button" class="pk-btn" data-pk-do="dismiss"><?php esc_html_e( 'Dismiss', 'promise-keeper' ); ?></button>
 				<?php if ( $follow_post instanceof \WP_Post ) : ?>

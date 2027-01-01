@@ -56,6 +56,11 @@ function register_routes(): void {
 					'default'           => 7,
 					'sanitize_callback' => 'absint',
 				),
+				'until'   => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => __NAMESPACE__ . '\\sanitize_until',
+				),
 			),
 		)
 	);
@@ -163,7 +168,8 @@ function rest_action( \WP_REST_Request $request ) {
 		(int) $request->get_param( 'post_id' ),
 		(string) $request->get_param( 'hash' ),
 		(string) $request->get_param( 'do' ),
-		(int) $request->get_param( 'days' )
+		(int) $request->get_param( 'days' ),
+		(string) $request->get_param( 'until' )
 	);
 	if ( is_wp_error( $result ) ) {
 		return $result;

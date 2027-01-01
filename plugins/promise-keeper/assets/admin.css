@@ -423,6 +423,7 @@
 .pk-chip:focus-visible,
 .pk-author-filter select:focus-visible,
 .pk-search input:focus-visible,
+.pk-until input:focus-visible,
 .pk-snooze select:focus-visible,
 .pk-card textarea:focus-visible {
 	outline: 2px solid var(--pk-accent-2);
@@ -434,7 +435,8 @@
 	align-items: center;
 }
 
-.pk-snooze select {
+.pk-snooze select,
+.pk-until input[type='date'] {
 	appearance: none;
 	border: 1px solid var(--pk-line);
 	background: rgba(255, 255, 255, 0.06);
@@ -443,6 +445,11 @@
 	padding: 0.4rem 0.85rem;
 	font-weight: 700;
 	cursor: pointer;
+}
+
+.pk-until {
+	display: inline-flex;
+	align-items: center;
 }
 
 .pk-status-label {

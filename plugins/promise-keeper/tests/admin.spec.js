@@ -20,6 +20,7 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-search')).toBeVisible();
   await expect(page.locator('#pk-csv')).toHaveAttribute('href', /promise_keeper_csv/);
   await expect(page.locator('[data-pk-snooze-days]').first()).toBeVisible();
+  await expect(page.locator('[data-pk-until]').first()).toBeVisible();
   await expect(page.locator('[data-pk-follow-up]').first()).toBeVisible();
   await expect(page.locator('#pk-oldest')).toContainText('The great sequel');
   await expect(page.locator('#pk-remind-card')).toBeVisible();
@@ -468,6 +469,35 @@ test('a subscriber cannot open the report', async ({ browser }) => {
   const { page, context } = await login(browser, 'sam');
   await page.goto('/wp-admin/admin.php?page=promise-keeper');
   await expect(page.locator('#promise-keeper-app')).toHaveCount(0);
+  await context.close();
+});
+
+test('snooze until a picked day without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const row = page.locator('#pk-list .pk-row:not([hidden])').first();
+  const hash = await row.getAttribute('data-pk-hash');
+  const until = row.locator('[data-pk-until]');
+  await expect(until).toBeVisible();
+  const min = await until.getAttribute('min');
+  const base = new Date((min || '2027-01-02') + 'T12:00:00Z');
+  base.setUTCDate(base.getUTCDate() + 2);
+  const day = base.toISOString().slice(0, 10);
+  await until.fill(day);
+  await row.locator('[data-pk-do="snooze"]').click();
+  await expect(page.locator('#pk-list .pk-row[data-pk-hash="' + hash + '"]')).toBeHidden();
+  await page.reload();
+  await page.click('[data-pk-status-filter="snoozed"]');
+  const archived = page.locator('#pk-archive .pk-row[data-pk-hash="' + hash + '"]');
+  await expect(archived).toBeVisible();
+  await expect(archived).toHaveAttribute('data-pk-wake-on', day);
+  await openPkTab(page, 'time');
+  const cell = page.locator('#pk-wake [data-pk-wake-day="' + day + '"]');
+  await expect(cell).toBeVisible();
+  await expect(cell).toHaveAttribute('data-pk-wake-n', /[1-9]/);
+  await cell.click();
+  await expect(page.locator('#pk-wake-note')).not.toHaveText('');
+  await expect(page.locator('#pk-wake-note script')).toHaveCount(0);
   await context.close();
 });
 

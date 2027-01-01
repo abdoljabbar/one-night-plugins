@@ -11,9 +11,9 @@ Finds forgotten “coming soon” promises in posts and pages, then jokes about 
 | Who | `edit_posts` sees the report. `manage_options` edits the phrase list. Actions need `edit_post`. |
 | Scan | Batches of 12 published posts and pages, by ID, no custom table |
 | Storage | Option `promise_keeper_phrases`, option `promise_keeper_index`, option `promise_keeper_settings`, post meta `_promise_keeper_state`, post meta `_promise_keeper_follow`, user meta `_promise_keeper_remind` |
-| Actions | kept / dismiss / snooze (1, 7, or 30 days) |
+| Actions | kept / dismiss / snooze (1, 7, or 30 days, or a picked calendar day) |
 | Editor | Block editor sidebar + classic meta box |
-| Extra | Age buckets, author filter, CSV export, Posts/Pages column, rescan on `save_post`, search, snooze 1/7/30 days, kept/dismissed/snoozed archive, phrase frequency chips, reopen, bulk keep/dismiss, admin-bar ancient count, post vs page chips, hall of shame, query-arg filters, author scoreboard, repeat-offender posts, year chips, month chips, waking-snooze list, follow-up drafts that keep on publish, waiting follow-up drafts board, visual month timeline, editorial reminders, this-week kept strip, optional public kept notice, optional public owed notice, debt clock, shareable totals postcard, thirty-day snooze wake calendar, thirty-day kept calendar, category board of open promises, words-versus-overdue scatter of open promises, time-to-keep lag board, author keep-speed board, tabbed report (overview / calendars / people / share) |
+| Extra | Age buckets, author filter, CSV export, Posts/Pages column, rescan on `save_post`, search, snooze 1/7/30 days or until a picked day, kept/dismissed/snoozed archive, phrase frequency chips, reopen, bulk keep/dismiss, admin-bar ancient count, post vs page chips, hall of shame, query-arg filters, author scoreboard, repeat-offender posts, year chips, month chips, waking-snooze list, follow-up drafts that keep on publish, waiting follow-up drafts board, visual month timeline, editorial reminders, this-week kept strip, optional public kept notice, optional public owed notice, debt clock, shareable totals postcard, thirty-day snooze wake calendar, thirty-day kept calendar, category board of open promises, words-versus-overdue scatter of open promises, time-to-keep lag board, author keep-speed board, tabbed report (overview / calendars / people / share) |
 | Dependencies | None |
 
 Default phrases include English and Persian: coming soon, next week, part 2 is on the way, stay tuned, به‌زودی, هفته‌ی بعد, قسمت دوم در راه است, منتظر باشید.
@@ -47,3 +47,4 @@ Default phrases include English and Persian: coming soon, next week, part 2 is o
 25. Time-to-keep lag board: how long kept promises sat after publication. Click a bar to filter. Titles only. Never the sentence. Never stored.
 26. Author keep-speed board: average days from writing to kept, by byline. Click a bar to filter. Titles only. Never the sentence. Never stored.
 27. Tab the crowded report: Overview, Calendars, People, Share. Every existing card stays. The list and filters stay on every tab.
+28. Snooze until a picked calendar day (site timezone). Still 1/7/30 days when the date is empty. Never quotes the sentence.

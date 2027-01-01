@@ -107,15 +107,71 @@ function snooze_seconds( int $days ): int {
 }
 
 /**
+ * Site-timezone date as Y-m-d, or empty when the value is not a real day.
+ *
+ * @param string $until Raw date.
+ */
+function sanitize_until( string $until ): string {
+	$until = trim( $until );
+	if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}$/', $until ) ) {
+		return '';
+	}
+	$parts = explode( '-', $until );
+	if ( ! checkdate( (int) $parts[1], (int) $parts[2], (int) $parts[0] ) ) {
+		return '';
+	}
+	return $until;
+}
+
+/**
+ * First day a picked snooze may land (tomorrow in the site timezone).
+ */
+function snooze_min_day(): string {
+	return ( new \DateTimeImmutable( 'tomorrow', wp_timezone() ) )->format( 'Y-m-d' );
+}
+
+/**
+ * Last day a picked snooze may land (a year out).
+ */
+function snooze_max_day(): string {
+	return ( new \DateTimeImmutable( 'today', wp_timezone() ) )->modify( '+366 days' )->format( 'Y-m-d' );
+}
+
+/**
+ * Unix time for a site-timezone morning on $until, or 0 when empty.
+ *
+ * @param string $until Y-m-d or empty.
+ * @return int|\WP_Error
+ */
+function snooze_until_ts( string $until ) {
+	$until = sanitize_until( $until );
+	if ( '' === $until ) {
+		return 0;
+	}
+	$dt = date_create( $until . ' 09:00:00', wp_timezone() );
+	if ( ! $dt ) {
+		return new \WP_Error( 'promise_keeper_until', __( 'Pick a day after today.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	if ( $until < snooze_min_day() ) {
+		return new \WP_Error( 'promise_keeper_until', __( 'Pick a day after today.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	if ( $until > snooze_max_day() ) {
+		return new \WP_Error( 'promise_keeper_until', __( 'Snooze at most one year ahead.', 'promise-keeper' ), array( 'status' => 400 ) );
+	}
+	return $dt->getTimestamp();
+}
+
+/**
  * Apply kept / dismiss / snooze. Returns the updated row or WP_Error.
  *
  * @param int    $post_id Post.
  * @param string $hash    Finding hash.
  * @param string $action  kept, dismiss, snooze.
- * @param int    $days    Snooze length when the action is snooze.
+ * @param int    $days    Snooze length when the action is snooze and $until is empty.
+ * @param string $until   Optional site-timezone Y-m-d to wake on.
  * @return array<string, mixed>|\WP_Error
  */
-function apply_action( int $post_id, string $hash, string $action, int $days = 7 ) {
+function apply_action( int $post_id, string $hash, string $action, int $days = 7, string $until = '' ) {
 	if ( ! current_user_can( 'edit_post', $post_id ) ) {
 		return new \WP_Error( 'promise_keeper_cap', __( 'You cannot edit that post.', 'promise-keeper' ), array( 'status' => 403 ) );
 	}
@@ -129,6 +185,13 @@ function apply_action( int $post_id, string $hash, string $action, int $days = 7
 	if ( ! isset( $map[ $action ] ) ) {
 		return new \WP_Error( 'promise_keeper_action', __( 'Unknown action.', 'promise-keeper' ), array( 'status' => 400 ) );
 	}
+	$until_ts = 0;
+	if ( 'snooze' === $action ) {
+		$until_ts = snooze_until_ts( $until );
+		if ( is_wp_error( $until_ts ) ) {
+			return $until_ts;
+		}
+	}
 	$state          = post_state( $post_id );
 	$now            = time();
 	$row            = isset( $state[ $hash ] ) ? $state[ $hash ] : array(
@@ -138,7 +201,7 @@ function apply_action( int $post_id, string $hash, string $action, int $days = 7
 		'acted'  => 0,
 	);
 	$row['status']  = $map[ $action ];
-	$row['snooze']  = ( 'snoozed' === $row['status'] ) ? ( $now + snooze_seconds( $days ) ) : 0;
+	$row['snooze']  = ( 'snoozed' === $row['status'] ) ? ( $until_ts > 0 ? $until_ts : ( $now + snooze_seconds( $days ) ) ) : 0;
 	$row['follow']  = isset( $row['follow'] ) ? absint( $row['follow'] ) : 0;
 	$row['acted']   = $now;
 	$state[ $hash ] = $row;

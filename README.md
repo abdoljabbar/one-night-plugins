@@ -147,7 +147,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\PocketTools`, text domain `pocket-t
 A slightly rude editorial assistant. It scans posts and pages for “coming soon”, “next week”, “part 2 is on the way”, “stay tuned”, and Persian cousins like «به‌زودی» and «منتظر باشید», then tells you: **You made this promise 3 years ago.**
 
 - Batch scan so a large archive does not time out; saving a post rescans that post
-- Highlighted sentence, post link, mark kept / snooze 1–30 days / dismiss / reopen
+- Highlighted sentence, post link, mark kept / snooze 1–30 days or until a picked day / dismiss / reopen
 - Search, age buckets, author filter, post vs page chips, phrase chips, kept/dismissed archive, bulk keep/dismiss, and a CSV of the open list
 - Tabbed report (Overview, Calendars, People, Share) so the boards stay reachable; the promise list and filters stay under the tabs
 - Promises column on Posts and Pages, a hall of shame, an author scoreboard, repeat-offender posts, year and month chips, a snoozed archive, snoozes waking this week, a thirty-day wake calendar, a thirty-day kept calendar, a category board of open promises, follow-up drafts that keep a promise when published, a waiting board of unpublished follow-ups, a words-versus-overdue scatter, a time-to-keep lag board, an author keep-speed board, a month timeline of when you promised, editorial reminders you can postpone until tomorrow, a this-week kept strip, a debt clock of overdue days, a shareable totals postcard, an optional public kept notice (off by default), an optional public owed notice (off by default), and an ancient count in the admin bar that opens that filter

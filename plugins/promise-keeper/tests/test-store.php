@@ -442,6 +442,24 @@ store_ok( false === strpos( strtolower( $topic_html ), 'part 2 is on the way' ),
 $reopened = apply_action( (int) $later, $hash_later, 'reopen' );
 store_ok( ! is_wp_error( $reopened ) && 'open' === $reopened['status'], 'reopen' );
 store_ok( count( pk_mine( open_promises(), (int) $later ) ) >= 1, 'reopened returns to open' );
+$until_day = ( new \DateTimeImmutable( 'tomorrow', wp_timezone() ) )->modify( '+2 days' )->format( 'Y-m-d' );
+store_ok( $until_day === sanitize_until( $until_day ), 'until date sanitizes' );
+store_ok( '' === sanitize_until( 'nope' ), 'junk until is empty' );
+store_ok( '' === sanitize_until( '2027-13-40' ), 'impossible until is empty' );
+$until_row = apply_action( (int) $later, $hash_later, 'snooze', 7, $until_day );
+store_ok( ! is_wp_error( $until_row ), 'snooze until a picked day' );
+store_ok( is_array( $until_row ) && $until_day === row_wake_day( $until_row ), 'wake day matches the picked date' );
+$past = apply_action( (int) $later, $hash_later, 'snooze', 7, '1999-01-01' );
+store_ok( is_wp_error( $past ), 'past until is refused' );
+$until_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/action' );
+$until_req->set_param( 'post_id', (int) $later );
+$until_req->set_param( 'hash', $hash_later );
+$until_req->set_param( 'do', 'snooze' );
+$until_req->set_param( 'until', $until_day );
+$until_rest = rest_do_request( $until_req );
+store_ok( 200 === $until_rest->get_status(), 'editor can snooze until over rest' );
+$fallback_until = apply_action( (int) $later, $hash_later, 'snooze', 7, 'nope' );
+store_ok( ! is_wp_error( $fallback_until ) && abs( (int) $fallback_until['snooze'] - ( time() + SNOOZE_SECONDS ) ) < 5, 'empty until falls back to days' );
 $bulk = bulk_actions(
 	array(
 		array(

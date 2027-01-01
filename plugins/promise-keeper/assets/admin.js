@@ -678,7 +678,11 @@
       };
       if ('snooze' === payload.do) {
         var daysEl = row.querySelector('[data-pk-snooze-days]');
+        var untilEl = row.querySelector('[data-pk-until]');
         payload.days = daysEl ? parseInt(daysEl.value, 10) || 7 : 7;
+        if (untilEl && untilEl.value) {
+          payload.until = untilEl.value;
+        }
       }
       rest('/action', payload).then(function () {
         row.hidden = true;

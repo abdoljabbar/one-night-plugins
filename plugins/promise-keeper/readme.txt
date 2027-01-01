@@ -4,7 +4,7 @@ Tags: editorial, content, reminders, dashboard, writing
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 3.4.0
+Stable tag: 3.5.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -19,7 +19,7 @@ The report is deliberately a little mean:
 * “You made this promise 3 years ago.”
 * The sentence, with the phrase highlighted
 * A link to the post
-* Mark kept, snooze for a day / week / month, or dismiss
+* Mark kept, snooze for a day / week / month or until a picked day, or dismiss
 
 The report is split into Overview, Calendars, People, and Share tabs so the boards stay reachable without a mile of scrolling. The promise list, search, and filters stay under the tabs on every screen.
 
@@ -32,6 +32,9 @@ The scan runs in batches of 12 so a large archive does not time out. Saving a po
 3. Open **Promises** in wp-admin and run a scan.
 
 == Changelog ==
+
+= 3.5.0 =
+* Snooze until a picked calendar day. The 1 / 7 / 30 day shortcuts stay. Never quotes the sentence.
 
 = 3.4.0 =
 * Tabbed report: Overview, Calendars, People, and Share. Every existing card stays. The list and filters stay on every tab.
