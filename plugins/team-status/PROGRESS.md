@@ -539,3 +539,9 @@
 نوار `#team-status-hub-blocks` تا سه خط را داخل `_team_status_choice` نگه می‌دارد؛ کارت‌ها نشان `.ts-block-badge` می‌گیرند و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `8ea2501`
+
+## دیوار تیم
+
+صفحه `#team-status-wall` گرید تمام‌صفحه است؛ متای اضافه ندارد و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `f076225`
