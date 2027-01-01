@@ -227,3 +227,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `fbea25f`
+
+## گذاشتن تصویر در نوشته
+
+کارت `#pt-place` تصویر کتابخانه را با پیش‌نمایش متنیِ `<figure>` به محتوای نوشته می‌چسباند؛ Undo متن قبلی را برمی‌گرداند. مسیرهای `REST` برابر `/place-images`، `/place-posts`، `/place-preview`، `/place` و `/place-undo`. نسخه `4.2.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `2c606c7`
