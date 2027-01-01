@@ -3884,6 +3884,7 @@ body.admin-color-modern #team-status-widget-sort {
 .ts-ooo-badge[hidden],
 .ts-place-badge[hidden],
 .ts-squad-badge[hidden],
+.ts-skill-badge[hidden],
 .ts-pair-badge[hidden],
 .ts-room-badge[hidden] {
 	display: none;
@@ -3961,6 +3962,30 @@ body.admin-color-modern #team-status-widget-sort {
 	border-color: rgba(196, 181, 253, 0.9);
 }
 
+.ts-skills {
+	margin: 0.7rem 0 0;
+}
+
+.ts-skill-choices {
+	margin: 0;
+}
+
+.ts-skill-badge {
+	padding: 0.05rem 0.4rem;
+	border-radius: 999px;
+	background: rgba(56, 189, 248, 0.2);
+	color: #bae6fd;
+	font-size: 10px;
+	font-weight: 800;
+	letter-spacing: 0.04em;
+}
+
+#team-status-panel .ts-skill-chips button[aria-pressed='true'],
+.ts-page .ts-skill-chips button[aria-pressed='true'] {
+	background: linear-gradient(135deg, rgba(56, 189, 248, 0.32), rgba(14, 165, 233, 0.16));
+	border-color: rgba(125, 211, 252, 0.9);
+}
+
 .ts-pair {
 	margin: 0.7rem 0 0;
 }
@@ -4036,6 +4061,14 @@ body.admin-color-modern #team-status-widget-sort {
 .ts-user-pill .ts-squad-badge {
 	background: #ede9fe;
 	color: #5b21b6;
+}
+
+#team_status_widget .ts-skill-badge,
+.ts-page .ts-skill-badge,
+.ts-profile .ts-skill-badge,
+.ts-user-pill .ts-skill-badge {
+	background: #e0f2fe;
+	color: #075985;
 }
 
 #team_status_widget .ts-pair-badge,
@@ -5440,6 +5473,12 @@ body.admin-color-modern .ts-user-pill {
 	color: #5b21b6;
 }
 
+#team-status-panel[data-ts-theme='light'] .ts-skill-chips button[aria-pressed='true'] {
+	background: #e0f2fe;
+	border-color: #7dd3fc;
+	color: #075985;
+}
+
 #team-status-panel[data-ts-theme='light'] .ts-chip-count {
 	background: #e2e8f0;
 	color: #475569;
@@ -5517,6 +5556,11 @@ body.admin-color-modern .ts-user-pill {
 #team-status-panel[data-ts-theme='light'] .ts-squad-badge {
 	background: #ede9fe;
 	color: #5b21b6;
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-skill-badge {
+	background: #e0f2fe;
+	color: #075985;
 }
 
 #team-status-panel[data-ts-theme='light'] .ts-pair-badge {

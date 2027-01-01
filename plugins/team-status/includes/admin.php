@@ -150,6 +150,7 @@ function render_person_card( array $person ): void {
 	$place_text   = place_text( (int) $person['id'] );
 	$pair_text    = pair_text( (int) $person['id'] );
 	$squad_text   = squad_text( (int) $person['id'] );
+	$skill_text   = skill_text( (int) $person['id'] );
 	$room_text    = room_text( (int) $person['id'] );
 	$standup_text = current_standup( (int) $person['id'] );
 	$back_text    = person_back( (int) $person['id'] )['label'];
@@ -185,6 +186,7 @@ function render_person_card( array $person ): void {
 		data-ts-help="<?php echo $help ? '1' : '0'; ?>"
 		data-ts-duty="<?php echo $duty ? '1' : '0'; ?>"
 		data-ts-squad="<?php echo esc_attr( current_squad( (int) $person['id'] ) ); ?>"
+		data-ts-skills="<?php echo esc_attr( implode( ' ', current_skills( (int) $person['id'] ) ) ); ?>"
 	>
 		<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $person['id'] ) ); ?>" aria-hidden="true">
 			<?php echo esc_html( initials( $person['name'] ) ); ?>
@@ -217,6 +219,7 @@ function render_person_card( array $person ): void {
 				<span class="ts-ooo-badge" <?php echo $ooo ? '' : 'hidden'; ?>><?php esc_html_e( 'OOO', 'team-status' ); ?></span>
 				<span class="ts-place-badge" <?php echo '' !== $place_text ? '' : 'hidden'; ?>><?php echo esc_html( $place_text ); ?></span>
 				<span class="ts-squad-badge" <?php echo '' !== $squad_text ? '' : 'hidden'; ?>><?php echo esc_html( $squad_text ); ?></span>
+				<span class="ts-skill-badge" <?php echo '' !== $skill_text ? '' : 'hidden'; ?>><?php echo esc_html( $skill_text ); ?></span>
 				<span class="ts-pair-badge" <?php echo '' !== $pair_text ? '' : 'hidden'; ?>><?php echo esc_html( $pair_text ); ?></span>
 				<span class="ts-room-badge" <?php echo '' !== $room_text ? '' : 'hidden'; ?>><?php echo esc_html( $room_text ); ?></span>
 			</span>
@@ -492,6 +495,28 @@ function render_squad_chips( string $wrap_id ): void {
 		</button>
 		<?php foreach ( squads() as $key => $meta ) : ?>
 			<button type="button" data-ts-squad-chip="<?php echo esc_attr( $key ); ?>" aria-pressed="false">
+				<span class="ts-chip-emoji"><?php echo esc_html( $meta['emoji'] ); ?></span>
+				<span class="ts-chip-label"><?php echo esc_html( $meta['label'] ); ?></span>
+				<span class="ts-chip-count">0</span>
+			</button>
+		<?php endforeach; ?>
+	</div>
+	<?php
+}
+
+/**
+ * Filter the roster by skill. Hub and Team page use distinct ids.
+ *
+ * @param string $wrap_id Element id.
+ */
+function render_skill_chips( string $wrap_id ): void {
+	?>
+	<div class="ts-chips ts-skill-chips" id="<?php echo esc_attr( $wrap_id ); ?>" data-ts-active="all" role="toolbar" aria-label="<?php esc_attr_e( 'Filter by skill', 'team-status' ); ?>">
+		<button type="button" data-ts-skill-chip="all" aria-pressed="true">
+			<span class="ts-chip-label"><?php esc_html_e( 'All', 'team-status' ); ?></span>
+		</button>
+		<?php foreach ( skills() as $key => $meta ) : ?>
+			<button type="button" data-ts-skill-chip="<?php echo esc_attr( $key ); ?>" aria-pressed="false">
 				<span class="ts-chip-emoji"><?php echo esc_html( $meta['emoji'] ); ?></span>
 				<span class="ts-chip-label"><?php echo esc_html( $meta['label'] ); ?></span>
 				<span class="ts-chip-count">0</span>
@@ -1923,6 +1948,22 @@ function render_panel(): void {
 					<?php endforeach; ?>
 				</div>
 			</div>
+			<?php $mine_skills = current_skills( get_current_user_id() ); ?>
+			<div class="ts-skills" id="team-status-skills">
+				<p class="ts-group-label" id="team-status-skills-label"><?php esc_html_e( 'Can help with', 'team-status' ); ?></p>
+				<div class="team-status-choices ts-skill-choices" role="group" aria-labelledby="team-status-skills-label">
+					<?php foreach ( skills() as $skill_key => $skill_info ) : ?>
+						<button
+							type="button"
+							data-ts-skill="<?php echo esc_attr( $skill_key ); ?>"
+							aria-pressed="<?php echo in_array( $skill_key, $mine_skills, true ) ? 'true' : 'false'; ?>"
+						>
+							<span class="ts-choice-emoji" aria-hidden="true"><?php echo esc_html( $skill_info['emoji'] ); ?></span>
+							<span class="ts-choice-label"><?php echo esc_html( $skill_info['label'] ); ?></span>
+						</button>
+					<?php endforeach; ?>
+				</div>
+			</div>
 			<?php $paired = current_pair( get_current_user_id() ); ?>
 			<p class="ts-field ts-pair">
 				<label for="team-status-pair"><?php esc_html_e( 'Working with', 'team-status' ); ?></label>
@@ -2025,6 +2066,7 @@ function render_panel(): void {
 			<?php render_bulletin( 'team-status-hub-bulletin' ); ?>
 			<?php render_status_chips( 'team-status-hub-chips' ); ?>
 			<?php render_squad_chips( 'team-status-hub-squads' ); ?>
+			<?php render_skill_chips( 'team-status-hub-skills' ); ?>
 			<?php render_free( 'team-status-hub-free' ); ?>
 			<?php render_overlap( 'team-status-hub-overlap' ); ?>
 			<?php render_help( 'team-status-hub-help' ); ?>
@@ -2160,11 +2202,12 @@ function users_column_content( $output, $column_name, $user_id ) {
 	$place_text = place_text( $user_id );
 	$pair_text  = pair_text( $user_id );
 	$squad_text = squad_text( $user_id );
+	$skill_text = skill_text( $user_id );
 	$room_text  = room_text( $user_id );
 	$back_text  = person_back( $user_id )['label'];
 
 	return sprintf(
-		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s" data-ts-help="%19$s" data-ts-duty="%24$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-help-badge"%20$s>%21$s</span><span class="ts-duty-badge"%25$s>%26$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-squad-badge"%29$s>%30$s</span><span class="ts-pair-badge"%17$s>%18$s</span><span class="ts-room-badge"%27$s>%28$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span><span class="ts-user-back"%22$s>%23$s</span></span>',
+		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s" data-ts-help="%19$s" data-ts-duty="%24$s" data-ts-skills="%33$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-help-badge"%20$s>%21$s</span><span class="ts-duty-badge"%25$s>%26$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-squad-badge"%29$s>%30$s</span><span class="ts-skill-badge"%31$s>%32$s</span><span class="ts-pair-badge"%17$s>%18$s</span><span class="ts-room-badge"%27$s>%28$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span><span class="ts-user-back"%22$s>%23$s</span></span>',
 		esc_attr( (string) $user_id ),
 		$online ? '1' : '0',
 		$dnd ? '1' : '0',
@@ -2194,7 +2237,10 @@ function users_column_content( $output, $column_name, $user_id ) {
 		'' !== $room_text ? '' : ' hidden',
 		esc_html( $room_text ),
 		'' !== $squad_text ? '' : ' hidden',
-		esc_html( $squad_text )
+		esc_html( $squad_text ),
+		'' !== $skill_text ? '' : ' hidden',
+		esc_html( $skill_text ),
+		esc_attr( implode( ' ', current_skills( $user_id ) ) )
 	);
 }
 
@@ -2289,7 +2335,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.74.0';
+	$version = '1.75.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2412,6 +2458,10 @@ function enqueue_assets( $hook = '' ): void {
 			'squads'          => (object) team_squads(),
 			'squadSaved'      => __( 'Squad saved.', 'team-status' ),
 			'squadCleared'    => __( 'Squad cleared.', 'team-status' ),
+			'skillUrl'        => rest_url( 'team-status/v1/skill' ),
+			'skills'          => (object) team_skills(),
+			'skillSaved'      => __( 'Skills saved.', 'team-status' ),
+			'skillCleared'    => __( 'Skills cleared.', 'team-status' ),
 			'placeSaved'      => __( 'Working from saved.', 'team-status' ),
 			'placeCleared'    => __( 'Working from cleared.', 'team-status' ),
 			'where'           => team_where(),
@@ -2551,6 +2601,7 @@ function render_team_page(): void {
 		<?php render_bulletin( 'team-status-page-bulletin' ); ?>
 		<?php render_status_chips( 'team-status-page-chips' ); ?>
 		<?php render_squad_chips( 'team-status-page-squads' ); ?>
+		<?php render_skill_chips( 'team-status-page-skills' ); ?>
 		<?php render_free( 'team-status-page-free' ); ?>
 		<?php render_overlap( 'team-status-page-overlap' ); ?>
 		<?php render_help( 'team-status-page-help' ); ?>

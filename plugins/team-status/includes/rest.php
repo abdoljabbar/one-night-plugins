@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, GET /calendar, plan, queue, cheer, theme, ooo, place, squad, pair, standup, help, scene, routine, hours-days, holidays, duty, room, bulletin and POST /status under team-status/v1.
+ * Register GET /team, GET /history, GET /calendar, plan, queue, cheer, theme, ooo, place, squad, skill, pair, standup, help, scene, routine, hours-days, holidays, duty, room, bulletin and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -251,6 +251,22 @@ function register_routes(): void {
 					'type'              => 'string',
 					'default'           => '',
 					'sanitize_callback' => 'sanitize_key',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/skill',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_skill',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'skills' => array(
+					'type'    => 'array',
+					'default' => array(),
 				),
 			),
 		)
@@ -1007,6 +1023,28 @@ function rest_post_squad( \WP_REST_Request $request ) {
 
 	return array(
 		'squads' => (object) team_squads(),
+	);
+}
+
+/**
+ * Save skills. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_skill( \WP_REST_Request $request ) {
+	$raw = $request->get_param( 'skills' );
+	if ( null === $raw ) {
+		$json = $request->get_json_params();
+		$raw  = is_array( $json ) && isset( $json['skills'] ) ? $json['skills'] : array();
+	}
+	$saved = set_skills( get_current_user_id(), $raw );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'skills' => (object) team_skills(),
 	);
 }
 

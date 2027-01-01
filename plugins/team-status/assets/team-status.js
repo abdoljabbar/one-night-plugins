@@ -100,6 +100,34 @@
 	}
 	var squads = asSquadMap(settings.squads);
 	var squadHoldUntil = 0;
+	function asSkillMap(map) {
+		var next = {};
+		if (!map || typeof map !== 'object' || Array.isArray(map)) {
+			return next;
+		}
+		Object.keys(map).forEach(function (key) {
+			var row = map[key];
+			var keys = [];
+			if (!row) {
+				return;
+			}
+			(Array.isArray(row.keys) ? row.keys : []).forEach(function (item) {
+				if (item) {
+					keys.push(String(item));
+				}
+			});
+			if (!keys.length) {
+				return;
+			}
+			next[key] = {
+				keys: keys,
+				text: String(row.text || keys.join(' · '))
+			};
+		});
+		return next;
+	}
+	var skills = asSkillMap(settings.skills);
+	var skillHoldUntil = 0;
 	function asWhereRows(list) {
 		var next = [];
 		(Array.isArray(list) ? list : []).forEach(function (row) {
@@ -2078,6 +2106,8 @@
 		row.setAttribute('data-ts-duty', personOnDuty(person.id) ? '1' : '0');
 		var squadRow = squads[String(person.id)];
 		row.setAttribute('data-ts-squad', squadRow && squadRow.key ? squadRow.key : '');
+		var skillRow = skills[String(person.id)];
+		row.setAttribute('data-ts-skills', skillRow && skillRow.keys ? skillRow.keys.join(' ') : '');
 		if (settings.currentId && Number(person.id) === Number(settings.currentId)) {
 			row.classList.add('ts-you');
 		}
@@ -2131,6 +2161,8 @@
 		placeBadge.hidden = true;
 		var squadBadge = appendText(meta, 'ts-squad-badge', '');
 		squadBadge.hidden = true;
+		var skillBadge = appendText(meta, 'ts-skill-badge', '');
+		skillBadge.hidden = true;
 		var pairBadge = appendText(meta, 'ts-pair-badge', '');
 		pairBadge.hidden = true;
 		var roomBadge = appendText(meta, 'ts-room-badge', '');
@@ -2395,6 +2427,24 @@
 		return (card.getAttribute('data-ts-squad') || '') === squad;
 	}
 
+	function skillChipValue(list) {
+		var wrap = null;
+		if (list && list.id === 'team-status-grid') {
+			wrap = document.getElementById('team-status-page-skills');
+		} else if (list && list.closest && list.closest('#team-status-panel')) {
+			wrap = document.getElementById('team-status-hub-skills');
+		}
+		return wrap && wrap.getAttribute('data-ts-active') ? wrap.getAttribute('data-ts-active') : 'all';
+	}
+
+	function cardMatchesSkill(card, skill) {
+		if (!skill || skill === 'all') {
+			return true;
+		}
+		var raw = (card.getAttribute('data-ts-skills') || '').split(/\s+/);
+		return raw.indexOf(skill) !== -1;
+	}
+
 	function listForChips(wrap) {
 		if (!wrap) {
 			return null;
@@ -2484,17 +2534,18 @@
 		}
 		chip = chip || 'all';
 		var squad = squadChipValue(list);
+		var skill = skillChipValue(list);
 		var query = queryInput ? queryInput.value.toLowerCase() : '';
 		var shown = 0;
 		list.querySelectorAll('.ts-card').forEach(function (card) {
-			var hide = !cardMatchesChip(card, chip) || !cardMatchesSquad(card, squad) || (Boolean(query) && cardHaystack(card).indexOf(query) === -1);
+			var hide = !cardMatchesChip(card, chip) || !cardMatchesSquad(card, squad) || !cardMatchesSkill(card, skill) || (Boolean(query) && cardHaystack(card).indexOf(query) === -1);
 			card.hidden = hide;
 			if (!hide) {
 				shown += 1;
 			}
 		});
 		if (empty) {
-			empty.hidden = shown > 0 || (!query && chip === 'all' && squad === 'all');
+			empty.hidden = shown > 0 || (!query && chip === 'all' && squad === 'all' && skill === 'all');
 		}
 	}
 
@@ -2608,6 +2659,7 @@
 		applyPlaces(places);
 		paintWhere();
 		applySquads(squads);
+		applySkills(skills);
 		applyPairs(pairs);
 		applyStandups(standups);
 		notifyEditor(team);
@@ -2714,6 +2766,9 @@
 				applyPlaces(response.team_status.places || {}, true);
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'squads')) {
 					applySquads(response.team_status.squads, true);
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'skills')) {
+					applySkills(response.team_status.skills, true);
 				}
 				applyPairs(response.team_status.pairs || {}, true);
 				applyStandups(response.team_status.standups || {}, true);
@@ -3693,6 +3748,88 @@
 		});
 	}
 
+	function applySkills(map, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < skillHoldUntil) {
+			return;
+		}
+		skills = asSkillMap(map);
+		document.querySelectorAll('.ts-card[data-team-user], .ts-user-pill[data-team-user]').forEach(function (node) {
+			var id = node.getAttribute('data-team-user');
+			var row = skills[id];
+			var keys = row && row.keys ? row.keys : [];
+			node.setAttribute('data-ts-skills', keys.join(' '));
+			var badge = node.querySelector('.ts-skill-badge');
+			if (!badge) {
+				return;
+			}
+			if (!row || !row.text) {
+				badge.textContent = '';
+				badge.hidden = true;
+				return;
+			}
+			badge.textContent = row.text;
+			badge.hidden = false;
+		});
+		var wrap = document.getElementById('team-status-skills');
+		if (wrap) {
+			var mine = String(settings.currentId || '');
+			var mineRow = skills[mine];
+			var mineKeys = mineRow && mineRow.keys ? mineRow.keys : [];
+			wrap.querySelectorAll('[data-ts-skill]').forEach(function (btn) {
+				var key = btn.getAttribute('data-ts-skill') || '';
+				btn.setAttribute('aria-pressed', mineKeys.indexOf(key) !== -1 ? 'true' : 'false');
+			});
+		}
+		paintSkillCounts();
+		applyHubFilter();
+		var pageSort = document.getElementById('team-status-sort');
+		if (pageSort) {
+			pageSort.dispatchEvent(new Event('change'));
+		}
+	}
+
+	function paintSkillCounts() {
+		document.querySelectorAll('.ts-skill-chips').forEach(function (wrap) {
+			var list = wrap.id === 'team-status-page-skills'
+				? document.getElementById('team-status-grid')
+				: document.querySelector('#team-status-panel .ts-panel-list');
+			wrap.querySelectorAll('[data-ts-skill-chip]').forEach(function (btn) {
+				var key = btn.getAttribute('data-ts-skill-chip') || 'all';
+				var n = 0;
+				if (list) {
+					list.querySelectorAll('.ts-card').forEach(function (card) {
+						if (cardMatchesSkill(card, key)) {
+							n += 1;
+						}
+					});
+				}
+				var count = btn.querySelector('.ts-chip-count');
+				if (count) {
+					count.textContent = String(n);
+				}
+			});
+		});
+	}
+
+	function bindSkillWrap(wrap, onChange) {
+		if (!wrap) {
+			return;
+		}
+		wrap.addEventListener('click', function (event) {
+			var btn = event.target.closest('[data-ts-skill-chip]');
+			if (!btn || !wrap.contains(btn)) {
+				return;
+			}
+			wrap.setAttribute('data-ts-active', btn.getAttribute('data-ts-skill-chip') || 'all');
+			wrap.querySelectorAll('[data-ts-skill-chip]').forEach(function (el) {
+				el.setAttribute('aria-pressed', el === btn ? 'true' : 'false');
+			});
+			if (onChange) {
+				onChange();
+			}
+		});
+	}
+
 	function rebuildWhereFromPlaces() {
 		var order = [];
 		var labels = {};
@@ -4316,6 +4453,85 @@
 			key = '';
 		}
 		postSquad(key);
+	});
+
+	function postSkills(keys) {
+		if (!settings.skillUrl) {
+			return;
+		}
+		var mine = String(settings.currentId || '');
+		var listed = [];
+		(Array.isArray(keys) ? keys : []).forEach(function (key) {
+			if (key) {
+				listed.push(String(key));
+			}
+		});
+		if (listed.length && mine) {
+			var bits = [];
+			var wrap = document.getElementById('team-status-skills');
+			listed.forEach(function (key) {
+				var btn = wrap ? wrap.querySelector('[data-ts-skill="' + key + '"]') : null;
+				var emojiNode = btn ? btn.querySelector('.ts-choice-emoji') : null;
+				var labelNode = btn ? btn.querySelector('.ts-choice-label') : null;
+				bits.push(((emojiNode ? String(emojiNode.textContent || '').trim() : '') + ' ' + (labelNode ? String(labelNode.textContent || '').trim() : key)).trim());
+			});
+			skills[mine] = {
+				keys: listed,
+				text: bits.join(' · ')
+			};
+		} else if (mine) {
+			delete skills[mine];
+		}
+		skillHoldUntil = Date.now() + 8000;
+		applySkills(skills);
+		fetch(settings.skillUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ skills: listed })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					if (response.ok) {
+						skillHoldUntil = Date.now() + 8000;
+						applySkills(data && data.skills ? data.skills : skills);
+						if (message) {
+							message.textContent = listed.length ? settings.skillSaved || '' : settings.skillCleared || '';
+						}
+					} else if (message) {
+						message.textContent = settings.failed;
+					}
+				});
+			})
+			.catch(function () {
+				if (message) {
+					message.textContent = settings.failed;
+				}
+			});
+	}
+
+	panel.addEventListener('click', function (event) {
+		var btn = event.target.closest('#team-status-skills [data-ts-skill]');
+		if (!btn || !panel.contains(btn)) {
+			return;
+		}
+		event.preventDefault();
+		var key = btn.getAttribute('data-ts-skill') || '';
+		if (!key) {
+			return;
+		}
+		var mine = skills[String(settings.currentId || '')] || { keys: [] };
+		var next = (mine.keys || []).slice();
+		var at = next.indexOf(key);
+		if (at === -1) {
+			next.push(key);
+		} else {
+			next.splice(at, 1);
+		}
+		postSkills(next);
 	});
 
 	function postPair(userId) {
@@ -5105,6 +5321,8 @@
 	bindChipWrap(document.getElementById('team-status-hub-chips'), applyHubFilter);
 	bindSquadWrap(document.getElementById('team-status-hub-squads'), applyHubFilter);
 	paintSquadCounts();
+	bindSkillWrap(document.getElementById('team-status-hub-skills'), applyHubFilter);
+	paintSkillCounts();
 	var widgetFilter = document.getElementById('team-status-widget-filter');
 	if (widgetFilter) {
 		widgetFilter.addEventListener('input', applyWidgetFilter);
@@ -5598,10 +5816,12 @@
 			var chip = chipValue(chips);
 			var squadWrap = document.getElementById('team-status-page-squads');
 			var squad = squadWrap && squadWrap.getAttribute('data-ts-active') ? squadWrap.getAttribute('data-ts-active') : 'all';
+			var skillWrap = document.getElementById('team-status-page-skills');
+			var skill = skillWrap && skillWrap.getAttribute('data-ts-active') ? skillWrap.getAttribute('data-ts-active') : 'all';
 			var cards = Array.prototype.slice.call(grid.querySelectorAll('.ts-card'));
 			var shown = 0;
 			cards.forEach(function (card) {
-				var hide = !cardMatchesChip(card, chip) || !cardMatchesSquad(card, squad) || (Boolean(query) && cardHaystack(card).indexOf(query) === -1);
+				var hide = !cardMatchesChip(card, chip) || !cardMatchesSquad(card, squad) || !cardMatchesSkill(card, skill) || (Boolean(query) && cardHaystack(card).indexOf(query) === -1);
 				card.hidden = hide;
 				if (!hide) {
 					shown += 1;
@@ -5609,7 +5829,7 @@
 			});
 			var empty = document.getElementById('team-status-empty');
 			if (empty) {
-				empty.hidden = shown > 0 || (!query && chip === 'all' && squad === 'all');
+				empty.hidden = shown > 0 || (!query && chip === 'all' && squad === 'all' && skill === 'all');
 			}
 			sortTeamCards(grid, mode);
 		}
@@ -5622,6 +5842,7 @@
 		}
 		bindChipWrap(document.getElementById('team-status-page-chips'), apply);
 		bindSquadWrap(document.getElementById('team-status-page-squads'), apply);
+		bindSkillWrap(document.getElementById('team-status-page-skills'), apply);
 	})();
 
 	function downloadCalendar() {
@@ -6147,6 +6368,16 @@
 						'span',
 						{ key: 'squad', className: 'ts-squad-badge' },
 						((squadRow.emoji || '') + ' ' + (squadRow.label || '')).trim()
+					)
+				);
+			}
+			var skillRow = skills[String(person.id)];
+			if (skillRow && skillRow.text) {
+				metaKids.push(
+					el(
+						'span',
+						{ key: 'skill', className: 'ts-skill-badge' },
+						skillRow.text
 					)
 				);
 			}

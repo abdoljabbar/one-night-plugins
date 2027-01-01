@@ -804,6 +804,19 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 			$record['squad'] = $squad;
 		}
 	}
+	if ( ! empty( $previous['skills'] ) && is_array( $previous['skills'] ) ) {
+		$topics = skills();
+		$kept   = array();
+		foreach ( $previous['skills'] as $skill ) {
+			$skill = sanitize_key( (string) $skill );
+			if ( isset( $topics[ $skill ] ) ) {
+				$kept[ $skill ] = $skill;
+			}
+		}
+		if ( array() !== $kept ) {
+			$record['skills'] = array_values( $kept );
+		}
+	}
 	if ( ! empty( $previous['pair'] ) ) {
 		$pair = absint( $previous['pair'] );
 		if ( $pair > 0 && $user_id !== $pair ) {
@@ -2441,6 +2454,160 @@ function team_squads(): array {
 			'key'   => $key,
 			'emoji' => $listed[ $key ]['emoji'],
 			'label' => $listed[ $key ]['label'],
+		);
+	}
+	return $rows;
+}
+
+/**
+ * Skill catalogue. Kept off statuses() so locked buttons stay six.
+ *
+ * @return array<string, array{emoji: string, label: string}>
+ */
+function skills(): array {
+	return array(
+		'php'    => array(
+			'emoji' => '🐘',
+			'label' => __( 'PHP', 'team-status' ),
+		),
+		'js'     => array(
+			'emoji' => '✨',
+			'label' => __( 'JS', 'team-status' ),
+		),
+		'design' => array(
+			'emoji' => '🎨',
+			'label' => __( 'Design', 'team-status' ),
+		),
+		'docs'   => array(
+			'emoji' => '📝',
+			'label' => __( 'Docs', 'team-status' ),
+		),
+		'infra'  => array(
+			'emoji' => '🖥️',
+			'label' => __( 'Infra', 'team-status' ),
+		),
+	);
+}
+
+/**
+ * @param int $user_id User ID.
+ * @return array<int, string>
+ */
+function current_skills( int $user_id ): array {
+	$stored = read_choice( $user_id );
+	$raw    = isset( $stored['skills'] ) && is_array( $stored['skills'] ) ? $stored['skills'] : array();
+	$listed = skills();
+	$want   = array();
+	foreach ( $raw as $item ) {
+		$key = sanitize_key( (string) $item );
+		if ( isset( $listed[ $key ] ) ) {
+			$want[ $key ] = $key;
+		}
+	}
+	$out = array();
+	foreach ( array_keys( $listed ) as $key ) {
+		if ( isset( $want[ $key ] ) ) {
+			$out[] = $key;
+		}
+	}
+	return $out;
+}
+
+/**
+ * Badge text for cards and the Users column. Empty when unset.
+ *
+ * @param int $user_id User ID.
+ */
+function skill_text( int $user_id ): string {
+	$keys   = current_skills( $user_id );
+	$listed = skills();
+	$bits   = array();
+	foreach ( $keys as $key ) {
+		if ( ! isset( $listed[ $key ] ) ) {
+			continue;
+		}
+		$bits[] = trim( $listed[ $key ]['emoji'] . ' ' . $listed[ $key ]['label'] );
+	}
+	return implode( ' · ', $bits );
+}
+
+/**
+ * Persist skills inside META_CHOICE. Empty clears them.
+ *
+ * @param int   $user_id User ID.
+ * @param mixed $keys    Catalogue keys.
+ * @return true|\WP_Error
+ */
+function set_skills( int $user_id, $keys ) {
+	if ( $keys instanceof \stdClass ) {
+		$keys = (array) $keys;
+	}
+	if ( ! is_array( $keys ) ) {
+		return new \WP_Error(
+			'team_status_bad_skill',
+			__( 'Unknown skill.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$listed = skills();
+	$want   = array();
+	foreach ( $keys as $key ) {
+		$key = sanitize_key( (string) $key );
+		if ( '' === $key ) {
+			continue;
+		}
+		if ( ! isset( $listed[ $key ] ) ) {
+			return new \WP_Error(
+				'team_status_bad_skill',
+				__( 'Unknown skill.', 'team-status' ),
+				array( 'status' => 400 )
+			);
+		}
+		$want[ $key ] = $key;
+	}
+
+	$next = array();
+	foreach ( array_keys( $listed ) as $key ) {
+		if ( isset( $want[ $key ] ) ) {
+			$next[] = $key;
+		}
+	}
+
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	if ( array() === $next ) {
+		unset( $stored['skills'] );
+	} else {
+		$stored['skills'] = $next;
+	}
+	update_user_meta( $user_id, META_CHOICE, $stored );
+	return true;
+}
+
+/**
+ * Skill map. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<string, array{keys: array<int, string>, text: string}>
+ */
+function team_skills(): array {
+	$rows = array();
+	foreach ( team() as $person ) {
+		$id   = (int) $person['id'];
+		$keys = current_skills( $id );
+		if ( array() === $keys ) {
+			continue;
+		}
+		$rows[ (string) $id ] = array(
+			'keys' => $keys,
+			'text' => skill_text( $id ),
 		);
 	}
 	return $rows;

@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.74.0
+Stable tag: 1.75.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,6 +72,9 @@ Demo teammates: Maya in deep work with DND, working hours, a reaction, and a pos
 3. Status pills on the Users screen, including DND, last seen, and out of office.
 
 == Changelog ==
+
+= 1.75.0 =
+* Skills: PHP, JS, design, docs, or infra, as a roster filter, without extra meta.
 
 = 1.74.0 =
 * Team note: a shared line on the Team pane, as a site option, without extra meta.

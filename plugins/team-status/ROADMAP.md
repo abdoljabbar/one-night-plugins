@@ -83,6 +83,7 @@ Shipped on `team-status-pro`:
 - Focus rooms: named rooms teammates can join together, on cards and a Team pane board, as a site option
 - Squads: engineering, design, product, support, or ops, as a roster filter, inside the existing choice meta
 - Team note: a shared line on the Team pane, as a site option
+- Skills: PHP, JS, design, docs, or infra, as a roster filter, inside the existing choice meta
 
 Next, if they stay substantial and keep `./check 6` green:
 
