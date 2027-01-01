@@ -277,3 +277,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify`: `COLLECTION VERIFY PASSED`
 کامیت: `742e7d6`
+
+## صف بازنویسی با پینگ گم‌شده
+
+رتبه با شمار مطلق پینگ گم‌شده (`lost% × hits`)، بعد درصد افت. نگاه اجمالی `#scroll-meter-work-glance` اول داشبورد، صف `#scroll-meter-work` با نوار و ویرایش، متراژ داخل `#scroll-meter-atlas`، زمان اسکن `#scroll-meter-load`. نسخه `5.0.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `e27bc85`
