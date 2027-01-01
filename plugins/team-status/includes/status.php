@@ -657,6 +657,13 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 	if ( ! empty( $previous['ooo'] ) && is_array( $previous['ooo'] ) ) {
 		$record['ooo'] = $previous['ooo'];
 	}
+	if ( ! empty( $previous['place'] ) && is_string( $previous['place'] ) ) {
+		$place  = sanitize_key( $previous['place'] );
+		$places = places();
+		if ( isset( $places[ $place ] ) ) {
+			$record['place'] = $place;
+		}
+	}
 
 	if ( should_remember_choice( $previous, $record ) || empty( $previous['since'] ) ) {
 		$record['since'] = time();
@@ -1182,6 +1189,93 @@ function set_theme( int $user_id, string $key ) {
 }
 
 /**
+ * Where someone is working. Kept out of statuses() so locked tests still see six keys.
+ *
+ * @return array<string, array{emoji: string, label: string}>
+ */
+function places(): array {
+	return array(
+		'office' => array(
+			'emoji' => '🏢',
+			'label' => __( 'Office', 'team-status' ),
+		),
+		'home'   => array(
+			'emoji' => '🏠',
+			'label' => __( 'Home', 'team-status' ),
+		),
+		'remote' => array(
+			'emoji' => '📡',
+			'label' => __( 'Remote', 'team-status' ),
+		),
+		'travel' => array(
+			'emoji' => '✈️',
+			'label' => __( 'Traveling', 'team-status' ),
+		),
+	);
+}
+
+/**
+ * @param int $user_id User ID.
+ */
+function current_place( int $user_id ): string {
+	$stored = read_choice( $user_id );
+	$key    = isset( $stored['place'] ) ? sanitize_key( (string) $stored['place'] ) : '';
+	$places = places();
+	return isset( $places[ $key ] ) ? $key : '';
+}
+
+/**
+ * Badge text for cards and the Users column. Empty when unset.
+ *
+ * @param int $user_id User ID.
+ */
+function place_text( int $user_id ): string {
+	$key    = current_place( $user_id );
+	$places = places();
+	if ( '' === $key || ! isset( $places[ $key ] ) ) {
+		return '';
+	}
+
+	return trim( $places[ $key ]['emoji'] . ' ' . $places[ $key ]['label'] );
+}
+
+/**
+ * Persist working-from inside META_CHOICE. Empty clears it.
+ *
+ * @param int    $user_id User ID.
+ * @param string $key     Catalogue key, or empty.
+ * @return true|\WP_Error
+ */
+function set_place( int $user_id, string $key ) {
+	$key    = sanitize_key( $key );
+	$places = places();
+	if ( '' !== $key && ! isset( $places[ $key ] ) ) {
+		return new \WP_Error(
+			'team_status_bad_place',
+			__( 'Unknown place.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	if ( '' === $key ) {
+		unset( $stored['place'] );
+	} else {
+		$stored['place'] = $key;
+	}
+	update_user_meta( $user_id, META_CHOICE, $stored );
+	return true;
+}
+
+/**
  * Calendar day in the site timezone, or null when the string is not Y-m-d.
  *
  * @param string $value Raw date.
@@ -1443,6 +1537,29 @@ function team_ooo(): array {
 			$ooo['coverName'] = teammate_name( $cover );
 		}
 		$rows[ (string) $id ] = $ooo;
+	}
+	return $rows;
+}
+
+/**
+ * Working-from map. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<string, array{key: string, emoji: string, label: string}>
+ */
+function team_places(): array {
+	$rows   = array();
+	$places = places();
+	foreach ( team() as $person ) {
+		$id  = (int) $person['id'];
+		$key = current_place( $id );
+		if ( '' === $key || ! isset( $places[ $key ] ) ) {
+			continue;
+		}
+		$rows[ (string) $id ] = array(
+			'key'   => $key,
+			'emoji' => $places[ $key ]['emoji'],
+			'label' => $places[ $key ]['label'],
+		);
 	}
 	return $rows;
 }

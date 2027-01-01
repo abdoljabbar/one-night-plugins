@@ -794,6 +794,7 @@ function heartbeat_received( $response, $data ) {
 		'ooo'      => (object) team_ooo(),
 		'oooWeek'  => team_week_ooo(),
 		'planWeek' => team_week_plans(),
+		'places'   => (object) team_places(),
 	);
 	return $response;
 }

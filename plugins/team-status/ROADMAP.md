@@ -60,6 +60,7 @@ Shipped on `team-status-pro`:
 - Coming up: this week’s scheduled statuses on the hub Team pane and Users → Team
 - Working hours as compact bands on the current-week board
 - Presence card on profile and user-edit screens
+- Working from: office, home, remote, or traveling, inside the existing choice meta
 
 Next, if they stay substantial and keep `./check 6` green:
 

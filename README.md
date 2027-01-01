@@ -43,6 +43,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Reactions** — a short emoji cheer on a teammate’s card, without turning the hub into chat
 - **Light or dark hub** — a sun/moon toggle that stays with the same choice meta, defaulting to the glass dark panel
 - **Out of office** — a date range on your card (and the Users column) so the team can see when you are away, and who is covering, without extra tables
+- **Working from** — office, home, remote, or traveling, on every card and the Users column, without extra tables
 - **More presets** (deep work, meeting, vacation, …) plus a custom emoji + label
 - **Durations** — 15 minutes, 1 hour, today, this week, or a custom number of minutes — with a live countdown; **schedule** a status for later, queue more behind it, and repeat daily or weekly, without changing the live one
 - **Do not disturb** on any status; **Away** after five minutes idle
@@ -133,6 +134,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.52.0** — Working from: office, home, remote, or traveling
 - **1.51.0** — Presence card on profile and user-edit screens
 - **1.50.0** — Working hours on the current-week board
 - **1.49.0** — Coming up: this week’s scheduled statuses on the hub Team pane and Users → Team
