@@ -69,6 +69,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Clearer Status pane** — Save stays next to your status, then Now / Away / Work, without hiding a control
 - **Clearer Week pane** — the week board first, then Now / Together / Around boards, without hiding a feature
 - **Driving a post** — claim the post you are finishing and hand it off to a teammate, without extra tables
+- **Get started** — a three-step first-run guide for status, hours, and where you work, without extra tables
 - **More presets** (deep work, meeting, vacation, …) plus a custom emoji + label
 - **Durations** — 15 minutes, 1 hour, today, this week, or a custom number of minutes — with a live countdown; **schedule** a status for later, queue more behind it, and repeat daily or weekly, without changing the live one
 - **Do not disturb** on any status; **Away** after five minutes idle
@@ -159,6 +160,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.84.0** — Get started: a first-run guide for status, hours, and where you work
 - **1.83.0** — Driving a post: claim it, then hand it off to a teammate
 - **1.82.0** — Clearer Week pane: the week board first, then grouped extras
 - **1.81.0** — Quiet after hours: a Quiet badge once working hours end

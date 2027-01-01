@@ -356,6 +356,7 @@
 .ts-you-cluster .ts-routines,
 .ts-you-cluster .ts-covering,
 .ts-you-cluster .ts-inbox,
+.ts-you-cluster .ts-setup,
 .ts-you-cluster .ts-hours,
 .ts-you-cluster .ts-schedule,
 .ts-you-cluster .ts-ooo,
@@ -3872,6 +3873,57 @@
 	margin: 0;
 	color: var(--ts-panel-muted);
 	font-size: 12px;
+}
+
+.ts-setup {
+	margin: 0 0 0.75rem;
+	padding: 0.55rem 0.65rem;
+	border-radius: 12px;
+	border: 1px solid rgba(255, 255, 255, 0.08);
+	background: rgba(0, 0, 0, 0.12);
+}
+
+.ts-setup-heading {
+	margin: 0 0 0.35rem;
+	color: var(--ts-panel-muted);
+	font-size: 0.7rem;
+	font-weight: 800;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.ts-setup-steps {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.ts-setup-steps button {
+	inline-size: 100%;
+	text-align: start;
+}
+
+.ts-setup-steps .is-done button {
+	color: #5eead4;
+}
+
+.ts-setup-actions {
+	margin: 0.45rem 0 0;
+}
+
+.ts-setup-done {
+	margin: 0.35rem 0 0;
+	color: #99f6e4;
+	font-size: 12px;
+	font-weight: 650;
+}
+
+.ts-setup-done[hidden],
+#team-status-setup-skip[hidden] {
+	display: none;
 }
 
 .ts-card-when {

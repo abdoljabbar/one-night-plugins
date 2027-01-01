@@ -813,6 +813,35 @@ function render_covering(): void {
 }
 
 /**
+ * First-run guide. You pane only; kept visible so tests can find the id.
+ */
+function render_setup(): void {
+	$state      = setup_state( get_current_user_id() );
+	$done       = ! empty( $state['done'] );
+	$heading_id = 'team-status-setup-label';
+	?>
+	<aside class="ts-setup" id="team-status-setup" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-setup-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'Get started', 'team-status' ); ?></h3>
+		<ol class="ts-setup-steps">
+			<li data-ts-setup="status" class="<?php echo ! empty( $state['status'] ) ? 'is-done' : ''; ?>">
+				<button type="button" id="team-status-setup-status"><?php esc_html_e( 'Pick a status', 'team-status' ); ?></button>
+			</li>
+			<li data-ts-setup="hours" class="<?php echo ! empty( $state['hours'] ) ? 'is-done' : ''; ?>">
+				<button type="button" id="team-status-setup-hours"><?php esc_html_e( 'Set your hours', 'team-status' ); ?></button>
+			</li>
+			<li data-ts-setup="place" class="<?php echo ! empty( $state['place'] ) ? 'is-done' : ''; ?>">
+				<button type="button" id="team-status-setup-place"><?php esc_html_e( 'Where you work', 'team-status' ); ?></button>
+			</li>
+		</ol>
+		<p class="ts-setup-actions">
+			<button type="button" id="team-status-setup-skip"<?php echo $done ? ' hidden' : ''; ?>><?php esc_html_e( 'Skip for now', 'team-status' ); ?></button>
+		</p>
+		<p class="ts-setup-done" id="team-status-setup-done"<?php echo $done ? '' : ' hidden'; ?>><?php esc_html_e( 'You are ready.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
  * Incoming post handoff. You pane only; kept visible so tests can find the id.
  */
 function render_inbox(): void {
@@ -940,6 +969,7 @@ function render_you_clusters(): void {
 		<div class="ts-you-cluster" id="team-status-you-now" aria-labelledby="team-status-you-now-label">
 			<h4 class="ts-you-cluster-heading" id="team-status-you-now-label"><?php esc_html_e( 'Now', 'team-status' ); ?></h4>
 			<?php
+			render_setup();
 			render_day_strip();
 			render_scenes();
 			render_routines();
@@ -2675,7 +2705,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.83.0';
+	$version = '1.84.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2834,6 +2864,10 @@ function enqueue_assets( $hook = '' ): void {
 			'inboxEmpty'      => __( 'Nobody handed you a post.', 'team-status' ),
 			'inboxTaken'      => __( 'Handoff taken.', 'team-status' ),
 			'inboxPassed'     => __( 'Handoff passed.', 'team-status' ),
+			'setupUrl'        => rest_url( 'team-status/v1/setup' ),
+			'setup'           => (object) setup_state( get_current_user_id() ),
+			'setupSaved'      => __( 'Setup skipped.', 'team-status' ),
+			'setupCleared'    => __( 'Setup is on again.', 'team-status' ),
 			'worldSame'       => __( 'Same time', 'team-status' ),
 			/* translators: %s: duration like 3h */
 			'worldAhead'      => __( '%s ahead', 'team-status' ),

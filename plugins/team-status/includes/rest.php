@@ -379,6 +379,22 @@ function register_routes(): void {
 
 	register_rest_route(
 		'team-status/v1',
+		'/setup',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_setup',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'on' => array(
+					'required' => true,
+					'type'     => 'boolean',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
 		'/help',
 		array(
 			'methods'             => 'POST',
@@ -1099,6 +1115,7 @@ function rest_post_place( \WP_REST_Request $request ) {
 	return array(
 		'places' => (object) team_places(),
 		'where'  => team_where(),
+		'setup'  => (object) setup_state( get_current_user_id() ),
 	);
 }
 
@@ -1254,6 +1271,20 @@ function rest_post_inbox( \WP_REST_Request $request ) {
 	return array(
 		'drives' => (object) team_drives(),
 		'inbox'  => (object) inbox_payload( get_current_user_id() ),
+	);
+}
+
+/**
+ * Skip or reopen first-run setup. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array
+ */
+function rest_post_setup( \WP_REST_Request $request ) {
+	$on = $request->get_param( 'on' );
+	set_setup( get_current_user_id(), true === $on || 1 === $on || '1' === $on || 'true' === $on );
+	return array(
+		'setup' => (object) setup_state( get_current_user_id() ),
 	);
 }
 

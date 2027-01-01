@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.83.0
+Stable tag: 1.84.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -33,7 +33,7 @@ Offline people are shown as Offline; their chosen status and note stay hidden un
 
 Someone is online when they were last seen at most 180 seconds ago. Heartbeat in a background tab slows down, so a shorter window would flicker. Logging out makes the person offline immediately.
 
-A current-week activity board in the hub Week tab and on Users → Team shows recent status changes, scheduled statuses, working hours (including a different window or a day off), and out-of-office ranges for the team, with a Today briefing at the top and a Coming up list on the Team pane, without extra database tables. The hub Status pane has a type-to-find field so extra presets can be applied without adding locked status buttons. The block editor has a Team Status sidebar so presence stays visible while writing, and the Posts and Pages lists show who is on each post. Teammates can send a short emoji reaction that lasts four hours. The hub itself can switch between the original dark glass panel and a light appearance. An out-of-office date range shows an OOO badge on cards and the Users column until the last day passes, and can name a teammate who is covering. A shared team note sits at the top of the Team pane as a site option, without extra user meta. Up to three blockers sit on your card and a Team pane strip, inside the same choice meta. You can claim the post you are driving and hand it off to a teammate; they take or pass it from the Status pane, still inside the same choice meta.
+A current-week activity board in the hub Week tab and on Users → Team shows recent status changes, scheduled statuses, working hours (including a different window or a day off), and out-of-office ranges for the team, with a Today briefing at the top and a Coming up list on the Team pane, without extra database tables. The hub Status pane has a type-to-find field so extra presets can be applied without adding locked status buttons. The block editor has a Team Status sidebar so presence stays visible while writing, and the Posts and Pages lists show who is on each post. Teammates can send a short emoji reaction that lasts four hours. The hub itself can switch between the original dark glass panel and a light appearance. An out-of-office date range shows an OOO badge on cards and the Users column until the last day passes, and can name a teammate who is covering. A shared team note sits at the top of the Team pane as a site option, without extra user meta. Up to three blockers sit on your card and a Team pane strip, inside the same choice meta. You can claim the post you are driving and hand it off to a teammate; they take or pass it from the Status pane, still inside the same choice meta. A first-run guide walks a new teammate through a status, working hours, and where they work, still inside the same choice meta.
 
 This version does not include a front-end display, chat, notifications, or a network-wide multisite view.
 
@@ -72,6 +72,9 @@ Demo teammates: Maya in deep work with DND, working hours, a reaction, and a pos
 3. Status pills on the Users screen, including DND, last seen, and out of office.
 
 == Changelog ==
+
+= 1.84.0 =
+* Get started: a first-run guide for status, hours, and where you work, without extra meta.
 
 = 1.83.0 =
 * Driving a post: claim the post you are finishing and hand it off to a teammate, without extra meta.

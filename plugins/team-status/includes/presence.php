@@ -1493,6 +1493,7 @@ function heartbeat_received( $response, $data ) {
 		'standups'   => (object) team_standups(),
 		'drives'     => (object) team_drives(),
 		'inbox'      => (object) inbox_payload( get_current_user_id() ),
+		'setup'      => (object) setup_state( get_current_user_id() ),
 		'free'       => team_free(),
 		'help'       => team_help(),
 		'quiet'      => (object) team_quiet(),

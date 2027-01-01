@@ -766,6 +766,9 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 			);
 		}
 	}
+	if ( ! empty( $previous['setup'] ) ) {
+		$record['setup'] = true;
+	}
 
 	if ( ! empty( $previous['screen'] ) ) {
 		$screen = absint( $previous['screen'] );
@@ -3428,6 +3431,84 @@ function pass_inbox( int $user_id ): void {
 		return;
 	}
 	unset( $stored['inbox'] );
+	update_user_meta( $user_id, META_CHOICE, $stored );
+}
+
+/**
+ * Working hours are set when both ends of the window exist.
+ *
+ * @param int $user_id User ID.
+ */
+function has_setup_hours( int $user_id ): bool {
+	$stored = read_choice( $user_id );
+	$from   = isset( $stored['work_from'] ) ? parse_hhmm( (string) $stored['work_from'] ) : -1;
+	$to     = isset( $stored['work_to'] ) ? parse_hhmm( (string) $stored['work_to'] ) : -1;
+	return $from >= 0 && $to >= 0;
+}
+
+/**
+ * A first status save, note, or duration counts as started.
+ *
+ * @param int $user_id User ID.
+ */
+function has_setup_status( int $user_id ): bool {
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		return false;
+	}
+	if ( ! empty( $stored['note'] ) ) {
+		return true;
+	}
+	if ( ! empty( $stored['expires'] ) ) {
+		return true;
+	}
+	$key = isset( $stored['key'] ) ? (string) $stored['key'] : 'around';
+	if ( 'around' !== $key ) {
+		return true;
+	}
+	return array() !== history_from_choice( $stored );
+}
+
+/**
+ * Skip flag or every first-run step.
+ *
+ * @param int $user_id User ID.
+ * @return array{hours: bool, status: bool, place: bool, done: bool}
+ */
+function setup_state( int $user_id ): array {
+	$stored  = read_choice( $user_id );
+	$hours   = has_setup_hours( $user_id );
+	$status  = has_setup_status( $user_id );
+	$place   = '' !== current_place( $user_id );
+	$skipped = ! empty( $stored['setup'] );
+	return array(
+		'hours'  => $hours,
+		'status' => $status,
+		'place'  => $place,
+		'done'   => $skipped || ( $hours && $status && $place ),
+	);
+}
+
+/**
+ * Mark first-run setup skipped, or clear the skip so the guide can run again.
+ *
+ * @param int  $user_id User ID.
+ * @param bool $done    True skips the remaining steps.
+ */
+function set_setup( int $user_id, bool $done ): void {
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+	if ( $done ) {
+		$stored['setup'] = true;
+	} else {
+		unset( $stored['setup'] );
+	}
 	update_user_meta( $user_id, META_CHOICE, $stored );
 }
 

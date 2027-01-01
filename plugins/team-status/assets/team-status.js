@@ -256,6 +256,21 @@
 	var lastInbox = asInbox(settings.inbox);
 	var inboxHoldUntil = 0;
 	applyInbox(lastInbox);
+	function asSetup(map) {
+		if (!map || typeof map !== 'object' || Array.isArray(map)) {
+			return { hours: false, status: false, place: false, done: false };
+		}
+		return {
+			hours: Boolean(map.hours),
+			status: Boolean(map.status),
+			place: Boolean(map.place),
+			done: Boolean(map.done)
+		};
+	}
+
+	var lastSetup = asSetup(settings.setup);
+	var setupHoldUntil = 0;
+	applySetup(lastSetup);
 	var lastFree = Array.isArray(settings.free) ? settings.free.slice() : [];
 	var lastHelp = Array.isArray(settings.help) ? settings.help.slice() : [];
 	var helpHoldUntil = 0;
@@ -2929,6 +2944,7 @@
 		applyStandups(standups);
 		applyDrives(drives);
 		applyInbox(lastInbox);
+		applySetup(lastSetup);
 		notifyEditor(team);
 		paintToday();
 		paintWorld();
@@ -3058,6 +3074,9 @@
 				}
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'inbox')) {
 					applyInbox(response.team_status.inbox, true);
+				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'setup')) {
+					applySetup(response.team_status.setup, true);
 				}
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'free')) {
 					lastFree = Array.isArray(response.team_status.free) ? response.team_status.free.slice() : [];
@@ -4470,6 +4489,47 @@
 		}
 	}
 
+	function applySetup(map, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < setupHoldUntil) {
+			return;
+		}
+		lastSetup = asSetup(map);
+		var wrap = document.getElementById('team-status-setup');
+		if (!wrap) {
+			return;
+		}
+		wrap.querySelectorAll('[data-ts-setup]').forEach(function (node) {
+			var key = node.getAttribute('data-ts-setup');
+			node.classList.toggle('is-done', Boolean(lastSetup[key]));
+		});
+		var skip = document.getElementById('team-status-setup-skip');
+		if (skip) {
+			skip.hidden = Boolean(lastSetup.done);
+		}
+		var done = document.getElementById('team-status-setup-done');
+		if (done) {
+			done.hidden = !lastSetup.done;
+		}
+	}
+
+	function noteSetup(partial) {
+		lastSetup = asSetup(lastSetup);
+		if (partial && partial.hours) {
+			lastSetup.hours = true;
+		}
+		if (partial && partial.status) {
+			lastSetup.status = true;
+		}
+		if (partial && partial.place) {
+			lastSetup.place = true;
+		}
+		if (partial && partial.done) {
+			lastSetup.done = true;
+		}
+		lastSetup.done = lastSetup.done || (lastSetup.hours && lastSetup.status && lastSetup.place);
+		applySetup(lastSetup);
+	}
+
 	function applyOoo(map, fromHeartbeat) {
 		// An in-flight Heartbeat left before this range was saved and would hide the badge.
 		if (fromHeartbeat && Date.now() < oooHoldUntil) {
@@ -4836,6 +4896,11 @@
 							applyPlaces(data.places || places, true);
 						} else {
 							applyPlaces(data && data.places ? data.places : places);
+						}
+						if (Object.prototype.hasOwnProperty.call(data || {}, 'setup')) {
+							applySetup(data.setup);
+						} else {
+							noteSetup({ place: Boolean(key) });
 						}
 						if (message) {
 							message.textContent = key ? settings.placeSaved || '' : settings.placeCleared || '';
@@ -5284,6 +5349,84 @@
 	if (inboxPass) {
 		inboxPass.addEventListener('click', function () {
 			postInbox(false);
+		});
+	}
+
+	function postSetup(on) {
+		if (!settings.setupUrl) {
+			return;
+		}
+		if (on) {
+			noteSetup({ done: true });
+		} else {
+			lastSetup.done = false;
+			applySetup(lastSetup);
+		}
+		setupHoldUntil = Date.now() + 8000;
+		fetch(settings.setupUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ on: Boolean(on) })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					if (response.ok) {
+						setupHoldUntil = Date.now() + 8000;
+						applySetup(data && data.setup ? data.setup : lastSetup);
+						if (message) {
+							message.textContent = on ? settings.setupSaved || '' : settings.setupCleared || '';
+						}
+					} else if (message) {
+						message.textContent = settings.failed;
+					}
+				});
+			})
+			.catch(function () {
+				if (message) {
+					message.textContent = settings.failed;
+				}
+			});
+	}
+
+	var setupSkip = document.getElementById('team-status-setup-skip');
+	if (setupSkip) {
+		setupSkip.addEventListener('click', function () {
+			postSetup(true);
+		});
+	}
+	var setupStatus = document.getElementById('team-status-setup-status');
+	if (setupStatus) {
+		setupStatus.addEventListener('click', function () {
+			var first = panel ? panel.querySelector('[data-team-status]') : document.querySelector('[data-team-status]');
+			if (first && first.focus) {
+				first.focus();
+			}
+		});
+	}
+	var setupHours = document.getElementById('team-status-setup-hours');
+	if (setupHours) {
+		setupHours.addEventListener('click', function () {
+			var hours = panel ? panel.querySelector('details.ts-hours') : document.querySelector('details.ts-hours');
+			if (hours) {
+				hours.open = true;
+			}
+			var tz = document.getElementById('team-status-tz');
+			if (tz && tz.focus) {
+				tz.focus();
+			}
+		});
+	}
+	var setupPlace = document.getElementById('team-status-setup-place');
+	if (setupPlace) {
+		setupPlace.addEventListener('click', function () {
+			var firstPlace = document.querySelector('#team-status-place [data-ts-place]');
+			if (firstPlace && firstPlace.focus) {
+				firstPlace.focus();
+			}
 		});
 	}
 
@@ -6573,6 +6716,10 @@
 					}
 					fillQuietBadges();
 				}
+				noteSetup({
+					status: true,
+					hours: Boolean(body.work_from && body.work_to)
+				});
 				if (body.dnd) {
 					var mine = Number(settings.currentId || 0);
 					lastHelp = lastHelp.filter(function (row) {
