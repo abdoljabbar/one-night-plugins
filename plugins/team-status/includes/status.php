@@ -794,6 +794,9 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 			$record['pair'] = $pair;
 		}
 	}
+	if ( ! empty( $previous['standup'] ) && is_array( $previous['standup'] ) ) {
+		$record['standup'] = $previous['standup'];
+	}
 
 	if ( should_remember_choice( $previous, $record ) || empty( $previous['since'] ) ) {
 		$record['since'] = time();
@@ -1871,6 +1874,131 @@ function team_pair_rows(): array {
 			'id'   => (int) $person['id'],
 			'name' => (string) $person['name'],
 			'with' => $paired[ $id ]['name'],
+		);
+	}
+	return $rows;
+}
+
+/**
+ * Calendar day in the site timezone.
+ */
+function site_day(): string {
+	return ( new \DateTimeImmutable( 'today', wp_timezone() ) )->format( 'Y-m-d' );
+}
+
+/**
+ * Today's focus line. Empty when unset or left from a previous day.
+ *
+ * @param int $user_id User ID.
+ */
+function current_standup( int $user_id ): string {
+	$stored = read_choice( $user_id );
+	if ( empty( $stored['standup'] ) || ! is_array( $stored['standup'] ) ) {
+		return '';
+	}
+	$day = isset( $stored['standup']['day'] ) ? sanitize_text_field( (string) $stored['standup']['day'] ) : '';
+	if ( site_day() !== $day ) {
+		return '';
+	}
+	$note = isset( $stored['standup']['note'] ) ? clip_text( (string) $stored['standup']['note'], 60 ) : '';
+	return $note;
+}
+
+/**
+ * Persist today's focus inside META_CHOICE. Empty clears it.
+ *
+ * @param int    $user_id User ID.
+ * @param string $note    Plain-text focus, max 60.
+ * @return true
+ */
+function set_standup( int $user_id, string $note ) {
+	$note   = clip_text( $note, 60 );
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+
+	if ( '' === $note ) {
+		unset( $stored['standup'] );
+	} else {
+		$stored['standup'] = array(
+			'note' => $note,
+			'day'  => site_day(),
+		);
+	}
+	update_user_meta( $user_id, META_CHOICE, $stored );
+	return true;
+}
+
+/**
+ * Drop a leftover focus from a previous calendar day.
+ *
+ * @param int $user_id User ID.
+ */
+function apply_due_standup( int $user_id ): void {
+	$stored = read_choice( $user_id );
+	if ( empty( $stored['standup'] ) || ! is_array( $stored['standup'] ) ) {
+		return;
+	}
+	$day  = isset( $stored['standup']['day'] ) ? sanitize_text_field( (string) $stored['standup']['day'] ) : '';
+	$note = isset( $stored['standup']['note'] ) ? clip_text( (string) $stored['standup']['note'], 60 ) : '';
+	if ( site_day() === $day && '' !== $note ) {
+		return;
+	}
+	unset( $stored['standup'] );
+	update_user_meta( $user_id, META_CHOICE, $stored );
+}
+
+/**
+ * Clear stale focus lines for everyone the viewer can see.
+ */
+function apply_due_standups(): void {
+	foreach ( team() as $person ) {
+		apply_due_standup( (int) $person['id'] );
+	}
+}
+
+/**
+ * Today's focus map. Sibling of team() so locked row shapes stay exact.
+ *
+ * @return array<string, array{note: string}>
+ */
+function team_standups(): array {
+	$rows = array();
+	foreach ( team() as $person ) {
+		$id   = (int) $person['id'];
+		$note = current_standup( $id );
+		if ( '' === $note ) {
+			continue;
+		}
+		$rows[ (string) $id ] = array(
+			'note' => $note,
+		);
+	}
+	return $rows;
+}
+
+/**
+ * Today's focus chips for the hub Team pane and Users → Team.
+ *
+ * @return array<int, array{id: int, name: string, note: string}>
+ */
+function team_standup_rows(): array {
+	$rows     = array();
+	$standups = team_standups();
+	foreach ( team() as $person ) {
+		$id = (string) $person['id'];
+		if ( ! isset( $standups[ $id ] ) ) {
+			continue;
+		}
+		$rows[] = array(
+			'id'   => (int) $person['id'],
+			'name' => (string) $person['name'],
+			'note' => $standups[ $id ]['note'],
 		);
 	}
 	return $rows;

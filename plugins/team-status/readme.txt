@@ -4,7 +4,7 @@ Tags: admin, status, team, presence, emoji
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 1.59.0
+Stable tag: 1.60.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -72,6 +72,9 @@ Demo teammates: Maya in deep work with DND, working hours, a reaction, and a pos
 3. Status pills on the Users screen, including DND, last seen, and out of office.
 
 == Changelog ==
+
+= 1.60.0 =
+* Today's focus: a daily line that survives status changes, on cards and a Team pane strip, without extra meta.
 
 = 1.59.0 =
 * Working with: name a teammate you are pairing with, on cards, the Users column, and a Team pane strip, without extra meta.

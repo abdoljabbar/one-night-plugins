@@ -106,6 +106,22 @@
 	var pairs = asPairMap(settings.pairs);
 	var pairHoldUntil = 0;
 	applyPairs(pairs);
+	function asStandupMap(map) {
+		var next = {};
+		if (!map || typeof map !== 'object' || Array.isArray(map)) {
+			return next;
+		}
+		Object.keys(map).forEach(function (key) {
+			if (map[key] && map[key].note) {
+				next[key] = { note: String(map[key].note) };
+			}
+		});
+		return next;
+	}
+
+	var standups = asStandupMap(settings.standups);
+	var standupHoldUntil = 0;
+	applyStandups(standups);
 	var lastFree = Array.isArray(settings.free) ? settings.free.slice() : [];
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
@@ -400,6 +416,56 @@
 					li.appendChild(avatar);
 					appendText(li, 'ts-pair-name', row.name || '');
 					appendText(li, 'ts-pair-with', row.with || '');
+					list.appendChild(li);
+				});
+				list.hidden = !list.firstChild;
+			}
+			if (empty) {
+				empty.hidden = rows.length > 0;
+			}
+		});
+	}
+
+	function paintStandups() {
+		var wraps = document.querySelectorAll('.ts-standups');
+		if (!wraps.length) {
+			return;
+		}
+		var rows = [];
+		rosterPeople().forEach(function (person) {
+			var row = standups[String(person.id)];
+			if (!row || !row.note) {
+				return;
+			}
+			rows.push({
+				id: person.id,
+				name: person.name,
+				note: row.note
+			});
+		});
+		wraps.forEach(function (wrap) {
+			var list = wrap.querySelector('.ts-standups-list');
+			var empty = wrap.querySelector('.ts-standups-empty');
+			if (list) {
+				while (list.firstChild) {
+					list.removeChild(list.firstChild);
+				}
+				rows.forEach(function (row) {
+					var li = document.createElement('li');
+					li.className = 'ts-standup-chip';
+					li.setAttribute('data-team-user', String(row.id || ''));
+					var chrome = personChrome(row);
+					var avatar = document.createElement('span');
+					avatar.className = 'ts-avatar';
+					avatar.setAttribute('aria-hidden', 'true');
+					avatar.style.setProperty('--ts-hue', String(chrome.hue));
+					avatar.appendChild(document.createTextNode(chrome.initials));
+					var presence = document.createElement('span');
+					presence.className = 'ts-presence';
+					avatar.appendChild(presence);
+					li.appendChild(avatar);
+					appendText(li, 'ts-standup-name', row.name || '');
+					appendText(li, 'ts-standup-note', row.note || '');
 					list.appendChild(li);
 				});
 				list.hidden = !list.firstChild;
@@ -1132,6 +1198,8 @@
 		if (!person.note) {
 			note.hidden = true;
 		}
+		var focus = appendText(body, 'ts-card-standup', '');
+		focus.hidden = true;
 
 		var editing = appendText(body, 'ts-card-editing', '');
 		fillEditing(editing, screens[String(person.id)]);
@@ -1576,11 +1644,13 @@
 		applyUserPills(team);
 		applyPlaces(places);
 		applyPairs(pairs);
+		applyStandups(standups);
 		notifyEditor(team);
 		paintToday();
 		paintWorld();
 		paintFree();
 		paintPairs();
+		paintStandups();
 	}
 
 	function notifyEditor(team) {
@@ -1651,6 +1721,7 @@
 				applyOoo(response.team_status.ooo || {}, true);
 				applyPlaces(response.team_status.places || {}, true);
 				applyPairs(response.team_status.pairs || {}, true);
+				applyStandups(response.team_status.standups || {}, true);
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'free')) {
 					lastFree = Array.isArray(response.team_status.free) ? response.team_status.free.slice() : [];
 				}
@@ -2534,6 +2605,34 @@
 		paintPairs();
 	}
 
+	function applyStandups(map, fromHeartbeat) {
+		if (fromHeartbeat && Date.now() < standupHoldUntil) {
+			return;
+		}
+		standups = asStandupMap(map);
+		document.querySelectorAll('.ts-card[data-team-user]').forEach(function (card) {
+			var id = card.getAttribute('data-team-user');
+			var row = standups[id];
+			var node = card.querySelector('.ts-card-standup');
+			if (!node) {
+				return;
+			}
+			if (!row || !row.note) {
+				node.textContent = '';
+				node.hidden = true;
+				return;
+			}
+			node.textContent = row.note;
+			node.hidden = false;
+		});
+		var field = document.getElementById('team-status-standup');
+		if (field && document.activeElement !== field) {
+			var mine = standups[String(settings.currentId || '')];
+			field.value = mine && mine.note ? mine.note : '';
+		}
+		paintStandups();
+	}
+
 	function applyOoo(map, fromHeartbeat) {
 		// An in-flight Heartbeat left before this range was saved and would hide the badge.
 		if (fromHeartbeat && Date.now() < oooHoldUntil) {
@@ -2913,6 +3012,62 @@
 	if (pairSelect) {
 		pairSelect.addEventListener('change', function () {
 			postPair(pairSelect.value);
+		});
+	}
+
+	function postStandup(note) {
+		if (!settings.standupUrl) {
+			return;
+		}
+		var mine = String(settings.currentId || '');
+		var line = String(note || '').trim();
+		if (line && mine) {
+			standups[mine] = { note: line };
+		} else if (mine) {
+			delete standups[mine];
+		}
+		standupHoldUntil = Date.now() + 8000;
+		applyStandups(standups);
+		fetch(settings.standupUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ note: line })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					if (response.ok) {
+						standupHoldUntil = Date.now() + 8000;
+						applyStandups(data && data.standups ? data.standups : standups);
+						if (message) {
+							message.textContent = line ? settings.standupSaved || '' : settings.standupCleared || '';
+						}
+					} else if (message) {
+						message.textContent = settings.failed;
+					}
+				});
+			})
+			.catch(function () {
+				if (message) {
+					message.textContent = settings.failed;
+				}
+			});
+	}
+
+	var standupInput = document.getElementById('team-status-standup');
+	if (standupInput) {
+		standupInput.addEventListener('keydown', function (event) {
+			if (event.key !== 'Enter' || event.shiftKey || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) {
+				return;
+			}
+			event.preventDefault();
+			postStandup(standupInput.value);
+		});
+		standupInput.addEventListener('change', function () {
+			postStandup(standupInput.value);
 		});
 	}
 
@@ -3672,6 +3827,9 @@
 	saveButton.addEventListener('click', function () {
 		message.textContent = '';
 		saveButton.disabled = true;
+		if (standupInput) {
+			postStandup(standupInput.value);
+		}
 
 		var rawMinutes = minutesInput.value;
 		var minutes = 0;
@@ -3870,6 +4028,10 @@
 				),
 				el('span', { key: 'meta', className: 'ts-card-meta' }, metaKids)
 			];
+			var aim = standups[String(person.id)];
+			if (aim && aim.note) {
+				bodyKids.push(el('span', { key: 'standup', className: 'ts-card-standup' }, aim.note));
+			}
 
 			var screen = screens[String(person.id)] || {};
 			if (isHere(person) && Number(person.id) !== Number(settings.currentId)) {

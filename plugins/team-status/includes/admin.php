@@ -137,13 +137,14 @@ function add_admin_bar( $wp_admin_bar ): void {
  * @param array{id: int, name: string, online: bool, emoji: string, label: string, note: string} $person Team row.
  */
 function render_person_card( array $person ): void {
-	$online     = $person['online'] ? '1' : '0';
-	$dnd        = $person['online'] && is_dnd( (int) $person['id'] );
-	$ooo        = is_ooo( (int) $person['id'] );
-	$place_text = place_text( (int) $person['id'] );
-	$pair_text  = pair_text( (int) $person['id'] );
-	$is_you     = get_current_user_id() === (int) $person['id'];
-	$extra      = '';
+	$online       = $person['online'] ? '1' : '0';
+	$dnd          = $person['online'] && is_dnd( (int) $person['id'] );
+	$ooo          = is_ooo( (int) $person['id'] );
+	$place_text   = place_text( (int) $person['id'] );
+	$pair_text    = pair_text( (int) $person['id'] );
+	$standup_text = current_standup( (int) $person['id'] );
+	$is_you       = get_current_user_id() === (int) $person['id'];
+	$extra        = '';
 	if ( $dnd ) {
 		$extra .= ' ts-dnd';
 	}
@@ -204,6 +205,7 @@ function render_person_card( array $person ): void {
 			<?php else : ?>
 				<span class="team-status-note ts-card-note" hidden></span>
 			<?php endif; ?>
+			<span class="ts-card-standup" <?php echo '' !== $standup_text ? '' : 'hidden'; ?>><?php echo esc_html( $standup_text ); ?></span>
 			<?php
 			$screen = array();
 			if ( $person['online'] ) {
@@ -496,6 +498,34 @@ function render_pairs( string $wrap_id ): void {
 			<?php endforeach; ?>
 		</ul>
 		<p class="ts-pairs-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody is pairing right now.', 'team-status' ); ?></p>
+	</aside>
+	<?php
+}
+
+/**
+ * Today's focus lines. Hub Team pane and Team page share the markup.
+ *
+ * @param string $wrap_id Element id, unique per surface.
+ */
+function render_standups( string $wrap_id ): void {
+	$rows       = team_standup_rows();
+	$heading_id = $wrap_id . '-label';
+	?>
+	<aside class="ts-standups" id="<?php echo esc_attr( $wrap_id ); ?>" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-standups-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( "Today's focus", 'team-status' ); ?></h3>
+		<ul class="ts-standups-list"<?php echo $rows ? '' : ' hidden'; ?>>
+			<?php foreach ( $rows as $row ) : ?>
+				<li class="ts-standup-chip" data-team-user="<?php echo esc_attr( (string) $row['id'] ); ?>">
+					<span class="ts-avatar" style="--ts-hue: <?php echo esc_attr( (string) avatar_hue( (int) $row['id'] ) ); ?>" aria-hidden="true">
+						<?php echo esc_html( initials( $row['name'] ) ); ?>
+						<span class="ts-presence"></span>
+					</span>
+					<span class="ts-standup-name"><?php echo esc_html( $row['name'] ); ?></span>
+					<span class="ts-standup-note"><?php echo esc_html( $row['note'] ); ?></span>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p class="ts-standups-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'No focus set for today.', 'team-status' ); ?></p>
 	</aside>
 	<?php
 }
@@ -1241,6 +1271,17 @@ function render_panel(): void {
 					<?php endforeach; ?>
 				</select>
 			</p>
+			<?php $standup = current_standup( get_current_user_id() ); ?>
+			<p class="ts-field ts-standup-field">
+				<label for="team-status-standup"><?php esc_html_e( "Today's focus", 'team-status' ); ?></label>
+				<input
+					type="text"
+					id="team-status-standup"
+					maxlength="60"
+					value="<?php echo esc_attr( $standup ); ?>"
+					placeholder="<?php esc_attr_e( 'What are you shipping today?', 'team-status' ); ?>"
+				/>
+			</p>
 			<p class="ts-actions">
 				<button type="button" id="team-status-save"><?php esc_html_e( 'Save', 'team-status' ); ?></button>
 				<button type="button" id="team-status-copy" aria-label="<?php esc_attr_e( 'Copy status', 'team-status' ); ?>">
@@ -1292,6 +1333,7 @@ function render_panel(): void {
 			<?php render_status_chips( 'team-status-hub-chips' ); ?>
 			<?php render_free( 'team-status-hub-free' ); ?>
 			<?php render_pairs( 'team-status-hub-pairs' ); ?>
+			<?php render_standups( 'team-status-hub-standup' ); ?>
 			<?php render_world( 'team-status-hub-world' ); ?>
 			<?php render_upcoming( 'team-status-hub-next' ); ?>
 			<div class="team-status-list ts-panel-list">
@@ -1526,7 +1568,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.59.0';
+	$version = '1.60.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1653,6 +1695,11 @@ function enqueue_assets( $hook = '' ): void {
 			/* translators: %s: teammate name */
 			'pairWith'        => __( 'With %s', 'team-status' ),
 			'pairsEmpty'      => __( 'Nobody is pairing right now.', 'team-status' ),
+			'standupUrl'      => rest_url( 'team-status/v1/standup' ),
+			'standups'        => (object) team_standups(),
+			'standupSaved'    => __( "Today's focus saved.", 'team-status' ),
+			'standupCleared'  => __( "Today's focus cleared.", 'team-status' ),
+			'standupsEmpty'   => __( 'No focus set for today.', 'team-status' ),
 			'worldSame'       => __( 'Same time', 'team-status' ),
 			/* translators: %s: duration like 3h */
 			'worldAhead'      => __( '%s ahead', 'team-status' ),
@@ -1712,6 +1759,7 @@ function render_team_page(): void {
 		<?php render_status_chips( 'team-status-page-chips' ); ?>
 		<?php render_free( 'team-status-page-free' ); ?>
 		<?php render_pairs( 'team-status-page-pairs' ); ?>
+		<?php render_standups( 'team-status-page-standup' ); ?>
 		<?php render_world( 'team-status-page-world' ); ?>
 		<?php render_upcoming( 'team-status-page-next' ); ?>
 		<div id="team-status-grid" class="ts-grid">

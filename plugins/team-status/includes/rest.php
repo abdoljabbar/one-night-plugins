@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, plan, queue, cheer, theme, ooo, place, pair, scene and POST /status under team-status/v1.
+ * Register GET /team, GET /history, plan, queue, cheer, theme, ooo, place, pair, standup, scene and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -248,6 +248,23 @@ function register_routes(): void {
 
 	register_rest_route(
 		'team-status/v1',
+		'/standup',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_standup',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'note' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
 		'/scene',
 		array(
 			'methods'             => 'POST',
@@ -370,6 +387,7 @@ function register_routes(): void {
 function rest_get_team() {
 	apply_due_plans();
 	apply_due_ooos();
+	apply_due_standups();
 	return team();
 }
 
@@ -606,6 +624,20 @@ function rest_post_pair( \WP_REST_Request $request ) {
 
 	return array(
 		'pairs' => (object) team_pairs(),
+	);
+}
+
+/**
+ * Save today's focus. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array
+ */
+function rest_post_standup( \WP_REST_Request $request ) {
+	apply_due_standup( get_current_user_id() );
+	set_standup( get_current_user_id(), (string) $request->get_param( 'note' ) );
+	return array(
+		'standups' => (object) team_standups(),
 	);
 }
 
