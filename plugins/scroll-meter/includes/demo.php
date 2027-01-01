@@ -97,7 +97,11 @@ function seed_playground(): array {
 		array(
 			'post_title'   => 'Playground Tall Tale',
 			'post_status'  => 'publish',
-			'post_content' => str_repeat( "<p>Keep scrolling. This is demo copy.</p>\n", 28 ),
+			'post_content' => str_repeat( "<p>Keep scrolling. This is demo copy.</p>\n", 12 )
+				. "<h2>The first ridge</h2>\n"
+				. str_repeat( "<p>Keep scrolling. This is demo copy.</p>\n", 10 )
+				. "<h2>The last valley</h2>\n"
+				. str_repeat( "<p>Keep scrolling. This is demo copy.</p>\n", 8 ),
 			'post_author'  => $author,
 		)
 	);

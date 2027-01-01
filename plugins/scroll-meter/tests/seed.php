@@ -33,6 +33,12 @@ foreach ( array( 'Scroll Meter Tall Tale', 'Scroll Meter About', 'Scroll Meter T
 
 $content = '<p>' . esc_html( str_repeat( 'Scroll past this line. ', 40 ) ) . '</p>';
 for ( $i = 0; $i < 80; $i++ ) {
+	if ( 10 === $i ) {
+		$content .= '<h2>' . esc_html( 'The first ridge' ) . '</h2>';
+	}
+	if ( 50 === $i ) {
+		$content .= '<h2>' . esc_html( 'The last valley' ) . '</h2>';
+	}
 	$content .= '<p>' . esc_html( sprintf( 'Paragraph %d. %s', $i + 1, str_repeat( 'The page keeps going. ', 24 ) ) ) . '</p>';
 }
 

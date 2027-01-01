@@ -200,6 +200,97 @@
     }
   }
 
+  var headItems = [];
+  var headsBuilt = false;
+
+  function headingRoot() {
+    return document.querySelector('.wp-block-post-content, .entry-content, .post-content') || document.querySelector('article') || document.body;
+  }
+
+  function collectHeads() {
+    var root = headingRoot();
+    var nodes = root ? root.querySelectorAll('h2') : [];
+    var cap = parseInt(cfg.headsMax, 10) || 8;
+    var out = [];
+    var i;
+    for (i = 0; i < nodes.length && out.length < cap; i++) {
+      var text = (nodes[i].textContent || '').replace(/\s+/g, ' ').trim();
+      if (!text) {
+        continue;
+      }
+      if (text.length > 48) {
+        text = text.slice(0, 45) + '…';
+      }
+      out.push({ el: nodes[i], text: text });
+    }
+    return out;
+  }
+
+  function buildHeads() {
+    if (!cfg.progress) {
+      return;
+    }
+    var items = collectHeads();
+    var nav = document.getElementById('scroll-meter-heads');
+    if (items.length < 2) {
+      if (nav && nav.parentNode) {
+        nav.parentNode.removeChild(nav);
+      }
+      headItems = [];
+      return;
+    }
+    if (!nav) {
+      nav = document.createElement('nav');
+      nav.id = 'scroll-meter-heads';
+      nav.className = 'scroll-meter-heads';
+      nav.setAttribute('aria-label', (cfg.strings && cfg.strings.heads) || 'On this page');
+      document.body.appendChild(nav);
+    }
+    nav.textContent = '';
+    items.forEach(function (item, i) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-sm-head', String(i));
+      btn.textContent = item.text;
+      btn.addEventListener('click', function () {
+        item.el.scrollIntoView({ block: 'start' });
+      });
+      nav.appendChild(btn);
+    });
+    headItems = items;
+  }
+
+  function paintHeads() {
+    if (!cfg.progress) {
+      return;
+    }
+    if (!headsBuilt) {
+      buildHeads();
+      headsBuilt = true;
+    }
+    var nav = document.getElementById('scroll-meter-heads');
+    if (!nav || !headItems.length) {
+      return;
+    }
+    var y = window.scrollY || window.pageYOffset || 0;
+    var current = 0;
+    var i;
+    for (i = 0; i < headItems.length; i++) {
+      var top = headItems[i].el.getBoundingClientRect().top + y;
+      if (top <= y + 96) {
+        current = i;
+      }
+    }
+    var buttons = nav.querySelectorAll('[data-sm-head]');
+    for (i = 0; i < buttons.length; i++) {
+      if (i === current) {
+        buttons[i].setAttribute('aria-current', 'true');
+      } else {
+        buttons[i].removeAttribute('aria-current');
+      }
+    }
+  }
+
   function paintProgress() {
     if (!cfg.progress) {
       return;
@@ -319,6 +410,7 @@
     paintProgress();
     paintRemain();
     paintResume();
+    paintHeads();
     saveResume();
     if (delta < 1) {
       return;
@@ -337,10 +429,13 @@
   paintProgress();
   paintRemain();
   paintResume();
+  paintHeads();
   paintTall();
   window.addEventListener('resize', function () {
+    headsBuilt = false;
     paintTall();
     paintRemain();
+    paintHeads();
   });
 
   var ticking = false;

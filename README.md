@@ -78,7 +78,7 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 - REST beacon with a nonce, a rate limit, and no cookies or personal data
 - Administrators, Do Not Track, and Global Privacy Control are skipped
 - Tabbed report (Overview, Calendars, Posts, Share) so the boards stay reachable; totals, the leaderboard, and reading heat stay under the tabs
-- Per-post leaderboard, daily chart, badges, optional “you scrolled 4.2 m” toast, a reading progress bar with remaining metres and a local continue button, a “this page is N meters tall” note, and a post-mileage badge (all off by default)
+- Per-post leaderboard, daily chart, badges, optional “you scrolled 4.2 m” toast, a reading progress bar with remaining metres, a local continue button, and heading jumps, a “this page is N meters tall” note, and a post-mileage badge (all off by default)
 - Depth histogram (glance → ending), a Scroll column on Posts and Pages, and an editor metabox
 - This week versus last week, hour-of-day chart, daypart mix, CSS-width viewport buckets, weekday heatmap, next-landmark remainder, posts vs pages, a streak, quiet days, a thirty-day calendar, a twelve-month year strip, a category board, a writing-age board, a words-versus-metres scatter, a silent-posts board of writing with no miles yet, a completion funnel of how many posts reached each depth, a stickiness board of metres per ping, a density board of metres per thousand words, abandoned reads, finishers, post-author board, quiet-refusal counts, word-count buckets, a days-to-landmark forecast, the next badge, a shareable SVG/PNG postcard, a per-post reading heat map, an animated landmark journey, CSV export, and an admin-bar total
 

@@ -64,6 +64,7 @@ function enqueue_front(): void {
 			'toast'    => $track && ! empty( $settings['toast'] ),
 			'progress' => $progress,
 			'tall'     => $tall,
+			'headsMax' => HEAD_MAX,
 			'strings'  => array(
 				'toast'      => __( 'You scrolled %s', 'scroll-meter' ),
 				'progress'   => __( 'Reading progress', 'scroll-meter' ),
@@ -73,6 +74,7 @@ function enqueue_front(): void {
 				'resume'     => __( 'Continue from %s', 'scroll-meter' ),
 				'resumeGo'   => __( 'Continue', 'scroll-meter' ),
 				'resumeSkip' => __( 'Stay here', 'scroll-meter' ),
+				'heads'      => __( 'On this page', 'scroll-meter' ),
 			),
 		)
 	);
