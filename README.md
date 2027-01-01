@@ -123,6 +123,12 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\PocketTools`, text domain `pocket-t
 ## Promise Keeper
 
 <p align="center">
+  <img src="plugins/promise-keeper/docs/banner.svg" alt="Promise Keeper" width="720">
+</p>
+<p align="center">
+  <a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/new-plugins/plugins/promise-keeper/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Promise Keeper in your browser"></a>
+</p>
+<p align="center">
   <img src="plugins/promise-keeper/docs/dashboard.png" alt="Promise Keeper report of overdue coming-soon promises" width="720">
 </p>
 
@@ -131,7 +137,7 @@ A slightly rude editorial assistant. It scans posts and pages for “coming soon
 - Batch scan so a large archive does not time out; saving a post rescans that post
 - Highlighted sentence, post link, mark kept / snooze 1–30 days / dismiss / reopen
 - Search, age buckets, author filter, post vs page chips, phrase chips, kept/dismissed archive, bulk keep/dismiss, and a CSV of the open list
-- Promises column on Posts and Pages, a hall of shame, an author scoreboard, repeat-offender posts, year and month chips, a snoozed archive, snoozes waking this week, follow-up drafts that keep a promise when published, a month timeline of when you promised, editorial reminders you can postpone until tomorrow, a this-week kept strip, an optional public kept notice (off by default), and an ancient count in the admin bar that opens that filter
+- Promises column on Posts and Pages, a hall of shame, an author scoreboard, repeat-offender posts, year and month chips, a snoozed archive, snoozes waking this week, follow-up drafts that keep a promise when published, a month timeline of when you promised, editorial reminders you can postpone until tomorrow, a this-week kept strip, a debt clock of overdue days, an optional public kept notice (off by default), and an ancient count in the admin bar that opens that filter
 - Editable phrase list
 - Dashboard widget of the oldest broken promises
 - Block editor sidebar (and a classic meta box) while you write

@@ -20,6 +20,11 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-kept-notice')).not.toBeChecked();
   await expect(page.locator('#pk-remind-card')).toBeVisible();
   await expect(page.locator('#pk-remind-card [data-pk-remind-id]').first()).toBeVisible();
+  await expect(page.locator('#pk-debt')).toBeVisible();
+  await expect(page.locator('#pk-debt')).toHaveAttribute('data-pk-debt-days', /\d+/);
+  await expect(page.locator('#pk-debt [data-pk-debt-bar="ancient"]')).toBeVisible();
+  await page.locator('#pk-debt [data-pk-debt-bar="ancient"]').click();
+  await expect(page.locator('#pk-ages [data-pk-age-filter="ancient"]')).toHaveClass(/is-on/);
   await expect(page.locator('#pk-week')).toBeVisible();
   await expect(page.locator('#pk-week [data-pk-week-day]')).toHaveCount(7);
   await expect(page.locator('#pk-week [data-pk-week-id]').filter({ hasText: 'We shipped it' })).toBeVisible();

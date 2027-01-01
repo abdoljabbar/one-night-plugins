@@ -29,6 +29,11 @@ $jabbar = get_user_by( 'login', 'jabbar' );
 $sam    = get_user_by( 'login', 'sam' );
 wp_set_current_user( (int) $jabbar->ID );
 
+$empty_debt = debt_tally();
+store_ok( 0 === $empty_debt['open'] && 0 === $empty_debt['days'] && 100 === $empty_debt['index'], 'empty clock is a clean slate' );
+store_ok( false !== strpos( debt_label( 100 ), 'slate' ), 'perfect index is a clean slate' );
+store_ok( false !== strpos( debt_label( 0 ), 'lifestyle' ), 'zero index is a lifestyle' );
+
 $id = wp_insert_post(
 	array(
 		'post_title'    => 'The sequel',
@@ -81,6 +86,12 @@ $mine = pk_mine( open_promises(), (int) $id );
 store_ok( count( $mine ) >= 1, 'open list' );
 store_ok( 'post' === row_type( $mine[0] ), 'post type on index' );
 store_ok( ancient_open_count() >= 1, 'ancient open count' );
+$tally = debt_tally();
+store_ok( $tally['open'] >= 1, 'debt counts open promises' );
+store_ok( $tally['days'] >= 365, 'debt sums years of next-week' );
+store_ok( $tally['pyramid']['ancient'] >= 1, 'debt pyramid has ancient' );
+store_ok( false !== strpos( debt_story( $tally ), (string) $tally['open'] ), 'debt story names the pile' );
+store_ok( false !== strpos( debt_bars( $tally['pyramid'] ), 'data-pk-debt-bar="ancient"' ), 'debt bars mark ancient' );
 $page_id = wp_insert_post(
 	array(
 		'post_title'   => 'Handbook coming soon',
@@ -274,6 +285,10 @@ $bulk = bulk_actions(
 );
 store_ok( 1 === (int) $bulk['ok'] && 0 === (int) $bulk['errors'], 'bulk kept' );
 store_ok( 0 === count( pk_mine( open_promises(), (int) $later ) ), 'bulk leaves the open list' );
+
+$demo = seed_playground();
+store_ok( (int) $demo['post_id'] > 0, 'playground seed published a promise' );
+wp_delete_post( (int) $demo['post_id'], true );
 
 wp_set_current_user( 0 );
 $guest = apply_action( $post, $hash, 'dismiss' );

@@ -864,6 +864,138 @@ function oldest_open(): array {
 }
 
 /**
+ * Whole days a promise has been sitting around.
+ */
+function debt_days( int $when, int $now = 0 ): int {
+	$now = $now > 0 ? $now : time();
+	if ( $when <= 0 || $when > $now ) {
+		return 0;
+	}
+	return (int) floor( ( $now - $when ) / DAY_IN_SECONDS );
+}
+
+/**
+ * Open pile versus kept, in days. Dismissed does not buy integrity.
+ *
+ * @return array{open: int, kept: int, days: int, max: int, index: int, pyramid: array{fresh: int, aging: int, ancient: int}}
+ */
+function debt_tally(): array {
+	$now     = time();
+	$open    = 0;
+	$kept    = 0;
+	$days    = 0;
+	$max     = 0;
+	$pyramid = array(
+		'fresh'   => 0,
+		'aging'   => 0,
+		'ancient' => 0,
+	);
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$status = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : 'open';
+		$snooze = isset( $row['snooze'] ) ? (int) $row['snooze'] : 0;
+		$when   = isset( $row['when'] ) ? (int) $row['when'] : 0;
+		if ( 'kept' === $status ) {
+			++$kept;
+			continue;
+		}
+		if ( 'dismissed' === $status ) {
+			continue;
+		}
+		if ( 'snoozed' === $status && $snooze > $now ) {
+			continue;
+		}
+		++$open;
+		$late  = debt_days( $when, $now );
+		$days += $late;
+		if ( $late > $max ) {
+			$max = $late;
+		}
+		$bucket = age_bucket( $when );
+		if ( isset( $pyramid[ $bucket ] ) ) {
+			++$pyramid[ $bucket ];
+		}
+	}
+	$den   = $open + $kept;
+	$index = $den > 0 ? (int) round( ( $kept / $den ) * 100 ) : 100;
+	if ( $index < 0 ) {
+		$index = 0;
+	}
+	if ( $index > 100 ) {
+		$index = 100;
+	}
+	return array(
+		'open'    => $open,
+		'kept'    => $kept,
+		'days'    => $days,
+		'max'     => $max,
+		'index'   => $index,
+		'pyramid' => $pyramid,
+	);
+}
+
+/**
+ * Witty readout for the kept ratio.
+ */
+function debt_label( int $index ): string {
+	if ( $index >= 90 ) {
+		return __( 'A clean slate. For now.', 'promise-keeper' );
+	}
+	if ( $index >= 60 ) {
+		return __( 'Mostly a person of your word.', 'promise-keeper' );
+	}
+	if ( $index >= 30 ) {
+		return __( 'Keeping some, forgetting more.', 'promise-keeper' );
+	}
+	return __( 'Next week is a lifestyle.', 'promise-keeper' );
+}
+
+/**
+ * @param array{open: int, days: int} $tally Debt numbers.
+ */
+function debt_story( array $tally ): string {
+	$open = isset( $tally['open'] ) ? (int) $tally['open'] : 0;
+	$days = isset( $tally['days'] ) ? (int) $tally['days'] : 0;
+	return sprintf(
+		/* translators: 1: open promises, 2: total overdue days */
+		_n( '%1$s open promise, %2$s days of next-week.', '%1$s open promises, %2$s days of next-week.', $open, 'promise-keeper' ),
+		number_format_i18n( $open ),
+		number_format_i18n( $days )
+	);
+}
+
+/**
+ * Age pyramid buttons. Escapes every text node.
+ *
+ * @param array{fresh?: int, aging?: int, ancient?: int} $pyramid Counts.
+ */
+function debt_bars( array $pyramid ): string {
+	$max  = 1;
+	$html = '<div class="pk-debt-bars pk-week" role="group" aria-label="' . esc_attr__( 'Open promises by age', 'promise-keeper' ) . '">';
+	foreach ( array( 'fresh', 'aging', 'ancient' ) as $bucket ) {
+		$n = isset( $pyramid[ $bucket ] ) ? max( 0, (int) $pyramid[ $bucket ] ) : 0;
+		if ( $n > $max ) {
+			$max = $n;
+		}
+	}
+	foreach ( array( 'fresh', 'aging', 'ancient' ) as $bucket ) {
+		$n     = isset( $pyramid[ $bucket ] ) ? max( 0, (int) $pyramid[ $bucket ] ) : 0;
+		$pct   = timeline_height( $n, $max );
+		$html .= sprintf(
+			'<button type="button" class="pk-time" data-pk-debt-bar="%1$s"><span class="pk-time-bar" style="height: %2$s%%"></span><span class="pk-time-n">%3$s</span><span class="pk-time-label">%4$s</span></button>',
+			esc_attr( $bucket ),
+			esc_attr( (string) $pct ),
+			esc_html( number_format_i18n( $n ) ),
+			esc_html( age_bucket_label( $bucket ) )
+		);
+	}
+	$html .= '</div>';
+	return $html;
+}
+
+/**
  * Oldest open promises the current user can still edit.
  *
  * @param int $limit Max rows.

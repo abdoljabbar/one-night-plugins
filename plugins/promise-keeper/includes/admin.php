@@ -236,6 +236,7 @@ function render_page(): void {
 			<?php if ( $saved ) : ?>
 				<p class="pk-flash" role="status"><?php esc_html_e( 'Phrase list saved.', 'promise-keeper' ); ?></p>
 			<?php endif; ?>
+			<?php render_debt_card(); ?>
 			<?php render_reminder_card(); ?>
 			<?php render_week_card(); ?>
 			<section id="pk-oldest" class="pk-card pk-oldest" aria-labelledby="pk-oldest-title">
@@ -675,6 +676,20 @@ function render_reminder_notice(): void {
 	echo '<a class="button" href="' . esc_url( admin_url( 'admin.php?page=promise-keeper' ) ) . '">' . esc_html__( 'Open the report', 'promise-keeper' ) . '</a> ';
 	echo '<button type="button" class="button" id="pk-remind-dismiss">' . esc_html__( 'Remind me tomorrow', 'promise-keeper' ) . '</button>';
 	echo '</p></div>';
+}
+
+/**
+ * Site-wide overdue days and a clickable age pyramid.
+ */
+function render_debt_card(): void {
+	$tally = debt_tally();
+	echo '<section id="pk-debt" class="pk-card pk-debt" data-pk-debt-open="' . esc_attr( (string) $tally['open'] ) . '" data-pk-debt-days="' . esc_attr( (string) $tally['days'] ) . '" data-pk-debt-index="' . esc_attr( (string) $tally['index'] ) . '" aria-labelledby="pk-debt-title">';
+	echo '<h2 id="pk-debt-title">' . esc_html__( 'The debt clock', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-debt-days" id="pk-debt-days">' . esc_html( number_format_i18n( $tally['days'] ) ) . '</p>';
+	echo '<p class="pk-sub" id="pk-debt-story">' . esc_html( debt_story( $tally ) ) . '</p>';
+	echo '<p class="pk-debt-index" id="pk-debt-index">' . esc_html( (string) $tally['index'] ) . ' · ' . esc_html( debt_label( (int) $tally['index'] ) ) . '</p>';
+	echo debt_bars( $tally['pyramid'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- debt_bars() escapes every text node.
+	echo '</section>';
 }
 
 /**

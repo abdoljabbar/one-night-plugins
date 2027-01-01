@@ -177,13 +177,25 @@
     writeQuery();
   }
 
+  function paintAge(next) {
+    ageFilter = next || 'all';
+    document.querySelectorAll('[data-pk-age-filter]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pk-age-filter') === ageFilter);
+    });
+    document.querySelectorAll('[data-pk-debt-bar]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pk-debt-bar') === ageFilter);
+    });
+    applyFilters();
+  }
+
   document.querySelectorAll('[data-pk-age-filter]').forEach(function (btn) {
     btn.addEventListener('click', function () {
-      ageFilter = btn.getAttribute('data-pk-age-filter') || 'all';
-      document.querySelectorAll('[data-pk-age-filter]').forEach(function (other) {
-        other.classList.toggle('is-on', other === btn);
-      });
-      applyFilters();
+      paintAge(btn.getAttribute('data-pk-age-filter') || 'all');
+    });
+  });
+  document.querySelectorAll('[data-pk-debt-bar]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      paintAge(btn.getAttribute('data-pk-debt-bar') || 'all');
     });
   });
 
@@ -403,6 +415,7 @@
     statusFilter = 'kept';
   }
   pickChip('data-pk-age-filter', ageFilter);
+  pickChip('data-pk-debt-bar', ageFilter);
   pickChip('data-pk-type-filter', typeFilter);
   pickChip('data-pk-status-filter', statusFilter);
   pickChip('data-pk-year-filter', yearFilter);

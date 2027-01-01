@@ -54,6 +54,8 @@ admin_ok( false !== strpos( $html, 'data-pk-phrase-filter="all"' ), 'any-phrase 
 admin_ok( false !== strpos( $html, 'id="pk-oldest"' ), 'hall of shame' );
 admin_ok( false !== strpos( $html, 'id="pk-remind-card"' ), 'editorial pile' );
 admin_ok( false !== strpos( $html, 'id="pk-week"' ), 'this week' );
+admin_ok( false !== strpos( $html, 'id="pk-debt"' ), 'debt clock' );
+admin_ok( false !== strpos( $html, 'data-pk-debt-bar="ancient"' ), 'debt ancient bar' );
 admin_ok( false !== strpos( $html, 'id="pk-authors"' ), 'author scoreboard' );
 admin_ok( false !== strpos( $html, 'id="pk-serial"' ), 'repeat offenders' );
 admin_ok( false !== strpos( $html, 'id="pk-years"' ), 'year chips' );
@@ -105,6 +107,12 @@ admin_ok( false !== strpos( $src, 'promise_keeper_index' ), 'uninstall deletes i
 admin_ok( false !== strpos( $src, '_promise_keeper_follow' ), 'uninstall deletes follow-up meta' );
 admin_ok( false !== strpos( $src, '_promise_keeper_remind' ), 'uninstall deletes reminder meta' );
 admin_ok( false !== strpos( $src, 'promise_keeper_settings' ), 'uninstall deletes settings' );
+
+$blueprint = dirname( __DIR__ ) . '/blueprint.json';
+admin_ok( is_readable( $blueprint ), 'playground blueprint exists' );
+$blueprint_json = json_decode( (string) file_get_contents( $blueprint ), true ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local plugin file.
+admin_ok( is_array( $blueprint_json ) && isset( $blueprint_json['steps'] ), 'blueprint is json' );
+admin_ok( false !== strpos( (string) wp_json_encode( $blueprint_json ), 'seed_playground' ), 'blueprint seeds demo data' );
 
 wp_set_current_user( 0 );
 

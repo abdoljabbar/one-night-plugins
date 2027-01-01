@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1544 500" role="img" aria-labelledby="pk-banner-title pk-banner-desc">
+  <title id="pk-banner-title">Promise Keeper</title>
+  <desc id="pk-banner-desc">You said next week. Next week was ambitious.</desc>
+  <defs>
+    <linearGradient id="pk-sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#221018"/>
+      <stop offset="1" stop-color="#160d12"/>
+    </linearGradient>
+  </defs>
+  <rect width="1544" height="500" fill="url(#pk-sky)"/>
+  <circle cx="1280" cy="-20" r="260" fill="rgba(251,113,133,0.22)"/>
+  <circle cx="160" cy="520" r="200" fill="rgba(251,191,36,0.14)"/>
+  <text x="80" y="150" fill="#fb7185" font-family="Georgia, serif" font-size="28" letter-spacing="8">ONE NIGHT PLUGINS</text>
+  <text x="80" y="250" fill="#fff5f7" font-family="Georgia, serif" font-size="88" font-weight="700">Promise Keeper</text>
+  <text x="80" y="330" fill="#c9a8b0" font-family="Georgia, serif" font-size="32">You said next week. Next week was ambitious.</text>
+</svg>

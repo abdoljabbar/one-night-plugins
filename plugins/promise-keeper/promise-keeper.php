@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       Promise Keeper
  * Description:       Finds forgotten “coming soon” promises in your posts, reminds you how long ago you made them, and can mark a kept promise on the front of the post.
- * Version:           2.3.0
+ * Version:           2.4.0
  * Requires at least: 6.4
  * Requires PHP:      7.4
  * Author:            One Night Plugins
@@ -17,7 +17,7 @@ namespace OneNight\PromiseKeeper;
 defined( 'ABSPATH' ) || exit;
 
 const PLUGIN_FILE     = __FILE__;
-const VERSION         = '2.3.0';
+const VERSION         = '2.4.0';
 const REST_NS         = 'promise-keeper/v1';
 const OPTION_PHRASES  = 'promise_keeper_phrases';
 const OPTION_INDEX    = 'promise_keeper_index';
@@ -35,6 +35,7 @@ require_once __DIR__ . '/includes/rest.php';
 require_once __DIR__ . '/includes/admin.php';
 require_once __DIR__ . '/includes/editor.php';
 require_once __DIR__ . '/includes/front.php';
+require_once __DIR__ . '/includes/demo.php';
 
 /**
  * Translations next to the plugin when a .mo file exists.

@@ -57,6 +57,25 @@
 	border-color: rgba(251, 113, 133, 0.28);
 }
 
+.pk-debt-days {
+	margin: 0.15rem 0 0.35rem;
+	color: #fff;
+	font-size: 2.4rem;
+	font-weight: 750;
+	letter-spacing: -0.04em;
+	font-variant-numeric: tabular-nums;
+}
+
+.pk-debt-index {
+	margin: 0.45rem 0 0;
+	color: var(--pk-accent-2);
+	font-weight: 700;
+}
+
+#pk-debt .pk-debt-bars {
+	margin-top: 0.85rem;
+}
+
 .pk-oldest-age {
 	margin: 0 0 0.4rem;
 	color: #fff;

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://playground.wordpress.net/blueprint-schema.json",
+  "meta": {
+    "title": "Promise Keeper",
+    "description": "Finds forgotten coming-soon promises and jokes about how old they are.",
+    "author": "abdoljabbar",
+    "categories": [
+      "admin",
+      "editorial"
+    ]
+  },
+  "landingPage": "/wp-admin/admin.php?page=promise-keeper",
+  "preferredVersions": {
+    "php": "8.2",
+    "wp": "latest"
+  },
+  "features": {
+    "networking": true
+  },
+  "login": true,
+  "steps": [
+    {
+      "step": "installPlugin",
+      "pluginData": {
+        "resource": "git:directory",
+        "url": "https://github.com/abdoljabbar/one-night-plugins",
+        "ref": "new-plugins",
+        "refType": "branch",
+        "path": "plugins/promise-keeper"
+      },
+      "options": {
+        "activate": true,
+        "targetFolderName": "promise-keeper"
+      }
+    },
+    {
+      "step": "setSiteOptions",
+      "options": {
+        "blogname": "Promise Keeper"
+      }
+    },
+    {
+      "step": "runPHP",
+      "code": "<?php require '/wordpress/wp-load.php'; if ( function_exists( 'OneNight\\PromiseKeeper\\seed_playground' ) ) { OneNight\\PromiseKeeper\\seed_playground(); }"
+    }
+  ]
+}
