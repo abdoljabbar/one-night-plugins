@@ -214,3 +214,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
 کامیت: `3e57c40`
+
+## داشبورد شب‌نما و صفحهٔ گیت‌هاب
+
+هیرو با اسپارک‌لاین چهارده‌روزه، تب‌های چسبان بدون پوشش کارت، حالت خالی، حرکت با `prefers-reduced-motion`، و `plugins/scroll-meter/README.md`. نسخه `4.0.0`.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+کامیت: `f29a7be`
