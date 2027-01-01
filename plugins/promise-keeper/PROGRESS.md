@@ -275,3 +275,10 @@
 `docs/demo.gif` از اسکرین‌شات‌های لجر، تقویم، اتاق خبر، تالار عمومی و موبایل تازه شد. زیر ۵ مگ.
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify` با سندباکس `8948` سبز شد (`ISOLATED VERIFY PASSED`). `./check` طبق brief اجرا نشد.
+
+## ادغام `main`
+
+`origin/main` با اسکرول‌متر `5.0.0` و صفحهٔ مجموعه آمد؛ فایل‌های `promise-keeper` دست‌نخورده ماند.
+آخرین خط تست: `ISOLATED VERIFY PASSED`
+`./check` طبق brief اجرا نشد.
+کامیت: `3e51f65`
