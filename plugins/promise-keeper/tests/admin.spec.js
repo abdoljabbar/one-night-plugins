@@ -56,6 +56,9 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-oldest')).toContainText('The great sequel');
   await expect(page.locator('#pk-fulfil')).toBeVisible();
   await expect(page.locator('#pk-fulfil [data-pk-fulfil-hash]', { hasText: 'Promise Keeper Fulfil Note' })).toBeVisible();
+  await expect(page.locator('#pk-point')).toBeVisible();
+  await expect(page.locator('#pk-point-open [data-pk-point-hash]', { hasText: 'Promise Keeper Point Source' })).toBeVisible();
+  await expect(page.locator('#pk-point-posts [data-pk-point-answer]', { hasText: 'Promise Keeper Point Answer' })).toBeVisible();
   await expect(page.locator('#pk-remind-card')).toBeVisible();
   await expect(page.locator('#pk-remind-card [data-pk-remind-id]').first()).toBeVisible();
   await expect(page.locator('#pk-debt')).toBeVisible();
@@ -621,6 +624,45 @@ test('public keep previews, stamps the post, and undoes without quoting', async 
   await expect(page.locator('#pk-fulfil-note')).toHaveText(/Moved the public keep/i);
   await page.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.pk-fulfil-note')).toHaveCount(0);
+  await context.close();
+});
+
+test('point to the answer previews, keeps, and undoes without quoting', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const origin = page.locator('#pk-point-open [data-pk-point-hash]', { hasText: 'Promise Keeper Point Source' });
+  const answer = page.locator('#pk-point-posts [data-pk-point-answer]', { hasText: 'Promise Keeper Point Answer' });
+  await expect(origin).toBeVisible();
+  await expect(answer).toBeVisible();
+  await origin.click();
+  await answer.click();
+  await page.click('#pk-point-preview');
+  await expect(page.locator('#pk-point-note')).toHaveText(/Would keep/i);
+  await expect(page.locator('#pk-point-note')).toContainText('Promise Keeper Point Source');
+  await expect(page.locator('#pk-point-copy')).toHaveText('Promise Keeper Point Answer');
+  await expect(page.locator('#pk-point-note')).not.toHaveText(/Stay tuned/i);
+  await expect(page.locator('#pk-point-copy')).not.toHaveText(/Stay tuned/i);
+  await expect(page.locator('#pk-point-go')).toBeEnabled();
+  await page.click('#pk-point-go');
+  await expect(page.locator('#pk-point-note')).toHaveText(/Kept .* by pointing/i);
+  await expect(page.locator('#pk-list .pk-row:not([hidden])', { hasText: 'Promise Keeper Point Source' })).toHaveCount(0);
+  await expect(page.locator('#pk-point-note script')).toHaveCount(0);
+  const lookup = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=promise-keeper-point-source');
+  const posts = await lookup.json();
+  if (!Array.isArray(posts) || !posts[0] || !posts[0].link) {
+    throw new Error('point seed post missing');
+  }
+  await page.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.pk-point-note')).toBeVisible();
+  await expect(page.locator('.pk-point-link')).toHaveText('Promise Keeper Point Answer');
+  await expect(page.locator('.pk-point-note')).not.toHaveText(/Stay tuned/i);
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const undo = page.locator('#pk-point-done [data-pk-point-undo]', { hasText: 'Promise Keeper Point Source' });
+  await expect(undo).toBeVisible();
+  await undo.click();
+  await expect(page.locator('#pk-point-note')).toHaveText(/Moved the pointer/i);
+  await page.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.pk-point-note')).toHaveCount(0);
   await context.close();
 });
 

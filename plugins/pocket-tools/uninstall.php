@@ -9,3 +9,4 @@ defined( 'WP_UNINSTALL_PLUGIN' ) || exit;
 
 delete_metadata( 'user', 0, 'pocket_tools_favs', '', true );
 delete_metadata( 'post', 0, '_pocket_tools_pin', '', true );
+delete_metadata( 'post', 0, '_pocket_tools_place', '', true );

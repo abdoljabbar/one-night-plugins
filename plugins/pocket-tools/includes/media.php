@@ -3073,3 +3073,228 @@ function pin_undo( int $post_id ) {
 		),
 	);
 }
+
+/**
+ * A figure WordPress will keep in post content. Empty when the file is gone.
+ *
+ * @param int $image_id Attachment.
+ */
+function place_figure( int $image_id ): string {
+	$img = wp_get_attachment_image(
+		$image_id,
+		'large',
+		false,
+		array(
+			'class' => 'pt-place-img wp-image-' . $image_id,
+		)
+	);
+	if ( '' === $img ) {
+		$img = wp_get_attachment_image(
+			$image_id,
+			'full',
+			false,
+			array(
+				'class' => 'pt-place-img wp-image-' . $image_id,
+			)
+		);
+	}
+	if ( '' === $img ) {
+		return '';
+	}
+	return '<figure class="pt-place">' . $img . '</figure>';
+}
+
+/**
+ * True when this attachment already appears in the post HTML.
+ *
+ * @param string $content Post content.
+ * @param int    $image_id Attachment.
+ */
+function place_has_image( string $content, int $image_id ): bool {
+	if ( $image_id <= 0 || '' === $content ) {
+		return false;
+	}
+	if ( false !== strpos( $content, 'wp-image-' . (string) $image_id ) ) {
+		return true;
+	}
+	$url = wp_get_attachment_url( $image_id );
+	return is_string( $url ) && '' !== $url && false !== strpos( $content, $url );
+}
+
+/**
+ * Confirm the image and the post before writing anything.
+ *
+ * @param int $image_id Attachment.
+ * @param int $post_id  Post or page.
+ * @return array{image: int, post: int, imageTitle: string, postTitle: string, prev: string, figure: string}|\WP_Error
+ */
+function place_prepare( int $image_id, int $post_id ) {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	if ( $post_id <= 0 || ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that post.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post || ! in_array( $post->post_type, array( 'post', 'page' ), true ) ) {
+		return new \WP_Error( 'pocket_tools_place', __( 'Pick a post or page.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	if ( $image_id <= 0 || ! can_edit_attachment( $image_id ) || ! wp_attachment_is_image( $image_id ) ) {
+		return new \WP_Error( 'pocket_tools_place', __( 'Pick an image from the library.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$figure = place_figure( $image_id );
+	if ( '' === $figure ) {
+		return new \WP_Error( 'pocket_tools_place', __( 'That image has no file WordPress can place.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	return array(
+		'image'      => $image_id,
+		'post'       => $post_id,
+		'imageTitle' => get_the_title( $image_id ),
+		'postTitle'  => get_the_title( $post ),
+		'prev'       => (string) $post->post_content,
+		'figure'     => $figure,
+	);
+}
+
+/**
+ * Dry-run of the figure as text. Nothing is written.
+ *
+ * @param int $image_id Attachment.
+ * @param int $post_id  Post or page.
+ * @return array{image: int, post: int, same: int, copy: string, note: string}|\WP_Error
+ */
+function place_preview( int $image_id, int $post_id ) {
+	$row = place_prepare( $image_id, $post_id );
+	if ( is_wp_error( $row ) ) {
+		return $row;
+	}
+	$same = place_has_image( (string) $row['prev'], (int) $row['image'] ) ? 1 : 0;
+	if ( $same ) {
+		$note = sprintf(
+			/* translators: 1: image title, 2: post title */
+			__( 'Preview: %1$s is already in %2$s.', 'pocket-tools' ),
+			(string) $row['imageTitle'],
+			(string) $row['postTitle']
+		);
+	} else {
+		$note = sprintf(
+			/* translators: 1: image title, 2: post title */
+			__( 'Preview: %1$s would be placed in %2$s. The figure is shown as text.', 'pocket-tools' ),
+			(string) $row['imageTitle'],
+			(string) $row['postTitle']
+		);
+	}
+	return array(
+		'image' => (int) $row['image'],
+		'post'  => (int) $row['post'],
+		'same'  => $same,
+		'copy'  => (string) $row['figure'],
+		'note'  => $note,
+	);
+}
+
+/**
+ * Append the figure and remember the previous content for undo.
+ *
+ * @param int $image_id Attachment.
+ * @param int $post_id  Post or page.
+ * @return array{image: int, post: int, saved: int, copy: string, note: string}|\WP_Error
+ */
+function place_in_post( int $image_id, int $post_id ) {
+	$row = place_prepare( $image_id, $post_id );
+	if ( is_wp_error( $row ) ) {
+		return $row;
+	}
+	if ( place_has_image( (string) $row['prev'], (int) $row['image'] ) ) {
+		return new \WP_Error( 'pocket_tools_place', __( 'That image is already in the post.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$prev  = (string) $row['prev'];
+	$next  = rtrim( $prev );
+	$next  = ( '' === $next ) ? (string) $row['figure'] : $next . "\n\n" . (string) $row['figure'];
+	$saved = wp_update_post(
+		wp_slash(
+			array(
+				'ID'           => (int) $row['post'],
+				'post_content' => $next,
+			)
+		),
+		true
+	);
+	if ( is_wp_error( $saved ) || (int) $saved < 1 ) {
+		return new \WP_Error( 'pocket_tools_place', __( 'WordPress would not place that image.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$fresh = get_post( (int) $row['post'] );
+	$body  = $fresh instanceof \WP_Post ? (string) $fresh->post_content : '';
+	if ( ! place_has_image( $body, (int) $row['image'] ) ) {
+		return new \WP_Error( 'pocket_tools_place', __( 'WordPress would not keep that figure.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	update_post_meta(
+		(int) $row['post'],
+		META_PLACE,
+		array(
+			'image' => (int) $row['image'],
+			'prev'  => $prev,
+			'hash'  => md5( $body ),
+		)
+	);
+	return array(
+		'image' => (int) $row['image'],
+		'post'  => (int) $row['post'],
+		'saved' => 1,
+		'copy'  => (string) $row['figure'],
+		'note'  => sprintf(
+			/* translators: 1: image title, 2: post title */
+			__( 'Placed %1$s in %2$s.', 'pocket-tools' ),
+			(string) $row['imageTitle'],
+			(string) $row['postTitle']
+		),
+	);
+}
+
+/**
+ * Restore the previous post content.
+ *
+ * @param int $post_id Post or page.
+ * @return array{post: int, note: string}|\WP_Error
+ */
+function place_undo( int $post_id ) {
+	if ( ! current_user_can( 'upload_files' ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot upload files.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	if ( $post_id <= 0 || ! current_user_can( 'edit_post', $post_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that post.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$saved = get_post_meta( $post_id, META_PLACE, true );
+	if ( ! is_array( $saved ) || empty( $saved['image'] ) || ! array_key_exists( 'prev', $saved ) ) {
+		return new \WP_Error( 'pocket_tools_place', __( 'That post has no placement to undo.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return new \WP_Error( 'pocket_tools_place', __( 'Pick a post or page.', 'pocket-tools' ), array( 'status' => 400 ) );
+	}
+	$hash = isset( $saved['hash'] ) ? (string) $saved['hash'] : '';
+	if ( '' === $hash || md5( (string) $post->post_content ) !== $hash ) {
+		return new \WP_Error( 'pocket_tools_place', __( 'The post changed since this placement.', 'pocket-tools' ), array( 'status' => 409 ) );
+	}
+	$ok = wp_update_post(
+		wp_slash(
+			array(
+				'ID'           => $post_id,
+				'post_content' => (string) $saved['prev'],
+			)
+		),
+		true
+	);
+	if ( is_wp_error( $ok ) || (int) $ok < 1 ) {
+		return new \WP_Error( 'pocket_tools_place', __( 'WordPress would not move that placement.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	delete_post_meta( $post_id, META_PLACE );
+	return array(
+		'post' => $post_id,
+		'note' => sprintf(
+			/* translators: %s: post title */
+			__( 'Moved the placement off %s.', 'pocket-tools' ),
+			get_the_title( $post_id )
+		),
+	);
+}

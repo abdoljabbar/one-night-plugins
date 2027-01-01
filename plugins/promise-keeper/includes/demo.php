@@ -53,6 +53,13 @@ function seed_playground(): array {
 				break;
 			}
 		}
+		wp_insert_post(
+			array(
+				'post_title'   => 'Playground answer',
+				'post_status'  => 'publish',
+				'post_content' => 'The sequel shipped as this handbook.',
+			)
+		);
 	}
 	return array(
 		'post_id' => $id,

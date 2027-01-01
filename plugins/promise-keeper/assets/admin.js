@@ -1047,6 +1047,14 @@
         li.hidden = true;
       }
     });
+    document.querySelectorAll('#pk-point-open [data-pk-point-hash="' + hash + '"]').forEach(function (btn) {
+      if (btn.getAttribute('data-pk-point-post') === String(postId)) {
+        var li = btn.closest('li');
+        if (li) {
+          li.hidden = true;
+        }
+      }
+    });
   }
 
   function addFulfilUndo(postId, hash, title) {
@@ -1172,4 +1180,154 @@
   }
 
   syncFulfilButtons();
+
+  var pointPost = 0;
+  var pointHash = '';
+  var pointAnswer = 0;
+  var pointReady = false;
+
+  function syncPointButtons() {
+    var preview = document.getElementById('pk-point-preview');
+    var go = document.getElementById('pk-point-go');
+    var has = pointPost && pointHash && pointAnswer;
+    if (preview) {
+      preview.disabled = !has;
+    }
+    if (go) {
+      go.disabled = !pointReady;
+    }
+  }
+
+  function markPointOpen(hash) {
+    document.querySelectorAll('#pk-point-open [data-pk-point-hash]').forEach(function (btn) {
+      btn.classList.toggle('is-on', btn.getAttribute('data-pk-point-hash') === hash);
+    });
+  }
+
+  function markPointAnswer(id) {
+    document.querySelectorAll('#pk-point-posts [data-pk-point-answer]').forEach(function (btn) {
+      btn.classList.toggle('is-on', btn.getAttribute('data-pk-point-answer') === String(id));
+    });
+  }
+
+  function addPointUndo(postId, hash, title) {
+    var box = document.getElementById('pk-point-done');
+    if (!box) {
+      return;
+    }
+    var li = document.createElement('li');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pk-score-btn';
+    btn.setAttribute('data-pk-point-undo', '');
+    btn.setAttribute('data-pk-point-post', String(postId));
+    btn.setAttribute('data-pk-point-hash', hash);
+    btn.textContent = (strings.pointUndo || 'Undo pointer') + ' · ' + (title || '');
+    li.appendChild(btn);
+    box.appendChild(li);
+  }
+
+  document.querySelectorAll('#pk-point-open [data-pk-point-hash]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      pointPost = parseInt(btn.getAttribute('data-pk-point-post') || '0', 10) || 0;
+      pointHash = btn.getAttribute('data-pk-point-hash') || '';
+      pointReady = false;
+      markPointOpen(pointHash);
+      syncPointButtons();
+    });
+  });
+
+  document.querySelectorAll('#pk-point-posts [data-pk-point-answer]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      pointAnswer = parseInt(btn.getAttribute('data-pk-point-answer') || '0', 10) || 0;
+      pointReady = false;
+      markPointAnswer(pointAnswer);
+      syncPointButtons();
+    });
+  });
+
+  var pointPreview = document.getElementById('pk-point-preview');
+  if (pointPreview) {
+    pointPreview.addEventListener('click', function () {
+      if (!pointPost || !pointHash || !pointAnswer) {
+        setText(document.getElementById('pk-point-note'), strings.pointNeed || '');
+        return;
+      }
+      setText(document.getElementById('pk-point-note'), '…');
+      rest('/point-preview', { post_id: pointPost, hash: pointHash, answer: pointAnswer }).then(function (data) {
+        setText(document.getElementById('pk-point-note'), data.note || '');
+        setText(document.getElementById('pk-point-kicker'), data.kicker || '');
+        setText(document.getElementById('pk-point-copy'), data.answerTitle || '');
+        var kicker = document.getElementById('pk-point-kicker');
+        var copy = document.getElementById('pk-point-copy');
+        if (kicker) {
+          kicker.hidden = !(data.kicker || '');
+        }
+        if (copy) {
+          copy.hidden = !(data.answerTitle || '');
+        }
+        pointReady = !data.same;
+        syncPointButtons();
+      }).catch(function (err) {
+        pointReady = false;
+        setText(document.getElementById('pk-point-note'), err.message);
+        syncPointButtons();
+      });
+    });
+  }
+
+  var pointGo = document.getElementById('pk-point-go');
+  if (pointGo) {
+    pointGo.addEventListener('click', function () {
+      if (!pointPost || !pointHash || !pointAnswer || !pointReady) {
+        setText(document.getElementById('pk-point-note'), strings.pointNeed || '');
+        return;
+      }
+      setText(document.getElementById('pk-point-note'), '…');
+      rest('/point', { post_id: pointPost, hash: pointHash, answer: pointAnswer }).then(function (data) {
+        setText(document.getElementById('pk-point-note'), data.note || '');
+        hideOpenRow(pointPost, pointHash);
+        addPointUndo(pointPost, pointHash, data.title || '');
+        pointReady = false;
+        syncPointButtons();
+      }).catch(function (err) {
+        setText(document.getElementById('pk-point-note'), err.message);
+      });
+    });
+  }
+
+  var pointDone = document.getElementById('pk-point-done');
+  if (pointDone) {
+    pointDone.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pk-point-undo]');
+      if (!btn || !pointDone.contains(btn)) {
+        return;
+      }
+      var postId = parseInt(btn.getAttribute('data-pk-point-post') || '0', 10) || 0;
+      var hash = btn.getAttribute('data-pk-point-hash') || '';
+      if (!postId || !hash) {
+        return;
+      }
+      setText(document.getElementById('pk-point-note'), '…');
+      rest('/point-undo', { post_id: postId, hash: hash }).then(function (data) {
+        setText(document.getElementById('pk-point-note'), data.note || '');
+        var li = btn.closest('li');
+        if (li) {
+          li.hidden = true;
+        }
+        var kicker = document.getElementById('pk-point-kicker');
+        var copy = document.getElementById('pk-point-copy');
+        if (kicker) {
+          kicker.hidden = true;
+        }
+        if (copy) {
+          copy.hidden = true;
+        }
+      }).catch(function (err) {
+        setText(document.getElementById('pk-point-note'), err.message);
+      });
+    });
+  }
+
+  syncPointButtons();
 })();

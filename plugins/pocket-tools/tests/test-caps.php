@@ -77,6 +77,7 @@ cap_ok( false !== strpos( $editor, 'id="pt-paste"' ), 'editor sees paste image' 
 cap_ok( false !== strpos( $editor, 'id="pt-replace"' ), 'editor sees replace file' );
 cap_ok( false !== strpos( $editor, 'id="pt-recipe"' ), 'editor sees image recipe' );
 cap_ok( false !== strpos( $editor, 'id="pt-pin"' ), 'editor sees pin to a post' );
+cap_ok( false !== strpos( $editor, 'id="pt-place"' ), 'editor sees place in a post' );
 cap_ok( false !== strpos( $editor, 'id="pt-palette"' ), 'editor sees command palette' );
 cap_ok( false !== strpos( $editor, 'id="pt-palette-open"' ), 'editor sees jump button' );
 cap_ok( false !== strpos( $editor, 'data-pt-filter="fav"' ), 'editor sees favorites chip' );
@@ -98,6 +99,7 @@ cap_ok( is_readable( $uninstall ), 'uninstall exists' );
 $uninstall_src = (string) file_get_contents( $uninstall ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local plugin file.
 cap_ok( false !== strpos( $uninstall_src, 'pocket_tools_favs' ), 'uninstall deletes favorites' );
 cap_ok( false !== strpos( $uninstall_src, '_pocket_tools_pin' ), 'uninstall deletes pin meta' );
+cap_ok( false !== strpos( $uninstall_src, '_pocket_tools_place' ), 'uninstall deletes place meta' );
 
 $counts = tool_counts();
 cap_ok( (int) $counts['all'] > 0, 'catalog has a total' );

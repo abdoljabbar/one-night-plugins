@@ -253,6 +253,104 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/point-open',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_point_open',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/point-posts',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_point_posts',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'exclude' => array(
+					'type'              => 'integer',
+					'default'           => 0,
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/point-preview',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_point_preview',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'answer'  => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/point',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_point',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+				'answer'  => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
+		'/point-undo',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_point_undo',
+			'permission_callback' => __NAMESPACE__ . '\\can_view',
+			'args'                => array(
+				'post_id' => array(
+					'required'          => true,
+					'type'              => 'integer',
+					'sanitize_callback' => 'absint',
+				),
+				'hash'    => array(
+					'required'          => true,
+					'type'              => 'string',
+					'sanitize_callback' => 'sanitize_text_field',
+				),
+			),
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/reminders-dismiss',
 		array(
 			'methods'             => 'POST',
@@ -424,6 +522,86 @@ function rest_fulfil( \WP_REST_Request $request ) {
  */
 function rest_fulfil_undo( \WP_REST_Request $request ) {
 	$result = fulfil_undo(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * Open promises the current user can point from.
+ *
+ * @return \WP_REST_Response
+ */
+function rest_point_open() {
+	return rest_ensure_response(
+		array(
+			'items' => point_open_rows(),
+		)
+	);
+}
+
+/**
+ * Published posts the current user can point at.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response
+ */
+function rest_point_posts( \WP_REST_Request $request ) {
+	return rest_ensure_response(
+		array(
+			'items' => point_posts( (int) $request->get_param( 'exclude' ) ),
+		)
+	);
+}
+
+/**
+ * Dry-run a pointer. Nothing is stored.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_point_preview( \WP_REST_Request $request ) {
+	$result = point_preview(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' ),
+		(int) $request->get_param( 'answer' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * Keep a promise by pointing at a published answer.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_point( \WP_REST_Request $request ) {
+	$result = point_keep(
+		(int) $request->get_param( 'post_id' ),
+		(string) $request->get_param( 'hash' ),
+		(int) $request->get_param( 'answer' )
+	);
+	if ( is_wp_error( $result ) ) {
+		return $result;
+	}
+	return rest_ensure_response( $result );
+}
+
+/**
+ * Remove the pointer and reopen the promise.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return \WP_REST_Response|\WP_Error
+ */
+function rest_point_undo( \WP_REST_Request $request ) {
+	$result = point_undo(
 		(int) $request->get_param( 'post_id' ),
 		(string) $request->get_param( 'hash' )
 	);

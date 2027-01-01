@@ -67,6 +67,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-replace')).toBeVisible();
   await expect(page.locator('#pt-recipe')).toBeVisible();
   await expect(page.locator('#pt-pin')).toBeVisible();
+  await expect(page.locator('#pt-place')).toBeVisible();
   await expect(page.locator('#pt-alt')).toBeVisible();
   await expect(page.locator('#pt-palette-open')).toBeVisible();
   await expect(page.locator('[data-pt-filter="fav"]')).toBeVisible();
@@ -571,6 +572,44 @@ test('pin to a post previews, sets featured, and undoes it without injecting htm
   await page.click('#pt-pin-undo');
   await expect(page.locator('#pt-pin-note')).toHaveText(/Moved the pin/i);
   await expect(page.locator('#pt-pin-note script')).toHaveCount(0);
+  await context.close();
+});
+
+test('place in a post previews, appends a figure, and undoes it without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  const image = page.locator('#pt-place-images [data-pt-place-image]', { hasText: 'Pocket Tools Recipe Shot' });
+  await expect(image).toBeVisible();
+  await image.click();
+  const target = page.locator('#pt-place-posts [data-pt-place-post]', { hasText: 'Pocket Tools Place Target' });
+  await expect(target).toBeVisible();
+  await target.click();
+  await page.click('#pt-place-preview');
+  await expect(page.locator('#pt-place-note')).toHaveText(/Preview:/i);
+  await expect(page.locator('#pt-place-note')).toContainText('Pocket Tools Recipe Shot');
+  await expect(page.locator('#pt-place-note')).toContainText('Pocket Tools Place Target');
+  await expect(page.locator('#pt-place-copy')).toContainText('pt-place');
+  await expect(page.locator('#pt-place-go')).toBeEnabled();
+  await page.click('#pt-place-go');
+  await expect(page.locator('#pt-place-note')).toHaveText(/Placed/i);
+  await expect(page.locator('#pt-place-note script')).toHaveCount(0);
+  await expect(page.locator('#pt-place-copy script')).toHaveCount(0);
+  const lookup = await page.request.get('/index.php?rest_route=/wp/v2/posts&slug=pocket-tools-place-target');
+  const posts = await lookup.json();
+  if (!Array.isArray(posts) || !posts[0] || !posts[0].link) {
+    throw new Error('place seed post missing');
+  }
+  const view = await context.newPage();
+  await view.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  await expect(view.locator('figure.pt-place')).toBeVisible();
+  await view.close();
+  await expect(page.locator('#pt-place-undo')).toBeEnabled();
+  await page.click('#pt-place-undo');
+  await expect(page.locator('#pt-place-note')).toHaveText(/Moved the placement/i);
+  const gone = await context.newPage();
+  await gone.goto(posts[0].link, { waitUntil: 'domcontentloaded' });
+  await expect(gone.locator('figure.pt-place')).toHaveCount(0);
+  await gone.close();
   await context.close();
 });
 

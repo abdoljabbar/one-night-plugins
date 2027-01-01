@@ -1042,6 +1042,67 @@ media_ok( 200 === $pin_posts_rest->get_status(), 'editor can list pin posts over
 $pin_undo_rest = rest_do_request( $pin_undo_req );
 media_ok( 200 === $pin_undo_rest->get_status(), 'editor can undo the rest pin' );
 
+$place_post = wp_insert_post(
+	array(
+		'post_title'   => 'Pocket Tools Place Target',
+		'post_status'  => 'publish',
+		'post_content' => 'Place target.',
+		'post_name'    => 'pocket-tools-place-target-php',
+	)
+);
+media_ok( $place_post > 0, 'published a place target' );
+$place_preview = place_preview( (int) $recipe_id, (int) $place_post );
+media_ok( ! is_wp_error( $place_preview ), 'place preview works' );
+media_ok( is_array( $place_preview ) && 0 === (int) $place_preview['same'], 'preview is not already placed' );
+media_ok( is_array( $place_preview ) && false !== strpos( (string) $place_preview['note'], 'Preview' ), 'preview note names the dry-run' );
+media_ok( is_array( $place_preview ) && false !== strpos( (string) $place_preview['copy'], 'wp-image-' . (int) $recipe_id ), 'preview copy names the figure' );
+media_ok( 'Place target.' === (string) get_post_field( 'post_content', (int) $place_post ), 'preview leaves the post empty of the figure' );
+$placed = place_in_post( (int) $recipe_id, (int) $place_post );
+media_ok( ! is_wp_error( $placed ), 'place save works' );
+media_ok( is_array( $placed ) && 1 === (int) $placed['saved'], 'place save is marked saved' );
+$placed_body = (string) get_post_field( 'post_content', (int) $place_post );
+media_ok( place_has_image( $placed_body, (int) $recipe_id ), 'place appends the figure' );
+$place_meta = get_post_meta( (int) $place_post, META_PLACE, true );
+media_ok( is_array( $place_meta ) && (int) $place_meta['image'] === (int) $recipe_id, 'place stores undo meta' );
+media_ok( is_array( $placed ) && false !== strpos( (string) $placed['note'], 'Placed' ), 'save note names the place' );
+$place_again = place_in_post( (int) $recipe_id, (int) $place_post );
+media_ok( is_wp_error( $place_again ), 'already placed is rejected' );
+$place_posts = pin_posts();
+media_ok( ! is_wp_error( $place_posts ), 'place posts list works' );
+$place_hit = 0;
+if ( is_array( $place_posts ) ) {
+	foreach ( $place_posts['items'] as $item ) {
+		if ( (int) $item['id'] === (int) $place_post ) {
+			$place_hit = 1;
+		}
+	}
+}
+media_ok( 1 === $place_hit, 'place posts list includes the target' );
+$place_preview_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/place-preview' );
+$place_preview_req->set_param( 'image', (int) $recipe_id );
+$place_preview_req->set_param( 'post', (int) $place_post );
+$place_undo_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/place-undo' );
+$place_undo_req->set_param( 'post', (int) $place_post );
+$place_undo_rest = rest_do_request( $place_undo_req );
+media_ok( 200 === $place_undo_rest->get_status(), 'editor can undo a place over rest' );
+media_ok( 'Place target.' === (string) get_post_field( 'post_content', (int) $place_post ), 'undo restores the previous content' );
+media_ok( '' === get_post_meta( (int) $place_post, META_PLACE, true ), 'undo deletes place meta' );
+$place_preview_rest = rest_do_request( $place_preview_req );
+media_ok( 200 === $place_preview_rest->get_status(), 'editor can preview a place over rest' );
+$place_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/place' );
+$place_req->set_param( 'image', (int) $recipe_id );
+$place_req->set_param( 'post', (int) $place_post );
+$place_rest = rest_do_request( $place_req );
+media_ok( 200 === $place_rest->get_status(), 'editor can place over rest' );
+$place_list_req = new \WP_REST_Request( 'GET', '/pocket-tools/v1/place-images' );
+$place_list_rest = rest_do_request( $place_list_req );
+media_ok( 200 === $place_list_rest->get_status(), 'editor can list place images over rest' );
+$place_posts_req = new \WP_REST_Request( 'GET', '/pocket-tools/v1/place-posts' );
+$place_posts_rest = rest_do_request( $place_posts_req );
+media_ok( 200 === $place_posts_rest->get_status(), 'editor can list place posts over rest' );
+$place_undo_rest = rest_do_request( $place_undo_req );
+media_ok( 200 === $place_undo_rest->get_status(), 'editor can undo the rest place' );
+
 wp_set_current_user( 0 );
 $guest = sideload_url( 'https://example.com/pt.png' );
 media_ok( is_wp_error( $guest ), 'guest cannot sideload' );
@@ -1188,6 +1249,22 @@ $guest_pin_list_rest = rest_do_request( $pin_list_req );
 media_ok( 401 === $guest_pin_list_rest->get_status() || 403 === $guest_pin_list_rest->get_status(), 'guest cannot hit pin-images route' );
 $guest_pin_posts_rest = rest_do_request( $pin_posts_req );
 media_ok( 401 === $guest_pin_posts_rest->get_status() || 403 === $guest_pin_posts_rest->get_status(), 'guest cannot hit pin-posts route' );
+$guest_place = place_preview( (int) $recipe_id, (int) $place_post );
+media_ok( is_wp_error( $guest_place ), 'guest cannot preview a place' );
+$guest_place_save = place_in_post( (int) $recipe_id, (int) $place_post );
+media_ok( is_wp_error( $guest_place_save ), 'guest cannot place' );
+$guest_place_undo = place_undo( (int) $place_post );
+media_ok( is_wp_error( $guest_place_undo ), 'guest cannot undo a place' );
+$guest_place_preview_rest = rest_do_request( $place_preview_req );
+media_ok( 401 === $guest_place_preview_rest->get_status() || 403 === $guest_place_preview_rest->get_status(), 'guest cannot hit place-preview route' );
+$guest_place_rest = rest_do_request( $place_req );
+media_ok( 401 === $guest_place_rest->get_status() || 403 === $guest_place_rest->get_status(), 'guest cannot hit place route' );
+$guest_place_undo_rest = rest_do_request( $place_undo_req );
+media_ok( 401 === $guest_place_undo_rest->get_status() || 403 === $guest_place_undo_rest->get_status(), 'guest cannot hit place-undo route' );
+$guest_place_list_rest = rest_do_request( $place_list_req );
+media_ok( 401 === $guest_place_list_rest->get_status() || 403 === $guest_place_list_rest->get_status(), 'guest cannot hit place-images route' );
+$guest_place_posts_rest = rest_do_request( $place_posts_req );
+media_ok( 401 === $guest_place_posts_rest->get_status() || 403 === $guest_place_posts_rest->get_status(), 'guest cannot hit place-posts route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

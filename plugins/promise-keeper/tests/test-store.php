@@ -593,6 +593,87 @@ store_ok( 200 === $keep_rest->get_status(), 'editor can save a public keep over 
 $undo_rest = rest_do_request( $fulfil_undo_req );
 store_ok( 200 === $undo_rest->get_status(), 'editor can undo a public keep over rest' );
 
+$point_src = wp_insert_post(
+	array(
+		'post_title'   => 'Pointer origin fixture',
+		'post_status'  => 'publish',
+		'post_content' => 'Stay tuned — this one points elsewhere.',
+	)
+);
+$point_ans = wp_insert_post(
+	array(
+		'post_title'   => 'Pointer answer fixture',
+		'post_status'  => 'publish',
+		'post_content' => 'The handbook is the published answer.',
+	)
+);
+store_ok( $point_src > 0 && $point_ans > 0, 'published pointer fixtures' );
+$after_point = 0;
+do {
+	$batch       = scan_batch( $after_point );
+	$after_point = (int) $batch['after'];
+} while ( empty( $batch['done'] ) );
+$point_mine = pk_mine( open_promises(), (int) $point_src );
+store_ok( count( $point_mine ) >= 1, 'pointer origin is open' );
+$hash_point = (string) $point_mine[0]['hash'];
+store_ok( is_wp_error( point_preview( (int) $point_src, $hash_point, (int) $point_src ) ), 'same post pointer is rejected' );
+$point_dry = point_preview( (int) $point_src, $hash_point, (int) $point_ans );
+store_ok( ! is_wp_error( $point_dry ), 'pointer preview works' );
+store_ok( is_array( $point_dry ) && 0 === (int) $point_dry['saved'], 'pointer preview is not saved' );
+store_ok( is_array( $point_dry ) && 0 === (int) $point_dry['same'], 'pointer preview is not already pointed' );
+store_ok( is_array( $point_dry ) && false !== strpos( (string) $point_dry['note'], 'Would keep' ), 'pointer preview names the dry-run' );
+store_ok( is_array( $point_dry ) && false === strpos( strtolower( (string) $point_dry['note'] ), 'stay tuned' ), 'pointer preview does not quote' );
+store_ok( count( pk_mine( open_promises(), (int) $point_src ) ) >= 1, 'pointer preview leaves the promise open' );
+store_ok( '' === point_markup( (int) $point_src ), 'pointer preview does not stamp the post' );
+$pointed = point_keep( (int) $point_src, $hash_point, (int) $point_ans );
+store_ok( ! is_wp_error( $pointed ), 'pointer save works' );
+store_ok( is_array( $pointed ) && 1 === (int) $pointed['saved'], 'pointer save is marked saved' );
+store_ok( 0 === count( pk_mine( open_promises(), (int) $point_src ) ), 'pointer leaves the open list' );
+store_ok( isset( point_map( (int) $point_src )[ $hash_point ] ), 'pointer stores undo meta' );
+$point_html = point_markup( (int) $point_src );
+store_ok( false !== strpos( $point_html, 'Pointer answer fixture' ), 'pointer names the answer' );
+store_ok( false === strpos( strtolower( $point_html ), 'stay tuned' ), 'pointer does not quote the promise' );
+store_ok( is_wp_error( point_keep( (int) $point_src, $hash_point, (int) $point_ans ) ), 'already pointed is rejected' );
+$open_titles = array();
+foreach ( point_open_rows() as $item ) {
+	$open_titles[] = (string) $item['title'];
+}
+store_ok( ! in_array( 'Pointer origin fixture', $open_titles, true ), 'pointed origin leaves the open picker' );
+$answer_ids = array();
+foreach ( point_posts( (int) $point_src ) as $item ) {
+	$answer_ids[] = (int) $item['id'];
+}
+store_ok( in_array( (int) $point_ans, $answer_ids, true ), 'pointer posts list includes the answer' );
+$point_preview_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/point-preview' );
+$point_preview_req->set_param( 'post_id', (int) $point_src );
+$point_preview_req->set_param( 'hash', $hash_point );
+$point_preview_req->set_param( 'answer', (int) $point_ans );
+$point_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/point' );
+$point_req->set_param( 'post_id', (int) $point_src );
+$point_req->set_param( 'hash', $hash_point );
+$point_req->set_param( 'answer', (int) $point_ans );
+$point_undo_req = new \WP_REST_Request( 'POST', '/promise-keeper/v1/point-undo' );
+$point_undo_req->set_param( 'post_id', (int) $point_src );
+$point_undo_req->set_param( 'hash', $hash_point );
+$point_open_req = new \WP_REST_Request( 'GET', '/promise-keeper/v1/point-open' );
+$point_posts_req = new \WP_REST_Request( 'GET', '/promise-keeper/v1/point-posts' );
+$point_posts_req->set_param( 'exclude', (int) $point_src );
+$undone_point = point_undo( (int) $point_src, $hash_point );
+store_ok( ! is_wp_error( $undone_point ), 'pointer undo works' );
+store_ok( count( pk_mine( open_promises(), (int) $point_src ) ) >= 1, 'pointer undo reopens the promise' );
+store_ok( '' === point_markup( (int) $point_src ), 'pointer undo removes the stamp' );
+store_ok( array() === point_map( (int) $point_src ), 'pointer undo deletes meta' );
+$point_preview_rest = rest_do_request( $point_preview_req );
+store_ok( 200 === $point_preview_rest->get_status(), 'editor can preview a pointer over rest' );
+$point_rest = rest_do_request( $point_req );
+store_ok( 200 === $point_rest->get_status(), 'editor can point over rest' );
+$point_open_rest = rest_do_request( $point_open_req );
+store_ok( 200 === $point_open_rest->get_status(), 'editor can list pointer origins over rest' );
+$point_posts_rest = rest_do_request( $point_posts_req );
+store_ok( 200 === $point_posts_rest->get_status(), 'editor can list pointer answers over rest' );
+$point_undo_rest = rest_do_request( $point_undo_req );
+store_ok( 200 === $point_undo_rest->get_status(), 'editor can undo a pointer over rest' );
+
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a promise' );
 wp_delete_post( (int) $demo['post_id'], true );
@@ -634,6 +715,24 @@ $guest_fulfil_save_rest = rest_do_request( $fulfil_req );
 store_ok( 401 === $guest_fulfil_save_rest->get_status() || 403 === $guest_fulfil_save_rest->get_status(), 'guest cannot hit fulfil route' );
 $guest_fulfil_undo_rest = rest_do_request( $fulfil_undo_req );
 store_ok( 401 === $guest_fulfil_undo_rest->get_status() || 403 === $guest_fulfil_undo_rest->get_status(), 'guest cannot hit fulfil-undo route' );
+$guest_point = point_preview( (int) $point_src, $hash_point, (int) $point_ans );
+store_ok( is_wp_error( $guest_point ), 'guest cannot preview a pointer' );
+$guest_point_keep = point_keep( (int) $point_src, $hash_point, (int) $point_ans );
+store_ok( is_wp_error( $guest_point_keep ), 'guest cannot save a pointer' );
+$guest_point_undo = point_undo( (int) $point_src, $hash_point );
+store_ok( is_wp_error( $guest_point_undo ), 'guest cannot undo a pointer' );
+store_ok( array() === point_open_rows(), 'guest pointer origins are empty' );
+store_ok( array() === point_posts(), 'guest pointer answers are empty' );
+$guest_point_rest = rest_do_request( $point_preview_req );
+store_ok( 401 === $guest_point_rest->get_status() || 403 === $guest_point_rest->get_status(), 'guest cannot hit point-preview route' );
+$guest_point_save_rest = rest_do_request( $point_req );
+store_ok( 401 === $guest_point_save_rest->get_status() || 403 === $guest_point_save_rest->get_status(), 'guest cannot hit point route' );
+$guest_point_undo_rest = rest_do_request( $point_undo_req );
+store_ok( 401 === $guest_point_undo_rest->get_status() || 403 === $guest_point_undo_rest->get_status(), 'guest cannot hit point-undo route' );
+$guest_point_open_rest = rest_do_request( $point_open_req );
+store_ok( 401 === $guest_point_open_rest->get_status() || 403 === $guest_point_open_rest->get_status(), 'guest cannot hit point-open route' );
+$guest_point_posts_rest = rest_do_request( $point_posts_req );
+store_ok( 401 === $guest_point_posts_rest->get_status() || 403 === $guest_point_posts_rest->get_status(), 'guest cannot hit point-posts route' );
 $guest_assign = assign_promise( $post, $hash, (int) $maya->ID );
 store_ok( is_wp_error( $guest_assign ), 'guest cannot assign' );
 $guest_assign_rest = rest_do_request( $assign_req );
@@ -654,6 +753,8 @@ if ( ! is_wp_error( $planned ) ) {
 }
 wp_delete_post( (int) $later, true );
 wp_delete_post( (int) $fulfil_id, true );
+wp_delete_post( (int) $point_src, true );
+wp_delete_post( (int) $point_ans, true );
 wp_delete_post( (int) $page_id, true );
 wp_delete_post( (int) $double_id, true );
 wp_delete_post( (int) $bday_id, true );
