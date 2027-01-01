@@ -291,3 +291,10 @@
 آخرین خط تست: `PLUGIN TESTS PASSED`
 `verify`: `COLLECTION VERIFY PASSED`
 کامیت: `daca5ed`
+
+## جمع‌بندی نهایی `5.0.0`
+
+مسیر شب تمام‌عرض بالای صفحه، نقشه زیر آن بدون هم‌پوشانی، تب موبایل در یک ردیف. صفحهٔ خانه همان فان با گیف چهار پلاگین ماند. قابلیت جدید نیست.
+آخرین خط تست: `PLUGIN TESTS PASSED`
+`verify`: `COLLECTION VERIFY PASSED`
+کامیت: `7f9d17c`
