@@ -281,6 +281,20 @@ store_ok(
 	),
 	'lag note names the week'
 );
+store_ok( 5 === speed_avg( 10, 2 ), 'speed average floors' );
+store_ok( 0 === speed_avg( 10, 0 ), 'empty keeps have no average' );
+$pace     = speed_board();
+$pace_hit = 0;
+foreach ( $pace as $item ) {
+	if ( (int) $item['id'] === (int) $jabbar->ID ) {
+		$pace_hit = (int) $item['n'];
+	}
+}
+store_ok( $pace_hit >= 1, 'speed board counts jabbar keeps' );
+$pace_html = speed_markup( $pace );
+store_ok( false !== strpos( $pace_html, 'id="pk-speed-bars"' ), 'speed bars have a stable id' );
+store_ok( false !== strpos( $pace_html, 'data-pk-speed="' . (string) (int) $jabbar->ID . '"' ), 'speed bars mark jabbar' );
+store_ok( false === strpos( strtolower( $pace_html ), 'coming soon' ), 'speed board does not quote a promise' );
 $kept_today = (string) wp_date( 'Y-m-d' );
 store_ok( $kept_today === row_kept_day( $kept ), 'kept row names today' );
 $kept_keys = kept_day_keys( 12 );
@@ -458,6 +472,7 @@ store_ok( array() === topic_board(), 'guest topic board is empty' );
 store_ok( array() === waiting_drafts(), 'guest waiting board is empty' );
 store_ok( array() === plot_points(), 'guest scatter is empty' );
 store_ok( array() === lag_board(), 'guest lag board is empty' );
+store_ok( array() === speed_board(), 'guest speed board is empty' );
 $guest_follow = create_follow_up( $post, $hash );
 store_ok( is_wp_error( $guest_follow ), 'guest cannot write a follow-up' );
 $guest_rest = rest_do_request( $request );

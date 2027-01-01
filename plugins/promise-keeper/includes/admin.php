@@ -313,6 +313,7 @@ function render_page(): void {
 			<?php render_wake_card(); ?>
 			<?php render_kept_card(); ?>
 			<?php render_lag_card(); ?>
+			<?php render_speed_card(); ?>
 			<?php render_topics_card(); ?>
 			<?php render_waiting_card(); ?>
 			<?php render_plot_card(); ?>
@@ -771,6 +772,22 @@ function render_lag_card(): void {
 		echo lag_markup( $rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- lag_markup() escapes every text node.
 	}
 	echo '<p class="pk-cal-note" id="pk-lag-note" role="status"></p>';
+	echo '</section>';
+}
+
+/**
+ * How fast each byline kept a promise. Click a bar to filter. Never quotes a sentence.
+ */
+function render_speed_card(): void {
+	$rows  = speed_board();
+	$story = speed_story( $rows );
+	echo '<section id="pk-speed" class="pk-card" aria-labelledby="pk-speed-title">';
+	echo '<h2 id="pk-speed-title">' . esc_html__( 'Who kept it fastest', 'promise-keeper' ) . '</h2>';
+	echo '<p class="pk-sub" id="pk-speed-story">' . esc_html( $story ) . '</p>';
+	if ( $rows ) {
+		echo speed_markup( $rows ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- speed_markup() escapes every text node.
+	}
+	echo '<p class="pk-cal-note" id="pk-speed-note" role="status"></p>';
 	echo '</section>';
 }
 

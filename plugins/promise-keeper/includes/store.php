@@ -1245,6 +1245,146 @@ function lag_markup( array $rows = array() ): string {
 }
 
 /**
+ * Average days from writing to kept.
+ *
+ * @param int $days Sum of lag days.
+ * @param int $n    How many keeps.
+ */
+function speed_avg( int $days, int $n ): int {
+	if ( $n < 1 ) {
+		return 0;
+	}
+	return (int) floor( $days / $n );
+}
+
+/**
+ * @param array{name?: string, n?: int, avg?: int} $item Author row.
+ */
+function speed_note( array $item ): string {
+	$name = isset( $item['name'] ) ? (string) $item['name'] : '';
+	$n    = isset( $item['n'] ) ? (int) $item['n'] : 0;
+	$avg  = isset( $item['avg'] ) ? (int) $item['avg'] : 0;
+	return sprintf(
+		/* translators: 1: author name, 2: keep count, 3: average days */
+		_n( '%1$s · %2$s keep · %3$s days on average.', '%1$s · %2$s keeps · %3$s days on average.', $n, 'promise-keeper' ),
+		$name,
+		number_format_i18n( $n ),
+		number_format_i18n( $avg )
+	);
+}
+
+/**
+ * @param list<array{n?: int}> $rows Board.
+ */
+function speed_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'No kept promises yet. Keep one, then see who is fast.', 'promise-keeper' );
+	}
+	return sprintf(
+		/* translators: %s: how many authors */
+		_n( '%s byline on the keep-speed board. Click a bar.', '%s bylines on the keep-speed board. Click a bar.', $n, 'promise-keeper' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Kept promises grouped by byline and average lag. Derived, never stored, never the sentence.
+ *
+ * @return list<array{id: int, name: string, n: int, days: int, avg: int, note: string}>
+ */
+function speed_board( int $limit = 8 ): array {
+	$limit = max( 1, min( SPEED_MAX, $limit ) );
+	$by    = array();
+	foreach ( index_rows() as $row ) {
+		if ( ! is_array( $row ) ) {
+			continue;
+		}
+		$post_id = isset( $row['post_id'] ) ? (int) $row['post_id'] : 0;
+		if ( $post_id <= 0 || ! current_user_can( 'edit_post', $post_id ) ) {
+			continue;
+		}
+		$days = row_lag_days( $row );
+		if ( $days < 0 ) {
+			continue;
+		}
+		$author = row_author( $row );
+		$id     = (int) $author['id'];
+		if ( $id <= 0 ) {
+			continue;
+		}
+		if ( ! isset( $by[ $id ] ) ) {
+			$by[ $id ] = array(
+				'id'   => $id,
+				'name' => '' !== $author['name'] ? $author['name'] : (string) $id,
+				'n'    => 0,
+				'days' => 0,
+				'avg'  => 0,
+				'note' => '',
+			);
+		}
+		++$by[ $id ]['n'];
+		$by[ $id ]['days'] += $days;
+	}
+	$out = array();
+	foreach ( $by as $item ) {
+		$item['avg']  = speed_avg( (int) $item['days'], (int) $item['n'] );
+		$item['note'] = speed_note( $item );
+		$out[]        = $item;
+	}
+	usort(
+		$out,
+		static function ( $a, $b ) {
+			$cmp = (int) $b['avg'] <=> (int) $a['avg'];
+			if ( 0 !== $cmp ) {
+				return $cmp;
+			}
+			return (int) $b['n'] <=> (int) $a['n'];
+		}
+	);
+	return array_slice( $out, 0, $limit );
+}
+
+/**
+ * Keep-speed bars. Escapes every text node. Never quotes a sentence.
+ *
+ * @param list<array{id: int, name: string, n: int, avg: int, note: string}> $rows Board.
+ */
+function speed_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = speed_board();
+	}
+	$max = 1;
+	foreach ( $rows as $item ) {
+		$avg = isset( $item['avg'] ) ? (int) $item['avg'] : 0;
+		if ( $avg > $max ) {
+			$max = $avg;
+		}
+	}
+	$html = '<div class="pk-week pk-speed-bars" id="pk-speed-bars" role="group" aria-label="' . esc_attr__( 'Kept promises by how fast the byline kept them', 'promise-keeper' ) . '">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$name  = isset( $item['name'] ) ? (string) $item['name'] : (string) $id;
+		$avg   = isset( $item['avg'] ) ? (int) $item['avg'] : 0;
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : speed_note( $item );
+		$pct   = timeline_height( $avg, $max );
+		$html .= sprintf(
+			'<button type="button" class="pk-time" data-pk-speed="%1$s" data-pk-speed-note="%2$s"><span class="pk-time-bar" style="height: %3$s%%"></span><span class="pk-time-n">%4$s</span><span class="pk-time-label">%5$s</span></button>',
+			esc_attr( (string) $id ),
+			esc_attr( $note ),
+			esc_attr( (string) $pct ),
+			esc_html( number_format_i18n( $avg ) ),
+			esc_html( $name )
+		);
+	}
+	$html .= '</div>';
+	return $html;
+}
+
+/**
  * @param array{title?: string, origin_title?: string} $item Draft row.
  */
 function waiting_note( array $item ): string {

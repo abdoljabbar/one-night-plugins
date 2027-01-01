@@ -53,6 +53,8 @@ test('the report lists overdue promises with actions', async ({ browser }) => {
   await expect(page.locator('#pk-kept-note')).toBeVisible();
   await expect(page.locator('#pk-lag')).toBeVisible();
   await expect(page.locator('#pk-lag [data-pk-lag-bar="week"]')).toBeVisible();
+  await expect(page.locator('#pk-speed')).toBeVisible();
+  await expect(page.locator('#pk-speed [data-pk-speed]')).toBeVisible();
   await expect(page.locator('#pk-topics')).toBeVisible();
   await expect(page.locator('#pk-topics [data-pk-topic="promise-keeper-trail"]')).toBeVisible();
   await expect(page.locator('#pk-waiting')).toBeVisible();
@@ -118,6 +120,20 @@ test('a category bar filters open promises without injecting html', async ({ bro
   await expect(page.locator('#pk-list .pk-row:not([hidden])', { hasText: 'Hot take coming soon' })).toHaveCount(0);
   await bar.click();
   await expect(page.locator('#pk-list .pk-row:not([hidden])', { hasText: 'Hot take coming soon' })).toBeVisible();
+  await context.close();
+});
+
+test('a keep-speed bar filters kept promises without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/admin.php?page=promise-keeper');
+  const bar = page.locator('#pk-speed [data-pk-speed]').first();
+  await expect(bar).toBeVisible();
+  await bar.click();
+  await expect(page.locator('#pk-speed-note')).toHaveText(/.+/);
+  await expect(page.locator('#pk-archive')).toBeVisible();
+  await expect(page.locator('#pk-archive .pk-row:not([hidden])', { hasText: 'We shipped it' })).toBeVisible();
+  await bar.click();
+  await expect(page.locator('#pk-archive .pk-row:not([hidden])', { hasText: 'We shipped it' })).toBeVisible();
   await context.close();
 });
 
