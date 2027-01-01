@@ -1156,6 +1156,58 @@ function render_upcoming( string $wrap_id ): void {
 }
 
 /**
+ * Group Team boards without hiding them, so locked tests still see every strip.
+ *
+ * @param string $surface hub or page.
+ */
+function render_team_clusters( string $surface ): void {
+	$hub = 'hub' === $surface;
+	$now = $hub ? 'team-status-hub-now' : 'team-status-page-now';
+	$tog = $hub ? 'team-status-hub-together' : 'team-status-page-together';
+	$aro = $hub ? 'team-status-hub-around' : 'team-status-page-around';
+	?>
+	<div class="ts-team-clusters">
+		<div class="ts-team-cluster" id="<?php echo esc_attr( $now ); ?>" aria-labelledby="<?php echo esc_attr( $now ); ?>-label">
+			<h4 class="ts-team-cluster-heading" id="<?php echo esc_attr( $now ); ?>-label"><?php esc_html_e( 'Now', 'team-status' ); ?></h4>
+			<?php
+			render_bulletin( $hub ? 'team-status-hub-bulletin' : 'team-status-page-bulletin' );
+			render_free( $hub ? 'team-status-hub-free' : 'team-status-page-free' );
+			render_help( $hub ? 'team-status-hub-help' : 'team-status-page-help' );
+			render_blocks( $hub ? 'team-status-hub-blocks' : 'team-status-page-blocks' );
+			if ( $hub ) {
+				render_duty( 'team-status-hub-duty', 'team-status-hub-duty-user', 'team-status-hub-duty-from', 'team-status-hub-duty-to', 'team-status-hub-duty-add' );
+			} else {
+				render_duty( 'team-status-page-duty', 'team-status-page-duty-user', 'team-status-page-duty-from', 'team-status-page-duty-to', 'team-status-page-duty-add' );
+			}
+			render_backs( $hub ? 'team-status-hub-back' : 'team-status-page-back' );
+			?>
+		</div>
+		<div class="ts-team-cluster" id="<?php echo esc_attr( $tog ); ?>" aria-labelledby="<?php echo esc_attr( $tog ); ?>-label">
+			<h4 class="ts-team-cluster-heading" id="<?php echo esc_attr( $tog ); ?>-label"><?php esc_html_e( 'Together', 'team-status' ); ?></h4>
+			<?php
+			if ( $hub ) {
+				render_rooms( 'team-status-hub-rooms', 'team-status-hub-room-name', 'team-status-hub-room-join' );
+			} else {
+				render_rooms( 'team-status-page-rooms', 'team-status-page-room-name', 'team-status-page-room-join' );
+			}
+			render_pairs( $hub ? 'team-status-hub-pairs' : 'team-status-page-pairs' );
+			render_standups( $hub ? 'team-status-hub-standup' : 'team-status-page-standup' );
+			?>
+		</div>
+		<div class="ts-team-cluster" id="<?php echo esc_attr( $aro ); ?>" aria-labelledby="<?php echo esc_attr( $aro ); ?>-label">
+			<h4 class="ts-team-cluster-heading" id="<?php echo esc_attr( $aro ); ?>-label"><?php esc_html_e( 'Around', 'team-status' ); ?></h4>
+			<?php
+			render_overlap( $hub ? 'team-status-hub-overlap' : 'team-status-page-overlap' );
+			render_world( $hub ? 'team-status-hub-world' : 'team-status-page-world' );
+			render_where( $hub ? 'team-status-hub-where' : 'team-status-page-where' );
+			render_upcoming( $hub ? 'team-status-hub-next' : 'team-status-page-next' );
+			?>
+		</div>
+	</div>
+	<?php
+}
+
+/**
  * Newest status changes this week. Hub Week pane and Team page share the markup.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -2121,22 +2173,9 @@ function render_panel(): void {
 					<option value="role"><?php esc_html_e( 'Role', 'team-status' ); ?></option>
 				</select>
 			</div>
-			<?php render_bulletin( 'team-status-hub-bulletin' ); ?>
 			<?php render_status_chips( 'team-status-hub-chips' ); ?>
 			<?php render_squad_chips( 'team-status-hub-squads' ); ?>
 			<?php render_skill_chips( 'team-status-hub-skills' ); ?>
-			<?php render_free( 'team-status-hub-free' ); ?>
-			<?php render_overlap( 'team-status-hub-overlap' ); ?>
-			<?php render_help( 'team-status-hub-help' ); ?>
-			<?php render_blocks( 'team-status-hub-blocks' ); ?>
-			<?php render_duty( 'team-status-hub-duty', 'team-status-hub-duty-user', 'team-status-hub-duty-from', 'team-status-hub-duty-to', 'team-status-hub-duty-add' ); ?>
-			<?php render_backs( 'team-status-hub-back' ); ?>
-			<?php render_pairs( 'team-status-hub-pairs' ); ?>
-			<?php render_rooms( 'team-status-hub-rooms', 'team-status-hub-room-name', 'team-status-hub-room-join' ); ?>
-			<?php render_standups( 'team-status-hub-standup' ); ?>
-			<?php render_world( 'team-status-hub-world' ); ?>
-			<?php render_where( 'team-status-hub-where' ); ?>
-			<?php render_upcoming( 'team-status-hub-next' ); ?>
 			<div class="team-status-list ts-panel-list">
 				<?php foreach ( $people as $person ) : ?>
 					<?php render_person_card( $person ); ?>
@@ -2151,6 +2190,7 @@ function render_panel(): void {
 					<?php esc_html_e( 'Open the wall', 'team-status' ); ?>
 				</a>
 			</p>
+			<?php render_team_clusters( 'hub' ); ?>
 		</section>
 		</div>
 
@@ -2400,7 +2440,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.77.0';
+	$version = '1.78.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2743,28 +2783,16 @@ function render_team_page(): void {
 				<?php esc_html_e( 'Open the wall', 'team-status' ); ?>
 			</a>
 		</div>
-		<?php render_bulletin( 'team-status-page-bulletin' ); ?>
 		<?php render_status_chips( 'team-status-page-chips' ); ?>
 		<?php render_squad_chips( 'team-status-page-squads' ); ?>
 		<?php render_skill_chips( 'team-status-page-skills' ); ?>
-		<?php render_free( 'team-status-page-free' ); ?>
-		<?php render_overlap( 'team-status-page-overlap' ); ?>
-		<?php render_help( 'team-status-page-help' ); ?>
-		<?php render_blocks( 'team-status-page-blocks' ); ?>
-		<?php render_duty( 'team-status-page-duty', 'team-status-page-duty-user', 'team-status-page-duty-from', 'team-status-page-duty-to', 'team-status-page-duty-add' ); ?>
-		<?php render_backs( 'team-status-page-back' ); ?>
-		<?php render_pairs( 'team-status-page-pairs' ); ?>
-		<?php render_rooms( 'team-status-page-rooms', 'team-status-page-room-name', 'team-status-page-room-join' ); ?>
-		<?php render_standups( 'team-status-page-standup' ); ?>
-		<?php render_world( 'team-status-page-world' ); ?>
-		<?php render_where( 'team-status-page-where' ); ?>
-		<?php render_upcoming( 'team-status-page-next' ); ?>
 		<div id="team-status-grid" class="ts-grid">
 			<?php foreach ( $people as $person ) : ?>
 				<?php render_person_card( $person ); ?>
 			<?php endforeach; ?>
 		</div>
 		<p id="team-status-empty" class="ts-empty" role="status" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
+		<?php render_team_clusters( 'page' ); ?>
 		<section class="ts-week-wrap" aria-labelledby="team-status-week-heading">
 			<?php render_today_briefing( 'team-status-page-today' ); ?>
 			<?php render_feed( 'team-status-page-feed' ); ?>

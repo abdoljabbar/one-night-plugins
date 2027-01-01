@@ -86,6 +86,7 @@ Shipped on `team-status-pro`:
 - Skills: PHP, JS, design, docs, or infra, as a roster filter, inside the existing choice meta
 - Blockers: up to three things you are stuck on, on cards and a Team pane strip, inside the existing choice meta
 - Team wall: a full-screen live board for a TV or kiosk, from the existing presence
+- Clearer Team pane: people first, then Now / Together / Around boards, without hiding a feature
 
 Next, if they stay substantial and keep `./check 6` green:
 

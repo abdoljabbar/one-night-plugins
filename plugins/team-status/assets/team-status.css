@@ -244,6 +244,49 @@
 	display: none !important;
 }
 
+.ts-team-clusters {
+	display: grid;
+	gap: 0.7rem;
+	margin-block-start: 0.85rem;
+}
+
+.ts-team-cluster {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	min-inline-size: 0;
+	padding: 0.6rem 0.7rem 0.65rem;
+	border-radius: 14px;
+	background: rgba(8, 10, 18, 0.32);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ts-team-cluster-heading {
+	margin: 0 0 0.25rem;
+	color: var(--ts-accent-2);
+	font-size: 0.7rem;
+	font-weight: 800;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.ts-team-cluster .ts-bulletin,
+.ts-team-cluster .ts-free,
+.ts-team-cluster .ts-help,
+.ts-team-cluster .ts-blocks,
+.ts-team-cluster .ts-duty,
+.ts-team-cluster .ts-backs,
+.ts-team-cluster .ts-rooms,
+.ts-team-cluster .ts-pairs,
+.ts-team-cluster .ts-standups,
+.ts-team-cluster .ts-overlap,
+.ts-team-cluster .ts-world,
+.ts-team-cluster .ts-where,
+.ts-team-cluster .ts-upcoming {
+	margin: 0.4rem 0 0;
+	padding: 0.55rem 0.6rem;
+}
+
 .ts-week-days {
 	display: grid;
 	grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -2435,6 +2478,12 @@
 	text-transform: uppercase;
 }
 
+#team-status-panel h4 {
+	margin: 0;
+	color: inherit;
+	font-weight: 800;
+}
+
 .ts-panel-head-meta {
 	display: flex;
 	align-items: center;
@@ -4345,6 +4394,21 @@ body.admin-color-modern #team-status-widget-sort {
 	gap: 0.75rem;
 }
 
+.ts-page .ts-team-clusters {
+	grid-template-columns: repeat(auto-fit, minmax(16.5rem, 1fr));
+	margin-block: 1.15rem 0.35rem;
+}
+
+.ts-page .ts-team-cluster {
+	background: #fff;
+	border-color: #e2e8f0;
+	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.ts-page .ts-team-cluster-heading {
+	color: #4338ca;
+}
+
 .ts-page .ts-card {
 	min-block-size: 5.5rem;
 	background: #fff;
@@ -5378,6 +5442,11 @@ body.admin-color-modern .ts-user-pill {
 
 #team-status-panel[data-ts-theme='light'] .ts-panel-tabs {
 	background: rgba(15, 23, 42, 0.05);
+	border-color: rgba(15, 23, 42, 0.08);
+}
+
+#team-status-panel[data-ts-theme='light'] .ts-team-cluster {
+	background: rgba(15, 23, 42, 0.04);
 	border-color: rgba(15, 23, 42, 0.08);
 }
 
