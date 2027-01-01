@@ -77,6 +77,8 @@ store_ok( 1000 === (int) get_post_meta( $post_id, META_PX, true ), 'post meta pi
 store_ok( 1000 === $row['kinds']['post']['px'] && 1 === $row['kinds']['post']['hits'], 'post kind bucket' );
 store_ok( 1000 === $row['weekdays'][ current_weekday() ]['px'] && 1 === $row['weekdays'][ current_weekday() ]['hits'], 'weekday bucket' );
 store_ok( $aid > 0 && isset( $row['authors'][ $aid ] ) && 1000 === $row['authors'][ $aid ]['px'], 'author bucket' );
+store_ok( 'short' === length_from_post( (int) $post_id ), 'hello post is a postcard' );
+store_ok( 1000 === $row['lengths']['short']['px'] && 0 === $row['lengths']['short']['ending'], 'short bucket no ending' );
 store_ok( 'Monday' === weekday_label( 1 ), 'monday label' );
 store_ok( 1 === $row['depth'][25] && 0 === $row['depth'][50], 'site depth glance only' );
 store_ok( 1 === post_depth( (int) $post_id )[25] && 0 === post_depth( (int) $post_id )[100], 'post depth glance only' );
@@ -152,6 +154,27 @@ foreach ( $left as $item ) {
 store_ok( in_array( (int) $tease, $left_ids, true ), 'shallow teaser is abandoned' );
 store_ok( (int) $tease === (int) $left[0]['id'] && 0 === (int) $left[0]['ending'], 'lowest ending is first' );
 
+$novel = wp_insert_post(
+	array(
+		'post_title'   => 'Meter Novel',
+		'post_status'  => 'publish',
+		'post_content' => str_repeat( 'Word ', 500 ),
+		'post_type'    => 'post',
+	)
+);
+record( 900, (int) $novel, 1.0 );
+store_ok( 'long' === length_from_post( (int) $novel ), 'five hundred words is a novel' );
+store_ok( 1 === state()['lengths']['long']['ending'], 'a finished novel counts an ending' );
+
+$pace_row             = empty_state();
+$pace_row['total_px'] = 0;
+$pace_row['daily']    = array(
+	wp_date( 'Y-m-d' ) => 10000,
+);
+$forecast             = landmark_forecast( $pace_row );
+$expect_days          = (int) ceil( meters_to_px( 330.0 ) / 10000 );
+store_ok( 'eiffel' === $forecast['key'] && $expect_days === (int) $forecast['days'], 'forecast days match this week pace' );
+
 $draft = wp_insert_post(
 	array(
 		'post_title'   => 'Draft',
@@ -175,6 +198,7 @@ wp_delete_post( (int) $post_id, true );
 wp_delete_post( (int) $page_id, true );
 wp_delete_post( (int) $draft, true );
 wp_delete_post( (int) $tease, true );
+wp_delete_post( (int) $novel, true );
 wipe();
 
 $failed = (int) $GLOBALS['scroll_meter_test_failures'];

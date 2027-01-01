@@ -176,6 +176,17 @@ function handle_csv(): void {
 			)
 		);
 	}
+	foreach ( sanitize_lengths( $row['lengths'] ) as $bucket => $item ) {
+		echo csv_line( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- CSV download, quoted by csv_line().
+			array(
+				'length',
+				(string) $bucket,
+				(string) (int) $item['px'],
+				(string) px_to_meters( (float) $item['px'] ),
+				(string) (int) $item['hits'],
+			)
+		);
+	}
 	exit;
 }
 
@@ -341,6 +352,8 @@ function render_page(): void {
 	$left      = abandoned_posts();
 	$writers   = author_board( $row['authors'] );
 	$skips     = sanitize_skips( $row['skips'] );
+	$lengths   = sanitize_lengths( $row['lengths'] );
+	$forecast  = landmark_forecast( $row );
 	$streak    = scroll_streak( $row['daily'] );
 	$busy      = busiest_day( $row['daily'] );
 	$mix       = engagement_mix( $row['depth'], (int) $row['hits'] );
@@ -470,6 +483,39 @@ function render_page(): void {
 					$goal  = isset( $marks[ $next['key'] ] ) ? (float) $marks[ $next['key'] ]['meters'] : 0.0;
 					echo landmark_track( $meters, $goal ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only.
 					?>
+				<?php endif; ?>
+			</section>
+
+			<section id="scroll-meter-forecast" class="sm-card" data-sm-forecast="<?php echo esc_attr( $forecast['key'] ); ?>" aria-labelledby="scroll-meter-forecast-title">
+				<h2 id="scroll-meter-forecast-title"><?php esc_html_e( 'At this week\'s pace', 'scroll-meter' ); ?></h2>
+				<?php if ( $forecast['avg_px'] <= 0 ) : ?>
+					<p class="sm-sub"><?php esc_html_e( 'Not enough scrolling this week to guess a landing date.', 'scroll-meter' ); ?></p>
+				<?php elseif ( '' === $forecast['key'] ) : ?>
+					<p class="sm-sub"><?php esc_html_e( 'They already passed every landmark. Invent a taller mountain.', 'scroll-meter' ); ?></p>
+				<?php else : ?>
+					<p class="sm-next-line" data-sm-forecast-days="<?php echo esc_attr( (string) $forecast['days'] ); ?>">
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: 1: number of days, 2: landmark name */
+								_n( '%1$s day to the %2$s', '%1$s days to the %2$s', (int) $forecast['days'], 'scroll-meter' ),
+								number_format_i18n( (int) $forecast['days'] ),
+								$forecast['label']
+							)
+						);
+						?>
+					</p>
+					<p class="sm-sub" data-sm-forecast-pace>
+						<?php
+						echo esc_html(
+							sprintf(
+								/* translators: %s: formatted distance per day */
+								__( '%s a day, from this week\'s moving days only.', 'scroll-meter' ),
+								format_px( (float) $forecast['avg_px'] )
+							)
+						);
+						?>
+					</p>
 				<?php endif; ?>
 			</section>
 
@@ -604,6 +650,26 @@ function render_page(): void {
 								<strong><?php echo esc_html( skip_label( $reason ) ); ?></strong>
 								<span><?php echo esc_html( number_format_i18n( (int) $skips[ $reason ] ) ); ?></span>
 							</div>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			</section>
+
+			<section id="scroll-meter-lengths" class="sm-card" aria-labelledby="scroll-meter-lengths-title">
+				<h2 id="scroll-meter-lengths-title"><?php esc_html_e( 'How long was the writing', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub"><?php esc_html_e( 'Word count of the post, never of the visitor. Short notes, essays, and the novels.', 'scroll-meter' ); ?></p>
+				<ul class="sm-depth-list">
+					<?php foreach ( length_keys() as $bucket ) : ?>
+						<?php
+						$item  = $lengths[ $bucket ];
+						$share = length_finish( $item );
+						?>
+						<li data-sm-length="<?php echo esc_attr( $bucket ); ?>">
+							<div class="sm-depth-top">
+								<strong><?php echo esc_html( length_label( $bucket ) ); ?></strong>
+								<span><?php echo esc_html( format_px( (float) $item['px'] ) ); ?> · <?php echo esc_html( number_format_i18n( $share ) ); ?>%</span>
+							</div>
+							<?php echo landmark_track( (float) $share, 100.0 ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- numeric width only. ?>
 						</li>
 					<?php endforeach; ?>
 				</ul>

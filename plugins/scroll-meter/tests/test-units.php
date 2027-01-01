@@ -55,6 +55,13 @@ units_ok( 'milad' === $after_eiffel['key'], 'Eiffel unlocks Milad next' );
 $done = next_landmark( 50000.0 );
 units_ok( '' === $done['key'] && 100 === $done['progress'], 'past the marathon is done' );
 
+units_ok( abs( meters_to_px( 1.0 ) - ( 9600.0 / 2.54 ) ) < 0.0001, 'one metre inverts to CSS pixels' );
+units_ok( abs( px_to_meters( meters_to_px( 12.5 ) ) - 12.5 ) < 0.0001, 'metres round-trip' );
+units_ok( 'short' === length_from_words( 12 ), 'postcard length' );
+units_ok( 'medium' === length_from_words( 120 ), 'essay length' );
+units_ok( 'long' === length_from_words( 500 ), 'novel length' );
+units_ok( '' === length_from_words( 0 ), 'empty has no length' );
+
 $failed = (int) $GLOBALS['scroll_meter_test_failures'];
 echo esc_html( $failed ? 'UNITS PHP FAILED' : 'UNITS PHP PASSED' ) . "\n";
 exit( $failed ? 1 : 0 );

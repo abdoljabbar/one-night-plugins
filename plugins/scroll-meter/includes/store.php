@@ -745,7 +745,182 @@ function author_board( array $authors, int $limit = 8 ): array {
 }
 
 /**
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>, skips: array<string, int>, authors: array<int, array{px: int, hits: int, name: string}>}
+ * Word-count buckets of the writing, never of the reader.
+ *
+ * @return list<string>
+ */
+function length_keys(): array {
+	return array( 'short', 'medium', 'long' );
+}
+
+/**
+ * Whitespace tokens after stripping tags. Works for English and Persian.
+ *
+ * @param int $post_id Post.
+ */
+function post_word_count( int $post_id ): int {
+	$post = get_post( $post_id );
+	if ( ! $post instanceof \WP_Post ) {
+		return 0;
+	}
+	$text = trim( wp_strip_all_tags( (string) $post->post_content ) );
+	if ( '' === $text ) {
+		return 0;
+	}
+	$parts = preg_split( '/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY );
+	return is_array( $parts ) ? count( $parts ) : 0;
+}
+
+/**
+ * @param int $words Token count.
+ */
+function length_from_words( int $words ): string {
+	if ( $words <= 0 ) {
+		return '';
+	}
+	if ( $words < 80 ) {
+		return 'short';
+	}
+	if ( $words < 400 ) {
+		return 'medium';
+	}
+	return 'long';
+}
+
+/**
+ * @param int $post_id Public post or page.
+ */
+function length_from_post( int $post_id ): string {
+	if ( $post_id <= 0 || ! post_is_public( $post_id ) ) {
+		return '';
+	}
+	return length_from_words( post_word_count( $post_id ) );
+}
+
+/**
+ * @return array<string, array{px: int, hits: int, ending: int}>
+ */
+function empty_lengths(): array {
+	$out = array();
+	foreach ( length_keys() as $key ) {
+		$out[ $key ] = array(
+			'px'     => 0,
+			'hits'   => 0,
+			'ending' => 0,
+		);
+	}
+	return $out;
+}
+
+/**
+ * @param mixed $saved Raw option.
+ * @return array<string, array{px: int, hits: int, ending: int}>
+ */
+function sanitize_lengths( $saved ): array {
+	$base = empty_lengths();
+	if ( ! is_array( $saved ) ) {
+		return $base;
+	}
+	foreach ( array_keys( $base ) as $key ) {
+		if ( ! isset( $saved[ $key ] ) || ! is_array( $saved[ $key ] ) ) {
+			continue;
+		}
+		$base[ $key ]['px']     = isset( $saved[ $key ]['px'] ) ? max( 0, (int) $saved[ $key ]['px'] ) : 0;
+		$base[ $key ]['hits']   = isset( $saved[ $key ]['hits'] ) ? max( 0, (int) $saved[ $key ]['hits'] ) : 0;
+		$base[ $key ]['ending'] = isset( $saved[ $key ]['ending'] ) ? max( 0, (int) $saved[ $key ]['ending'] ) : 0;
+	}
+	return $base;
+}
+
+/**
+ * @param string $key short, medium, long.
+ */
+function length_label( string $key ): string {
+	if ( 'short' === $key ) {
+		return __( 'A postcard', 'scroll-meter' );
+	}
+	if ( 'medium' === $key ) {
+		return __( 'An essay', 'scroll-meter' );
+	}
+	if ( 'long' === $key ) {
+		return __( 'A novel', 'scroll-meter' );
+	}
+	return '';
+}
+
+/**
+ * @param array{px: int, hits: int, ending: int} $item Bucket.
+ */
+function length_finish( array $item ): int {
+	$hits = isset( $item['hits'] ) ? (int) $item['hits'] : 0;
+	if ( $hits <= 0 ) {
+		return 0;
+	}
+	$pct = (int) round( ( (int) $item['ending'] / $hits ) * 100 );
+	if ( $pct < 0 ) {
+		return 0;
+	}
+	if ( $pct > 100 ) {
+		return 100;
+	}
+	return $pct;
+}
+
+/**
+ * Average daily pixels over the last seven site-timezone days that actually moved.
+ *
+ * @param array<string, int> $daily Day => pixels.
+ */
+function week_pace( array $daily ): int {
+	$sum = 0;
+	$n   = 0;
+	for ( $i = 0; $i < 7; $i++ ) {
+		$key = wp_date( 'Y-m-d', time() - ( $i * DAY_IN_SECONDS ) );
+		$px  = isset( $daily[ $key ] ) ? (int) $daily[ $key ] : 0;
+		if ( $px <= 0 ) {
+			continue;
+		}
+		$sum += $px;
+		++$n;
+	}
+	if ( $n <= 0 ) {
+		return 0;
+	}
+	return (int) round( $sum / $n );
+}
+
+/**
+ * Days until the next landmark at this week's pace. Counts pixels, not people.
+ *
+ * @param array<string, mixed> $row State.
+ * @return array{avg_px: int, days: int, key: string, label: string, remain: float}
+ */
+function landmark_forecast( array $row ): array {
+	$meters = px_to_meters( isset( $row['total_px'] ) ? (float) $row['total_px'] : 0.0 );
+	$next   = next_landmark( $meters );
+	$daily  = isset( $row['daily'] ) && is_array( $row['daily'] ) ? $row['daily'] : array();
+	$avg    = week_pace( $daily );
+	$days   = 0;
+	if ( $avg > 0 && $next['remain'] > 0.0 && '' !== $next['key'] ) {
+		$days = (int) ceil( meters_to_px( (float) $next['remain'] ) / $avg );
+		if ( $days < 1 ) {
+			$days = 1;
+		}
+		if ( $days > 9999 ) {
+			$days = 9999;
+		}
+	}
+	return array(
+		'avg_px' => $avg,
+		'days'   => $days,
+		'key'    => (string) $next['key'],
+		'label'  => (string) $next['label'],
+		'remain' => (float) $next['remain'],
+	);
+}
+
+/**
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>, skips: array<string, int>, authors: array<int, array{px: int, hits: int, name: string}>, lengths: array<string, array{px: int, hits: int, ending: int}>}
  */
 function empty_state(): array {
 	return array(
@@ -762,11 +937,12 @@ function empty_state(): array {
 		'weekdays'     => empty_weekdays(),
 		'skips'        => empty_skips(),
 		'authors'      => array(),
+		'lengths'      => empty_lengths(),
 	);
 }
 
 /**
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>, skips: array<string, int>, authors: array<int, array{px: int, hits: int, name: string}>}
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>, skips: array<string, int>, authors: array<int, array{px: int, hits: int, name: string}>, lengths: array<string, array{px: int, hits: int, ending: int}>}
  */
 function state(): array {
 	$saved = get_option( OPTION_STATE, array() );
@@ -814,6 +990,10 @@ function state(): array {
 	if ( isset( $saved['authors'] ) ) {
 		$authors = sanitize_authors( $saved['authors'] );
 	}
+	$lengths = empty_lengths();
+	if ( isset( $saved['lengths'] ) ) {
+		$lengths = sanitize_lengths( $saved['lengths'] );
+	}
 
 	return array(
 		'total_px'     => isset( $saved['total_px'] ) ? max( 0, (int) $saved['total_px'] ) : 0,
@@ -829,6 +1009,7 @@ function state(): array {
 		'weekdays'     => $weekdays,
 		'skips'        => $skips,
 		'authors'      => $authors,
+		'lengths'      => $lengths,
 	);
 }
 
@@ -913,7 +1094,7 @@ function clear_rate(): void {
  * @param int    $post_id  Post ID or 0.
  * @param float  $depth    Max depth 0–1.
  * @param string $viewport phone, tablet, desktop, or empty.
- * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>, skips: array<string, int>, authors: array<int, array{px: int, hits: int, name: string}>}
+ * @return array{total_px: int, hits: int, since: int, daily: array<string, int>, interest_sum: int, interest_n: int, depth: array<int, int>, hours: array<int, int>, viewports: array<string, array{px: int, hits: int}>, kinds: array<string, array{px: int, hits: int}>, weekdays: array<int, array{px: int, hits: int}>, skips: array<string, int>, authors: array<int, array{px: int, hits: int, name: string}>, lengths: array<string, array{px: int, hits: int, ending: int}>}
  */
 function record( int $px, int $post_id, float $depth, string $viewport = '' ): array {
 	$px              = max( 0, $px );
@@ -958,6 +1139,16 @@ function record( int $px, int $post_id, float $depth, string $viewport = '' ): a
 	$row['kinds']        = $kinds;
 	$row['weekdays']     = $weekdays;
 	$row['authors']      = bump_author( sanitize_authors( $row['authors'] ), $post_id, $px );
+	$lengths             = sanitize_lengths( $row['lengths'] );
+	$length              = length_from_post( $post_id );
+	if ( isset( $lengths[ $length ] ) ) {
+		$lengths[ $length ]['px']   += $px;
+		$lengths[ $length ]['hits'] += 1;
+		if ( $depth >= 0.98 ) {
+			++$lengths[ $length ]['ending'];
+		}
+	}
+	$row['lengths'] = $lengths;
 	update_option( OPTION_STATE, $row, false );
 
 	if ( $post_id > 0 && post_is_public( $post_id ) ) {

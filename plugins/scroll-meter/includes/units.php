@@ -26,6 +26,15 @@ function px_to_meters( float $px ): float {
 }
 
 /**
+ * Inverse of px_to_meters, for pace math.
+ *
+ * @param float $meters Distance in meters.
+ */
+function meters_to_px( float $meters ): float {
+	return max( 0.0, $meters ) * 100.0 * 96.0 / 2.54;
+}
+
+/**
  * Tongue-in-cheek 0–100 score: depth of the page plus how far they actually travelled.
  *
  * @param float $meters Distance scrolled this session, in meters.

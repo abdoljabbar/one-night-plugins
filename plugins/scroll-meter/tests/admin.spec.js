@@ -21,6 +21,9 @@ test('the dashboard shows distance, landmarks, chart and badges', async ({ brows
   await expect(page.locator('#scroll-meter-abandoned')).toContainText('Scroll Meter Teaser');
   await expect(page.locator('#scroll-meter-authors')).toBeVisible();
   await expect(page.locator('#scroll-meter-skips [data-sm-skip="dnt"]')).toBeVisible();
+  await expect(page.locator('#scroll-meter-forecast')).toBeVisible();
+  await expect(page.locator('#scroll-meter-lengths [data-sm-length="short"]')).toBeVisible();
+  await expect(page.locator('#scroll-meter-lengths [data-sm-length="long"]')).toBeVisible();
   await expect(page.locator('#scroll-meter-streak')).toContainText(/streak/i);
   await expect(page.locator('#scroll-meter-csv')).toHaveAttribute('href', /scroll_meter_csv/);
   await expect(page.locator('#scroll-meter-depth')).toBeVisible();

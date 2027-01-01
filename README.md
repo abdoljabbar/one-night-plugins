@@ -73,7 +73,7 @@ The **Scroll Interest Index** is tongue-in-cheek. The more someone scrolls, the 
 - Administrators, Do Not Track, and Global Privacy Control are skipped
 - Per-post leaderboard, daily chart, badges, optional “you scrolled 4.2 m” toast (off by default)
 - Depth histogram (glance → ending), a Scroll column on Posts and Pages, and an editor metabox
-- This week versus last week, hour-of-day chart, CSS-width viewport buckets, weekday heatmap, next-landmark remainder, posts vs pages, a streak, abandoned reads, post-author board, quiet-refusal counts, CSV export, and an admin-bar total
+- This week versus last week, hour-of-day chart, CSS-width viewport buckets, weekday heatmap, next-landmark remainder, posts vs pages, a streak, abandoned reads, post-author board, quiet-refusal counts, word-count buckets, a days-to-landmark forecast, CSV export, and an admin-bar total
 
 ```
 ./sandbox wp plugin activate scroll-meter
