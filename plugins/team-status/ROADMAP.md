@@ -87,6 +87,7 @@ Shipped on `team-status-pro`:
 - Blockers: up to three things you are stuck on, on cards and a Team pane strip, inside the existing choice meta
 - Team wall: a full-screen live board for a TV or kiosk, from the existing presence
 - Clearer Team pane: people first, then Now / Together / Around boards, without hiding a feature
+- Handover: a note for the teammate covering you while you are out, inside the existing choice meta
 
 Next, if they stay substantial and keep `./check 6` green:
 

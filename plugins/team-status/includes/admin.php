@@ -265,11 +265,17 @@ function render_person_card( array $person ): void {
 			} else {
 				echo '<span class="ts-card-seen" hidden></span>';
 			}
-			$cover_text = cover_label_for( (int) $person['id'] );
+			$cover_text    = cover_label_for( (int) $person['id'] );
+			$handover_text = handover_label_for( (int) $person['id'] );
 			if ( '' !== $cover_text ) {
 				echo '<span class="ts-cover">' . esc_html( $cover_text ) . '</span>';
 			} else {
 				echo '<span class="ts-cover" hidden></span>';
+			}
+			if ( '' !== $handover_text ) {
+				echo '<span class="ts-card-handover">' . esc_html( $handover_text ) . '</span>';
+			} else {
+				echo '<span class="ts-card-handover" hidden></span>';
 			}
 			if ( '' !== $back_text ) {
 				echo '<span class="ts-card-back">' . esc_html( $back_text ) . '</span>';
@@ -768,6 +774,30 @@ function render_avail( string $wrap_id ): void {
 				<?php endforeach; ?>
 			</div>
 		</div>
+	</aside>
+	<?php
+}
+
+/**
+ * Who you are covering, and any handover they left. You pane only.
+ */
+function render_covering(): void {
+	$rows       = covering_for( get_current_user_id() );
+	$heading_id = 'team-status-covering-label';
+	?>
+	<aside class="ts-covering" id="team-status-covering" aria-labelledby="<?php echo esc_attr( $heading_id ); ?>">
+		<h3 class="ts-covering-heading" id="<?php echo esc_attr( $heading_id ); ?>"><?php esc_html_e( 'You are covering', 'team-status' ); ?></h3>
+		<ul class="ts-covering-list"<?php echo $rows ? '' : ' hidden'; ?>>
+			<?php foreach ( $rows as $row ) : ?>
+				<li class="ts-covering-row" data-team-user="<?php echo esc_attr( $row['id'] ); ?>">
+					<span class="ts-covering-name"><?php echo esc_html( $row['name'] ); ?></span>
+					<?php if ( '' !== $row['note'] ) : ?>
+						<span class="ts-covering-note"><?php echo esc_html( $row['note'] ); ?></span>
+					<?php endif; ?>
+				</li>
+			<?php endforeach; ?>
+		</ul>
+		<p class="ts-covering-empty"<?php echo $rows ? ' hidden' : ''; ?>><?php esc_html_e( 'Nobody left you a handover.', 'team-status' ); ?></p>
 	</aside>
 	<?php
 }
@@ -1967,6 +1997,16 @@ function render_panel(): void {
 						<?php endforeach; ?>
 					</select>
 				</p>
+				<p class="ts-field">
+					<label for="team-status-ooo-handover"><?php esc_html_e( 'Handover', 'team-status' ); ?></label>
+					<input
+						type="text"
+						id="team-status-ooo-handover"
+						maxlength="<?php echo esc_attr( (string) HANDOVER_MAX ); ?>"
+						value="<?php echo ( $away && ! empty( $away['handover'] ) ) ? esc_attr( $away['handover'] ) : ''; ?>"
+						placeholder="<?php esc_attr_e( 'What the covering teammate should know', 'team-status' ); ?>"
+					/>
+				</p>
 				<p id="team-status-ooo-summary" class="ts-ooo-summary"<?php echo $away ? '' : ' hidden'; ?>>
 					<?php
 					if ( $away ) {
@@ -1990,6 +2030,7 @@ function render_panel(): void {
 					</button>
 				</p>
 			</details>
+			<?php render_covering(); ?>
 			<p class="ts-field ts-dnd-field">
 				<label for="team-status-dnd">
 					<input type="checkbox" id="team-status-dnd" value="1" <?php checked( is_dnd( get_current_user_id() ) ); ?> />
@@ -2292,25 +2333,26 @@ function users_column_content( $output, $column_name, $user_id ) {
 		return $output;
 	}
 
-	$user_id    = (int) $user_id;
-	$status     = get_status( $user_id );
-	$online     = is_online( $user_id );
-	$dnd        = $online && is_dnd( $user_id );
-	$ooo        = is_ooo( $user_id );
-	$help       = needs_help( $user_id );
-	$duty       = is_on_duty( $user_id );
-	$seen_text  = $online ? '' : seen_label( last_seen_stamp( $user_id ) );
-	$cover_text = cover_label_for( $user_id );
-	$place_text = place_text( $user_id );
-	$pair_text  = pair_text( $user_id );
-	$squad_text = squad_text( $user_id );
-	$skill_text = skill_text( $user_id );
-	$block_text = block_text( $user_id );
-	$room_text  = room_text( $user_id );
-	$back_text  = person_back( $user_id )['label'];
+	$user_id       = (int) $user_id;
+	$status        = get_status( $user_id );
+	$online        = is_online( $user_id );
+	$dnd           = $online && is_dnd( $user_id );
+	$ooo           = is_ooo( $user_id );
+	$help          = needs_help( $user_id );
+	$duty          = is_on_duty( $user_id );
+	$seen_text     = $online ? '' : seen_label( last_seen_stamp( $user_id ) );
+	$cover_text    = cover_label_for( $user_id );
+	$handover_text = handover_label_for( $user_id );
+	$place_text    = place_text( $user_id );
+	$pair_text     = pair_text( $user_id );
+	$squad_text    = squad_text( $user_id );
+	$skill_text    = skill_text( $user_id );
+	$block_text    = block_text( $user_id );
+	$room_text     = room_text( $user_id );
+	$back_text     = person_back( $user_id )['label'];
 
 	return sprintf(
-		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s" data-ts-help="%19$s" data-ts-duty="%24$s" data-ts-skills="%33$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-help-badge"%20$s>%21$s</span><span class="ts-duty-badge"%25$s>%26$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-squad-badge"%29$s>%30$s</span><span class="ts-skill-badge"%31$s>%32$s</span><span class="ts-pair-badge"%17$s>%18$s</span><span class="ts-room-badge"%27$s>%28$s</span><span class="ts-block-badge"%34$s>%35$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span><span class="ts-user-back"%22$s>%23$s</span></span>',
+		'<span class="ts-user-status"><span class="ts-user-pill" data-team-user="%1$s" data-online="%2$s" data-ts-dnd="%3$s" data-ts-ooo="%10$s" data-ts-help="%19$s" data-ts-duty="%24$s" data-ts-skills="%33$s"><span class="ts-presence" aria-hidden="true"></span><span class="team-status-emoji">%4$s</span> <span class="team-status-label">%5$s</span><span class="ts-dnd-badge"%6$s>%7$s</span><span class="ts-help-badge"%20$s>%21$s</span><span class="ts-duty-badge"%25$s>%26$s</span><span class="ts-ooo-badge"%11$s>%12$s</span><span class="ts-place-badge"%15$s>%16$s</span><span class="ts-squad-badge"%29$s>%30$s</span><span class="ts-skill-badge"%31$s>%32$s</span><span class="ts-pair-badge"%17$s>%18$s</span><span class="ts-room-badge"%27$s>%28$s</span><span class="ts-block-badge"%34$s>%35$s</span></span><span class="ts-user-seen"%8$s>%9$s</span><span class="ts-user-cover"%13$s>%14$s</span><span class="ts-user-handover"%36$s>%37$s</span><span class="ts-user-back"%22$s>%23$s</span></span>',
 		esc_attr( (string) $user_id ),
 		$online ? '1' : '0',
 		$dnd ? '1' : '0',
@@ -2345,7 +2387,9 @@ function users_column_content( $output, $column_name, $user_id ) {
 		esc_html( $skill_text ),
 		esc_attr( implode( ' ', current_skills( $user_id ) ) ),
 		'' !== $block_text ? '' : ' hidden',
-		esc_html__( 'Blocked', 'team-status' )
+		esc_html__( 'Blocked', 'team-status' ),
+		'' !== $handover_text ? '' : ' hidden',
+		esc_html( $handover_text )
 	);
 }
 
@@ -2440,7 +2484,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.78.0';
+	$version = '1.79.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2557,6 +2601,7 @@ function enqueue_assets( $hook = '' ): void {
 			'coveredBy'       => __( 'Covered by %s', 'team-status' ),
 			/* translators: %s: teammate name */
 			'coveringLabel'   => __( 'Covering %s', 'team-status' ),
+			'coveringEmpty'   => __( 'Nobody left you a handover.', 'team-status' ),
 			'placeUrl'        => rest_url( 'team-status/v1/place' ),
 			'places'          => (object) team_places(),
 			'squadUrl'        => rest_url( 'team-status/v1/squad' ),

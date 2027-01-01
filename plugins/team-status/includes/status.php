@@ -2111,6 +2111,10 @@ function current_ooo( int $user_id ): array {
 	$cover = isset( $stored['ooo']['cover'] ) ? absint( $stored['ooo']['cover'] ) : 0;
 	if ( $cover > 0 ) {
 		$out['cover'] = (string) $cover;
+		$hand         = isset( $stored['ooo']['handover'] ) ? clip_text( (string) $stored['ooo']['handover'], HANDOVER_MAX ) : '';
+		if ( '' !== $hand ) {
+			$out['handover'] = $hand;
+		}
 	}
 	return $out;
 }
@@ -2189,6 +2193,52 @@ function cover_label_for( int $user_id ): string {
 }
 
 /**
+ * People this teammate is covering, with any handover note.
+ *
+ * @param int $user_id Covering user.
+ * @return array<int, array{id: string, name: string, note: string}>
+ */
+function covering_for( int $user_id ): array {
+	$rows = array();
+	foreach ( team_ooo() as $oid => $row ) {
+		if ( absint( isset( $row['cover'] ) ? $row['cover'] : 0 ) !== $user_id ) {
+			continue;
+		}
+		$rows[] = array(
+			'id'   => (string) $oid,
+			'name' => isset( $row['name'] ) ? (string) $row['name'] : teammate_name( (int) $oid ),
+			'note' => isset( $row['handover'] ) ? (string) $row['handover'] : '',
+		);
+	}
+	return $rows;
+}
+
+/**
+ * Handover line on a card or Users pill: own note, or notes from people you cover.
+ *
+ * @param int $user_id User ID.
+ */
+function handover_label_for( int $user_id ): string {
+	$ooo = current_ooo( $user_id );
+	if ( is_ooo( $user_id ) && ! empty( $ooo['handover'] ) ) {
+		return (string) $ooo['handover'];
+	}
+	$parts = array();
+	foreach ( covering_for( $user_id ) as $row ) {
+		if ( '' === $row['note'] ) {
+			continue;
+		}
+		$parts[] = sprintf(
+			/* translators: 1: teammate name, 2: handover note */
+			__( '%1$s: %2$s', 'team-status' ),
+			$row['name'],
+			$row['note']
+		);
+	}
+	return implode( ' · ', $parts );
+}
+
+/**
  * Today falls inside the stored out-of-office range.
  *
  * @param int $user_id User ID.
@@ -2206,14 +2256,15 @@ function is_ooo( int $user_id ): bool {
 /**
  * Persist an inclusive date range inside META_CHOICE.
  *
- * @param int    $user_id  User ID.
- * @param string $from     Y-m-d start.
- * @param string $to       Y-m-d end.
- * @param string $note     Optional note.
- * @param int    $cover_id Optional teammate covering while they are out.
+ * @param int    $user_id   User ID.
+ * @param string $from      Y-m-d start.
+ * @param string $to        Y-m-d end.
+ * @param string $note      Optional public note.
+ * @param int    $cover_id  Optional teammate covering while they are out.
+ * @param string $handover  Optional note for the covering teammate.
  * @return true|\WP_Error
  */
-function set_ooo( int $user_id, string $from, string $to, string $note = '', int $cover_id = 0 ) {
+function set_ooo( int $user_id, string $from, string $to, string $note = '', int $cover_id = 0, string $handover = '' ) {
 	$start = parse_day( $from );
 	$end   = parse_day( $to );
 	if ( ! $start || ! $end ) {
@@ -2259,6 +2310,10 @@ function set_ooo( int $user_id, string $from, string $to, string $note = '', int
 	);
 	if ( $cover > 0 ) {
 		$stored['ooo']['cover'] = $cover;
+		$hand                   = clip_text( $handover, HANDOVER_MAX );
+		if ( '' !== $hand ) {
+			$stored['ooo']['handover'] = $hand;
+		}
 	}
 	update_user_meta( $user_id, META_CHOICE, $stored );
 	return true;

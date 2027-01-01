@@ -64,6 +64,7 @@ See who is around in wp-admin. Live presence, emoji statuses, a glass hub, and a
 - **Blockers** — up to three things you are stuck on, on cards and a Team pane strip, without extra tables
 - **Team wall** — a full-screen live board for a TV or kiosk, from the same presence, without extra tables
 - **Clearer Team pane** — people first, then Now / Together / Around boards, without hiding a feature
+- **Handover** — a note for the teammate covering you while you are out, without extra tables
 - **More presets** (deep work, meeting, vacation, …) plus a custom emoji + label
 - **Durations** — 15 minutes, 1 hour, today, this week, or a custom number of minutes — with a live countdown; **schedule** a status for later, queue more behind it, and repeat daily or weekly, without changing the live one
 - **Do not disturb** on any status; **Away** after five minutes idle
@@ -154,6 +155,7 @@ PHP 7.4, WordPress 6.4+, namespace `OneNight\TeamStatus`, text domain `team-stat
 
 Plugin history lives in [`plugins/team-status/readme.txt`](plugins/team-status/readme.txt). Recent:
 
+- **1.79.0** — Handover: a note for the teammate covering you while you are out
 - **1.78.0** — Clearer Team pane: people first, then grouped boards
 - **1.77.0** — Team wall: a full-screen live board for a TV or kiosk
 - **1.76.0** — Blockers: up to three things you are stuck on, on cards and a Team pane strip

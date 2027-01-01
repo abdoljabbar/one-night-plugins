@@ -2302,6 +2302,7 @@
 
 		appendText(body, 'ts-card-seen', '');
 		appendText(body, 'ts-cover', '');
+		appendText(body, 'ts-card-handover', '');
 		var backLine = appendText(body, 'ts-card-back', '');
 		backLine.hidden = true;
 
@@ -3330,6 +3331,24 @@
 		return covering;
 	}
 
+	function handoverTextFor(userId) {
+		var id = String(userId);
+		var row = ooo[id];
+		if (row && row.handover) {
+			return row.handover;
+		}
+		var lines = [];
+		Object.keys(ooo).forEach(function (oid) {
+			var item = ooo[oid];
+			if (!item || String(item.cover) !== id || !item.handover) {
+				return;
+			}
+			var name = item.name || coverNameFromId(oid) || '';
+			lines.push(name ? name + ': ' + item.handover : item.handover);
+		});
+		return lines.join(' · ');
+	}
+
 	function fillCover(node) {
 		var id = node.getAttribute('data-team-user');
 		if (!id) {
@@ -3337,16 +3356,67 @@
 			id = pill ? pill.getAttribute('data-team-user') : '';
 		}
 		var slot = node.querySelector('.ts-cover, .ts-user-cover');
-		if (!slot) {
-			return;
+		if (slot) {
+			var text = coverTextFor(id);
+			slot.textContent = text;
+			slot.hidden = !text;
 		}
-		var text = coverTextFor(id);
-		slot.textContent = text;
-		slot.hidden = !text;
+		var hand = node.querySelector('.ts-card-handover, .ts-user-handover');
+		if (hand) {
+			var note = handoverTextFor(id);
+			hand.textContent = note;
+			hand.hidden = !note;
+		}
 	}
 
 	function applyCovers() {
 		document.querySelectorAll('.ts-card[data-team-user], .ts-user-status').forEach(fillCover);
+		paintCovering();
+	}
+
+	function paintCovering() {
+		var wrap = document.getElementById('team-status-covering');
+		if (!wrap) {
+			return;
+		}
+		var list = wrap.querySelector('.ts-covering-list');
+		var empty = wrap.querySelector('.ts-covering-empty');
+		var mine = String(settings.currentId || '');
+		var rows = [];
+		Object.keys(ooo).forEach(function (oid) {
+			var item = ooo[oid];
+			if (!item || String(item.cover) !== mine) {
+				return;
+			}
+			rows.push({
+				id: oid,
+				name: item.name || coverNameFromId(oid) || '',
+				note: item.handover || ''
+			});
+		});
+		if (list) {
+			list.textContent = '';
+			rows.forEach(function (row) {
+				var li = document.createElement('li');
+				li.className = 'ts-covering-row';
+				li.setAttribute('data-team-user', row.id);
+				var name = document.createElement('span');
+				name.className = 'ts-covering-name';
+				name.textContent = row.name;
+				li.appendChild(name);
+				if (row.note) {
+					var note = document.createElement('span');
+					note.className = 'ts-covering-note';
+					note.textContent = row.note;
+					li.appendChild(note);
+				}
+				list.appendChild(li);
+			});
+			list.hidden = !rows.length;
+		}
+		if (empty) {
+			empty.hidden = Boolean(rows.length);
+		}
 	}
 
 	function paintOooForm(row) {
@@ -3357,6 +3427,7 @@
 			return;
 		}
 		var coverSel = document.getElementById('team-status-ooo-cover');
+		var handInput = document.getElementById('team-status-ooo-handover');
 		if (!row || !row.from || !row.to) {
 			summary.textContent = '';
 			summary.hidden = true;
@@ -3366,10 +3437,16 @@
 			if (coverSel) {
 				coverSel.value = '0';
 			}
+			if (handInput) {
+				handInput.value = '';
+			}
 			return;
 		}
 		if (coverSel) {
 			coverSel.value = row.cover ? String(row.cover) : '0';
+		}
+		if (handInput) {
+			handInput.value = row.handover || '';
 		}
 		var tpl = settings.oooSummary || 'Out %1$s – %2$s';
 		summary.textContent = tpl.replace('%1$s', formatOooDay(row.from)).replace('%2$s', formatOooDay(row.to));
@@ -5785,6 +5862,7 @@
 	var oooToInput = document.getElementById('team-status-ooo-to');
 	var oooNoteInput = document.getElementById('team-status-ooo-note');
 	var oooCoverInput = document.getElementById('team-status-ooo-cover');
+	var oooHandoverInput = document.getElementById('team-status-ooo-handover');
 	if (oooSave && settings.oooUrl) {
 		oooSave.addEventListener('click', function () {
 			if (!oooFromInput || !oooFromInput.value || !oooToInput || !oooToInput.value) {
@@ -5796,7 +5874,8 @@
 				from: oooFromInput.value,
 				to: oooToInput.value,
 				note: oooNoteInput ? oooNoteInput.value : '',
-				cover: oooCoverInput ? parseInt(oooCoverInput.value, 10) || 0 : 0
+				cover: oooCoverInput ? parseInt(oooCoverInput.value, 10) || 0 : 0,
+				handover: oooHandoverInput ? oooHandoverInput.value : ''
 			})
 				.then(function (result) {
 					if (!result.ok) {
@@ -6725,6 +6804,10 @@
 			}
 			if (coverLine) {
 				bodyKids.push(el('span', { key: 'cover', className: 'ts-cover' }, coverLine));
+			}
+			var handLine = handoverTextFor(person.id);
+			if (handLine) {
+				bodyKids.push(el('span', { key: 'handover', className: 'ts-card-handover' }, handLine));
 			}
 			var backRow = lastBacks[String(person.id)];
 			if (backRow && backRow.label) {

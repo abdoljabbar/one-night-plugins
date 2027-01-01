@@ -553,25 +553,30 @@ function register_routes(): void {
 				'callback'            => __NAMESPACE__ . '\\rest_post_ooo',
 				'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
 				'args'                => array(
-					'from'  => array(
+					'from'     => array(
 						'required'          => true,
 						'type'              => 'string',
 						'sanitize_callback' => 'sanitize_text_field',
 					),
-					'to'    => array(
+					'to'       => array(
 						'required'          => true,
 						'type'              => 'string',
 						'sanitize_callback' => 'sanitize_text_field',
 					),
-					'note'  => array(
+					'note'     => array(
 						'type'              => 'string',
 						'default'           => '',
 						'sanitize_callback' => 'sanitize_text_field',
 					),
-					'cover' => array(
+					'cover'    => array(
 						'type'              => 'integer',
 						'default'           => 0,
 						'sanitize_callback' => 'absint',
+					),
+					'handover' => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_text_field',
 					),
 				),
 			),
@@ -970,7 +975,8 @@ function rest_post_ooo( \WP_REST_Request $request ) {
 		(string) $request->get_param( 'from' ),
 		(string) $request->get_param( 'to' ),
 		(string) $request->get_param( 'note' ),
-		(int) $request->get_param( 'cover' )
+		(int) $request->get_param( 'cover' ),
+		(string) $request->get_param( 'handover' )
 	);
 	if ( is_wp_error( $saved ) ) {
 		return $saved;
