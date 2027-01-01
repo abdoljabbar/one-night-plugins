@@ -35,6 +35,10 @@ ob_start();
 render_page();
 $html = ob_get_clean();
 admin_ok( false !== strpos( $html, 'id="promise-keeper-app"' ), 'app shell' );
+admin_ok( false !== strpos( $html, 'id="pk-debt"' ), 'debt hero' );
+$debt_at = strpos( $html, 'id="pk-debt"' );
+$tabs_at = strpos( $html, 'id="pk-tabs"' );
+admin_ok( false !== $debt_at && false !== $tabs_at && $debt_at < $tabs_at, 'hero sits above the tabs' );
 admin_ok( false !== strpos( $html, 'id="pk-tabs"' ), 'tab strip' );
 admin_ok( false !== strpos( $html, 'data-pk-tab="inbox"' ), 'overview tab' );
 admin_ok( false !== strpos( $html, 'data-pk-pane="time"' ), 'calendars pane' );
@@ -150,6 +154,9 @@ admin_ok( false !== strpos( $src, '_promise_keeper_follow' ), 'uninstall deletes
 admin_ok( false !== strpos( $src, '_promise_keeper_fulfil' ), 'uninstall deletes public-keep meta' );
 admin_ok( false !== strpos( $src, '_promise_keeper_remind' ), 'uninstall deletes reminder meta' );
 admin_ok( false !== strpos( $src, 'promise_keeper_settings' ), 'uninstall deletes settings' );
+
+$readme = dirname( __DIR__ ) . '/README.md';
+admin_ok( is_readable( $readme ), 'plugin github page exists' );
 
 $blueprint = dirname( __DIR__ ) . '/blueprint.json';
 admin_ok( is_readable( $blueprint ), 'playground blueprint exists' );

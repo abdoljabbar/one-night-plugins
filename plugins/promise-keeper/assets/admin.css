@@ -5,13 +5,15 @@
 	--pk-accent: #fb7185;
 	--pk-accent-2: #fbbf24;
 	--pk-bg: #160d12;
+	--pk-pad: 1.35rem;
 	box-sizing: border-box;
 	max-width: 980px;
 	margin: 1rem 0 2rem;
-	padding: 1.35rem;
+	padding: var(--pk-pad);
 	color: var(--pk-ink);
 	background:
 		radial-gradient(circle at 100% 0, rgba(251, 113, 133, 0.22), transparent 40%),
+		radial-gradient(circle at 12% 18%, rgba(251, 191, 36, 0.1), transparent 32%),
 		radial-gradient(circle at 0 100%, rgba(251, 191, 36, 0.14), transparent 38%),
 		linear-gradient(180deg, #221018, var(--pk-bg));
 	border: 1px solid var(--pk-line);
@@ -27,14 +29,33 @@
 
 .pk-head {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 1rem;
 	align-items: flex-start;
-	margin-block-end: 1rem;
+	margin-block-end: 1.25rem;
+	padding-block-end: 1.05rem;
+	border-block-end: 1px solid var(--pk-line);
+}
+
+.pk-logo {
+	display: block;
+	filter: drop-shadow(0 8px 16px rgba(251, 113, 133, 0.28));
 }
 
 .pk-head h1 {
 	margin: 0.1rem 0 0.35rem;
+	color: #fff;
+	font-size: 1.85rem;
 	letter-spacing: -0.03em;
+}
+
+.pk-app a {
+	color: var(--pk-accent);
+}
+
+.pk-app a:hover,
+.pk-app a:focus {
+	color: #ffb3be;
 }
 
 .pk-kicker {
@@ -58,11 +79,12 @@
 	gap: 0.4rem;
 	position: sticky;
 	top: 32px;
-	z-index: 4;
-	margin-block: 0 1rem;
-	padding-block: 0.45rem;
-	background: linear-gradient(180deg, rgba(34, 16, 24, 0.96), rgba(22, 13, 18, 0.92));
-	border-block-end: 1px solid var(--pk-line);
+	z-index: 6;
+	margin: 0 calc(-1 * var(--pk-pad)) 1.15rem;
+	padding: 0.6rem var(--pk-pad);
+	background: #160d12;
+	border-block: 1px solid var(--pk-line);
+	box-shadow: 0 18px 28px rgba(20, 8, 12, 0.72);
 }
 
 .pk-tab {
@@ -74,13 +96,15 @@
 	padding: 0.38rem 0.9rem;
 	font-weight: 700;
 	cursor: pointer;
+	transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .pk-tab.is-on,
 .pk-tab[aria-selected="true"] {
-	color: var(--pk-ink);
-	background: rgba(251, 113, 133, 0.22);
-	border-color: rgba(251, 113, 133, 0.45);
+	color: #3a1018;
+	background: linear-gradient(135deg, var(--pk-accent), #ffb3be);
+	border-color: transparent;
+	box-shadow: 0 8px 18px rgba(251, 113, 133, 0.28);
 }
 
 .pk-pane[hidden] {
@@ -92,23 +116,87 @@
 	border-color: rgba(251, 113, 133, 0.28);
 }
 
+.pk-hero {
+	display: grid;
+	grid-template-columns: minmax(0, 1.45fr) minmax(12rem, 0.7fr);
+	gap: 1.25rem;
+	align-items: center;
+	position: relative;
+	overflow: hidden;
+	margin-block-end: 0.35rem;
+	padding: 1.3rem 1.35rem 1.15rem;
+	border: 1px solid rgba(251, 113, 133, 0.28);
+	border-radius: 22px;
+	background:
+		radial-gradient(circle at 12% -20%, rgba(251, 113, 133, 0.28), transparent 42%),
+		radial-gradient(circle at 100% 120%, rgba(251, 191, 36, 0.18), transparent 40%),
+		linear-gradient(180deg, rgba(42, 18, 28, 0.94), rgba(18, 10, 14, 0.78));
+	box-shadow: 0 22px 48px rgba(16, 6, 10, 0.32);
+	animation: pk-rise 0.7s ease both;
+}
+
+.pk-hero::after {
+	content: "";
+	position: absolute;
+	inset-inline-end: -16%;
+	inset-block-start: -38%;
+	width: 16rem;
+	height: 16rem;
+	border-radius: 50%;
+	background: radial-gradient(circle, rgba(251, 113, 133, 0.28), transparent 68%);
+	pointer-events: none;
+	animation: pk-glow 6s ease-in-out infinite;
+}
+
+.pk-hero-main,
+.pk-hero-side {
+	position: relative;
+	z-index: 1;
+}
+
+.pk-hero-side {
+	padding: 1rem 1.1rem;
+	border-radius: 16px;
+	background: rgba(255, 255, 255, 0.05);
+	border: 1px solid var(--pk-line);
+}
+
+.pk-hero .pk-sub {
+	margin: 0 0 0.35rem;
+}
+
+.pk-hero #pk-debt-title,
+.pk-label {
+	margin: 0;
+	color: var(--pk-muted);
+	font-size: 0.75rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
 .pk-debt-days {
-	margin: 0.15rem 0 0.35rem;
-	color: #fff;
-	font-size: 2.4rem;
+	margin: 0.15rem 0 0.4rem;
+	font-size: clamp(2.8rem, 7vw, 4.1rem);
 	font-weight: 750;
-	letter-spacing: -0.04em;
+	letter-spacing: -0.05em;
+	line-height: 1;
 	font-variant-numeric: tabular-nums;
+	background: linear-gradient(135deg, #fff, var(--pk-accent) 62%, var(--pk-accent-2));
+	-webkit-background-clip: text;
+	background-clip: text;
+	color: transparent;
 }
 
 .pk-debt-index {
-	margin: 0.45rem 0 0;
-	color: var(--pk-accent-2);
-	font-weight: 700;
+	margin: 0.15rem 0;
+	color: #fff;
+	font-size: 2rem;
+	font-weight: 750;
 }
 
 #pk-debt .pk-debt-bars {
-	margin-top: 0.85rem;
+	margin-top: 0.95rem;
 }
 
 .pk-share-svg {
@@ -392,6 +480,14 @@
 	border: 1px solid var(--pk-line);
 	background: rgba(255, 255, 255, 0.04);
 	margin-block-end: 1rem;
+	scroll-margin-top: 5.5rem;
+	transition: border-color 0.2s ease, box-shadow 0.2s ease;
+	animation: pk-rise 0.55s ease both;
+}
+
+.pk-card:hover {
+	border-color: rgba(251, 113, 133, 0.32);
+	box-shadow: 0 14px 34px rgba(16, 6, 10, 0.22);
 }
 
 .pk-card h2 {
@@ -598,6 +694,34 @@
 	color: var(--pk-muted);
 }
 
+.pk-empty {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.65rem;
+	margin: 0.45rem 0 0;
+	padding: 1.3rem 1rem;
+	border: 1px dashed var(--pk-line);
+	border-radius: 16px;
+	text-align: center;
+	background: rgba(255, 255, 255, 0.03);
+}
+
+.pk-empty::before {
+	content: "";
+	width: 2.4rem;
+	height: 2.4rem;
+	border-radius: 14px;
+	background:
+		radial-gradient(circle at 30% 30%, rgba(251, 113, 133, 0.55), transparent 52%),
+		linear-gradient(135deg, #2a141c, #160d12);
+	box-shadow: inset 0 0 0 1px var(--pk-line);
+}
+
+.pk-empty[hidden] {
+	display: none !important;
+}
+
 .pk-sub {
 	margin: 0 0 0.75rem;
 	font-size: 0.88rem;
@@ -664,7 +788,37 @@
 	white-space: nowrap;
 }
 
+@keyframes pk-rise {
+	from {
+		opacity: 0;
+		transform: translateY(10px);
+	}
+
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+@keyframes pk-glow {
+	0%,
+	100% {
+		opacity: 0.55;
+		transform: scale(1);
+	}
+
+	50% {
+		opacity: 1;
+		transform: scale(1.08);
+	}
+}
+
 @media (max-width: 782px) {
+	.pk-hero {
+		grid-template-columns: 1fr;
+		padding: 1.1rem 1rem 1rem;
+	}
+
 	.pk-split {
 		grid-template-columns: 1fr;
 	}
@@ -676,6 +830,34 @@
 	.pk-tab {
 		font-size: 0.85rem;
 		padding: 0.35rem 0.7rem;
+	}
+
+	.pk-app {
+		--pk-pad: 1rem;
+		padding: var(--pk-pad);
+		border-radius: 16px;
+	}
+
+	.pk-card {
+		scroll-margin-top: 6.5rem;
+	}
+
+	.pk-debt-days {
+		font-size: clamp(2.4rem, 12vw, 3.4rem);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pk-hero,
+	.pk-card,
+	.pk-tab {
+		transition: none;
+	}
+
+	.pk-hero,
+	.pk-card,
+	.pk-hero::after {
+		animation: none;
 	}
 }
 
@@ -788,11 +970,4 @@
 
 #pk-fulfil-copy {
 	unicode-bidi: plaintext;
-}
-
-@media (max-width: 782px) {
-	.pk-app {
-		padding: 1rem;
-		border-radius: 16px;
-	}
 }

@@ -4,7 +4,7 @@ Tags: editorial, content, reminders, dashboard, writing
 Requires at least: 6.4
 Tested up to: 6.9
 Requires PHP: 7.4
-Stable tag: 3.8.0
+Stable tag: 4.0.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -32,6 +32,9 @@ The scan runs in batches of 12 so a large archive does not time out. Saving a po
 3. Open **Promises** in wp-admin and run a scan.
 
 == Changelog ==
+
+= 4.0.0 =
+* Ledger dashboard: a debt-clock hero above the tabs, opaque sticky navigation, polished empty frames, reduced-motion, and a plugin GitHub page.
 
 = 3.8.0 =
 * Keep in public: write what shipped, preview the stamp, save it on the post, undo to reopen. Never quotes the original sentence.
