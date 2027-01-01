@@ -1887,4 +1887,19 @@
   }
 
   syncBoardButtons();
+
+  var hallCopy = document.getElementById('pk-hall-copy');
+  if (hallCopy) {
+    hallCopy.addEventListener('click', function () {
+      var link = document.getElementById('pk-hall-link');
+      var note = document.getElementById('pk-hall-note');
+      var url = link ? (link.getAttribute('href') || '') : '';
+      if (url && navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url);
+      }
+      if (note) {
+        note.textContent = strings.hallCopied || 'Copied the public link.';
+      }
+    });
+  }
 })();

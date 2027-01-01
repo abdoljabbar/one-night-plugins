@@ -590,6 +590,15 @@ function register_routes(): void {
 	);
 	register_rest_route(
 		REST_NS,
+		'/hall',
+		array(
+			'methods'             => 'GET',
+			'callback'            => __NAMESPACE__ . '\\rest_hall',
+			'permission_callback' => '__return_true',
+		)
+	);
+	register_rest_route(
+		REST_NS,
 		'/reminders-dismiss',
 		array(
 			'methods'             => 'POST',
@@ -1035,6 +1044,15 @@ function rest_board_undo() {
 		return $result;
 	}
 	return rest_ensure_response( $result );
+}
+
+/**
+ * Public hall of kept titles. Never quotes a sentence.
+ *
+ * @return \WP_REST_Response
+ */
+function rest_hall() {
+	return rest_ensure_response( hall_payload() );
 }
 
 /**
