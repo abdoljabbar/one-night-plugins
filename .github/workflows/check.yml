@@ -32,12 +32,16 @@ jobs:
           set -euo pipefail
           test -s README.md
           grep -q 'leftover AI tokens' README.md
+          ! grep -q 'not a product' README.md
+          ! grep -q '/home/user' README.md
+          ! grep -q '127.0.0.1' README.md
+          grep -q 'phpcs' README.md
+          grep -q 'Playground is a demo' README.md
           grep -q 'docs/collection-banner.png' README.md
           grep -q 'docs/look-team-status.png' README.md
           grep -q 'docs/look-scroll-meter.png' README.md
           grep -q 'docs/look-pocket-tools.png' README.md
           grep -q 'docs/look-promise-keeper.png' README.md
-          ! grep -q '/home/user' README.md
           for f in \
             docs/collection-banner.png \
             docs/look-team-status.png \

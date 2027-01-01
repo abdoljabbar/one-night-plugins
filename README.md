@@ -1,6 +1,16 @@
 # One Night Plugins
 
 <p align="center">
+  <a href="plugins/team-status/README.md">Team Status</a>
+  &nbsp;·&nbsp;
+  <a href="plugins/scroll-meter/README.md">Scroll Meter</a>
+  &nbsp;·&nbsp;
+  <a href="plugins/pocket-tools/README.md">Pocket Tools</a>
+  &nbsp;·&nbsp;
+  <a href="plugins/promise-keeper/README.md">Promise Keeper</a>
+</p>
+
+<p align="center">
   <img src="docs/collection-banner.png" alt="One Night Plugins — four small WordPress plugins" width="100%">
 </p>
 
@@ -11,7 +21,40 @@
   <img src="https://img.shields.io/badge/license-GPLv2%2B-green" alt="GPLv2 or later">
 </p>
 
-This collection was vibe-coded in one night to burn leftover AI tokens. Four small WordPress plugins, not a product.
+Four polished WordPress plugins for people who live in wp-admin: live team presence, honest scroll distance, a dark media-and-text toolbox, and a mean little archive of forgotten promises. The collection started as a one-night project to use leftover AI tokens.
+
+## The plugins
+
+<table>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <a href="plugins/team-status/README.md"><img src="plugins/team-status/docs/banner.png" alt="Team Status" width="100%"></a>
+      <h3><a href="plugins/team-status/README.md">Team Status</a></h3>
+      <p>See who is around in wp-admin — live presence, a glass hub, and a team page.</p>
+      <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/team-status/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Team Status live"></a></p>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <a href="plugins/scroll-meter/README.md"><img src="plugins/scroll-meter/docs/banner.svg" alt="Scroll Meter" width="100%"></a>
+      <h3><a href="plugins/scroll-meter/README.md">Scroll Meter</a></h3>
+      <p>How far visitors actually travel down the page, in real metres.</p>
+      <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/scroll-meter/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Scroll Meter live"></a></p>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top" width="50%">
+      <a href="plugins/pocket-tools/README.md"><img src="plugins/pocket-tools/docs/banner.svg" alt="Pocket Tools" width="100%"></a>
+      <h3><a href="plugins/pocket-tools/README.md">Pocket Tools</a></h3>
+      <p>A dark toolbox under Tools: bench dashboard, command palette, media batch jobs, QR, charts, image recipes with undo, and text labs.</p>
+      <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/pocket-tools/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Pocket Tools live"></a></p>
+    </td>
+    <td align="center" valign="top" width="50%">
+      <a href="plugins/promise-keeper/README.md"><img src="plugins/promise-keeper/docs/banner.svg" alt="Promise Keeper" width="100%"></a>
+      <h3><a href="plugins/promise-keeper/README.md">Promise Keeper</a></h3>
+      <p>Finds forgotten “coming soon” promises and reminds you how old they are.</p>
+      <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/promise-keeper/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Promise Keeper live"></a></p>
+    </td>
+  </tr>
+</table>
 
 ## Look inside
 
@@ -38,39 +81,6 @@ This collection was vibe-coded in one night to burn leftover AI tokens. Four sma
   </tr>
 </table>
 
-## The plugins
-
-<table>
-  <tr>
-    <td align="center" valign="top" width="50%">
-      <a href="plugins/team-status/README.md"><img src="plugins/team-status/docs/banner.png" alt="Team Status" width="100%"></a>
-      <h3><a href="plugins/team-status/README.md">Team Status</a></h3>
-      <p>See who is around in wp-admin.</p>
-      <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/team-status/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Team Status live"></a></p>
-    </td>
-    <td align="center" valign="top" width="50%">
-      <a href="plugins/scroll-meter/README.md"><img src="plugins/scroll-meter/docs/banner.svg" alt="Scroll Meter" width="100%"></a>
-      <h3><a href="plugins/scroll-meter/README.md">Scroll Meter</a></h3>
-      <p>How far visitors actually travel down the page, in real metres.</p>
-      <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/scroll-meter/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Scroll Meter live"></a></p>
-    </td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="50%">
-      <a href="plugins/pocket-tools/README.md"><img src="plugins/pocket-tools/docs/banner.svg" alt="Pocket Tools" width="100%"></a>
-      <h3><a href="plugins/pocket-tools/README.md">Pocket Tools</a></h3>
-      <p>A toolbox in wp-admin: compress, WebP, QR, and a few text utilities.</p>
-      <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/pocket-tools/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Pocket Tools live"></a></p>
-    </td>
-    <td align="center" valign="top" width="50%">
-      <a href="plugins/promise-keeper/README.md"><img src="plugins/promise-keeper/docs/banner.svg" alt="Promise Keeper" width="100%"></a>
-      <h3><a href="plugins/promise-keeper/README.md">Promise Keeper</a></h3>
-      <p>Finds forgotten “coming soon” promises and reminds you how old they are.</p>
-      <p><a href="https://playground.wordpress.net/?blueprint-url=https://raw.githubusercontent.com/abdoljabbar/one-night-plugins/main/plugins/promise-keeper/blueprint.json"><img src="https://img.shields.io/badge/%E2%96%B6_Try_it_live-WordPress_Playground-21759b?style=for-the-badge" alt="Try Promise Keeper live"></a></p>
-    </td>
-  </tr>
-</table>
-
 ## Compare
 
 | | Team Status | Scroll Meter | Pocket Tools | Promise Keeper |
@@ -86,6 +96,8 @@ This collection was vibe-coded in one night to burn leftover AI tokens. Four sma
   <a href="https://github.com/abdoljabbar/one-night-plugins/actions/workflows/check.yml"><img src="https://github.com/abdoljabbar/one-night-plugins/actions/workflows/check.yml/badge.svg?branch=main" alt="Check"></a>
 </p>
 
+Each plugin has its own runner:
+
 ```
 plugins/team-status/tests/run
 plugins/scroll-meter/tests/run
@@ -93,19 +105,30 @@ plugins/pocket-tools/tests/run
 plugins/promise-keeper/tests/run
 ```
 
-PHP syntax and phpcs run for all four plugins in GitHub Actions. Each plugin also builds its own zip. The frozen Team Status contract still lives in `./check 6`; on this collection branch it rejects the extra plugin folders on purpose. Collection checks use `verify`.
+Coding standard (from the repo root, after `composer install` in `tools/`):
+
+```
+php tools/vendor/bin/phpcs --standard=tools/phpcs.xml plugins/team-status
+php tools/vendor/bin/phpcs --standard=plugins/scroll-meter/phpcs.xml plugins/scroll-meter
+php tools/vendor/bin/phpcs --standard=plugins/pocket-tools/phpcs.xml plugins/pocket-tools
+php tools/vendor/bin/phpcs --standard=plugins/promise-keeper/phpcs.xml plugins/promise-keeper
+```
+
+GitHub Actions also runs PHP syntax, phpcs, and builds a zip for each plugin.
 
 ## Installation
 
-1. Copy one plugin folder from `plugins/` into `wp-content/plugins`.
-2. Activate it from the Plugins screen.
-3. Or skip the zip and use the Playground button on that plugin’s card.
+1. Open the latest [Check workflow](https://github.com/abdoljabbar/one-night-plugins/actions/workflows/check.yml) run and download the zip artifact you want (`team-status`, `scroll-meter`, `pocket-tools`, or `promise-keeper`).
+2. In WordPress, go to Plugins → Add New → Upload Plugin, or unzip the folder into `wp-content/plugins`.
+3. Activate the plugin from the Plugins screen.
 
-A disposable local WordPress lives outside the repo at `http://127.0.0.1:8947/wp-admin/` (`jabbar` / `maya` / `leo` / `sam`, password `vibe`).
+To try a plugin in the browser without installing WordPress, use **Try it live** on its card. Playground is a demo, not an installer.
+
+You can also copy a folder from `plugins/` in this repository into `wp-content/plugins`.
 
 ## Contributing
 
-PRs that keep collection `verify` and the GitHub Check workflow green are welcome. Do not change the locked contract files (`AGENTS.md`, `PLAN.md`, `check`, `sandbox`, `acceptance/`, `tools/`, `.gitignore`). Do not move the `contract` tag.
+PRs that keep the GitHub Check workflow green are welcome. Do not change the locked contract files (`AGENTS.md`, `PLAN.md`, `check`, `sandbox`, `acceptance/`, `tools/`, `.gitignore`). Do not move the `contract` tag.
 
 PHP 7.4, WordPress 6.4+, no npm, Composer, or build step inside a plugin.
 
@@ -116,7 +139,7 @@ Each plugin keeps its own history in `plugins/<slug>/readme.txt`. Recent:
 - **Collection** — GitHub home is a four-plugin landing page with a look-inside strip
 - **Team Status 2.0.0** — plugin page, subscriber REST checks, a single theme icon, refreshed screenshots
 - **Scroll Meter 4.0.0** — night-stage dashboard and GitHub page
-- **Pocket Tools 3.9.0** — preview stacked image edits, then undo
+- **Pocket Tools 4.0.0** — bench dashboard, sticky tabs, and a GitHub page
 - **Promise Keeper 3.8.0** — keep a promise in public, then undo
 
 ## License
