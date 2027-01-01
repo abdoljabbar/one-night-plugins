@@ -70,6 +70,7 @@ Shipped on `team-status-pro`:
 - Working with: name a teammate you are pairing with, inside the existing choice meta
 - Today's focus: a daily line that survives status changes, inside the existing choice meta
 - Need help: ask to be interrupted, inverse of Do not disturb, inside the existing choice meta
+- Routines: save up to three one-click combos of status, duration, and DND, inside the existing choice meta
 
 Next, if they stay substantial and keep `./check 6` green:
 

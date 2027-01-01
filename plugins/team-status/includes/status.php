@@ -800,6 +800,12 @@ function set_status( int $user_id, string $key, string $note = '', int $minutes 
 	if ( ! empty( $previous['standup'] ) && is_array( $previous['standup'] ) ) {
 		$record['standup'] = $previous['standup'];
 	}
+	if ( ! empty( $previous['routines'] ) && is_array( $previous['routines'] ) ) {
+		$routines = sanitize_routines( $previous['routines'] );
+		if ( array() !== $routines ) {
+			$record['routines'] = $routines;
+		}
+	}
 
 	if ( should_remember_choice( $previous, $record ) || empty( $previous['since'] ) ) {
 		$record['since'] = time();
@@ -975,6 +981,289 @@ function apply_scene( int $user_id, string $key ) {
 	}
 
 	set_dnd( $user_id, ! empty( $scene['dnd'] ) );
+	return true;
+}
+
+/**
+ * @param mixed $slot Requested slot.
+ */
+function parse_routine_slot( $slot ): int {
+	if ( ! is_numeric( $slot ) ) {
+		return -1;
+	}
+
+	$slot = (int) $slot;
+	if ( $slot < 0 || $slot >= ROUTINE_MAX ) {
+		return -1;
+	}
+
+	return $slot;
+}
+
+/**
+ * @param mixed $row Stored routine.
+ * @return array{name: string, status: string, minutes: int, until: string, dnd: bool, custom_emoji: string, custom_label: string}|null
+ */
+function sanitize_routine_row( $row ) {
+	if ( ! is_array( $row ) ) {
+		return null;
+	}
+
+	$catalogue = all_statuses();
+	$status    = isset( $row['status'] ) ? sanitize_key( (string) $row['status'] ) : '';
+	if ( ! isset( $catalogue[ $status ] ) ) {
+		return null;
+	}
+
+	$until = isset( $row['until'] ) ? sanitize_key( (string) $row['until'] ) : '';
+	if ( 'today' !== $until && 'week' !== $until ) {
+		$until = '';
+	}
+
+	$minutes = isset( $row['minutes'] ) ? (int) $row['minutes'] : 0;
+	if ( '' !== $until ) {
+		$minutes = 0;
+	} elseif ( ! allowed_minutes( $minutes ) ) {
+		return null;
+	}
+
+	$name = isset( $row['name'] ) ? clip_text( (string) $row['name'], 24 ) : '';
+	if ( '' === $name ) {
+		$name = $catalogue[ $status ]['label'];
+	}
+
+	$custom_emoji = '';
+	$custom_label = '';
+	if ( 'custom' === $status ) {
+		$custom_emoji = isset( $row['custom_emoji'] ) ? clip_text( (string) $row['custom_emoji'], 8 ) : '';
+		$custom_label = isset( $row['custom_label'] ) ? clip_text( (string) $row['custom_label'], 24 ) : '';
+	}
+
+	return array(
+		'name'         => $name,
+		'status'       => $status,
+		'minutes'      => $minutes,
+		'until'        => $until,
+		'dnd'          => ! empty( $row['dnd'] ),
+		'custom_emoji' => $custom_emoji,
+		'custom_label' => $custom_label,
+	);
+}
+
+/**
+ * @param mixed $raw Stored map.
+ * @return array<int, array{name: string, status: string, minutes: int, until: string, dnd: bool, custom_emoji: string, custom_label: string}>
+ */
+function sanitize_routines( $raw ): array {
+	$out = array();
+	if ( ! is_array( $raw ) ) {
+		return $out;
+	}
+
+	$max = ROUTINE_MAX;
+	for ( $slot = 0; $slot < $max; $slot++ ) {
+		$row = null;
+		if ( isset( $raw[ $slot ] ) && is_array( $raw[ $slot ] ) ) {
+			$row = $raw[ $slot ];
+		} elseif ( isset( $raw[ (string) $slot ] ) && is_array( $raw[ (string) $slot ] ) ) {
+			$row = $raw[ (string) $slot ];
+		}
+		if ( null === $row ) {
+			continue;
+		}
+		$clean = sanitize_routine_row( $row );
+		if ( $clean ) {
+			$out[ $slot ] = $clean;
+		}
+	}
+
+	return $out;
+}
+
+/**
+ * Saved one-click combos for this person. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param int $user_id User ID.
+ * @return array<int, array{name: string, status: string, minutes: int, until: string, dnd: bool, custom_emoji: string, custom_label: string}>
+ */
+function current_routines( int $user_id ): array {
+	$stored = read_choice( $user_id );
+	if ( empty( $stored['routines'] ) || ! is_array( $stored['routines'] ) ) {
+		return array();
+	}
+
+	return sanitize_routines( $stored['routines'] );
+}
+
+/**
+ * Emoji for a saved combo. Not stored; derived from the catalogue or custom fields.
+ *
+ * @param array{status: string, custom_emoji: string} $row Routine.
+ */
+function routine_emoji( array $row ): string {
+	if ( 'custom' === $row['status'] && '' !== $row['custom_emoji'] ) {
+		return $row['custom_emoji'];
+	}
+
+	$catalogue = all_statuses();
+	return isset( $catalogue[ $row['status'] ] ) ? $catalogue[ $row['status'] ]['emoji'] : '';
+}
+
+/**
+ * Routines plus derived emoji for REST, heartbeat, and the hub.
+ *
+ * @param int $user_id User ID.
+ * @return array<int, array<string, mixed>>
+ */
+function routines_payload( int $user_id ): array {
+	$out = array();
+	foreach ( current_routines( $user_id ) as $slot => $row ) {
+		$row['emoji'] = routine_emoji( $row );
+		$out[ $slot ] = $row;
+	}
+	return $out;
+}
+
+/**
+ * Capture the live status, duration, and DND into a numbered slot.
+ *
+ * @param int    $user_id User ID.
+ * @param int    $slot    0 .. ROUTINE_MAX-1.
+ * @param string $name    Optional label.
+ * @return true|\WP_Error
+ */
+function save_routine( int $user_id, int $slot, string $name = '' ) {
+	$slot = parse_routine_slot( $slot );
+	if ( $slot < 0 ) {
+		return new \WP_Error(
+			'team_status_bad_routine',
+			__( 'Unknown routine.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$live   = get_status( $user_id );
+	$mapped = minutes_select_value( (int) $live['expires'] );
+	$until  = '';
+	$mins   = 0;
+	if ( 'today' === $mapped || 'week' === $mapped ) {
+		$until = $mapped;
+	} elseif ( 'custom' === $mapped ) {
+		$mins = minutes_remaining( (int) $live['expires'] );
+	} else {
+		$mins = (int) $mapped;
+	}
+
+	$row = array(
+		'name'         => $name,
+		'status'       => $live['key'],
+		'minutes'      => $mins,
+		'until'        => $until,
+		'dnd'          => is_dnd( $user_id ),
+		'custom_emoji' => '',
+		'custom_label' => '',
+	);
+	if ( 'custom' === $live['key'] ) {
+		$row['custom_emoji'] = $live['emoji'];
+		$row['custom_label'] = $live['label'];
+	}
+	if ( '' === clip_text( $name, 24 ) ) {
+		$row['name'] = $live['label'];
+	}
+
+	$clean = sanitize_routine_row( $row );
+	if ( ! $clean ) {
+		return new \WP_Error(
+			'team_status_bad_routine',
+			__( 'Unknown routine.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		$stored = array(
+			'key'     => 'around',
+			'note'    => '',
+			'expires' => 0,
+		);
+	}
+	$listed             = current_routines( $user_id );
+	$listed[ $slot ]    = $clean;
+	$stored['routines'] = sanitize_routines( $listed );
+	update_user_meta( $user_id, META_CHOICE, $stored );
+	return true;
+}
+
+/**
+ * Apply a saved combo. Order matches scenes: status first, then DND.
+ *
+ * @param int $user_id User ID.
+ * @param int $slot    0 .. ROUTINE_MAX-1.
+ * @return true|\WP_Error
+ */
+function apply_routine( int $user_id, int $slot ) {
+	$slot   = parse_routine_slot( $slot );
+	$listed = current_routines( $user_id );
+	if ( $slot < 0 || ! isset( $listed[ $slot ] ) ) {
+		return new \WP_Error(
+			'team_status_bad_routine',
+			__( 'Unknown routine.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$row     = $listed[ $slot ];
+	$minutes = (int) $row['minutes'];
+	if ( 'today' === $row['until'] || 'week' === $row['until'] ) {
+		$minutes = minutes_until_label( $row['until'] );
+	}
+
+	$saved = set_status(
+		$user_id,
+		(string) $row['status'],
+		'',
+		$minutes,
+		(string) $row['custom_emoji'],
+		(string) $row['custom_label']
+	);
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	set_dnd( $user_id, ! empty( $row['dnd'] ) );
+	return true;
+}
+
+/**
+ * Drop one saved combo without touching the live status.
+ *
+ * @param int $user_id User ID.
+ * @param int $slot    0 .. ROUTINE_MAX-1.
+ * @return true|\WP_Error
+ */
+function clear_routine( int $user_id, int $slot ) {
+	$slot = parse_routine_slot( $slot );
+	if ( $slot < 0 ) {
+		return new \WP_Error(
+			'team_status_bad_routine',
+			__( 'Unknown routine.', 'team-status' ),
+			array( 'status' => 400 )
+		);
+	}
+
+	$stored = read_choice( $user_id );
+	if ( array() === $stored ) {
+		return true;
+	}
+	$listed = current_routines( $user_id );
+	unset( $listed[ $slot ] );
+	if ( array() === $listed ) {
+		unset( $stored['routines'] );
+	} else {
+		$stored['routines'] = $listed;
+	}
+	update_user_meta( $user_id, META_CHOICE, $stored );
 	return true;
 }
 

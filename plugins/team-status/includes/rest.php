@@ -17,7 +17,7 @@ function rest_can_participate(): bool {
 }
 
 /**
- * Register GET /team, GET /history, plan, queue, cheer, theme, ooo, place, pair, standup, help, scene and POST /status under team-status/v1.
+ * Register GET /team, GET /history, plan, queue, cheer, theme, ooo, place, pair, standup, help, scene, routine and POST /status under team-status/v1.
  */
 function register_routes(): void {
 	register_rest_route(
@@ -274,6 +274,56 @@ function register_routes(): void {
 				'on' => array(
 					'required' => true,
 					'type'     => 'boolean',
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/routine',
+		array(
+			array(
+				'methods'             => 'POST',
+				'callback'            => __NAMESPACE__ . '\\rest_post_routine',
+				'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+				'args'                => array(
+					'slot' => array(
+						'required' => true,
+						'type'     => 'integer',
+					),
+				),
+			),
+			array(
+				'methods'             => 'DELETE',
+				'callback'            => __NAMESPACE__ . '\\rest_delete_routine',
+				'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+				'args'                => array(
+					'slot' => array(
+						'required' => true,
+						'type'     => 'integer',
+					),
+				),
+			),
+		)
+	);
+
+	register_rest_route(
+		'team-status/v1',
+		'/routine-save',
+		array(
+			'methods'             => 'POST',
+			'callback'            => __NAMESPACE__ . '\\rest_post_routine_save',
+			'permission_callback' => __NAMESPACE__ . '\\rest_can_participate',
+			'args'                => array(
+				'slot' => array(
+					'required' => true,
+					'type'     => 'integer',
+				),
+				'name' => array(
+					'type'              => 'string',
+					'default'           => '',
+					'sanitize_callback' => 'sanitize_text_field',
 				),
 			),
 		)
@@ -668,6 +718,64 @@ function rest_post_help( \WP_REST_Request $request ) {
 	set_help( get_current_user_id(), true === $on || 1 === $on || '1' === $on || 'true' === $on );
 	return array(
 		'help' => team_help(),
+	);
+}
+
+/**
+ * Apply a saved routine. Kept off get_status() so locked shapes stay exact.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_routine( \WP_REST_Request $request ) {
+	$user_id = get_current_user_id();
+	$saved   = apply_routine( $user_id, (int) $request->get_param( 'slot' ) );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'status'   => get_status( $user_id ),
+		'dnd'      => is_dnd( $user_id ),
+		'routines' => (object) routines_payload( $user_id ),
+	);
+}
+
+/**
+ * Capture the live combo into a slot. Does not change the live five-key status payload.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_post_routine_save( \WP_REST_Request $request ) {
+	$saved = save_routine(
+		get_current_user_id(),
+		(int) $request->get_param( 'slot' ),
+		(string) $request->get_param( 'name' )
+	);
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'routines' => (object) routines_payload( get_current_user_id() ),
+	);
+}
+
+/**
+ * Drop a saved combo without touching the live status.
+ *
+ * @param \WP_REST_Request $request Request.
+ * @return array|\WP_Error
+ */
+function rest_delete_routine( \WP_REST_Request $request ) {
+	$saved = clear_routine( get_current_user_id(), (int) $request->get_param( 'slot' ) );
+	if ( is_wp_error( $saved ) ) {
+		return $saved;
+	}
+
+	return array(
+		'routines' => (object) routines_payload( get_current_user_id() ),
 	);
 }
 

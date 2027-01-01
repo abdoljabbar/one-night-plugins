@@ -1029,6 +1029,7 @@ function heartbeat_received( $response, $data ) {
 		'standups'   => (object) team_standups(),
 		'free'       => team_free(),
 		'help'       => team_help(),
+		'routines'   => (object) routines_payload( get_current_user_id() ),
 	);
 	return $response;
 }

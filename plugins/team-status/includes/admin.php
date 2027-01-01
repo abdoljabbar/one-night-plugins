@@ -384,6 +384,53 @@ function render_scenes(): void {
 }
 
 /**
+ * Saved one-click combos. Hub Status pane only; kept off the locked six buttons.
+ */
+function render_routines(): void {
+	$listed = routines_payload( get_current_user_id() );
+	$max    = ROUTINE_MAX;
+	?>
+	<div class="ts-routines" id="team-status-routines">
+		<p class="ts-group-label" id="team-status-routines-label"><?php esc_html_e( 'Routines', 'team-status' ); ?></p>
+		<div class="ts-routine-slots" role="group" aria-labelledby="team-status-routines-label">
+			<?php
+			for ( $slot = 0; $slot < $max; $slot++ ) :
+				$row = isset( $listed[ $slot ] ) ? $listed[ $slot ] : null;
+				?>
+				<span class="ts-routine-slot">
+					<?php if ( $row ) : ?>
+						<button
+							type="button"
+							data-ts-routine="<?php echo esc_attr( (string) $slot ); ?>"
+							data-ts-routine-status="<?php echo esc_attr( $row['status'] ); ?>"
+							data-ts-routine-minutes="<?php echo esc_attr( (string) (int) $row['minutes'] ); ?>"
+							data-ts-routine-until="<?php echo esc_attr( $row['until'] ); ?>"
+							data-ts-routine-dnd="<?php echo ! empty( $row['dnd'] ) ? '1' : '0'; ?>"
+						>
+							<span class="ts-choice-emoji" aria-hidden="true"><?php echo esc_html( $row['emoji'] ); ?></span>
+							<span class="ts-choice-label"><?php echo esc_html( $row['name'] ); ?></span>
+						</button>
+						<button
+							type="button"
+							class="ts-routine-clear"
+							data-ts-routine-clear="<?php echo esc_attr( (string) $slot ); ?>"
+							aria-label="<?php esc_attr_e( 'Clear routine', 'team-status' ); ?>"
+						>
+							<?php echo esc_html( '×' ); ?>
+						</button>
+					<?php else : ?>
+						<button type="button" data-ts-routine-save="<?php echo esc_attr( (string) $slot ); ?>">
+							<?php esc_html_e( 'Save here', 'team-status' ); ?>
+						</button>
+					<?php endif; ?>
+				</span>
+			<?php endfor; ?>
+		</div>
+	</div>
+	<?php
+}
+
+/**
  * Status filter chips. Hub and Team page share the markup; JS refills with textContent.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -981,6 +1028,7 @@ function render_panel(): void {
 			</p>
 			<?php render_day_strip(); ?>
 			<?php render_scenes(); ?>
+			<?php render_routines(); ?>
 			<div class="team-status-choices">
 				<?php foreach ( statuses() as $key => $info ) : ?>
 					<button
@@ -1615,7 +1663,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.61.0';
+	$version = '1.62.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -1764,6 +1812,15 @@ function enqueue_assets( $hook = '' ): void {
 			'feedEmpty'       => __( 'No activity this week.', 'team-status' ),
 			'sceneUrl'        => rest_url( 'team-status/v1/scene' ),
 			'sceneSaved'      => __( 'Scene applied.', 'team-status' ),
+			'routineUrl'      => rest_url( 'team-status/v1/routine' ),
+			'routineSaveUrl'  => rest_url( 'team-status/v1/routine-save' ),
+			'routines'        => (object) routines_payload( get_current_user_id() ),
+			'routineMax'      => ROUTINE_MAX,
+			'routineSaved'    => __( 'Routine saved.', 'team-status' ),
+			'routineApplied'  => __( 'Routine applied.', 'team-status' ),
+			'routineCleared'  => __( 'Routine cleared.', 'team-status' ),
+			'routineSaveHere' => __( 'Save here', 'team-status' ),
+			'routineClear'    => __( 'Clear routine', 'team-status' ),
 		)
 	);
 }

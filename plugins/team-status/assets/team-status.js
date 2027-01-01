@@ -125,6 +125,23 @@
 	var lastFree = Array.isArray(settings.free) ? settings.free.slice() : [];
 	var lastHelp = Array.isArray(settings.help) ? settings.help.slice() : [];
 	var helpHoldUntil = 0;
+	function asRoutineMap(map) {
+		var next = {};
+		var max = settings.routineMax || 3;
+		if (!map || typeof map !== 'object') {
+			return next;
+		}
+		var i;
+		for (i = 0; i < max; i += 1) {
+			var row = map[i] || map[String(i)];
+			if (row && row.status) {
+				next[String(i)] = row;
+			}
+		}
+		return next;
+	}
+	var lastRoutines = asRoutineMap(settings.routines);
+	var routineHoldUntil = 0;
 	var clockOffset = ((settings.now || 0) * 1000) - Date.now();
 
 	function serverNow() {
@@ -1810,6 +1827,10 @@
 				if (Object.prototype.hasOwnProperty.call(response.team_status, 'help') && Date.now() >= helpHoldUntil) {
 					lastHelp = Array.isArray(response.team_status.help) ? response.team_status.help.slice() : [];
 				}
+				if (Object.prototype.hasOwnProperty.call(response.team_status, 'routines') && Date.now() >= routineHoldUntil) {
+					lastRoutines = asRoutineMap(response.team_status.routines);
+					paintRoutines();
+				}
 				applyTeam(response.team_status.team);
 				applyClocks(response.team_status.clocks || {});
 				applyScreens(response.team_status.screens || {});
@@ -3349,6 +3370,225 @@
 		}
 		event.preventDefault();
 		applyScene(btn.getAttribute('data-ts-scene') || '');
+	});
+
+	function paintRoutines() {
+		var wrap = document.getElementById('team-status-routines');
+		if (!wrap) {
+			return;
+		}
+		var slots = wrap.querySelector('.ts-routine-slots');
+		if (!slots) {
+			return;
+		}
+		while (slots.firstChild) {
+			slots.removeChild(slots.firstChild);
+		}
+		var max = settings.routineMax || 3;
+		var i;
+		for (i = 0; i < max; i += 1) {
+			var holder = document.createElement('span');
+			holder.className = 'ts-routine-slot';
+			var row = lastRoutines[String(i)];
+			if (row && row.status) {
+				var applyBtn = document.createElement('button');
+				applyBtn.type = 'button';
+				applyBtn.setAttribute('data-ts-routine', String(i));
+				applyBtn.setAttribute('data-ts-routine-status', row.status || '');
+				applyBtn.setAttribute('data-ts-routine-minutes', String(row.minutes || 0));
+				applyBtn.setAttribute('data-ts-routine-until', row.until || '');
+				applyBtn.setAttribute('data-ts-routine-dnd', row.dnd ? '1' : '0');
+				var emoji = appendText(applyBtn, 'ts-choice-emoji', row.emoji || '');
+				emoji.setAttribute('aria-hidden', 'true');
+				appendText(applyBtn, 'ts-choice-label', row.name || '');
+				holder.appendChild(applyBtn);
+				var clearBtn = document.createElement('button');
+				clearBtn.type = 'button';
+				clearBtn.className = 'ts-routine-clear';
+				clearBtn.setAttribute('data-ts-routine-clear', String(i));
+				clearBtn.setAttribute('aria-label', settings.routineClear || 'Clear routine');
+				clearBtn.textContent = '×';
+				holder.appendChild(clearBtn);
+			} else {
+				var saveBtn = document.createElement('button');
+				saveBtn.type = 'button';
+				saveBtn.setAttribute('data-ts-routine-save', String(i));
+				saveBtn.textContent = settings.routineSaveHere || 'Save here';
+				holder.appendChild(saveBtn);
+			}
+			slots.appendChild(holder);
+		}
+	}
+
+	function applyRoutine(slot) {
+		if (!settings.routineUrl) {
+			return;
+		}
+		var btn = panel.querySelector('#team-status-routines [data-ts-routine="' + slot + '"]');
+		var statusKey = btn ? btn.getAttribute('data-ts-routine-status') || '' : '';
+		var until = btn ? btn.getAttribute('data-ts-routine-until') || '' : '';
+		var minutes = btn ? parseInt(btn.getAttribute('data-ts-routine-minutes') || '0', 10) : 0;
+		var dnd = btn ? btn.getAttribute('data-ts-routine-dnd') === '1' : false;
+		if (statusKey) {
+			selectStatusKey(statusKey);
+		}
+		if (noteInput) {
+			noteInput.value = '';
+			paintNoteCount();
+		}
+		if (until === 'today' || until === 'week') {
+			if (minutesInput) {
+				minutesInput.value = until;
+				syncCustomMinutes();
+			}
+		} else {
+			setMinutesSelect(minutes);
+		}
+		if (dndInput) {
+			dndInput.checked = dnd;
+		}
+		fetch(settings.routineUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ slot: parseInt(slot, 10) })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					if (!response.ok || !data || !data.status) {
+						if (message) {
+							message.textContent = settings.failed;
+						}
+						return;
+					}
+					routineHoldUntil = Date.now() + 8000;
+					lastRoutines = asRoutineMap(data.routines);
+					paintRoutines();
+					var live = data.status;
+					var on = Boolean(data.dnd);
+					selectStatusKey(live.key || statusKey);
+					if (noteInput) {
+						noteInput.value = live.note || '';
+						paintNoteCount();
+					}
+					if (dndInput) {
+						dndInput.checked = on;
+					}
+					setHubStatus(live.emoji, live.label, on);
+					patchOwnRoster(live);
+					setLocalDnd(on);
+					var hubClock = link.querySelector('[data-ts-countdown]');
+					if (hubClock) {
+						hubClock.setAttribute('data-ts-expires', String(live.expires || 0));
+					}
+					paintClocks();
+					rememberWeekEvent(live);
+					refreshHistory();
+					if (message) {
+						message.textContent = settings.routineApplied || settings.saved || '';
+					}
+				});
+			})
+			.catch(function () {
+				if (message) {
+					message.textContent = settings.failed;
+				}
+			});
+	}
+
+	function saveRoutine(slot) {
+		if (!settings.routineSaveUrl) {
+			return;
+		}
+		routineHoldUntil = Date.now() + 8000;
+		fetch(settings.routineSaveUrl, {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: {
+				'Content-Type': 'application/json',
+				'X-WP-Nonce': settings.nonce
+			},
+			body: JSON.stringify({ slot: parseInt(slot, 10), name: '' })
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					if (!response.ok) {
+						if (message) {
+							message.textContent = settings.failed;
+						}
+						return;
+					}
+					routineHoldUntil = Date.now() + 8000;
+					lastRoutines = asRoutineMap(data.routines);
+					paintRoutines();
+					if (message) {
+						message.textContent = settings.routineSaved || '';
+					}
+				});
+			})
+			.catch(function () {
+				if (message) {
+					message.textContent = settings.failed;
+				}
+			});
+	}
+
+	function clearRoutine(slot) {
+		if (!settings.routineUrl) {
+			return;
+		}
+		routineHoldUntil = Date.now() + 8000;
+		fetch(settings.routineUrl + (settings.routineUrl.indexOf('?') === -1 ? '?' : '&') + 'slot=' + encodeURIComponent(slot), {
+			method: 'DELETE',
+			credentials: 'same-origin',
+			headers: {
+				'X-WP-Nonce': settings.nonce
+			}
+		})
+			.then(function (response) {
+				return response.json().then(function (data) {
+					if (!response.ok) {
+						if (message) {
+							message.textContent = settings.failed;
+						}
+						return;
+					}
+					routineHoldUntil = Date.now() + 8000;
+					lastRoutines = asRoutineMap(data.routines);
+					paintRoutines();
+					if (message) {
+						message.textContent = settings.routineCleared || '';
+					}
+				});
+			})
+			.catch(function () {
+				if (message) {
+					message.textContent = settings.failed;
+				}
+			});
+	}
+
+	panel.addEventListener('click', function (event) {
+		var clearBtn = event.target.closest('#team-status-routines [data-ts-routine-clear]');
+		if (clearBtn && panel.contains(clearBtn)) {
+			event.preventDefault();
+			clearRoutine(clearBtn.getAttribute('data-ts-routine-clear') || '0');
+			return;
+		}
+		var saveBtn = event.target.closest('#team-status-routines [data-ts-routine-save]');
+		if (saveBtn && panel.contains(saveBtn)) {
+			event.preventDefault();
+			saveRoutine(saveBtn.getAttribute('data-ts-routine-save') || '0');
+			return;
+		}
+		var applyBtn = event.target.closest('#team-status-routines [data-ts-routine]');
+		if (applyBtn && panel.contains(applyBtn)) {
+			event.preventDefault();
+			applyRoutine(applyBtn.getAttribute('data-ts-routine') || '0');
+		}
 	});
 
 	(function bindCommand() {
