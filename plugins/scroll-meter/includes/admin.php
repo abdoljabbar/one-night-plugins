@@ -368,6 +368,7 @@ function render_page(): void {
 	$topics    = topic_board();
 	$written   = written_board();
 	$plot      = plot_points();
+	$silent    = silent_posts();
 	$skips     = sanitize_skips( $row['skips'] );
 	$lengths   = sanitize_lengths( $row['lengths'] );
 	$forecast  = landmark_forecast( $row );
@@ -809,6 +810,15 @@ function render_page(): void {
 					<?php echo plot_svg( $plot ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- plot_svg() escapes every text node. ?>
 				<?php endif; ?>
 				<p class="sm-cal-note" id="scroll-meter-plot-note" role="status"></p>
+			</section>
+
+			<section id="scroll-meter-silent" class="sm-card" aria-labelledby="scroll-meter-silent-title">
+				<h2 id="scroll-meter-silent-title"><?php esc_html_e( 'Published, never travelled', 'scroll-meter' ); ?></h2>
+				<p class="sm-sub" id="scroll-meter-silent-story"><?php echo esc_html( silent_story( $silent ) ); ?></p>
+				<?php if ( $silent ) : ?>
+					<?php echo silent_markup( $silent ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- silent_markup() escapes every text node. ?>
+				<?php endif; ?>
+				<p class="sm-cal-note" id="scroll-meter-silent-note" role="status"></p>
 			</section>
 
 			<section id="scroll-meter-authors" class="sm-card" aria-labelledby="scroll-meter-authors-title">

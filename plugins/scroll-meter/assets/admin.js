@@ -180,6 +180,7 @@
   var topicNote = document.getElementById('scroll-meter-topics-note');
   var writtenNote = document.getElementById('scroll-meter-written-note');
   var plotNote = document.getElementById('scroll-meter-plot-note');
+  var silentNote = document.getElementById('scroll-meter-silent-note');
 
   function applyBoardFilters() {
     if (!board) {
@@ -235,16 +236,42 @@
     });
   });
 
+  function paintPlotChips() {
+    document.querySelectorAll('#scroll-meter-plot [data-sm-plot]').forEach(function (other) {
+      var on = 'all' !== plotFilter && other.getAttribute('data-sm-plot') === plotFilter;
+      other.classList.toggle('is-on', on);
+    });
+    document.querySelectorAll('#scroll-meter-silent [data-sm-silent]').forEach(function (other) {
+      var on = 'all' !== plotFilter && other.getAttribute('data-sm-silent') === plotFilter;
+      other.classList.toggle('is-on', on);
+    });
+  }
+
   document.querySelectorAll('#scroll-meter-plot [data-sm-plot]').forEach(function (dot) {
     dot.addEventListener('click', function () {
       var next = dot.getAttribute('data-sm-plot') || 'all';
       plotFilter = (plotFilter === next) ? 'all' : next;
-      document.querySelectorAll('#scroll-meter-plot [data-sm-plot]').forEach(function (other) {
-        var on = 'all' !== plotFilter && other.getAttribute('data-sm-plot') === plotFilter;
-        other.classList.toggle('is-on', on);
-      });
+      paintPlotChips();
       if (plotNote) {
         plotNote.textContent = ( 'all' === plotFilter ) ? '' : (dot.getAttribute('data-sm-plot-note') || '');
+      }
+      if (silentNote) {
+        silentNote.textContent = '';
+      }
+      applyBoardFilters();
+    });
+  });
+
+  document.querySelectorAll('#scroll-meter-silent [data-sm-silent]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var next = btn.getAttribute('data-sm-silent') || 'all';
+      plotFilter = (plotFilter === next) ? 'all' : next;
+      paintPlotChips();
+      if (silentNote) {
+        silentNote.textContent = ( 'all' === plotFilter ) ? '' : (btn.getAttribute('data-sm-silent-note') || '');
+      }
+      if (plotNote) {
+        plotNote.textContent = '';
       }
       applyBoardFilters();
     });

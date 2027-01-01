@@ -724,6 +724,26 @@
 	border-color: rgba(46, 230, 200, 0.45);
 }
 
+.sm-silent {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	display: grid;
+	gap: 0.55rem;
+}
+
+.sm-silent .sm-topic {
+	display: flex;
+	justify-content: space-between;
+	gap: 0.75rem;
+	align-items: baseline;
+}
+
+.sm-silent .sm-topic span:last-child {
+	color: var(--sm-muted);
+	font-size: 0.85rem;
+}
+
 .column-scroll_meter {
 	width: 9.5rem;
 }

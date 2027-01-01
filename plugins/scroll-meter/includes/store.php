@@ -1760,6 +1760,128 @@ function plot_svg( array $rows = array() ): string {
 }
 
 /**
+ * True when a published post has no stored miles yet.
+ *
+ * @param int $post_id Post.
+ */
+function post_is_silent( int $post_id ): bool {
+	if ( $post_id <= 0 ) {
+		return false;
+	}
+	$px   = (int) get_post_meta( $post_id, META_PX, true );
+	$hits = (int) get_post_meta( $post_id, META_HITS, true );
+	return $px < 1 && $hits < 1;
+}
+
+/**
+ * @param array{title?: string, when?: string, words?: int} $item Row.
+ */
+function silent_note( array $item ): string {
+	$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$when  = isset( $item['when'] ) ? (string) $item['when'] : '';
+	$words = isset( $item['words'] ) ? (int) $item['words'] : 0;
+	return sprintf(
+		/* translators: 1: post title, 2: publish date, 3: word count */
+		_n( '%1$s · published %2$s · %3$s word · still 0 m.', '%1$s · published %2$s · %3$s words · still 0 m.', $words, 'scroll-meter' ),
+		$title,
+		$when,
+		number_format_i18n( $words )
+	);
+}
+
+/**
+ * @param list<array{id: int}> $rows Silent posts.
+ */
+function silent_story( array $rows ): string {
+	$n = count( $rows );
+	if ( $n < 1 ) {
+		return __( 'Every recent post already has miles. Either they read, or you have not published.', 'scroll-meter' );
+	}
+	return sprintf(
+		/* translators: %s: how many posts */
+		_n( '%s published post still has no stored miles. Click a row.', '%s published posts still have no stored miles. Click a row.', $n, 'scroll-meter' ),
+		number_format_i18n( $n )
+	);
+}
+
+/**
+ * Recent published writing with no stored miles. Derived, never stored, never visitors.
+ *
+ * @return list<array{id: int, title: string, when: string, words: int, note: string}>
+ */
+function silent_posts( int $limit = 8 ): array {
+	$limit = max( 1, min( SILENT_MAX, $limit ) );
+	$query = new \WP_Query(
+		array(
+			'post_type'              => array( 'post', 'page' ),
+			'post_status'            => 'publish',
+			'orderby'                => 'date',
+			'order'                  => 'DESC',
+			'posts_per_page'         => SILENT_SCAN,
+			'no_found_rows'          => true,
+			'update_post_term_cache' => false,
+		)
+	);
+	$items = array();
+	foreach ( $query->posts as $post ) {
+		if ( ! $post instanceof \WP_Post ) {
+			continue;
+		}
+		$id = (int) $post->ID;
+		if ( ! current_user_can( 'edit_post', $id ) || ! post_is_silent( $id ) ) {
+			continue;
+		}
+		$words        = post_word_count( $id );
+		$stamp        = (int) get_post_timestamp( $id );
+		$when         = $stamp > 0 ? (string) wp_date( get_option( 'date_format' ), $stamp ) : '';
+		$item         = array(
+			'id'    => $id,
+			'title' => get_the_title( $post ),
+			'when'  => $when,
+			'words' => $words,
+			'note'  => '',
+		);
+		$item['note'] = silent_note( $item );
+		$items[]      = $item;
+		if ( count( $items ) >= $limit ) {
+			break;
+		}
+	}
+	return $items;
+}
+
+/**
+ * Silent list. Escapes every text node. Totals only.
+ *
+ * @param list<array{id: int, title: string, when: string, note: string}> $rows Board.
+ */
+function silent_markup( array $rows = array() ): string {
+	if ( array() === $rows ) {
+		$rows = silent_posts();
+	}
+	$html = '<ul class="sm-silent" id="scroll-meter-silent-list">';
+	foreach ( $rows as $item ) {
+		$id = isset( $item['id'] ) ? (int) $item['id'] : 0;
+		if ( $id <= 0 ) {
+			continue;
+		}
+		$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+		$when  = isset( $item['when'] ) ? (string) $item['when'] : '';
+		$note  = isset( $item['note'] ) ? (string) $item['note'] : silent_note( $item );
+		$html .= sprintf(
+			'<li><button type="button" class="sm-topic" data-sm-silent="%1$s" data-sm-silent-title="%2$s" data-sm-silent-note="%3$s"><span>%4$s</span><span>%5$s</span></button></li>',
+			esc_attr( (string) $id ),
+			esc_attr( $title ),
+			esc_attr( $note ),
+			esc_html( $title ),
+			esc_html( $when )
+		);
+	}
+	$html .= '</ul>';
+	return $html;
+}
+
+/**
  * Word-count buckets of the writing, never of the reader.
  *
  * @return list<string>

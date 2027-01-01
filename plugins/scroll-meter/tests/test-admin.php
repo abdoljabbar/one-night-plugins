@@ -36,6 +36,14 @@ $post_id = wp_insert_post(
 record( 1500000, (int) $post_id, 0.9 );
 record( 1200, (int) $post_id, 1.0 );
 
+$quiet_id = wp_insert_post(
+	array(
+		'post_title'   => 'Silent Admin Post',
+		'post_status'  => 'publish',
+		'post_content' => 'Still waiting for a reader.',
+	)
+);
+
 $jabbar = get_user_by( 'login', 'jabbar' );
 $maya   = get_user_by( 'login', 'maya' );
 wp_set_current_user( (int) $jabbar->ID );
@@ -76,6 +84,9 @@ admin_ok( false !== strpos( $html, 'id="scroll-meter-plot"' ), 'scatter card' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-plot-svg"' ), 'scatter svg' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-plot-note"' ), 'scatter note' );
 admin_ok( false !== strpos( $html, 'data-sm-plot' ), 'scatter dots' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-silent"' ), 'silent board' );
+admin_ok( false !== strpos( $html, 'id="scroll-meter-silent-note"' ), 'silent note' );
+admin_ok( false !== strpos( $html, 'data-sm-silent="' . (string) (int) $quiet_id . '"' ), 'silent row' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-skips"' ), 'skip counts' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-forecast"' ), 'pace forecast' );
 admin_ok( false !== strpos( $html, 'id="scroll-meter-quiet"' ), 'quiet days' );
@@ -152,6 +163,7 @@ admin_ok( is_array( $blueprint_json ) && isset( $blueprint_json['steps'] ), 'blu
 admin_ok( false !== strpos( (string) wp_json_encode( $blueprint_json ), 'seed_playground' ), 'blueprint seeds demo data' );
 
 wp_delete_post( (int) $post_id, true );
+wp_delete_post( (int) $quiet_id, true );
 wipe();
 wp_set_current_user( 0 );
 

@@ -350,6 +350,32 @@ store_ok( false !== strpos( mileage_story( 0, 0 ), 'sofa' ), 'empty mileage joke
 save_settings( array( 'badge' => false ) );
 store_ok( false === settings()['badge'], 'mileage badge can turn off' );
 
+wp_set_current_user( (int) $jabbar->ID );
+$quiet_id = wp_insert_post(
+	array(
+		'post_title'   => 'Silent Store Post',
+		'post_status'  => 'publish',
+		'post_content' => 'Nobody has scrolled this one yet.',
+		'post_author'  => $aid,
+	)
+);
+store_ok( $quiet_id > 0, 'published a silent post' );
+store_ok( true === post_is_silent( (int) $quiet_id ), 'unscrolled post is silent' );
+store_ok( false === post_is_silent( (int) $post_id ), 'travelled post is not silent' );
+$quiet_hit = 0;
+foreach ( silent_posts() as $item ) {
+	if ( (int) $item['id'] === (int) $quiet_id ) {
+		$quiet_hit = 1;
+	}
+}
+store_ok( 1 === $quiet_hit, 'silent board includes the unscrolled post' );
+$quiet_html = silent_markup( silent_posts() );
+store_ok( false !== strpos( $quiet_html, 'id="scroll-meter-silent-list"' ), 'silent list has a stable id' );
+store_ok( false !== strpos( $quiet_html, 'data-sm-silent="' . (string) (int) $quiet_id . '"' ), 'silent list marks the post' );
+store_ok( false !== strpos( strtolower( $quiet_html ), 'still 0 m' ) || false !== strpos( $quiet_html, '0 m' ), 'silent note names zero metres' );
+wp_set_current_user( 0 );
+store_ok( array() === silent_posts(), 'guest silent board is empty' );
+
 $demo = seed_playground();
 store_ok( (int) $demo['post_id'] > 0, 'playground seed published a post' );
 store_ok( 30 === count( cal_days( $demo['state']['daily'] ) ), 'playground seed fills thirty days' );
@@ -367,6 +393,7 @@ wp_delete_post( (int) $draft, true );
 wp_delete_post( (int) $tease, true );
 wp_delete_post( (int) $finisher, true );
 wp_delete_post( (int) $novel, true );
+wp_delete_post( (int) $quiet_id, true );
 wipe();
 
 $failed = (int) $GLOBALS['scroll_meter_test_failures'];
