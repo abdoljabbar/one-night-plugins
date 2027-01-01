@@ -658,6 +658,42 @@
 	width: 100%;
 }
 
+.pt-ladder-out {
+	display: grid;
+	gap: 0.45rem;
+	margin-top: 0.75rem;
+	padding: 0;
+	list-style: none;
+}
+
+.pt-ladder-out button {
+	appearance: none;
+	display: grid;
+	gap: 0.3rem;
+	width: 100%;
+	padding: 0.55rem 0.65rem;
+	border: 1px solid var(--pt-line);
+	border-radius: 12px;
+	background: rgba(0, 0, 0, 0.22);
+	color: #fff;
+	font: inherit;
+	text-align: start;
+	cursor: pointer;
+}
+
+.pt-ladder-out button.is-on {
+	outline: 2px solid var(--pt-accent, #2ee6c8);
+	outline-offset: 1px;
+	border-color: rgba(46, 230, 200, 0.45);
+}
+
+.pt-ladder-bar {
+	display: block;
+	height: 8px;
+	border-radius: 999px;
+	background: linear-gradient(90deg, #1a6b78, #2ee6c8);
+}
+
 .pt-swatch-chips {
 	display: flex;
 	flex-wrap: wrap;

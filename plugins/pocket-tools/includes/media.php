@@ -1761,3 +1761,162 @@ function rebuild_attachment( int $attachment_id ) {
 	$out['note'] = rebuild_note( $out );
 	return $out;
 }
+
+/**
+ * Quality steps for a dry-run JPEG ladder. Nothing is written to the library.
+ *
+ * @return list<int>
+ */
+function ladder_steps(): array {
+	return array( 40, 60, 80, 90 );
+}
+
+/**
+ * Delete temp files that still sit in get_temp_dir(). Never touch the original.
+ *
+ * @param list<string> $paths    Candidate paths.
+ * @param string       $original Attached file.
+ */
+function ladder_drop_temp( array $paths, string $original ): void {
+	$tmp  = wp_normalize_path( trailingslashit( get_temp_dir() ) );
+	$orig = wp_normalize_path( $original );
+	$seen = array();
+	foreach ( $paths as $path ) {
+		if ( ! is_string( $path ) || '' === $path ) {
+			continue;
+		}
+		$norm = wp_normalize_path( $path );
+		if ( isset( $seen[ $norm ] ) || $norm === $orig ) {
+			continue;
+		}
+		$seen[ $norm ] = true;
+		if ( 0 !== strpos( $norm, $tmp ) || ! file_exists( $norm ) ) {
+			continue;
+		}
+		wp_delete_file( $norm );
+	}
+}
+
+/**
+ * How large a dry-run JPEG is versus the original. May exceed 100 on a tiny PNG.
+ *
+ * @param int $bytes    Estimate.
+ * @param int $original Original bytes.
+ */
+function ladder_pct( int $bytes, int $original ): int {
+	if ( $original < 1 || $bytes < 0 ) {
+		return 0;
+	}
+	return (int) round( ( $bytes / $original ) * 100 );
+}
+
+/**
+ * @param array{quality?: int, bytes?: int, pct?: int} $rung Rung.
+ */
+function ladder_rung_note( array $rung ): string {
+	$quality = isset( $rung['quality'] ) ? (int) $rung['quality'] : 0;
+	$bytes   = isset( $rung['bytes'] ) ? (int) $rung['bytes'] : 0;
+	$pct     = isset( $rung['pct'] ) ? (int) $rung['pct'] : 0;
+	return sprintf(
+		/* translators: 1: JPEG quality, 2: formatted bytes, 3: percent of original */
+		__( 'JPEG %1$s · %2$s · %3$s%% of the original.', 'pocket-tools' ),
+		number_format_i18n( $quality ),
+		format_bytes( $bytes ),
+		number_format_i18n( $pct )
+	);
+}
+
+/**
+ * @param array{title?: string, bytes?: int, rungs?: list<array{bytes?: int}>} $item Payload.
+ */
+function ladder_note( array $item ): string {
+	$title = isset( $item['title'] ) ? (string) $item['title'] : '';
+	$bytes = isset( $item['bytes'] ) ? (int) $item['bytes'] : 0;
+	$best  = $bytes;
+	if ( isset( $item['rungs'] ) && is_array( $item['rungs'] ) ) {
+		foreach ( $item['rungs'] as $rung ) {
+			if ( ! is_array( $rung ) ) {
+				continue;
+			}
+			$n = isset( $rung['bytes'] ) ? (int) $rung['bytes'] : 0;
+			if ( $n > 0 && ( $n < $best || $best < 1 ) ) {
+				$best = $n;
+			}
+		}
+	}
+	return sprintf(
+		/* translators: 1: attachment title, 2: original bytes, 3: smallest JPEG estimate */
+		__( '%1$s · original %2$s · smallest JPEG would be %3$s. Original stayed.', 'pocket-tools' ),
+		$title,
+		format_bytes( $bytes ),
+		format_bytes( $best )
+	);
+}
+
+/**
+ * Estimate JPEG sizes at four qualities. Temp files only. Original stays.
+ *
+ * @param int $attachment_id Attachment.
+ * @return array{id: int, title: string, edit: string, bytes: int, rungs: list<array{quality: int, bytes: int, pct: int, label: string, note: string}>, note: string}|\WP_Error
+ */
+function ladder_attachment( int $attachment_id ) {
+	if ( ! can_edit_attachment( $attachment_id ) ) {
+		return new \WP_Error( 'pocket_tools_cap', __( 'You cannot edit that image.', 'pocket-tools' ), array( 'status' => 403 ) );
+	}
+	$file = get_attached_file( $attachment_id );
+	if ( ! is_string( $file ) || '' === $file || ! file_exists( $file ) ) {
+		return new \WP_Error( 'pocket_tools_file', __( 'That original is gone from disk.', 'pocket-tools' ), array( 'status' => 404 ) );
+	}
+	load_media_api();
+	$original = (int) filesize( $file );
+	$rungs    = array();
+	foreach ( ladder_steps() as $quality ) {
+		$temps  = array();
+		$editor = wp_get_image_editor( $file );
+		if ( is_wp_error( $editor ) ) {
+			return $editor;
+		}
+		$editor->set_quality( $quality );
+		$tmp = wp_tempnam( 'pt-ladder.jpg', get_temp_dir() );
+		if ( ! is_string( $tmp ) || '' === $tmp ) {
+			return new \WP_Error( 'pocket_tools_ladder', __( 'Could not open a temp file for the ladder.', 'pocket-tools' ), array( 'status' => 500 ) );
+		}
+		$temps[] = $tmp;
+		$temps[] = $tmp . '.jpg';
+		$saved   = $editor->save( $tmp, 'image/jpeg' );
+		$written = $tmp;
+		if ( is_wp_error( $saved ) ) {
+			ladder_drop_temp( $temps, $file );
+			return $saved;
+		}
+		if ( is_array( $saved ) && ! empty( $saved['path'] ) ) {
+			$written = (string) $saved['path'];
+			$temps[] = $written;
+		}
+		$bytes = ( is_string( $written ) && file_exists( $written ) ) ? (int) filesize( $written ) : 0;
+		ladder_drop_temp( $temps, $file );
+		$rung         = array(
+			'quality' => $quality,
+			'bytes'   => $bytes,
+			'pct'     => ladder_pct( $bytes, $original ),
+			'label'   => format_bytes( $bytes ),
+			'note'    => '',
+		);
+		$rung['note'] = ladder_rung_note( $rung );
+		$rungs[]      = $rung;
+	}
+	if ( ! file_exists( $file ) || (int) filesize( $file ) !== $original ) {
+		return new \WP_Error( 'pocket_tools_file', __( 'The original left the disk. That should not happen.', 'pocket-tools' ), array( 'status' => 500 ) );
+	}
+	$row         = duplicate_item( $attachment_id );
+	$out         = array(
+		'id'    => (int) $row['id'],
+		'title' => (string) $row['title'],
+		'edit'  => (string) $row['edit'],
+		'bytes' => $original,
+		'rungs' => $rungs,
+		'note'  => '',
+	);
+	$out['note'] = ladder_note( $out );
+	return $out;
+}

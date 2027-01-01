@@ -71,6 +71,11 @@ function tools_catalog(): array {
 			'group' => 'media',
 			'cap'   => 'upload',
 		),
+		'ladder'     => array(
+			'label' => __( 'JPEG quality ladder', 'pocket-tools' ),
+			'group' => 'media',
+			'cap'   => 'upload',
+		),
 		'reshape'    => array(
 			'label' => __( 'Crop & resize', 'pocket-tools' ),
 			'group' => 'media',

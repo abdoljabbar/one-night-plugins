@@ -499,6 +499,59 @@ media_ok( 200 === $rb_rest->get_status(), 'editor can rebuild over rest' );
 $rb_list_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/rebuild-list' );
 $rb_list_rest = rest_do_request( $rb_list_req );
 media_ok( 200 === $rb_list_rest->get_status(), 'editor can list rebuild images' );
+
+media_ok( array( 40, 60, 80, 90 ) === ladder_steps(), 'ladder has four JPEG qualities' );
+media_ok( 50 === ladder_pct( 50, 100 ), 'ladder percent is a ratio' );
+media_ok( 0 === ladder_pct( 10, 0 ), 'empty original has no percent' );
+media_ok( function_exists( 'imagecreatetruecolor' ), 'gd can paint a ladder fixture' );
+$ld_im = imagecreatetruecolor( 64, 64 );
+$ld_c  = imagecolorallocate( $ld_im, 180, 40, 90 );
+imagefill( $ld_im, 0, 0, $ld_c );
+ob_start();
+imagepng( $ld_im );
+$ld_png = ob_get_clean();
+imagedestroy( $ld_im );
+media_ok( is_string( $ld_png ) && '' !== $ld_png, 'painted a 64×64 png' );
+$ld_bits = wp_upload_bits( 'pt-ladder.png', null, $ld_png );
+media_ok( empty( $ld_bits['error'] ), 'uploaded the ladder fixture' );
+$ld_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => 'Pocket Tools Ladder Shot',
+		'post_status'    => 'inherit',
+	),
+	$ld_bits['file']
+);
+media_ok( $ld_id > 0, 'ladder attachment id' );
+wp_update_attachment_metadata( (int) $ld_id, wp_generate_attachment_metadata( (int) $ld_id, $ld_bits['file'] ) );
+$ld_bytes = (int) filesize( $ld_bits['file'] );
+media_ok( is_wp_error( ladder_attachment( 0 ) ), 'empty ladder is rejected' );
+$laddered = ladder_attachment( (int) $ld_id );
+media_ok( ! is_wp_error( $laddered ), 'ladder run' );
+media_ok( is_array( $laddered ) && 4 === count( $laddered['rungs'] ), 'ladder has four rungs' );
+media_ok( is_array( $laddered ) && 40 === (int) $laddered['rungs'][0]['quality'], 'first rung is JPEG 40' );
+media_ok( is_array( $laddered ) && 90 === (int) $laddered['rungs'][3]['quality'], 'last rung is JPEG 90' );
+media_ok( file_exists( $ld_bits['file'] ) && $ld_bytes === (int) filesize( $ld_bits['file'] ), 'original ladder file stays the same size' );
+media_ok( is_array( $laddered ) && false !== strpos( (string) $laddered['note'], 'Pocket Tools Ladder Shot' ), 'ladder note names the file' );
+media_ok( is_array( $laddered ) && false !== strpos( (string) $laddered['note'], 'Original stayed' ), 'ladder note keeps the original' );
+media_ok( false !== strpos( ladder_rung_note( array( 'quality' => 40, 'bytes' => 12, 'pct' => 10 ) ), 'JPEG' ), 'rung note names JPEG' );
+$ld_listed = 0;
+$preview_ld = size_preview();
+if ( is_array( $preview_ld ) ) {
+	foreach ( $preview_ld['items'] as $row ) {
+		if ( (int) $row['id'] === (int) $ld_id ) {
+			$ld_listed = 1;
+		}
+	}
+}
+media_ok( 1 === $ld_listed, 'ladder shot is on the board' );
+$ld_req = new \WP_REST_Request( 'POST', '/pocket-tools/v1/ladder' );
+$ld_req->set_param( 'id', (int) $ld_id );
+$ld_rest = rest_do_request( $ld_req );
+media_ok( 200 === $ld_rest->get_status(), 'editor can run the ladder over rest' );
+$ld_list_req  = new \WP_REST_Request( 'GET', '/pocket-tools/v1/ladder-list' );
+$ld_list_rest = rest_do_request( $ld_list_req );
+media_ok( 200 === $ld_list_rest->get_status(), 'editor can list ladder images' );
 media_ok( is_wp_error( sample_attachment( 0 ) ), 'empty sample is rejected' );
 $swatch_listed = 0;
 $preview_swatch = swatch_preview();
@@ -707,6 +760,12 @@ $guest_rebuild_rest = rest_do_request( $rb_req );
 media_ok( 401 === $guest_rebuild_rest->get_status() || 403 === $guest_rebuild_rest->get_status(), 'guest cannot hit rebuild route' );
 $guest_rebuild_list_rest = rest_do_request( $rb_list_req );
 media_ok( 401 === $guest_rebuild_list_rest->get_status() || 403 === $guest_rebuild_list_rest->get_status(), 'guest cannot hit rebuild-list route' );
+$guest_ladder = ladder_attachment( (int) $ld_id );
+media_ok( is_wp_error( $guest_ladder ), 'guest cannot run the ladder' );
+$guest_ladder_rest = rest_do_request( $ld_req );
+media_ok( 401 === $guest_ladder_rest->get_status() || 403 === $guest_ladder_rest->get_status(), 'guest cannot hit ladder route' );
+$guest_ladder_list_rest = rest_do_request( $ld_list_req );
+media_ok( 401 === $guest_ladder_list_rest->get_status() || 403 === $guest_ladder_list_rest->get_status(), 'guest cannot hit ladder-list route' );
 
 $failed = (int) $GLOBALS['pocket_tools_test_failures'];
 echo esc_html( $failed ? 'MEDIA PHP FAILED' : 'MEDIA PHP PASSED' ) . "\n";

@@ -346,4 +346,50 @@ if ( $rebuild_id <= 0 ) {
 }
 wp_update_attachment_metadata( (int) $rebuild_id, wp_generate_attachment_metadata( (int) $rebuild_id, $rebuild_upload['file'] ) );
 
-echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . "\n";
+$ladder_title = 'Pocket Tools Ladder Shot';
+$old_ladder   = get_posts(
+	array(
+		'post_type'      => 'attachment',
+		'title'          => $ladder_title,
+		'post_status'    => 'inherit',
+		'posts_per_page' => 20,
+		'fields'         => 'ids',
+	)
+);
+foreach ( $old_ladder as $old_id ) {
+	wp_delete_attachment( (int) $old_id, true );
+}
+$ladder_png = '';
+if ( function_exists( 'imagecreatetruecolor' ) ) {
+	$im = imagecreatetruecolor( 64, 64 );
+	$c  = imagecolorallocate( $im, 180, 40, 90 );
+	imagefill( $im, 0, 0, $c );
+	ob_start();
+	imagepng( $im );
+	$ladder_png = (string) ob_get_clean();
+	imagedestroy( $im );
+}
+if ( '' === $ladder_png ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$ladder_upload = wp_upload_bits( 'pt-ladder.png', null, $ladder_png );
+if ( ! empty( $ladder_upload['error'] ) ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+$ladder_id = wp_insert_attachment(
+	array(
+		'post_mime_type' => 'image/png',
+		'post_title'     => $ladder_title,
+		'post_status'    => 'inherit',
+	),
+	$ladder_upload['file']
+);
+if ( $ladder_id <= 0 ) {
+	echo "SEED FAILED\n";
+	exit( 1 );
+}
+wp_update_attachment_metadata( (int) $ladder_id, wp_generate_attachment_metadata( (int) $ladder_id, $ladder_upload['file'] ) );
+
+echo 'SEED OK ' . (int) $id . ' ' . (int) $where_id . ' ' . (int) $heavy_id . ' ' . (int) $swatch_id . ' ' . (int) $miss_id . ' ' . (int) $size_id . ' ' . (int) $rebuild_id . ' ' . (int) $ladder_id . "\n";

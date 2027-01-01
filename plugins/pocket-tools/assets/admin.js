@@ -1099,6 +1099,171 @@
     });
   }
 
+  var ladderId = 0;
+
+  function markLadderRow(id) {
+    var box = $('pt-ladder-list');
+    if (!box) {
+      return;
+    }
+    box.querySelectorAll('[data-pt-ladder-id]').forEach(function (other) {
+      other.classList.toggle('is-on', other.getAttribute('data-pt-ladder-id') === String(id));
+    });
+  }
+
+  function paintLadder(data) {
+    setText($('pt-ladder-note'), data.note || '');
+    var box = $('pt-ladder-out');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var rungs = data.rungs || [];
+    if (!rungs.length) {
+      setText($('pt-ladder-note'), (data.note || '') || (strings.ladderEmpty || ''));
+      return;
+    }
+    rungs.forEach(function (rung) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-ladder-q', String(rung.quality || ''));
+      btn.setAttribute('data-pt-ladder-note', rung.note || '');
+      var q = document.createElement('span');
+      q.textContent = 'JPEG ' + String(rung.quality || '');
+      btn.appendChild(q);
+      var label = document.createElement('span');
+      label.textContent = rung.label || '';
+      btn.appendChild(label);
+      var bar = document.createElement('span');
+      bar.className = 'pt-ladder-bar';
+      var pct = parseInt(rung.pct, 10);
+      if (!pct || pct < 8) {
+        pct = 8;
+      }
+      if (pct > 100) {
+        pct = 100;
+      }
+      bar.style.width = pct + '%';
+      btn.appendChild(bar);
+      box.appendChild(btn);
+    });
+  }
+
+  function runLadder(id) {
+    if (!id) {
+      setText($('pt-ladder-status'), strings.ladderNeed || '');
+      return;
+    }
+    ladderId = id;
+    if ($('pt-ladder-go')) {
+      $('pt-ladder-go').disabled = false;
+    }
+    markLadderRow(id);
+    setText($('pt-ladder-note'), '…');
+    rest('/ladder', { id: id }).then(function (data) {
+      paintLadder(data);
+    }).catch(function (err) {
+      setText($('pt-ladder-note'), err.message);
+    });
+  }
+
+  function renderLadderList(data) {
+    var box = $('pt-ladder-list');
+    var status = $('pt-ladder-status');
+    if (!box) {
+      return;
+    }
+    box.textContent = '';
+    var items = data.items || [];
+    if (!items.length) {
+      setText(status, strings.ladderNone || '');
+      return;
+    }
+    var tpl = strings.ladderCount || '%1$s recent images in the last %2$s.';
+    setText(status, tpl.replace('%1$s', String(items.length)).replace('%2$s', String(data.scanned || 0)));
+    items.forEach(function (item) {
+      var li = document.createElement('li');
+      if (item.thumb) {
+        var img = document.createElement('img');
+        img.setAttribute('src', item.thumb);
+        img.setAttribute('alt', '');
+        img.setAttribute('width', '48');
+        img.setAttribute('height', '48');
+        li.appendChild(img);
+      }
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-pt-ladder-id', String(item.id || ''));
+      btn.textContent = item.title || ('#' + String(item.id || ''));
+      li.appendChild(btn);
+      if (item.edit) {
+        var link = document.createElement('a');
+        link.setAttribute('href', item.edit);
+        link.textContent = strings.ladderOpen || 'Open in Media';
+        li.appendChild(link);
+      }
+      box.appendChild(li);
+    });
+  }
+
+  var ladderList = $('pt-ladder-list');
+  if (ladderList) {
+    ladderList.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-ladder-id]');
+      if (!btn || !ladderList.contains(btn)) {
+        return;
+      }
+      var id = parseInt(btn.getAttribute('data-pt-ladder-id') || '0', 10);
+      runLadder(id);
+    });
+  }
+
+  var ladderOut = $('pt-ladder-out');
+  if (ladderOut) {
+    ladderOut.addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-pt-ladder-q]');
+      if (!btn || !ladderOut.contains(btn)) {
+        return;
+      }
+      ladderOut.querySelectorAll('[data-pt-ladder-q]').forEach(function (other) {
+        other.classList.toggle('is-on', other === btn);
+      });
+      setText($('pt-ladder-note'), btn.getAttribute('data-pt-ladder-note') || '');
+    });
+  }
+
+  var ladderPick = $('pt-ladder-pick');
+  if (ladderPick) {
+    ladderPick.addEventListener('click', function () {
+      pickImage(function (id) {
+        ladderId = id;
+        if ($('pt-ladder-go')) {
+          $('pt-ladder-go').disabled = false;
+        }
+        setText($('pt-ladder-status'), '#' + id);
+      });
+    });
+  }
+
+  var ladderGo = $('pt-ladder-go');
+  if (ladderGo) {
+    ladderGo.addEventListener('click', function () {
+      runLadder(ladderId);
+    });
+  }
+
+  var ladderScan = $('pt-ladder-scan');
+  if (ladderScan) {
+    ladderScan.addEventListener('click', function () {
+      setText($('pt-ladder-status'), '…');
+      rest('/ladder-list').then(function (data) {
+        renderLadderList(data);
+      }).catch(function (err) {
+        setText($('pt-ladder-status'), err.message);
+      });
+    });
+  }
+
   var whereId = 0;
 
   function whereKindLabel(kind) {

@@ -17,6 +17,7 @@ test('the toolbox shows media, text and make tools', async ({ browser }) => {
   await expect(page.locator('#pt-swatch')).toBeVisible();
   await expect(page.locator('#pt-sizes')).toBeVisible();
   await expect(page.locator('#pt-rebuild')).toBeVisible();
+  await expect(page.locator('#pt-ladder')).toBeVisible();
   await expect(page.locator('#pt-reshape')).toBeVisible();
   await expect(page.locator('#pt-rotate')).toBeVisible();
   await expect(page.locator('#pt-exif')).toBeVisible();
@@ -168,6 +169,22 @@ test('rebuild sizes names the original without injecting html', async ({ browser
   await page.locator('#pt-rebuild-go').click();
   await expect(page.locator('#pt-rebuild-note')).toContainText('Original stayed');
   await expect(row).toHaveClass(/is-on/);
+  await context.close();
+});
+
+test('jpeg ladder names estimates without injecting html', async ({ browser }) => {
+  const { page, context } = await login(browser, 'jabbar');
+  await page.goto('/wp-admin/tools.php?page=pocket-tools');
+  await expect(page.locator('#pt-ladder')).toBeVisible();
+  const row = page.locator('#pt-ladder [data-pt-ladder-id]', { hasText: 'Pocket Tools Ladder Shot' });
+  await expect(row).toBeVisible();
+  await row.click();
+  await expect(page.locator('#pt-ladder-note')).toContainText('Original stayed');
+  const rung = page.locator('#pt-ladder-out [data-pt-ladder-q="40"]');
+  await expect(rung).toBeVisible();
+  await rung.click();
+  await expect(page.locator('#pt-ladder-note')).toContainText(/JPEG 40/i);
+  await expect(rung).toHaveClass(/is-on/);
   await context.close();
 });
 
