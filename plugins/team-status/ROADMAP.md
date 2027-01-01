@@ -90,6 +90,7 @@ Shipped on `team-status-pro`:
 - Handover: a note for the teammate covering you while you are out, inside the existing choice meta
 - Clearer Status pane: Save next to your status, then Now / Away / Work, without hiding a control
 - Quiet after hours: a Quiet badge once working hours end, without turning on Do not disturb
+- Clearer Week pane: the week board first, then Now / Together / Around boards, without hiding a feature
 
 Next, if they stay substantial and keep `./check 6` green:
 

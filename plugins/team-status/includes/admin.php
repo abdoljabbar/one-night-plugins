@@ -1650,6 +1650,48 @@ function render_team_clusters( string $surface ): void {
 }
 
 /**
+ * Group Week-pane boards without hiding them, so locked tests still see every strip.
+ *
+ * @param string $surface hub or page.
+ */
+function render_week_clusters( string $surface ): void {
+	$hub = 'hub' === $surface;
+	$now = $hub ? 'team-status-hub-week-now' : 'team-status-page-week-now';
+	$tog = $hub ? 'team-status-hub-week-together' : 'team-status-page-week-together';
+	$aro = $hub ? 'team-status-hub-week-around' : 'team-status-page-week-around';
+	?>
+	<div class="ts-week-clusters">
+		<div class="ts-week-cluster" id="<?php echo esc_attr( $now ); ?>" aria-labelledby="<?php echo esc_attr( $now ); ?>-label">
+			<h4 class="ts-week-cluster-heading" id="<?php echo esc_attr( $now ); ?>-label"><?php esc_html_e( 'Now', 'team-status' ); ?></h4>
+			<?php
+			render_today_briefing( $hub ? 'team-status-hub-today' : 'team-status-page-today' );
+			render_feed( $hub ? 'team-status-hub-feed' : 'team-status-page-feed' );
+			?>
+		</div>
+		<div class="ts-week-cluster" id="<?php echo esc_attr( $tog ); ?>" aria-labelledby="<?php echo esc_attr( $tog ); ?>-label">
+			<h4 class="ts-week-cluster-heading" id="<?php echo esc_attr( $tog ); ?>-label"><?php esc_html_e( 'Together', 'team-status' ); ?></h4>
+			<?php
+			render_team_days( $hub ? 'team-status-hub-days' : 'team-status-page-days' );
+			render_meet( $hub ? 'team-status-hub-meet' : 'team-status-page-meet' );
+			render_avail( $hub ? 'team-status-hub-avail' : 'team-status-page-avail' );
+			?>
+		</div>
+		<div class="ts-week-cluster" id="<?php echo esc_attr( $aro ); ?>" aria-labelledby="<?php echo esc_attr( $aro ); ?>-label">
+			<h4 class="ts-week-cluster-heading" id="<?php echo esc_attr( $aro ); ?>-label"><?php esc_html_e( 'Around', 'team-status' ); ?></h4>
+			<?php
+			if ( $hub ) {
+				render_holidays( 'team-status-hub-holidays', 'team-status-hub-holiday-day', 'team-status-hub-holiday-add' );
+			} else {
+				render_holidays( 'team-status-page-holidays', 'team-status-page-holiday-day', 'team-status-page-holiday-add' );
+			}
+			render_month_board( $hub ? 'team-status-hub-month' : 'team-status-page-month' );
+			?>
+		</div>
+	</div>
+	<?php
+}
+
+/**
  * Newest status changes this week. Hub Week pane and Team page share the markup.
  *
  * @param string $wrap_id Element id, unique per surface.
@@ -2282,16 +2324,10 @@ function render_panel(): void {
 
 		<div id="team-status-pane-week" class="ts-pane" role="tabpanel" aria-labelledby="team-status-tab-week" hidden>
 		<section class="ts-section ts-section-week" aria-labelledby="team-status-week-label">
-			<?php render_today_briefing( 'team-status-hub-today' ); ?>
-			<?php render_feed( 'team-status-hub-feed' ); ?>
-			<?php render_team_days( 'team-status-hub-days' ); ?>
 			<h3 id="team-status-week-label"><?php esc_html_e( 'This week', 'team-status' ); ?></h3>
 			<?php render_calendar_button( 'team-status-hub-ics' ); ?>
-			<?php render_holidays( 'team-status-hub-holidays', 'team-status-hub-holiday-day', 'team-status-hub-holiday-add' ); ?>
-			<?php render_meet( 'team-status-hub-meet' ); ?>
-			<?php render_avail( 'team-status-hub-avail' ); ?>
 			<?php render_week_board( 'team-status-hub-week' ); ?>
-			<?php render_month_board( 'team-status-hub-month' ); ?>
+			<?php render_week_clusters( 'hub' ); ?>
 		</section>
 		</div>
 		</div>
@@ -2533,7 +2569,7 @@ function enqueue_assets( $hook = '' ): void {
 		return;
 	}
 
-	$version = '1.81.0';
+	$version = '1.82.0';
 	$url     = plugins_url( 'assets/', PLUGIN_FILE );
 	$hook    = (string) $hook;
 	$deps    = array( 'heartbeat' );
@@ -2894,16 +2930,10 @@ function render_team_page(): void {
 		<p id="team-status-empty" class="ts-empty" role="status" hidden><?php esc_html_e( 'No one matches that search.', 'team-status' ); ?></p>
 		<?php render_team_clusters( 'page' ); ?>
 		<section class="ts-week-wrap" aria-labelledby="team-status-week-heading">
-			<?php render_today_briefing( 'team-status-page-today' ); ?>
-			<?php render_feed( 'team-status-page-feed' ); ?>
-			<?php render_team_days( 'team-status-page-days' ); ?>
 			<h2 id="team-status-week-heading"><?php esc_html_e( 'This week', 'team-status' ); ?></h2>
 			<?php render_calendar_button( 'team-status-ics' ); ?>
-			<?php render_holidays( 'team-status-page-holidays', 'team-status-page-holiday-day', 'team-status-page-holiday-add' ); ?>
-			<?php render_meet( 'team-status-page-meet' ); ?>
-			<?php render_avail( 'team-status-page-avail' ); ?>
 			<?php render_week_board( 'team-status-week' ); ?>
-			<?php render_month_board( 'team-status-page-month' ); ?>
+			<?php render_week_clusters( 'page' ); ?>
 		</section>
 	</div>
 	<?php

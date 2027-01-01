@@ -313,6 +313,43 @@
 	text-transform: uppercase;
 }
 
+.ts-week-clusters {
+	display: grid;
+	gap: 0.7rem;
+	margin-block-start: 0.85rem;
+}
+
+.ts-week-cluster {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	min-inline-size: 0;
+	padding: 0.6rem 0.7rem 0.65rem;
+	border-radius: 14px;
+	background: rgba(8, 10, 18, 0.32);
+	border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ts-week-cluster-heading {
+	margin: 0 0 0.25rem;
+	color: var(--ts-accent-2);
+	font-size: 0.7rem;
+	font-weight: 800;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+}
+
+.ts-week-cluster .ts-today,
+.ts-week-cluster .ts-feed,
+.ts-week-cluster .ts-days,
+.ts-week-cluster .ts-meet,
+.ts-week-cluster .ts-avail,
+.ts-week-cluster .ts-holidays,
+.ts-week-cluster .ts-month {
+	margin: 0.4rem 0 0;
+	padding: 0.55rem 0.6rem;
+}
+
 .ts-you-cluster .ts-day,
 .ts-you-cluster .ts-scenes,
 .ts-you-cluster .ts-routines,
@@ -4559,6 +4596,21 @@ body.admin-color-modern #team-status-widget-sort {
 }
 
 .ts-page .ts-team-cluster-heading {
+	color: #4338ca;
+}
+
+.ts-page .ts-week-clusters {
+	grid-template-columns: repeat(auto-fit, minmax(16.5rem, 1fr));
+	margin-block: 1.15rem 0.35rem;
+}
+
+.ts-page .ts-week-cluster {
+	background: #fff;
+	border-color: #e2e8f0;
+	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.ts-page .ts-week-cluster-heading {
 	color: #4338ca;
 }
 
