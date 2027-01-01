@@ -395,3 +395,9 @@
 `#team-status-place` با `data-ts-place` محل کار را روی کارت‌ها و ستون Users نشان می‌دهد؛ کلید `place` داخل `_team_status_choice` است و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `40aa1d6`
+
+## ساعت جهانی
+
+`#team-status-hub-world` و `#team-status-page-world` یک ساعت زنده برای هر منطقهٔ زمانی تیم نشان می‌دهند؛ از همان `times` است و شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `35fb26c`
