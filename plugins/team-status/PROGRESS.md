@@ -587,3 +587,9 @@
 `#team-status-setup` وضعیت، ساعت کار و محل کار را قدم‌به‌قدم می‌برد؛ فلگ داخل `_team_status_choice` می‌ماند و شکل `team()` / `get_status` عوض نشد.
 آخرین خط تست: `PHASE 6 PASSED`
 کامیت: `52b3ab6`
+
+## نسخه ۲٫۰٫۰
+
+صفحهٔ پلاگین در `plugins/team-status/README.md` است؛ مشترک REST را نمی‌بیند و فقط یک آیکون تم دیده می‌شود. شکل `team()` / `get_status` عوض نشد.
+آخرین خط تست: `PHASE 6 PASSED`
+کامیت: `05ee958`
